@@ -890,7 +890,6 @@ function GrooveWriter() {
             'menuChecked',
             false
           );
-          root.myGrooveUtils.setMetronomeCountIn(false);
         } else {
           class_metronome_count_in_active = true;
           addOrRemoveKeywordFromClassById(
@@ -898,7 +897,6 @@ function GrooveWriter() {
             'menuChecked',
             true
           );
-          root.myGrooveUtils.setMetronomeCountIn(true);
         }
         break;
 
@@ -1880,13 +1878,14 @@ function GrooveWriter() {
       // query the clickable UI and generate a arrays representing the notes of all measures
       for (i = 0; i < total_notes; i++) {
         // only grab the stickings if they are visible
-        if (isStickingsVisible()) myGrooveData.sticking_array.push(get_sticking_state(i, 'ABC'));
+        if (myGrooveData.showStickings)
+          myGrooveData.sticking_array.push(get_sticking_state(i, 'ABC'));
 
         myGrooveData.hh_array.push(get_hh_state(i, 'ABC'));
         myGrooveData.snare_array.push(get_snare_state(i, 'ABC'));
         myGrooveData.kick_array.push(get_kick_state(i, 'ABC'));
 
-        if (isTomsVisible()) {
+        if (myGrooveData.showToms) {
           myGrooveData.toms_array[0].push(get_tom_state(i, 1, 'ABC'));
           myGrooveData.toms_array[3].push(get_tom_state(i, 4, 'ABC'));
         } else {
@@ -2429,8 +2428,10 @@ function GrooveWriter() {
     svgTarget.innerHTML = svg_return.svg;
   };
 
+  // width of each exported staff-system image; height follows the system's aspect ratio
+  var EXPORT_IMAGE_WIDTH_PX = 2000;
+
   // Render an SVG that is good for download.
-  // Constant size at 2000x200
   function downloadImages(imageType) {
     var abc_source = generate_ABC(800);
     var svg_obj = root.myGrooveUtils.renderABCtoSVG(abc_source);
@@ -2444,22 +2445,19 @@ function GrooveWriter() {
     }
     filename += imageType;
 
-    var svg_images = svg_obj.svg.split('</svg>');
-    // that split should always create at least 2 since it will match that </svg> if there is only one
-    // since the split creates an extra one reduce the length by 1
-    for (var i = 0; i < svg_images.length - 1; i++) {
-      var myPablo = Pablo(svg_images[i] + '</svg>');
+    // abc2svg emits one self-contained <svg> per staff system (wrapped in layout <div>s).
+    // Each keeps its own viewBox, so resizing width/height scales the content.
+    var parsed = new DOMParser().parseFromString(svg_obj.svg, 'text/html');
+    var svg_images = parsed.querySelectorAll('svg');
+    var serializer = new XMLSerializer();
+    for (var i = 0; i < svg_images.length; i++) {
+      var myPablo = Pablo(serializer.serializeToString(svg_images[i]));
       var width = parseFloat(myPablo.attr('width'));
       var height = parseFloat(myPablo.attr('height'));
-      var imageRatio = height / width;
-      var newWidth = 2000;
-      var newHeight = Math.round(newWidth * imageRatio);
-      var newBoxWidth = Math.round(newWidth * 0.8);
-      var newBoxHeight = Math.round(newHeight * 0.8);
+      var newWidth = EXPORT_IMAGE_WIDTH_PX;
+      var newHeight = Math.round((newWidth * height) / width);
       myPablo.attr('width', newWidth + 'px');
       myPablo.attr('height', newHeight + 'px');
-      myPablo.attr('viewBox', '0 0 ' + newBoxWidth + ' ' + newBoxHeight);
-      myPablo.children('g').attr('transform', 'scale(2)');
 
       myPablo.download(imageType, filename, function (result) {
         if (result.error) {
@@ -2826,26 +2824,33 @@ function GrooveWriter() {
     set_Default_notes(window.location.search);
 
     root.myGrooveUtils.midiEventCallbacks.loadMidiDataEvent = function (myroot, playStarting) {
-      var midiURL;
-
       if (playStarting && class_metronome_count_in_active) {
-        midiURL = root.myGrooveUtils.MIDI_build_midi_url_count_in_track(
-          class_num_beats_per_measure,
-          class_note_value_per_measure
+        root.myGrooveUtils.loadMIDIFromURL(
+          root.myGrooveUtils.MIDI_build_midi_url_count_in_track(
+            class_num_beats_per_measure,
+            class_note_value_per_measure
+          )
         );
-        root.myGrooveUtils.midiNoteHasChanged(); // this track is temporary
         class_metronome_count_in_is_playing = true;
+        // the groove is queued to follow the count-in, so its first notes land on the bar line
+        // after it; the OffsetClick rotation starts over for it
+        root.myGrooveUtils.resetMetronomeOptionsOffsetClickStartRotation();
+        root.myGrooveUtils.queueMIDIFromURLForNextPass(createMidiUrlFromClickableUI('our_MIDI'));
+        root.myGrooveUtils.midiResetNoteHasChanged();
       } else {
         if (class_metronome_count_in_is_playing) {
           // we saved the state above so that we could reset the Offset click start, otherwise it starts on the 'e'
           class_metronome_count_in_is_playing = false;
           root.myGrooveUtils.resetMetronomeOptionsOffsetClickStartRotation();
         }
-        midiURL = createMidiUrlFromClickableUI('our_MIDI');
+        root.myGrooveUtils.loadMIDIFromURL(createMidiUrlFromClickableUI('our_MIDI'));
         root.myGrooveUtils.midiResetNoteHasChanged();
       }
-      root.myGrooveUtils.loadMIDIFromURL(midiURL);
       root.updateGrooveDBSource();
+    };
+
+    root.myGrooveUtils.midiEventCallbacks.queuedMidiStarted = function () {
+      class_metronome_count_in_is_playing = false;
     };
 
     root.myGrooveUtils.midiEventCallbacks.notePlaying = function (

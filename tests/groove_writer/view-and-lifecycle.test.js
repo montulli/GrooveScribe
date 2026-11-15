@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { newGrooveWriter, buildGridDOM } from '../helpers/loadGrooveWriter.js';
-import { installMidiGlobal } from '../helpers/legacyLoader.js';
+import { installMidiGlobal, fakeAudioContext } from '../helpers/legacyLoader.js';
 
 // Regression coverage for the view/edit-mode toggling and page-bootstrap layer
 // of js/groove_writer.js: swapViewEditMode, expandAuthoringViewWhenNecessary,
@@ -34,7 +34,7 @@ function makeMidiMock() {
       playing: false,
       currentTime: 0,
       endTime: 0,
-      ctx: { resume: vi.fn() },
+      ctx: fakeAudioContext({ resume: vi.fn() }),
     },
     loadPlugin: vi.fn((opts) => {
       if (opts && opts.callback) opts.callback();
@@ -395,7 +395,7 @@ describe('GrooveWriter view & lifecycle', () => {
     //    globalThis by reading the real source and evaluating each
     //    declaration's RHS (values copied verbatim from production, not
     //    invented).
-    // 2. myGrooveUtils.renderABCtoSVG needs the `Abc` global (abc2svg-1.js).
+    // 2. myGrooveUtils.renderABCtoSVG needs the `abc2svg` global (abc2svg-1.js).
     //    Since displayNewSVG itself is already covered directly above, here
     //    we stub renderABCtoSVG (a GrooveUtils method, not part of this
     //    file's surface) rather than also loading abc2svg.

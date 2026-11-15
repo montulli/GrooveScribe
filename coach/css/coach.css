@@ -1,0 +1,1269 @@
+/* Drum Coach Styles */
+
+.coach-feedback-layer circle {
+  pointer-events: none;
+}
+
+.coach-grayed-out {
+  opacity: 0.4;
+  pointer-events: none !important;
+}
+
+/* Settings Dialog: one flat sheet like the app's popups, sized for a touchscreen by the kit.
+   Each section is a heading over rows: the name on the left, the control on a shared right edge. */
+#coachSettingsDialog {
+  --settings-muted: #555;
+  --settings-rule: #cfcfcf;
+  --settings-row: 40px;
+  --settings-ctl-height: 34px;
+  --settings-ctl-width: 150px;
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 2000;
+  display: none;
+  width: 960px;
+  max-width: calc(100vw - 32px);
+  max-height: calc(100vh - 32px);
+  overflow-y: auto;
+  box-sizing: border-box;
+  background: #eee;
+  color: #222;
+  border: 1px solid #393939;
+  box-shadow: 0 0 0 100vmax rgba(0, 0, 0, 0.45);
+  font-family: 'Lato', sans-serif;
+  font-size: 16px;
+}
+
+#coachSettingsDialog *,
+#coachSettingsDialog *::before,
+#coachSettingsDialog *::after {
+  box-sizing: border-box;
+}
+
+#coachSettingsDialog:not(.show-advanced) .coach-settings-advanced {
+  display: none;
+}
+
+.coach-settings-head {
+  display: flex;
+  align-items: center;
+  height: 40px;
+  padding: 0 16px;
+  background: var(--highlight-color);
+  color: #fff;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+#coachSettingsDialog h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 28px;
+  margin: 0;
+  font-size: 13px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #222;
+}
+
+#coachSettingsDialog h3 .fa {
+  width: 15px;
+  text-align: center;
+  color: var(--highlight-color);
+}
+
+.coach-settings-level {
+  padding: 6px 16px 12px;
+  border-bottom: 1px solid var(--settings-rule);
+}
+
+.coach-settings-cols {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 32px;
+  align-items: start;
+  padding: 6px 16px 10px;
+}
+
+.coach-settings-cols section + section {
+  margin-top: 6px;
+}
+
+/* choices: one joined bar; the selected one is filled, like the app's sidebar */
+.coach-settings-bar {
+  display: grid;
+  grid-auto-columns: 1fr;
+  grid-auto-flow: column;
+  border: 1px solid #393939;
+}
+
+.coach-settings-bar button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 46px;
+  padding: 2px 4px;
+  border: 0;
+  background: #fff;
+  color: #222;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.coach-settings-bar button + button {
+  border-left: 1px solid #393939;
+}
+
+.coach-settings-bar small {
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--settings-muted);
+}
+
+.coach-settings-bar button.on {
+  background: var(--highlight-color);
+  color: #fff;
+}
+
+.coach-settings-bar button.on small {
+  color: #e3f0f8;
+}
+
+.coach-settings-bar + .coach-settings-row {
+  margin-top: 6px;
+}
+
+.coach-settings-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: var(--settings-row);
+  border-top: 1px solid var(--settings-rule);
+}
+
+.coach-settings-row[hidden] {
+  display: none;
+}
+
+#coachSettingsDialog .coach-settings-row > label,
+.coach-settings-label {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.2;
+}
+
+#coachSettingsDialog .coach-settings-row small {
+  font-size: 13px;
+  color: var(--settings-muted);
+}
+
+#coachSettingsDialog .coach-settings-ok .fa {
+  color: #2e7d4f;
+}
+
+#coachSettingsDialog .coach-settings-missing {
+  font-weight: 700;
+  color: #a76400;
+}
+
+/* two settings sharing a row, each with its control at the end of its half */
+.coach-settings-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+  border-top: 1px solid var(--settings-rule);
+}
+
+.coach-settings-pair .coach-settings-row {
+  border-top: 0;
+}
+
+/* a row that reads as a sentence, with small boxes inline */
+.coach-settings-sentence {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.coach-settings-sentence.off {
+  color: #999;
+}
+
+.coach-settings-ctl {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* a number with its unit inside the box, so boxes share their edges */
+.coach-settings-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  width: 76px;
+  height: var(--settings-ctl-height);
+  padding: 0 8px;
+  background: #fff;
+  border: 1px solid #888;
+}
+
+.coach-settings-num:focus-within {
+  outline: 2px solid var(--highlight-color);
+}
+
+#coachSettingsDialog .coach-settings-num input {
+  width: 100%;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  font: inherit;
+  text-align: right;
+}
+
+.coach-settings-num i {
+  font-style: normal;
+  font-size: 14px;
+  color: var(--settings-muted);
+}
+
+#coachSettingsDialog .coach-settings-inline {
+  width: 44px;
+  height: var(--settings-ctl-height);
+  padding: 0 4px;
+  background: #fff;
+  border: 1px solid #888;
+  font: inherit;
+  text-align: center;
+}
+
+.coach-settings-sentence.off .coach-settings-inline {
+  border-color: #ccc;
+  color: #999;
+}
+
+/* the number boxes' spinners crowd small boxes on a touchscreen */
+#coachSettingsDialog input[type='number'] {
+  -moz-appearance: textfield;
+}
+
+#coachSettingsDialog input[type='number']::-webkit-inner-spin-button,
+#coachSettingsDialog input[type='number']::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+#coachSettingsDialog select {
+  width: var(--settings-ctl-width);
+  height: var(--settings-ctl-height);
+  padding: 0 8px;
+  background: #fff;
+  border: 1px solid #888;
+  font: inherit;
+}
+
+/* the app draws range inputs as a thick gray bar with a gray knob: a thin track and a blue
+   knob here, like the other controls */
+#coachSettingsDialog input[type='range'] {
+  width: var(--settings-ctl-width);
+  height: 24px;
+  margin: 0;
+  background: transparent;
+}
+
+#coachSettingsDialog input[type='range']::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 2px;
+  background: #bbb;
+}
+
+#coachSettingsDialog input[type='range']::-webkit-slider-thumb {
+  width: 20px;
+  height: 20px;
+  margin-top: -8px;
+  border: 0;
+  background: var(--highlight-color);
+}
+
+#coachSettingsDialog input[type='range']::-moz-range-track {
+  height: 4px;
+  border-radius: 2px;
+  background: #bbb;
+}
+
+#coachSettingsDialog input[type='range']::-moz-range-thumb {
+  width: 20px;
+  height: 20px;
+  border: 0;
+  background: var(--highlight-color);
+}
+
+.coach-settings-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: var(--settings-ctl-width);
+  height: var(--settings-ctl-height);
+  background: #fff;
+  border: 1px solid var(--highlight-color);
+  color: var(--highlight-color);
+  font: inherit;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.coach-settings-btn.solid {
+  background: var(--highlight-color);
+  color: #fff;
+}
+
+/* A checkbox drawn as a switch: the input sits invisibly on top and takes the clicks */
+.coach-settings-switch {
+  position: relative;
+  width: 52px;
+  height: 30px;
+  flex: none;
+}
+
+.coach-settings-switch input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+  z-index: 1;
+}
+
+.coach-settings-switch span {
+  position: absolute;
+  inset: 0;
+  border-radius: 15px;
+  background: #bbb;
+}
+
+.coach-settings-switch span::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #fff;
+}
+
+.coach-settings-switch input:checked + span {
+  background: var(--highlight-color);
+}
+
+.coach-settings-switch input:checked + span::after {
+  left: 25px;
+}
+
+.coach-settings-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 16px;
+  background: #e2e2e2;
+  border-top: 1px solid var(--settings-rule);
+}
+
+.coach-settings-foot > .coach-settings-ctl:first-child {
+  gap: 24px;
+}
+
+.coach-settings-show-advanced,
+.coach-settings-debug {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+}
+
+/* a developer's switch: there, but out of the way */
+.coach-settings-debug {
+  font-size: 13px;
+  color: #777;
+}
+
+.coach-settings-debug .coach-settings-switch {
+  width: 40px;
+  height: 22px;
+}
+
+.coach-settings-debug .coach-settings-switch span::after {
+  width: 16px;
+  height: 16px;
+}
+
+.coach-settings-debug .coach-settings-switch input:checked + span::after {
+  left: 21px;
+}
+
+#coachSettingsDialog .coach-btn {
+  height: 42px;
+  border-radius: 0;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+#coachSettingsDialog .coach-btn-primary {
+  padding: 0 40px;
+}
+
+#coachSettingsDialog .coach-btn-secondary {
+  padding: 0 24px;
+  background: #fff;
+  border: 1px solid #888;
+  color: #222;
+  font-weight: 400;
+}
+
+@media (max-width: 700px) {
+  .coach-settings-cols {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* The coach's other dialogs: the settings dialog's flat sheet, with a full-width blue header,
+   the content on a 16px gutter and the buttons in a footer strip */
+.coach-sheet {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  display: none;
+  box-sizing: border-box;
+  max-width: calc(100vw - 32px);
+  max-height: calc(100vh - 32px);
+  overflow-y: auto;
+  padding: 0;
+  background: #eee;
+  color: #222;
+  border: 1px solid #393939;
+  box-shadow: 0 0 0 100vmax rgba(0, 0, 0, 0.45);
+  font-family: 'Lato', sans-serif;
+  font-size: 16px;
+}
+
+.coach-sheet > h2 {
+  display: flex;
+  align-items: center;
+  height: 40px;
+  margin: 0;
+  padding: 0 16px;
+  background: var(--highlight-color);
+  color: #fff;
+  font-size: 18px;
+  font-weight: 700;
+  text-align: left;
+}
+
+.coach-sheet > :not(h2):not(.coach-dialog-buttons) {
+  margin: 12px 16px;
+}
+
+.coach-sheet > .coach-dialog-buttons {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin: 0;
+  padding: 8px 16px;
+  background: #e2e2e2;
+  border-top: 1px solid #cfcfcf;
+}
+
+/* a setting's row in a sheet: its name on the left, its control on the right */
+.coach-setting-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 40px;
+  border-bottom: 1px solid #cfcfcf;
+}
+
+.coach-setting-row select {
+  width: 150px;
+  height: 34px;
+  padding: 0 8px;
+  background: #fff;
+  border: 1px solid #888;
+  font: inherit;
+}
+
+.coach-btn {
+  height: 42px;
+  padding: 0 24px;
+  background: #fff;
+  border: 1px solid #888;
+  border-radius: 0;
+  color: #222;
+  font-family: 'Lato', sans-serif;
+  font-size: 16px;
+  cursor: pointer;
+}
+
+.coach-btn-primary {
+  padding: 0 32px;
+  background: var(--highlight-color);
+  border-color: var(--highlight-color);
+  color: #fff;
+  font-weight: 700;
+}
+
+.coach-btn-primary:hover {
+  filter: brightness(1.1);
+}
+
+/* Play button stop icon during coaching (only when playing) */
+.midiPlayImage.coaching.Playing::before {
+  color: #e74c3c !important;
+  content: '\f04d' !important;
+}
+
+.midiPlayImage.coaching:hover {
+  color: #ffffff;
+  background: #e74c3c;
+}
+
+.midiPlayImage.coaching:hover::before {
+  color: #ffffff !important;
+}
+
+/* Coach button active state - hidden during coaching, non-clickable */
+#coachToggleBtn.coaching-active {
+  pointer-events: none;
+}
+
+/* Static BPM/Swing labels during coaching */
+.coach-static-labels {
+  display: inline-block;
+  color: #999999;
+  font-size: 16px;
+  line-height: 48px;
+  vertical-align: top;
+  padding: 0 15px 0 8px;
+  flex: none;
+  -webkit-flex: none;
+}
+
+.coach-static-labels strong {
+  color: #cccccc;
+  font-weight: 700;
+}
+
+/* Coach badge in player bar during coaching */
+.coach-player-badge {
+  display: inline-flex;
+  align-items: center;
+  color: #ffffff;
+  font-size: 20px;
+  font-family: 'Lato', sans-serif;
+  font-weight: 700;
+  padding: 0 16px;
+  height: 48px;
+  vertical-align: top;
+  white-space: nowrap;
+  flex: none;
+  -webkit-flex: none;
+  letter-spacing: 0.5px;
+}
+
+.coach-player-badge i {
+  margin-right: 8px;
+  font-size: 26px;
+}
+
+/* Solo toggle button during coaching */
+.coach-solo-btn {
+  display: inline-flex;
+  align-items: center;
+  height: 30px;
+  padding: 0 14px;
+  margin: 9px 6px 9px 14px;
+  border-radius: 15px;
+  border: 1px solid #666;
+  color: #999;
+  font-size: 13px;
+  font-family: 'Lato', sans-serif;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  white-space: nowrap;
+}
+
+.coach-solo-btn:hover {
+  border-color: #999;
+  color: #fff;
+}
+
+.coach-solo-btn.active {
+  background: #e67e22;
+  border-color: #e67e22;
+  color: #fff;
+}
+
+.coach-solo-btn i {
+  margin-right: 6px;
+  font-size: 14px;
+}
+
+/* Debug Panel */
+#coachDebugPanel {
+  position: fixed;
+  bottom: 20px;
+  right: 20px;
+  background: rgba(0, 0, 0, 0.7);
+  color: #00ff00;
+  padding: 10px;
+  border-radius: 4px;
+  font-family: monospace;
+  font-size: 12px;
+  z-index: 1000;
+  display: none;
+  pointer-events: none;
+}
+
+/* ---- Results Dialog ---- */
+
+#coachResultsDialog {
+  z-index: 2001;
+  width: 520px;
+}
+
+.coach-results-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 8px;
+}
+
+/* a tier's count, under a bar in the tier's color */
+.coach-result-tile {
+  padding: 10px 6px 8px;
+  background: #fff;
+  border: 1px solid #cfcfcf;
+  border-top-width: 4px;
+  text-align: center;
+}
+
+.coach-result-tile.perfect {
+  border-top-color: #3498db;
+}
+
+.coach-result-tile.good {
+  border-top-color: #27ae60;
+}
+
+.coach-result-tile.close {
+  border-top-color: #f1c40f;
+}
+
+.coach-result-tile.miss {
+  border-top-color: #e74c3c;
+}
+
+.coach-result-tile.stray {
+  border-top-color: #888;
+}
+
+.coach-result-value {
+  font-size: 28px;
+  font-weight: 700;
+}
+
+.coach-result-label {
+  margin-top: 2px;
+  font-size: 13px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #555;
+}
+
+.coach-score-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 40px;
+  border-top: 1px solid #cfcfcf;
+}
+
+/* ---- Calibration Dialog ---- */
+
+#coachCalibrationDialog {
+  z-index: 2002;
+  width: 460px;
+  text-align: center;
+}
+
+/* Instructions phase */
+#calib-instructions p {
+  margin: 8px 0;
+  line-height: 1.4;
+}
+
+#calib-instructions .calib-subtle {
+  font-size: 13px;
+  color: #555;
+}
+
+/* Running phase */
+#calib-status {
+  font-size: 22px;
+  font-weight: 700;
+}
+
+#calib-hint {
+  color: #555;
+  min-height: 20px;
+  margin: 4px 0 10px;
+}
+
+#calib-beat-indicator {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: #ddd;
+  margin: 0 auto 15px;
+  transition: background 0.1s;
+}
+
+#calib-beat-indicator.calib-flash-soft {
+  animation: calib-soft-flash 0.2s ease-out;
+}
+
+@keyframes calib-soft-flash {
+  0% {
+    background: #999;
+  }
+  100% {
+    background: #ddd;
+  }
+}
+
+#calib-beat-indicator.calib-flash {
+  animation: calib-hit-flash 0.2s ease-out;
+}
+
+@keyframes calib-hit-flash {
+  0% {
+    background: var(--highlight-color);
+    transform: scale(1.2);
+  }
+  100% {
+    background: #ddd;
+    transform: scale(1);
+  }
+}
+
+/* Timing strip */
+#calib-timing-strip {
+  position: relative;
+  height: 50px;
+  margin: 10px 0;
+  overflow: hidden;
+  background: #fff;
+  border: 1px solid #cfcfcf;
+}
+
+.calib-strip-center-line {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: #ccc;
+  transform: translateX(-50%);
+}
+
+.calib-strip-label {
+  position: absolute;
+  bottom: 2px;
+  font-size: 13px;
+  color: #555;
+  text-transform: uppercase;
+}
+
+.calib-strip-label-early {
+  left: 8px;
+}
+
+.calib-strip-label-late {
+  right: 8px;
+}
+
+.calib-strip-dot {
+  position: absolute;
+  top: 50%;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: var(--highlight-color);
+  transform: translate(-50%, -50%);
+  opacity: 0.9;
+}
+
+/* the running average of the measured hits */
+#calib-strip-median {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  background: #222;
+  transform: translateX(-50%);
+}
+
+.calib-strip-caption {
+  font-size: 12px;
+  color: #555;
+  margin: -4px 0 10px;
+}
+
+#calib-progress-track {
+  height: 8px;
+  background: #e4e4e4;
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+#calib-progress-fill {
+  height: 100%;
+  width: 0;
+  background: var(--highlight-color);
+  transition: width 0.2s;
+}
+
+#calib-details {
+  font-size: 12px;
+  color: #777;
+  min-height: 16px;
+  margin-top: 6px;
+}
+
+/* Result phase */
+#calib-result-value {
+  font-size: 36px;
+  font-weight: 700;
+  color: var(--highlight-color);
+  margin: 15px 0 10px;
+}
+
+#calib-result-explanation {
+  color: #555;
+  line-height: 1.4;
+  margin-bottom: 10px;
+}
+
+#calib-result-details {
+  font-size: 12px;
+  color: #666;
+  margin-bottom: 10px;
+}
+
+/* the play-along picture: the click's notes, and where each way of playing hits */
+#calib-diagram {
+  display: block;
+  width: 100%;
+  max-width: 440px;
+  margin: 6px auto 10px;
+}
+
+#calib-diagram .calib-tick {
+  stroke: #aaa;
+  stroke-width: 2;
+}
+
+#calib-diagram .calib-tick-beat {
+  stroke: #333;
+  stroke-width: 3;
+}
+
+#calib-diagram .calib-hit-dot {
+  fill: var(--highlight-color);
+}
+
+#calib-diagram .calib-diagram-label {
+  font-size: 12px;
+  fill: #333;
+}
+
+#calib-diagram .calib-diagram-note {
+  fill: #777;
+}
+
+/* ---- Drum Map Dialog ---- */
+
+#coachDrumMapDialog {
+  z-index: 2002;
+  width: 900px;
+}
+
+/* the pads in two columns, so the whole kit fits the screen without scrolling */
+#drummap-instrument-list {
+  display: grid;
+  grid-auto-flow: column;
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: repeat(7, auto);
+  gap: 0 32px;
+}
+
+.drummap-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  border-bottom: 1px solid #cfcfcf;
+}
+
+.drummap-row.drummap-listening {
+  background: #e8f2f9;
+}
+
+.drummap-label {
+  flex: 0 0 110px;
+}
+
+.drummap-chips {
+  flex: 1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  align-items: center;
+}
+
+.drummap-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 6px;
+  background: #fff;
+  border: 1px solid #bbb;
+  font-family: monospace;
+  font-size: 13px;
+  line-height: 24px;
+}
+
+.drummap-chip-remove {
+  cursor: pointer;
+  color: #888;
+  line-height: 1;
+}
+
+.drummap-chip-remove:hover {
+  color: #e74c3c;
+}
+
+.drummap-empty {
+  color: #999;
+}
+
+.drummap-listen-prompt {
+  color: var(--highlight-color);
+  font-style: italic;
+  animation: drummap-pulse 1s ease-in-out infinite;
+}
+
+@keyframes drummap-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.5;
+  }
+}
+
+/* learn a pad for the row: hit it after pressing this */
+.drummap-learn-btn {
+  flex: 0 0 34px;
+  width: 34px;
+  height: 34px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  background: #fff;
+  border: 1px solid var(--highlight-color);
+  color: var(--highlight-color);
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.drummap-learn-btn:hover {
+  background: #e8f2f9;
+}
+
+/* Hi-Hat CC config section */
+.drummap-cc-section {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 40px;
+}
+
+.drummap-cc-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.drummap-cc-toggle input[type='checkbox'] {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--highlight-color);
+}
+
+.drummap-cc-fields {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #555;
+}
+
+.drummap-cc-fields input[type='number'] {
+  width: 48px;
+  height: 34px;
+  padding: 0 6px;
+  background: #fff;
+  border: 1px solid #888;
+  font: inherit;
+  text-align: center;
+}
+
+.drummap-cc-fields.drummap-cc-disabled {
+  opacity: 0.4;
+  pointer-events: none;
+}
+
+/* Live CC value display */
+.drummap-cc-live {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+}
+
+.drummap-cc-live.drummap-cc-disabled {
+  opacity: 0.4;
+  pointer-events: none;
+}
+
+.drummap-cc-bar-track {
+  position: relative;
+  width: 60px;
+  height: 10px;
+  background: #ddd;
+  overflow: hidden;
+}
+
+.drummap-cc-bar-fill {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 0%;
+  background: #27ae60;
+  transition: width 0.05s;
+}
+
+.drummap-cc-bar-fill.drummap-cc-closed {
+  background: var(--highlight-color);
+}
+
+.drummap-cc-bar-threshold {
+  position: absolute;
+  top: -2px;
+  bottom: -2px;
+  width: 2px;
+  background: #333;
+  transform: translateX(-50%);
+}
+
+.drummap-cc-value {
+  font-family: monospace;
+  min-width: 24px;
+  text-align: right;
+  color: #555;
+}
+
+/* Hit feedback: row flash when a mapped pad is struck */
+.drummap-row.drummap-hit {
+  animation: drummap-row-flash 0.4s ease-out;
+}
+
+@keyframes drummap-row-flash {
+  0% {
+    background: rgba(36, 132, 192, 0.25);
+  }
+  100% {
+    background: transparent;
+  }
+}
+
+/* CC-resolved hit: flash green to tell it from a direct note match */
+.drummap-row.drummap-hit-cc {
+  animation: drummap-row-flash-cc 0.4s ease-out;
+}
+
+@keyframes drummap-row-flash-cc {
+  0% {
+    background: rgba(39, 174, 96, 0.25);
+  }
+  100% {
+    background: transparent;
+  }
+}
+
+/* Hit feedback: chip highlight when its specific note is struck */
+.drummap-chip.drummap-chip-hit {
+  animation: drummap-chip-flash 0.4s ease-out;
+}
+
+@keyframes drummap-chip-flash {
+  0% {
+    background: var(--highlight-color);
+    color: #fff;
+    border-color: var(--highlight-color);
+  }
+  100% {
+    background: #fff;
+    color: #222;
+    border-color: #bbb;
+  }
+}
+
+.drummap-conflict-notice {
+  display: none;
+  font-size: 13px;
+  font-weight: 700;
+  color: #a76400;
+}
+
+/* ---- Error dialog ---- */
+
+.coach-error-dialog {
+  z-index: 2004;
+  width: 420px;
+}
+
+.coach-error-dialog p {
+  line-height: 1.4;
+}
+
+/* ---- Setup Prompt (first-run nudge) ---- */
+
+.coach-setup-prompt {
+  z-index: 2003;
+  width: 420px;
+}
+
+.coach-setup-prompt p {
+  line-height: 1.4;
+}
+
+/* Score panel: under the coach bar, above the sheet music */
+#coachScorePanel {
+  background: #2b2b2b;
+  color: #888;
+  padding: 10px 18px;
+  font-family: 'Lato', sans-serif;
+  font-size: 13px;
+}
+.coach-score-cols {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 10px 24px;
+}
+.coach-score-col.current .coach-score-label {
+  color: #ccc;
+}
+.coach-score-col:not(.current) .coach-score-nums,
+.coach-score-col:not(.current) .coach-score-missed {
+  opacity: 0.7;
+}
+.coach-score-nums {
+  font-size: 20px;
+  display: flex;
+  gap: 12px;
+}
+.coach-score-nums .perfect {
+  color: #00bfff;
+}
+.coach-score-nums .good {
+  color: #32cd32;
+}
+.coach-score-nums .close {
+  color: #ffd700;
+}
+.coach-score-none {
+  color: #666;
+}
+.coach-score-missed {
+  color: #ff5a5a;
+  margin-top: 2px;
+}
+.coach-score-offset {
+  margin-top: 2px;
+  color: #aaa;
+}
+.coach-score-recenter {
+  margin-left: 6px;
+  padding: 0 8px;
+  border: 1px solid var(--highlight-color);
+  border-radius: 3px;
+  background: transparent;
+  color: #9fd0f0;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.coach-score-recentered {
+  color: #7fd88f;
+}
+.coach-score-goal {
+  margin-top: 8px;
+  padding-top: 6px;
+  border-top: 1px solid #3a3a3a;
+  gap: 18px;
+  flex-wrap: wrap;
+}
+.coach-score-goal.tempo-raise {
+  color: #fff;
+  font-weight: 700;
+  gap: 6px;
+}
+
+.coach-score-goal.tempo-raise .fa {
+  color: var(--highlight-color);
+}
+
+.coach-score-next {
+  color: #ccc;
+}
+.coach-score-goal .ok {
+  color: #7fd88f;
+}
+.coach-score-goal .fail {
+  color: #ff8a80;
+}
+@media print {
+  #coachScorePanel {
+    display: none !important;
+  }
+}

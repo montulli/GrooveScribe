@@ -18,13 +18,13 @@ import { fileURLToPath } from 'node:url';
 //   1. `constant_ABC_*` / `constant_OUR_MIDI_*` -- declared as top-level `var`s in
 //      groove_utils.js. In production both files are classic <script> tags
 //      sharing one global scope, so groove_writer.js can reference them directly.
-//   2. `Abc` -- the abc2svg-1.js rendering engine, also a classic-script global.
+//   2. `abc2svg` -- the abc2svg-1.js rendering engine, also a classic-script global.
 // Under the vitest legacy-module transform, each file becomes its own ES module,
 // so top-level `var`s no longer leak onto `globalThis` the way they do in a
 // browser. Without shimming them, these code paths throw ReferenceError purely
 // as an artifact of the test environment, not a real product bug. The same
 // pattern is already established in tests/groove_utils/dom-and-highlight.test.js
-// for `Abc`; we extend it here to the `constant_*` set so the real render path
+// for `abc2svg`; we extend it here to the `constant_*` set so the real render path
 // (not a mock) executes for the handlers that reach it.
 const __here = path.dirname(fileURLToPath(import.meta.url));
 const __grooveUtilsSrc = fs.readFileSync(path.resolve(__here, '../../js/groove_utils.js'), 'utf8');
@@ -38,11 +38,13 @@ while ((__m = __constRe.exec(__grooveUtilsSrc))) {
   }
 }
 
-let AbcCtor;
+let abc2svgLib;
 {
   const src = fs.readFileSync(path.resolve(__here, '../../js/abc2svg-1.js'), 'utf8');
-  const factory = new Function(`${src}\n;return (typeof Abc !== 'undefined') ? Abc : undefined;`);
-  AbcCtor = factory() || null;
+  const factory = new Function(
+    `${src}\n;return (typeof abc2svg !== 'undefined') ? abc2svg : undefined;`
+  );
+  abc2svgLib = factory() || null;
 }
 
 let gw;
@@ -134,7 +136,7 @@ function buildRenderPipelineFixtures() {
 
 beforeEach(async () => {
   document.body.innerHTML = '';
-  if (AbcCtor) globalThis.Abc = AbcCtor;
+  if (abc2svgLib) globalThis.abc2svg = abc2svgLib;
   gw = await newGrooveWriter();
   gw.refresh_ABC = vi.fn();
   gw.updateCurrentURL = vi.fn();
@@ -243,14 +245,13 @@ describe('metronome options menu', () => {
     expect(document.getElementById('metronomeAutoSpeedupConfiguration').style.display).toBe('none');
   });
 
-  // BUG: root.myGrooveUtils.setMetronomeCountIn is never defined anywhere in
-  // groove_utils.js (verified by grep across the source), yet
-  // metronomeOptionsMenuPopupClick("CountIn") unconditionally calls it. Clicking
-  // "Count it in" in the real app throws a TypeError instead of toggling the
-  // count-in feature. This is a genuine product bug, not a test-harness artifact.
-  it('metronomeOptionsMenuPopupClick("CountIn") throws because setMetronomeCountIn does not exist (documented bug)', () => {
-    expect(gw.myGrooveUtils.setMetronomeCountIn).toBeUndefined();
-    expect(() => gw.metronomeOptionsMenuPopupClick('CountIn')).toThrow(TypeError);
+  it('metronomeOptionsMenuPopupClick("CountIn") toggles the count-in menu check on and off', () => {
+    const item = document.getElementById('metronomeOptionsContextMenuCountIn');
+    expect(item).not.toBeNull();
+    gw.metronomeOptionsMenuPopupClick('CountIn');
+    expect(item.className).toContain('menuChecked');
+    gw.metronomeOptionsMenuPopupClick('CountIn');
+    expect(item.className).not.toContain('menuChecked');
   });
 
   it('metronomeOptionsMenuPopupClick("OffTheOne") opens the non-triplet offset submenu by default', () => {
