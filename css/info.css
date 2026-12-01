@@ -8,7 +8,8 @@ body {
   background: var(--page-bg);
   color: var(--text);
   font:
-    17px/1.6 'Lato',
+    17px/1.6 'Manrope',
+    'Lato',
     Calibri,
     sans-serif;
 }
@@ -27,11 +28,17 @@ header .tile {
   justify-content: center;
   width: 48px;
   height: 48px;
-  background: var(--black);
 }
+/* the "g" on a small rounded black tile, as in the editor */
 header .tile img {
   display: block;
-  height: 40px;
+  box-sizing: border-box;
+  width: 38px;
+  height: 38px;
+  padding: 3px;
+  background: var(--black);
+  border: 1px solid var(--card-border);
+  border-radius: 10px;
 }
 header .word {
   display: block;
@@ -48,18 +55,17 @@ header .title {
 }
 header .open {
   margin: 0 12px 0 auto;
-  padding: 6px 14px;
-  color: var(--gray-93);
-  font-size: 12px;
+  padding: 6px 16px;
+  color: var(--white);
+  font-size: 13px;
   font-weight: 700;
   text-decoration: none;
-  text-transform: uppercase;
   white-space: nowrap;
-  border: 1px solid var(--gray-93);
-  border-radius: 17px;
+  border: 2px solid var(--card-border);
+  border-radius: 999px;
 }
 header .open:hover {
-  background: var(--wash-15);
+  background: var(--card-border);
 }
 
 main {
@@ -85,7 +91,7 @@ section {
   padding: 18px 22px 20px;
   background: var(--card-bg);
   border: 1px solid var(--card-border);
-  border-radius: 8px;
+  border-radius: 18px;
   box-shadow: 0 3px 10px var(--shadow-35);
 }
 h3 {

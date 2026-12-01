@@ -39,7 +39,7 @@ button {
   display: inline-block;
   background-color: var(--player-bg);
   width: 100%; /* expand to the surounding element */
-  font-family: 'Lato', sans-serif;
+  font-family: 'Manrope', 'Lato', sans-serif;
   white-space: nowrap;
   border-radius: 5px;
 }
@@ -320,18 +320,26 @@ input[type='range']:active::-webkit-slider-thumb {
 }
 #midiPlayer .tempoTextField {
   margin-top: 1px;
+  color: var(--player-value);
+  font-weight: 800;
 }
 #midiPlayer .tempoLabel,
 #midiPlayer .swingLabel {
   vertical-align: top;
   flex: none;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  line-height: 22px;
 }
 #midiPlayer .swingOutput {
   vertical-align: top;
+  font-weight: 800;
 }
 #midiPlayer .MIDIPlayTime {
   width: 130px;
   vertical-align: top;
+  font-weight: 800;
 }
 
 /* the bar's BPM and Swing sliders: bright, high contrast, the same height as their row. The filled /
@@ -354,7 +362,7 @@ input[type='range']:active::-webkit-slider-thumb {
 }
 #midiPlayer input[type='range']::-webkit-slider-runnable-track {
   height: 8px;
-  border: 1px solid var(--black);
+  border: 0;
   border-radius: 5px;
 }
 #midiPlayer input[type='range']::-webkit-slider-thumb {
@@ -372,7 +380,7 @@ input[type='range']:active::-webkit-slider-thumb {
 }
 #midiPlayer input[type='range']::-moz-range-track {
   height: 8px;
-  border: 1px solid var(--black);
+  border: 0;
   border-radius: 5px;
 }
 #midiPlayer input[type='range']::-moz-range-thumb {

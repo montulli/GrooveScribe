@@ -131,13 +131,15 @@ function GrooveWriter() {
 
   // local constants (UI colors used only by the note setters; the shared "on"
   // colors the gridState readers also compare against now live in constants.js)
-  var constant_note_on_color_hex = '#000000'; // black
-  var constant_note_off_color_hex = '#FFF';
-  var constant_note_border_color_hex = '#999';
-  var constant_hihat_note_off_color_hex = '#CCC';
+  // (the grid sits on a dark card: notes that are on are light blue, empty ones a grey outline)
+  var constant_note_on_color_hex = '#5AAEFF'; // light blue, = constant_note_on_color_rgb
+  var constant_note_off_color_hex = 'transparent'; // an empty circle shows the row behind it
+  var constant_note_border_color_hex = '#7C8088';
+  var constant_note_on_border_color_hex = '#5AAEFF';
+  var constant_hihat_note_off_color_hex = '#5F636A';
   var constant_note_hidden_color_rgb = 'transparent';
-  var constant_sticking_right_off_color_rgb = 'rgb(204, 204, 204)';
-  var constant_sticking_left_off_color_rgb = 'rgb(204, 204, 204)';
+  var constant_sticking_right_off_color_rgb = 'rgb(95, 99, 106)';
+  var constant_sticking_left_off_color_rgb = 'rgb(95, 99, 106)';
   var constant_snare_accent_on_color_hex = '#FFF';
 
   // functions below
@@ -263,7 +265,7 @@ function GrooveWriter() {
         document.getElementById('tom_circle' + tom_num + '-' + id).style.backgroundColor =
           constant_note_on_color_hex;
         document.getElementById('tom_circle' + tom_num + '-' + id).style.borderColor =
-          constant_note_border_color_hex;
+          constant_note_on_border_color_hex;
         if (make_sound)
           switch (tom_num) {
             case 1:
@@ -319,7 +321,7 @@ function GrooveWriter() {
         document.getElementById('kick_circle' + id).style.backgroundColor =
           constant_note_on_color_hex;
         document.getElementById('kick_circle' + id).style.borderColor =
-          constant_note_border_color_hex;
+          constant_note_on_border_color_hex;
         if (make_sound) play_single_note_for_note_setting(constant_OUR_MIDI_KICK_NORMAL);
         break;
       case 'splash':
@@ -365,7 +367,7 @@ function GrooveWriter() {
         document.getElementById('snare_circle' + id).style.backgroundColor =
           constant_note_on_color_hex;
         document.getElementById('snare_circle' + id).style.borderColor =
-          constant_note_border_color_hex;
+          constant_note_on_border_color_hex;
         if (make_sound) play_single_note_for_note_setting(constant_OUR_MIDI_SNARE_NORMAL);
         break;
       case 'flam':
@@ -384,7 +386,7 @@ function GrooveWriter() {
         document.getElementById('snare_circle' + id).style.backgroundColor =
           constant_note_on_color_hex;
         document.getElementById('snare_circle' + id).style.borderColor =
-          constant_note_border_color_hex;
+          constant_note_on_border_color_hex;
         document.getElementById('snare_accent' + id).style.color =
           constant_snare_accent_on_color_hex;
         if (make_sound) play_single_note_for_note_setting(constant_OUR_MIDI_SNARE_ACCENT);
@@ -629,7 +631,7 @@ function GrooveWriter() {
     // turn this one on;
     class_cur_all_notes_highlight_id = id;
     document.getElementById('bg-highlight' + class_cur_all_notes_highlight_id).style.background =
-      'rgba(50, 126, 173, 0.2)';
+      'rgba(43, 155, 255, 0.18)';
   }
 
   function hilight_note(instrument, percent_complete) {

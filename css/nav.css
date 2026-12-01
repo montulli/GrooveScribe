@@ -9,7 +9,7 @@
   z-index: 998;
   width: 100%;
   height: 49px; /* 48px + its 1px bottom border; the player bar sits at top: 49px */
-  border-bottom: 1px solid var(--black);
+  border-bottom: 1px solid var(--divider-color);
   background: linear-gradient(to right, var(--header-bg-start-color), var(--header-bg-end-color));
   display: flex;
   align-items: center;
@@ -44,18 +44,17 @@
   height: 34px;
   margin-right: 6px;
   padding: 0 6px;
-  border: 1px solid var(--gray-93);
-  border-radius: 17px;
-  color: var(--gray-93);
-  font-size: 10px;
-  font-weight: bold;
+  border: 2px solid var(--button-outline-color);
+  border-radius: 999px;
+  color: var(--white);
+  font-size: 12px;
+  font-weight: 700;
   line-height: 1.1;
   text-align: center;
-  text-transform: uppercase;
   cursor: pointer;
 }
 #viewEditButton:hover {
-  background: var(--wash-15);
+  background: var(--button-bg-color);
 }
 #hamburgerButton {
   display: flex;
@@ -63,11 +62,15 @@
   justify-content: center;
   width: 40px;
   height: 40px;
+  border-radius: 50%;
   color: var(--white);
   cursor: pointer;
 }
-/* below ~660px the full-size top bar no longer fits (the metronome row runs into View/Edit) */
-@media screen and (max-width: 660px) {
+#hamburgerButton:hover {
+  background: var(--button-bg-color);
+}
+/* below ~820px the full-size top bar no longer fits (the metronome pills run into View/Edit) */
+@media screen and (max-width: 820px) {
   #logoTextUpperLeft,
   #metronomeLabel {
     display: none;
@@ -77,11 +80,13 @@
   }
   #viewEditButton {
     width: 70px;
-    font-size: 9px;
+    font-size: 11px;
   }
   #metronomeContainer .metronomeButton {
     margin: 0;
-    padding: 2px 3px;
+    padding: 0 7px;
+    height: 28px;
+    line-height: 24px;
   }
 }
 
@@ -95,9 +100,10 @@
   width: 250px;
   max-height: calc(100vh - 60px);
   overflow-y: auto;
-  background: var(--gray-17);
-  border: 1px solid var(--black);
-  box-shadow: -2px 4px 12px var(--shadow-50);
+  background: var(--card-bg-color);
+  border: 1px solid var(--divider-color);
+  border-radius: 0 0 0 18px;
+  box-shadow: -2px 8px 24px var(--shadow-50);
 }
 #hamburgerMenu.open {
   display: flex;
@@ -109,15 +115,19 @@
   box-sizing: border-box;
   min-height: 48px;
   padding: 0 16px;
-  border-bottom: 1px solid var(--black);
-  color: var(--gray-87);
+  border-bottom: 1px solid var(--divider-color);
+  color: var(--text-color);
   font-size: 16px;
+  font-weight: 600;
   line-height: 48px;
   cursor: pointer;
 }
+.menuItem:last-child {
+  border-bottom: 0;
+}
 .menuItem:hover,
 .menuItem:active {
-  background: var(--gray-27);
+  background: var(--button-bg-color);
   color: var(--white);
 }
 .menuIcon {
@@ -131,25 +141,26 @@
 }
 .menuValue {
   float: right;
-  color: var(--green);
+  color: var(--highlight-color);
+  font-weight: 800;
 }
 #timeSigLabel {
   font-size: 16px;
 }
 /* permutations are only available in 4/4 (groove_writer.js toggles .enabled) */
 #permutationAnchor {
-  color: var(--gray-47);
+  color: var(--note-off-color);
 }
 #permutationAnchor.enabled,
 #permutationAnchor.buttonSelected {
-  color: var(--gray-93);
+  color: var(--text-color);
 }
 /* Advanced Edit is on: a green check on the right instead of a highlighted row */
 #advancedEditAnchor.buttonSelected:after {
   float: right;
   font-family: FontAwesome;
   content: '\f00c';
-  color: var(--green);
+  color: var(--highlight-color);
 }
 
 /* ---- dialogs (.navModal): Groove Setup, Auto Speed Up ---- */
@@ -168,11 +179,12 @@
 .navModalCard {
   box-sizing: border-box;
   width: min(420px, calc(100vw - 24px));
-  padding: 12px;
-  background: var(--gray-22);
-  border: 2px solid var(--black);
-  border-radius: 8px;
-  color: var(--gray-93);
+  padding: 16px;
+  background: var(--card-bg-color);
+  border: 1px solid var(--divider-color);
+  border-radius: 20px;
+  box-shadow: 0 12px 32px var(--shadow-60);
+  color: var(--text-color);
   max-height: calc(100dvh - 16px); /* the visible height, excluding a phone browser's address bar */
   overflow-y: auto;
 }
@@ -190,7 +202,9 @@
   margin-bottom: 8px;
 }
 .navModalLabel {
+  color: var(--muted-text-color);
   font-size: 15px;
+  font-weight: 600;
 }
 .navModalControl {
   display: flex;
@@ -199,19 +213,19 @@
 }
 .navModal select {
   height: 36px;
-  padding: 0 8px;
+  padding: 0 12px;
   font-size: 16px;
-  color: var(--gray-13);
-  background: var(--gray-93);
-  border: 1px solid var(--gray-60);
-  border-radius: 4px;
+  color: var(--text-color);
+  background: var(--field-bg-color);
+  border: 1px solid var(--button-outline-color);
+  border-radius: 12px;
 }
 #timeSigPopupTimeSigTop,
 #timeSigPopupTimeSigBottom {
   font-size: 16px;
-  font-weight: 500;
-  color: var(--gray-40);
-  background-color: var(--gray-93);
+  font-weight: 700;
+  color: var(--text-color);
+  background-color: var(--field-bg-color);
   vertical-align: top;
   padding-left: 8px;
   width: 64px;
@@ -225,11 +239,15 @@
   height: 44px;
   margin-top: 4px;
   font-size: 16px;
+  font-weight: 700;
   color: var(--white);
-  background: var(--blue);
+  background: var(--highlight-color);
   border: 0;
-  border-radius: 6px;
+  border-radius: 999px;
   cursor: pointer;
+}
+.navModalDone:hover {
+  background: var(--highlight-hover-color);
 }
 
 #view-edit-switch {
@@ -241,7 +259,7 @@
   float: right;
   font-family: FontAwesome;
   content: '\f0d9';
-  color: var(--gray-60);
+  color: var(--muted-text-color);
 }
 /* keep the time signature (sup/sub) from stretching its row taller than the others */
 #timeSigLabel sup,
@@ -261,10 +279,11 @@
 .noteContextMenu > ul.navMenu,
 div.navMenu {
   box-sizing: border-box;
-  background: var(--gray-17);
-  color: var(--gray-87);
-  border: 1px solid var(--black);
-  box-shadow: -2px 4px 12px var(--shadow-50);
+  background: var(--card-bg-color);
+  color: var(--text-color);
+  border: 1px solid var(--divider-color);
+  border-radius: 16px;
+  box-shadow: -2px 8px 24px var(--shadow-50);
 }
 .noteContextMenu > ul.navMenu {
   top: 0;
@@ -286,18 +305,18 @@ div.navMenu li {
   box-sizing: border-box;
   min-height: 48px;
   padding: 0 16px;
-  border-bottom: 1px solid var(--black);
+  border-bottom: 1px solid var(--divider-color);
   font-size: 16px;
   line-height: 48px;
   cursor: pointer;
 }
 .noteContextMenu > ul.navMenu li:hover,
 .navMenu .grooveListLI:hover {
-  background: var(--gray-27);
+  background: var(--button-bg-color);
   color: var(--white);
 }
 .noteContextMenu > ul.navMenu li:last-child {
-  border-bottom: 1px solid var(--black);
+  border-bottom: 0;
 }
 /* the groove list is one <ul> per category inside the wrapper */
 .navMenu .grooveListUL {
@@ -305,12 +324,15 @@ div.navMenu li {
   padding: 0;
   list-style: none;
   background: transparent;
-  color: var(--gray-87);
+  color: var(--text-color);
 }
 .navMenu .grooveListHeaderLI {
-  background: var(--highlight-color);
-  color: var(--white);
-  font-weight: bold;
+  background: var(--strip-bg-color);
+  color: var(--highlight-color);
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
   cursor: default;
 }
 /* menu labels are bold in the markup for the note menus; keep them regular weight here */
@@ -322,7 +344,7 @@ div.navMenu li {
 .noteContextMenu > ul.navMenu li.menuInfo:hover {
   min-height: 0;
   padding: 12px 16px;
-  color: var(--gray-60);
+  color: var(--muted-text-color);
   font-size: 14px;
   line-height: 1.3;
   background: transparent;
@@ -338,11 +360,17 @@ div.navMenu li {
   justify-content: center;
   width: 48px; /* as wide as the bar is tall (49px less its 1px border): a square tile */
   margin: 0 4px 0 -6px; /* flush with the left edge: cancels #TopNav's 6px side padding */
-  background: var(--black);
 }
+/* the "g" sits on a small rounded black tile */
 #logoIconUpperLeft img {
   display: block;
-  height: 40px;
+  box-sizing: border-box;
+  width: 38px;
+  height: 38px;
+  padding: 3px;
+  background: var(--black);
+  border: 1px solid var(--button-outline-color);
+  border-radius: 10px;
 }
 
 /* stacked label-over-input rows (Titles dialog) */
@@ -359,14 +387,21 @@ div.navMenu li {
   box-sizing: border-box;
   width: 100%;
   height: 36px;
-  padding: 0 8px;
+  padding: 0 14px;
   font-size: 16px;
-  color: var(--gray-13);
-  background: var(--gray-93);
-  border: 1px solid var(--gray-60);
-  border-radius: 4px;
+  color: var(--text-color);
+  background: var(--field-bg-color);
+  border: 1px solid var(--button-outline-color);
+  border-radius: 999px;
+}
+/* form controls do not inherit the page font on their own */
+.navModal button,
+.navModal select,
+.navModal input {
+  font-family: inherit;
 }
 .navModal input[type='checkbox'] {
+  accent-color: var(--highlight-color);
   width: 20px;
   height: 20px;
 }
@@ -377,36 +412,56 @@ div.navMenu li {
   display: block;
 }
 .navModalInputWrap input[type='text'] {
-  padding-right: 32px;
+  padding-right: 36px;
 }
 .navModalClear {
   position: absolute;
   top: 0;
-  right: 0;
+  right: 4px;
   width: 32px;
   height: 32px;
   padding: 0;
-  color: var(--gray-47);
+  color: var(--note-off-color);
   font-size: 18px;
   background: none;
   border: 0;
   cursor: pointer;
 }
 .navModalClear:hover {
-  color: var(--gray-13);
+  color: var(--white);
 }
 /* nothing to clear */
 .navModalInputWrap.empty .navModalClear {
   display: none;
 }
 
-/* very narrow phones (360px and below): squeeze the metronome row so it clears View/Edit */
-@media screen and (max-width: 380px) {
+/* phones: smaller pills so the metronome row clears View/Edit */
+@media screen and (max-width: 440px) {
   #upperLeft {
     font-size: 11px;
   }
   #metronomeContainer .metronomeButton {
-    padding: 2px 2px;
+    height: 26px;
+    padding: 0 4px;
+    line-height: 22px;
+  }
+  #viewEditButton {
+    width: 62px;
+    height: 32px;
+    font-size: 10px;
+  }
+}
+/* very narrow phones (400px and below): squeeze the metronome row so it clears View/Edit */
+@media screen and (max-width: 400px) {
+  #upperLeft {
+    font-size: 10px;
+  }
+  #metronomeContainer .metronomeButton {
+    padding: 0 3px;
+  }
+  #viewEditButton {
+    width: 54px;
+    margin-right: 2px;
   }
 }
 
@@ -417,7 +472,7 @@ div.navMenu li {
   text-align: center;
 }
 .navModalSummary span {
-  color: var(--green);
+  color: var(--highlight-color);
   font-weight: bold;
 }
 .navModal input[type='range'] {
@@ -432,10 +487,14 @@ div.navMenu li {
   cursor: pointer;
 }
 
-/* the selected metronome interval (Off / 4th / 8th / 16th) is green; the Options button keeps its
- * own white "active" look */
+/* the selected metronome interval (Off / 4th / 8th / 16th) is an accent-blue pill; the Options button
+ * keeps its outlined look */
 #metronomeContainer .metronomeButton.buttonSelected {
-  color: var(--green);
+  color: var(--white);
+  background: var(--highlight-color);
+}
+#metronomeContainer .metronomeButton.Options.buttonSelected {
+  background: var(--button-bg-color);
 }
 
 /* Cancel / Done side by side */
@@ -451,21 +510,22 @@ div.navMenu li {
 .navModalCancel {
   height: 44px;
   font-size: 16px;
-  color: var(--gray-93);
-  background: var(--gray-33);
+  font-weight: 700;
+  color: var(--text-color);
+  background: var(--button-bg-color);
   border: 0;
-  border-radius: 6px;
+  border-radius: 999px;
   cursor: pointer;
 }
 .navModalCancel:hover {
-  background: var(--gray-40);
+  background: var(--button-outline-color);
 }
 
 /* ---- Edit / Display / Share & Export submenus ---- */
 /* the keyboard shortcut hint on the Undo / Redo rows */
 .menuHint {
   float: right;
-  color: var(--gray-53);
+  color: var(--muted-text-color);
   font-size: 13px;
 }
 /* a row that toggles something: groove_writer.js sets .ClickToHide on it while the thing is
@@ -485,9 +545,8 @@ li#advancedEditSlot {
 /* separator between the text fields and the time signature in the Groove Setup dialog */
 .navModalDivider {
   height: 1px;
-  margin: 2px 0 8px;
-  background: var(--black);
-  border-bottom: 1px solid var(--gray-29);
+  margin: 4px 0 10px;
+  background: var(--divider-color);
 }
 
 /* keyboard shortcut hints mean nothing on a phone */
@@ -510,45 +569,45 @@ li#advancedEditSlot {
   height: 40px;
 }
 
-/* ---- dialog sliders: bright, high-contrast on the dark card ---- */
+/* ---- dialog sliders: an accent-blue thumb on a dark track ---- */
 
 .navModal input[type='range']::-webkit-slider-runnable-track {
-  height: 8px;
-  background: var(--gray-71);
-  border: 1px solid var(--black);
-  border-radius: 5px;
+  height: 6px;
+  background: var(--button-outline-color);
+  border: 0;
+  border-radius: 3px;
 }
 .navModal input[type='range']::-webkit-slider-thumb {
-  width: 24px;
-  height: 24px;
-  margin-top: -9px; /* centres the thumb on the 8px track */
-  background: var(--green);
-  border: 3px solid var(--white);
+  width: 22px;
+  height: 22px;
+  margin-top: -8px; /* centres the thumb on the 6px track */
+  background: var(--highlight-color);
+  border: 0;
   border-radius: 50%;
   box-shadow: 0 1px 4px var(--shadow-60);
 }
 .navModal input[type='range']::-moz-range-track {
-  height: 8px;
-  background: var(--gray-71);
-  border: 1px solid var(--black);
-  border-radius: 5px;
+  height: 6px;
+  background: var(--button-outline-color);
+  border: 0;
+  border-radius: 3px;
 }
 .navModal input[type='range']::-moz-range-thumb {
-  width: 18px;
-  height: 18px;
-  background: var(--green);
-  border: 3px solid var(--white);
+  width: 22px;
+  height: 22px;
+  background: var(--highlight-color);
+  border: 0;
   border-radius: 50%;
   box-shadow: 0 1px 4px var(--shadow-60);
 }
 .navModal input[type='range']:focus::-webkit-slider-runnable-track {
-  background: var(--gray-82);
+  background: var(--button-outline-color);
 }
 .navModal input[type='range']:active::-webkit-slider-thumb {
-  background: var(--green-light);
+  background: var(--highlight-hover-color);
 }
 .navModal input[type='range']:active::-moz-range-thumb {
-  background: var(--green-light);
+  background: var(--highlight-hover-color);
 }
 
 /* rows that only make sense in the native apps; js/screenOrientation.js adds .capacitor-native */

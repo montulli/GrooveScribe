@@ -59,6 +59,27 @@
   --navy: #000099;
   --navy-bright: #0000bb;
 
+  /* the dark "ink" scale the editor is built on (darkest first) */
+  --ink-950: #0f1013; /* top bar */
+  --ink-900: #141518; /* page background */
+  --ink-850: #191b1f; /* grid row strips, text fields */
+  --ink-800: #222428; /* cards: player bar, note grid, menus, dialogs */
+  --ink-700: #2e3136; /* filled buttons, dividers, hover */
+  --ink-600: #3b3e44; /* outlined buttons, slider tracks */
+  --ink-400: #7c8088; /* the outline of an empty note */
+  --ink-300: #a4a8af; /* secondary labels */
+  --ink-100: #e9ebee; /* body text */
+
+  /* the accent blue (selected buttons, sliders) and the lighter blue of a note that is on */
+  --accent: #2b9bff;
+  --accent-hover: #4aaaff;
+  --accent-note: #5aaeff;
+  --accent-wash: rgba(43, 155, 255, 0.16);
+
+  /* the primary-action teal (Play, Add measure) */
+  --action: #249e7f;
+  --action-hover: #29b390;
+
   /* header teals */
   --teal-dark: #243640;
   --teal-mid: #2a404d;
@@ -82,18 +103,26 @@
 
   /* ---------------------------------------------------------------- 2. Roles */
 
-  /* the editor (editor.css) */
-  --header-bg-color: var(--teal-dark);
-  --header-bg-start-color: var(--teal-mid);
-  --header-bg-end-color: var(--teal-darker);
-  --bpm-bg-color: var(--gray-13);
-  --side-bg-color: var(--gray-22);
-  --bottom-bg-color: var(--gray-22);
-  --side-highlight-bg-color: var(--blue);
-  --note-overlay-bg-color: var(--mint);
-  --highlight-color: var(--blue);
-  --highlight-color-on-white: var(--blue);
-  --muted-text-color: var(--gray-76);
+  /* the editor (editor.css, nav.css) */
+  --header-bg-start-color: var(--ink-950);
+  --header-bg-end-color: var(--ink-950);
+  --page-bg-color: var(--ink-900);
+  --card-bg-color: var(--ink-800);
+  --strip-bg-color: var(--ink-850);
+  --field-bg-color: var(--ink-850);
+  --button-bg-color: var(--ink-700);
+  --button-outline-color: var(--ink-600);
+  --divider-color: var(--ink-700);
+  --text-color: var(--ink-100);
+  --sheet-bg-color: var(--white);
+  --highlight-color: var(--accent);
+  --highlight-hover-color: var(--accent-hover);
+  --highlight-color-on-white: var(--accent);
+  --action-color: var(--action);
+  --action-hover-color: var(--action-hover);
+  --note-on-color: var(--accent-note);
+  --note-off-color: var(--ink-400);
+  --muted-text-color: var(--ink-300);
 
   /* the MIDI player and the sheet-music highlight (player.css): light by default, as in the embed
    * pages; the editor's player bar (#midiPlayer) is dark (see below) */
@@ -119,40 +148,40 @@
   --note-highlight-opacity: 0.25;
 
   /* the About and Help pages (info.css) */
-  --page-bg: var(--gray-22);
-  --card-bg: var(--gray-17);
-  --card-border: var(--black);
-  --header-start: var(--teal-mid);
-  --header-end: var(--teal-darker);
-  --text: var(--gray-87);
+  --page-bg: var(--ink-900);
+  --card-bg: var(--ink-800);
+  --card-border: var(--ink-700);
+  --header-start: var(--ink-950);
+  --header-end: var(--ink-950);
+  --text: var(--ink-100);
   --text-strong: var(--white);
-  --text-dim: var(--gray-60);
-  --link: var(--blue-link);
+  --text-dim: var(--ink-300);
+  --link: var(--accent-note);
 }
 
 /* the editor's player bar is dark and uses the accent colour */
 #midiPlayer {
-  --player-bg: var(--gray-13);
-  --player-border: var(--navy);
-  --player-icon: var(--gray-80);
+  --player-bg: var(--ink-800);
+  --player-border: var(--ink-950);
+  --player-icon: var(--ink-100);
   --player-label: var(--muted-text-color);
-  --player-value: var(--muted-text-color);
-  --player-button-bg: var(--gray-40);
-  --player-button-text: var(--gray-80);
-  --player-button-bg-hover: var(--gray-47);
-  --player-expand-hover: var(--blue-light);
-  --player-input-text: var(--blue-sky);
-  --player-slider-bg: var(--gray-53);
-  --player-track: var(--gray-27);
-  --player-track-focus: var(--gray-40);
-  --player-track-before: var(--blue);
-  --player-track-after: var(--gray-71);
-  --player-thumb: var(--green);
-  --player-thumb-border: var(--white);
-  --player-thumb-active: var(--green-light);
+  --player-value: var(--white);
+  --player-button-bg: var(--action);
+  --player-button-text: var(--white);
+  --player-button-bg-hover: var(--action-hover);
+  --player-expand-hover: var(--accent-hover);
+  --player-input-text: var(--accent);
+  --player-slider-bg: var(--ink-600);
+  --player-track: var(--ink-600);
+  --player-track-focus: var(--ink-600);
+  --player-track-before: var(--accent);
+  --player-track-after: var(--ink-600);
+  --player-thumb: var(--accent);
+  --player-thumb-border: var(--accent);
+  --player-thumb-active: var(--accent-hover);
 }
 /* ...and so is the sheet-music highlight inside the editor */
 #GrooveWriter {
   --note-highlight: var(--highlight-color);
-  --note-highlight-opacity: 0.2;
+  --note-highlight-opacity: 0.25;
 }

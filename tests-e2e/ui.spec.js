@@ -17,7 +17,7 @@ const GROOVE =
   '?TimeSig=4/4&Div=16&Tempo=80&Measures=1' +
   '&H=|xxxxxxxxxxxxxxxx|&S=|----O-------O---|&K=|o---------o-----|';
 
-const GREEN = 'rgb(98, 192, 76)';
+const ACCENT = 'rgb(43, 155, 255)'; // --accent in css/theme.css
 
 // labels of the top-level menu items that are currently visible
 function visibleMenuLabels(page) {
@@ -305,14 +305,15 @@ test.describe('top bar', () => {
     expect(heights[0]).toBe(heights[1]);
   });
 
-  test('the selected metronome interval is green', async ({ page }) => {
+  test('the selected metronome interval is an accent-blue pill', async ({ page }) => {
     const color = (id) =>
-      page.evaluate((i) => getComputedStyle(document.getElementById(i)).color, id);
-    expect(await color('metronomeOff')).toBe(GREEN);
+      page.evaluate((i) => getComputedStyle(document.getElementById(i)).backgroundColor, id);
+    // polled: the pill fades to its colour (a 0.1s transition)
+    await expect.poll(() => color('metronomeOff')).toBe(ACCENT);
     await page.click('#metronome8ths');
     await page.mouse.move(5, 400);
-    await expect.poll(() => color('metronome8ths')).toBe(GREEN);
-    expect(await color('metronomeOff')).not.toBe(GREEN);
+    await expect.poll(() => color('metronome8ths')).toBe(ACCENT);
+    expect(await color('metronomeOff')).not.toBe(ACCENT);
   });
 });
 
@@ -495,7 +496,7 @@ test.describe('info pages', () => {
       await expect(page.locator('main section')).toHaveCount(sections);
       // the shared stylesheet is applied: the app's dark background
       const bg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
-      expect(bg).toBe('rgb(57, 57, 57)');
+      expect(bg).toBe('rgb(20, 21, 24)'); // --page-bg
       const overflow = await page.evaluate(
         () => document.documentElement.scrollWidth > window.innerWidth
       );
@@ -521,7 +522,7 @@ test.describe('info pages', () => {
         bpm: getComputedStyle(document.querySelector('.tempoRow')).display,
       }));
       expect(styles.header).toContain('linear-gradient');
-      expect(styles.player).toBe('rgb(34, 34, 34)');
+      expect(styles.player).toBe('rgb(34, 36, 40)'); // the dark player card
       expect(styles.bpm).toBe('flex');
     });
   }
