@@ -154,9 +154,9 @@ export default [
     },
   },
 
-  // Node build scripts (ES modules run by Node, e.g. the Capacitor web-dir builder).
+  // Node scripts (ES modules run by Node): build helpers and Claude Code hooks.
   {
-    files: ['scripts/**/*.mjs'],
+    files: ['scripts/**/*.mjs', '.claude/hooks/**/*.mjs'],
     languageOptions: {
       ecmaVersion: 2022,
       sourceType: 'module',

@@ -12,6 +12,9 @@ build step). A groove is encoded in the URL, rendered to sheet music as SVG
   (CORS on the `*-ogg.js` files).
 - No compile/bundle: source in `js/` is loaded directly as native ES modules
   (`<script type="module">`). Editing a file = refresh the page.
+- **Windows:** setup is in `WINDOWS_SETUP.md`. The E2E snapshots are Linux-only
+  (`*-chromium-linux.*`), so skip `npm run test:e2e` on Windows and never commit
+  `*-win32.*` snapshots; everything else in the verify loop runs as normal.
 
 ### Verify loop (run after every change; all must stay green)
 
@@ -27,6 +30,18 @@ build step). A groove is encoded in the URL, rendered to sheet music as SVG
 
 Standing rule for all refactoring here: **nothing functional may change** —
 prove it with the golden-master E2E, not by eyeballing.
+
+## Git workflow
+
+- **Never commit on `master` or push to it.** All changes reach `master` through a reviewed pull request.
+- Start each piece of work on a new feature branch (`git switch -c <short-description>`), branched from
+  `master` unless the user names another base branch.
+- Commit there, push the branch (`git push -u origin <branch>`), and open a PR into `master`
+  (`gh pr create --base master`); the PR is how the change gets merged.
+- If the working tree is on `master` when changes are ready to commit, create the feature branch first:
+  the uncommitted changes move to it.
+- Enforced by a PreToolUse hook (`.claude/hooks/protect-master.mjs`, registered in `.claude/settings.json`)
+  that blocks `git commit` on `master`/`main` and any `git push` targeting them.
 
 ## Architecture
 
