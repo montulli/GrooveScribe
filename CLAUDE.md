@@ -124,7 +124,9 @@ Entry/support: `main.js` (index.html bootstrap, wires `window.myGrooveWriter` et
 - **Stylesheets (`css/`):** `theme.css` (colours), `player.css` (the MIDI player + sheet-music display; used by the
   editor _and_ the embed pages), `editor.css` (the editor page: frame, note grid, popups, share box, print),
   `nav.css` (top bar, hamburger menu, dialogs, popup menus), `info.css` (About / Help), plus the tiny
-  `grooveDB_authoring.css` / `groove_debug.css`. Load order in `index.html`: theme, editor, player, nav.
+  `grooveDB_authoring.css` / `groove_debug.css`, and `modern.css` (the MikesLessons.com look: restyles the
+  editor's top bar, player bar, cards, note grid, menus and dialogs; colours from its `--ml-*` roles in theme.css).
+  Load order in `index.html`: theme, editor, player, nav, modern.
   Embeds load theme + player (via `groove_display.js`). `tests/theme.test.js` fails on an unused stylesheet.
   Popup menus opened from the hamburger menu / metronome Options carry the class `navMenu`.
 - **Colours live in `css/theme.css` only.** Our stylesheets contain no colour values: they use the
