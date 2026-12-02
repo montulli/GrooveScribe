@@ -19,6 +19,7 @@ const GROOVE =
 
 // the modern look (theme.css palette: --brand-blue, --ink-05, --brand-green)
 const ACCENT_BLUE = 'rgb(30, 144, 255)';
+const ACCENT_BLUE_LIGHT = 'rgb(61, 155, 255)'; // --brand-blue-light: bottom-row text while on
 const PAGE_INK = 'rgb(12, 14, 17)';
 const GO_GREEN = 'rgb(31, 166, 122)';
 
@@ -627,9 +628,9 @@ test.describe('bottom action row', () => {
     await expect(page.locator('#showHideTomsButton')).toHaveClass(/ClickToHide/);
     await expect
       .poll(() =>
-        page.evaluate(() => getComputedStyle(document.getElementById('bottomToms')).backgroundColor)
+        page.evaluate(() => getComputedStyle(document.getElementById('bottomToms')).color)
       )
-      .toBe(ACCENT_BLUE);
+      .toBe(ACCENT_BLUE_LIGHT);
 
     await page.click('#bottomStickings');
     await expect(page.locator('.stickings-container').first()).toBeVisible();

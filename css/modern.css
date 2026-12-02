@@ -134,7 +134,7 @@ body,
 /* --------------------------------------------------------------- player bar */
 #midiPlayer {
   top: 72px;
-  height: 92px;
+  height: 64px;
   box-sizing: border-box;
   padding: 0 24px;
   display: flex;
@@ -150,19 +150,19 @@ body,
 #midiPlayer .playerControlsRow {
   display: flex;
   align-items: center;
-  gap: 24px;
+  gap: 20px;
   height: auto;
   padding: 0;
 }
 #midiPlayer .midiPlayImage {
-  width: 64px;
-  height: 64px;
-  line-height: 64px;
+  width: 44px;
+  height: 44px;
+  line-height: 44px;
   margin: 0;
-  font-size: 24px;
+  font-size: 17px;
   color: var(--ml-paper);
   background: var(--ml-go);
-  box-shadow: 0 8px 24px var(--ml-go-glow);
+  box-shadow: 0 4px 14px var(--ml-go-glow);
   transition:
     background 0.15s ease,
     transform 0.15s ease;
@@ -175,17 +175,17 @@ body,
 #midiPlayer .midiPlayImage.Paused::before {
   color: var(--ml-paper);
   letter-spacing: 0;
-  margin-left: 4px;
+  margin-left: 3px;
 }
 #midiPlayer .midiPlayImage.Playing::before {
   color: var(--ml-paper);
 }
 #midiPlayer .MIDIPlayTime {
-  width: 110px;
+  width: 84px;
   margin: 0;
   padding: 0;
   color: var(--ml-text);
-  font-size: 38px;
+  font-size: 28px;
   font-weight: 600;
   line-height: 1;
   font-variant-numeric: tabular-nums;
@@ -194,7 +194,7 @@ body,
   display: flex;
   flex-direction: column;
   justify-content: center;
-  gap: 14px;
+  gap: 6px;
   width: auto;
   height: auto;
   flex: 1;
@@ -210,10 +210,10 @@ body,
 #midiPlayer .tempoLabel,
 #midiPlayer .swingLabel {
   order: 1;
-  width: 60px;
+  width: 56px;
   text-align: left;
   color: var(--ml-text-muted);
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 600;
   letter-spacing: 1px;
 }
@@ -225,14 +225,14 @@ body,
 #midiPlayer .tempoTextField,
 #midiPlayer .swingOutput {
   order: 3;
-  width: 60px;
+  width: 48px;
   height: auto;
   margin: 0;
   padding: 0;
   background: transparent;
   color: var(--ml-text);
   font-family: 'Montserrat', 'Lato', 'Segoe UI', Roboto, sans-serif;
-  font-size: 20px;
+  font-size: 16px;
   font-weight: 600;
   text-align: left;
 }
@@ -253,8 +253,8 @@ body,
 
 /* ------------------------------------------------------------- main content */
 #RightHandContent {
-  top: 164px;
-  height: calc(100% - 164px);
+  top: 136px;
+  height: calc(100% - 136px);
   box-sizing: border-box;
   padding: 24px 24px 40px;
 }
@@ -450,27 +450,27 @@ body,
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 12px;
-  height: 58px;
+  gap: 10px;
+  height: 48px;
   margin: 0;
-  padding: 0 16px;
+  padding: 0 12px;
   border: 0;
-  border-radius: 999px;
-  background: var(--ml-control);
+  border-radius: 12px;
+  background: transparent;
   color: var(--ml-text);
   font-family: 'Montserrat', 'Lato', 'Segoe UI', Roboto, sans-serif;
   font-size: 17px;
   font-weight: 600;
   white-space: nowrap;
   cursor: pointer;
-  transition: background 0.15s ease;
+  transition: color 0.15s ease;
 }
 /* edit/view mode sets display:block inline on .edit-block items; keep the content centred */
 .bottomAction[style*='block'] {
   display: flex !important;
 }
 .bottomAction:hover {
-  background: var(--ml-control-hover);
+  color: var(--ml-accent-hover);
 }
 .bottomAction:focus-visible {
   outline: none;
@@ -485,18 +485,15 @@ body,
   vertical-align: middle;
 }
 .bottomActionPrimary {
-  background: var(--ml-go);
-  color: var(--ml-paper);
+  color: var(--ml-go);
 }
 .bottomActionPrimary:hover {
-  background: var(--ml-go-hover);
+  color: var(--ml-go-hover);
 }
 /* Toms / Stickings are "on": the menu items carry the state (groove_writer.js adds .ClickToHide) */
 body:has(#showHideTomsButton.ClickToHide) #bottomToms,
 body:has(#stickingsButton.ClickToHide) #bottomStickings {
-  background: var(--ml-accent);
-  color: var(--ml-paper);
-  box-shadow: 0 6px 18px var(--ml-accent-glow);
+  color: var(--ml-accent-hover);
 }
 #downloadContextMenu {
   position: fixed;
@@ -712,17 +709,17 @@ div.navMenu li.grooveListHeaderLI {
 
 /* ------------------------------------------------------------ small screens */
 @media screen and (max-width: 900px) {
-  /* smaller bars: top bar 60px, player bar 72px */
+  /* smaller bars: top bar 60px, player bar 56px */
   #TopNav {
     height: 60px;
   }
   #midiPlayer {
     top: 60px;
-    height: 72px;
+    height: 56px;
   }
   #RightHandContent {
-    top: 132px;
-    height: calc(100% - 132px);
+    top: 116px;
+    height: calc(100% - 116px);
   }
   #hamburgerMenu {
     top: 68px;
@@ -777,28 +774,28 @@ div.navMenu li.grooveListHeaderLI {
     gap: 14px;
   }
   #midiPlayer .midiPlayImage {
-    width: 48px;
-    height: 48px;
-    line-height: 48px;
-    font-size: 18px;
+    width: 38px;
+    height: 38px;
+    line-height: 38px;
+    font-size: 14px;
   }
   #midiPlayer .MIDIPlayTime {
-    width: 78px;
-    font-size: 26px;
+    width: 64px;
+    font-size: 22px;
   }
   #midiPlayer .tempoAndProgress {
-    gap: 8px;
+    gap: 4px;
     min-width: 0;
   }
   #midiPlayer .tempoLabel,
   #midiPlayer .swingLabel {
     width: 44px;
-    font-size: 11px;
+    font-size: 10px;
   }
   #midiPlayer .tempoTextField,
   #midiPlayer .swingOutput {
-    width: 44px;
-    font-size: 16px;
+    width: 40px;
+    font-size: 14px;
   }
   #RightHandContent {
     padding: 12px 10px 24px;
@@ -823,7 +820,7 @@ div.navMenu li.grooveListHeaderLI {
     margin-bottom: 12px;
   }
   .bottomAction {
-    height: 48px;
+    height: 44px;
     gap: 8px;
     font-size: 15px;
   }
