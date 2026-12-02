@@ -97,6 +97,10 @@ Entry/support: `main.js` (index.html bootstrap, wires `window.myGrooveWriter` et
   paint a cell, the `gridState` readers compare its color against the shared
   `constant_*_on_color_rgb` values in `constants.js` (setters paint the hex form; the browser
   normalizes it to rgb on readback).
+- **MIDI times are whole ticks** (128 per quarter note). jsmidgen drops the fraction of every delay it
+  writes, so never feed it a fractional step: `midiFile.js` gives triplet places (128/12 = 10.666 ticks)
+  whole-tick durations from the rounded running total (11, 10, 11, 11, 10, ...), which keeps every beat
+  exactly 128 ticks. `tests/groove_utils/triplet-midi-timing.test.js` decodes the MIDI to check it.
 - Vendored globals (don't redefine): `Midi`, `MIDI`, `Abc`, `Share`, `ShareButton`, `Pablo`.
 
 ## Refactor status (strangler-fig, ES-module migration)

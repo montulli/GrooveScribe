@@ -135,7 +135,13 @@ export function MIDI_from_HH_Snare_Kick_Arrays(
     var duration = 0;
 
     if (isTriplets) {
-      duration = 10.666; // "ticks"   16 for 32nd notes.  10.66 for 48th triplets
+      // 48th-note triplets: 128 ticks per quarter note over 12 places = 10.666 ticks. MIDI times are
+      // whole ticks, and jsmidgen drops the fraction of every delay it writes (10.666 -> 10, 42.66 -> 42),
+      // which made each beat 126 ticks instead of 128 and triplet grooves play ~1.6% fast. Use the
+      // rounded running total instead (11, 10, 11, 11, 10, 11, ...): every beat is exactly 128 ticks.
+      var place_in_beat = i % 12;
+      duration =
+        Math.round(((place_in_beat + 1) * 128) / 12) - Math.round((place_in_beat * 128) / 12);
     } else {
       duration = 16;
     }
