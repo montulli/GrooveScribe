@@ -128,6 +128,18 @@
 					<div id="measureContainer"></div>
 				</div>
 
+				<!-- Bottom action row: shortcuts to actions that also live in the hamburger menu (Edit, Display,
+				     Share & Export). Same handlers; the ids are new because the menu items own the old ones.
+				     Toms / Stickings show as "on" from the menu items' ClickToHide state (css/modern.css). -->
+				<div id="bottomActionRow" class="fullWidthEle">
+					<button type="button" class="bottomAction edit-block" id="bottomClearAll" onclick="myGrooveWriter.clearAllNotes();"><i class="fa fa-trash-o"></i><span>Clear all</span></button>
+					<button type="button" class="bottomAction edit-block" id="bottomToms" onclick="myGrooveWriter.showHideToms(false, false);"><span class="bottomTomsIcon"><i class="fa fa-circle"></i><i class="fa fa-circle-o"></i><i class="fa fa-circle-o"></i></span><span>Toms</span></button>
+					<button type="button" class="bottomAction grooveDB_hidden" id="bottomStickings" onclick="myGrooveWriter.stickingsShowHideToggle();"><i class="fa fa-expand"></i><span>Stickings</span></button>
+					<button type="button" class="bottomAction grooveDB_hidden" id="bottomDownload" onclick="gsBottomRow.openDownloadMenu(event);"><i class="fa fa-download"></i><span>Download</span></button>
+					<button type="button" class="bottomAction grooveDB_hidden" id="bottomPrint" onclick="myGrooveWriter.printMusic();"><i class="fa fa-print"></i><span>Print</span></button>
+					<button type="button" class="bottomAction bottomActionPrimary grooveDB_hidden" id="bottomShare" onclick="myGrooveWriter.show_FullURLPopup();"><i class="fa fa-share"></i><span>Share</span></button>
+				</div>
+
 
 				<div id="midiTextOutput">
 				</div>
@@ -252,6 +264,14 @@
 				<li id="downloadSVGButton" onclick="myGrooveWriter.SVGSaveAs();">Download SVG images</li>
 				<li id="downloadPNGButton" onclick="myGrooveWriter.PNGSaveAs();">Download PNG images</li>
 				<li id="downloadMIDIButton" onclick="myGrooveWriter.MIDISaveAs();">Download MIDI file</li>
+			</ul>
+		</div>
+		<!-- Download choices for the bottom row's Download button (same handlers as Share & Export) -->
+		<div class="noteContextMenu">
+			<ul id="downloadContextMenu" class="list navMenu">
+				<li onclick="myGrooveWriter.SVGSaveAs();">Download SVG images</li>
+				<li onclick="myGrooveWriter.PNGSaveAs();">Download PNG images</li>
+				<li onclick="myGrooveWriter.MIDISaveAs();">Download MIDI file</li>
 			</ul>
 		</div>
 		<!-- The grooves menu is built by js/main.js (was document.write). -->

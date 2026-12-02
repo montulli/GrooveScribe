@@ -83,6 +83,27 @@ fillContainer('grooveListWrapper', grooves.getGroovesAsHTML());
 initHamburgerMenu();
 initScreenOrientation();
 
+// Bottom action row: its Download button opens a small menu of the three download formats just above
+// the button (the hamburger's menus open beside their menu item instead). Shown through GrooveUtils'
+// context-menu machinery, so click-away closing works like every other menu.
+window.gsBottomRow = {
+  openDownloadMenu(event) {
+    if (event) event.stopPropagation();
+    const menu = document.getElementById('downloadContextMenu');
+    const button = document.getElementById('bottomDownload');
+    if (!menu || !button) return;
+    if (utils.visible_context_menu === menu) {
+      utils.hideContextMenu(menu);
+      return;
+    }
+    utils.showContextMenu(menu);
+    const rect = button.getBoundingClientRect();
+    menu.style.left =
+      Math.max(8, Math.min(rect.left, window.innerWidth - menu.offsetWidth - 8)) + 'px';
+    menu.style.top = Math.max(8, rect.top - menu.offsetHeight - 8) + 'px';
+  },
+};
+
 window.addEventListener('load', function () {
   myGrooveWriter.runsOnPageLoad();
 });

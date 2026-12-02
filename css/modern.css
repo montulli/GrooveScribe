@@ -439,6 +439,69 @@ body,
   color: var(--ml-text);
 }
 
+/* ------------------------------------------------------ bottom action row */
+#bottomActionRow {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 14px;
+  margin-bottom: 20px;
+}
+.bottomAction {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  height: 58px;
+  margin: 0;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ml-control);
+  color: var(--ml-text);
+  font-family: 'Montserrat', 'Lato', 'Segoe UI', Roboto, sans-serif;
+  font-size: 17px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+/* edit/view mode sets display:block inline on .edit-block items; keep the content centred */
+.bottomAction[style*='block'] {
+  display: flex !important;
+}
+.bottomAction:hover {
+  background: var(--ml-control-hover);
+}
+.bottomAction:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px var(--ml-accent-glow);
+}
+.bottomAction .fa {
+  font-size: 18px;
+}
+.bottomTomsIcon .fa {
+  font-size: 9px;
+  margin: 0 1px;
+  vertical-align: middle;
+}
+.bottomActionPrimary {
+  background: var(--ml-go);
+  color: var(--ml-paper);
+}
+.bottomActionPrimary:hover {
+  background: var(--ml-go-hover);
+}
+/* Toms / Stickings are "on": the menu items carry the state (groove_writer.js adds .ClickToHide) */
+body:has(#showHideTomsButton.ClickToHide) #bottomToms,
+body:has(#stickingsButton.ClickToHide) #bottomStickings {
+  background: var(--ml-accent);
+  color: var(--ml-paper);
+  box-shadow: 0 6px 18px var(--ml-accent-glow);
+}
+#downloadContextMenu {
+  position: fixed;
+}
+
 /* ------------------------------------------------- hamburger menu & popups */
 #hamburgerMenu {
   top: 80px;
@@ -753,6 +816,16 @@ div.navMenu li.grooveListHeaderLI {
   }
   #hamburgerMenu {
     right: 8px;
+  }
+  #bottomActionRow {
+    grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .bottomAction {
+    height: 48px;
+    gap: 8px;
+    font-size: 15px;
   }
 }
 @media screen and (max-width: 660px) {

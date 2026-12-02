@@ -616,3 +616,63 @@ test.describe('native app screen rotation', () => {
     });
   });
 });
+
+test.describe('bottom action row', () => {
+  test('Toms and Stickings toggle the rows and light up while on', async ({ page }) => {
+    const tomsShown = () =>
+      page.evaluate(() => getComputedStyle(document.getElementById('tom1-container')).visibility);
+    expect(await tomsShown()).toBe('hidden');
+    await page.click('#bottomToms');
+    expect(await tomsShown()).toBe('visible');
+    await expect(page.locator('#showHideTomsButton')).toHaveClass(/ClickToHide/);
+    await expect
+      .poll(() =>
+        page.evaluate(() => getComputedStyle(document.getElementById('bottomToms')).backgroundColor)
+      )
+      .toBe(ACCENT_BLUE);
+
+    await page.click('#bottomStickings');
+    await expect(page.locator('.stickings-container').first()).toBeVisible();
+    await page.click('#bottomStickings');
+    await expect(page.locator('.stickings-container').first()).toBeHidden();
+  });
+
+  test('Download opens the three download choices, and a click elsewhere closes them', async ({
+    page,
+  }) => {
+    await page.click('#bottomDownload');
+    const menu = page.locator('#downloadContextMenu');
+    await expect(menu).toBeVisible();
+    await expect(menu.locator('li')).toHaveCount(3);
+    await page.waitForTimeout(150); // the click-away handler is armed after 100ms
+    await page.mouse.click(5, 300);
+    await expect(menu).toBeHidden();
+  });
+
+  test('Share opens the share box', async ({ page }) => {
+    await page.click('#bottomShare');
+    await expect(page.locator('#fullURLPopup')).toBeVisible();
+  });
+
+  test('Clear all empties the grid', async ({ page }) => {
+    // kick notes that are on are painted the grid's "on" colour (js/constants.js)
+    const kicksOn = () =>
+      page.evaluate(
+        () =>
+          [...document.querySelectorAll('[id^="kick_circle"]')].filter(
+            (el) => el.style.backgroundColor === 'rgb(61, 155, 255)'
+          ).length
+      );
+    expect(await kicksOn()).toBeGreaterThan(0);
+    await page.click('#bottomClearAll');
+    expect(await kicksOn()).toBe(0);
+  });
+
+  test('Clear all and Toms are edit-only; the rest stay in view mode', async ({ page }) => {
+    await page.click('#viewEditButton');
+    await expect(page.locator('#bottomClearAll')).toBeHidden();
+    await expect(page.locator('#bottomToms')).toBeHidden();
+    await expect(page.locator('#bottomShare')).toBeVisible();
+    await expect(page.locator('#bottomPrint')).toBeVisible();
+  });
+});
