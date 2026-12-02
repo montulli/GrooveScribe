@@ -140,7 +140,7 @@ body,
   bottom: 0;
   left: 0;
   z-index: 997;
-  width: 200px;
+  width: 176px;
   box-sizing: border-box;
   padding: 20px 14px;
   overflow-y: auto;
@@ -201,7 +201,8 @@ body,
 }
 /* the time signature tile: big 4/4 in a glowing blue frame */
 #divisionSidebar #sideTimeSig {
-  height: 72px;
+  height: 64px;
+  padding: 0 12px;
   margin-bottom: 16px;
   border: 2px solid var(--ml-accent);
   border-radius: 18px;
@@ -213,9 +214,9 @@ body,
 }
 #sideTimeSig .sideFraction {
   min-width: 0;
-  margin-right: 12px;
-  font-size: 30px;
-  letter-spacing: -1px;
+  margin-right: 10px;
+  font-size: 22px;
+  letter-spacing: -0.5px;
 }
 #sideTimeSig .sideLabel {
   font-size: 14px;
@@ -228,8 +229,8 @@ body,
 @media screen and (min-width: 901px) {
   body:has(#divisionSidebar[style*='block']) #midiPlayer,
   body:has(#divisionSidebar[style*='block']) #RightHandContent {
-    left: 200px;
-    width: calc(100% - 200px);
+    left: 176px;
+    width: calc(100% - 176px);
   }
 }
 
