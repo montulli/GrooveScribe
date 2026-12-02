@@ -36,6 +36,31 @@ export function isTripletDivisionFromNotesPerMeasure(notesPerMeasure, timeSigTop
   return isTripletDivision(division);
 }
 
+// Quintuplets: five notes per beat. We only support 20, 1/16 note quintuplets (5 per quarter note).
+// They live on their own full-size grid of 20 notes per 4/4 measure (see fullGridDivision): five
+// notes per beat fits neither the 32nd-note grid nor the 48 triplet grid.
+export function isQuintupletDivision(division) {
+  return division % 20 === 0;
+}
+
+export function isQuintupletDivisionFromNotesPerMeasure(
+  notesPerMeasure,
+  timeSigTop,
+  timeSigBottom
+) {
+  var division = (notesPerMeasure / timeSigTop) * timeSigBottom;
+
+  return isQuintupletDivision(division);
+}
+
+// The division of the full-size grid a subdivision is stored on: 32 (32nd notes) for 4, 8, 16, 32;
+// 48 for the triplet divisions 12, 24, 48; 20 for quintuplets.
+export function fullGridDivision(division) {
+  if (isQuintupletDivision(division)) return 20;
+  if (isTripletDivision(division)) return 48;
+  return 32;
+}
+
 export function noteGroupingSize(notes_per_measure, timeSigTop, timeSigBottom) {
   var note_grouping;
   var usingTriplets = isTripletDivisionFromNotesPerMeasure(
@@ -44,7 +69,10 @@ export function noteGroupingSize(notes_per_measure, timeSigTop, timeSigBottom) {
     timeSigBottom
   );
 
-  if (usingTriplets) {
+  if (isQuintupletDivisionFromNotesPerMeasure(notes_per_measure, timeSigTop, timeSigBottom)) {
+    // quintuplets: one group of five per beat (x/4 time only)
+    note_grouping = notes_per_measure / (timeSigTop * (4 / timeSigBottom));
+  } else if (usingTriplets) {
     // triplets  ( we only support 2/4 here )
     if (timeSigTop != 2 && timeSigBottom != 4)
       console.log('Triplets are only supported in 2/4 and 4/4 time');
@@ -82,6 +110,10 @@ export function getNoteScaler(notes_per_measure, timeSigTop, timeSigBottom) {
   if (!timeSigTop || timeSigTop < 1 || timeSigTop > 36) {
     console.log('Error in getNoteScaler, out of range: ' + timeSigTop);
     scaler = 1;
+  } else if (
+    isQuintupletDivisionFromNotesPerMeasure(notes_per_measure, timeSigTop, timeSigBottom)
+  ) {
+    scaler = Math.ceil((20 * (timeSigTop / timeSigBottom)) / notes_per_measure);
   } else {
     if (isTripletDivisionFromNotesPerMeasure(notes_per_measure, timeSigTop, timeSigBottom))
       scaler = Math.ceil(

@@ -177,4 +177,17 @@ export const coverageGrooves = [
     name: 'Invalid articulations per voice (fall-through coverage)',
     url: '?TimeSig=4/4&Div=16&Tempo=80&Measures=1&Stickings=|oz--------------|&H=|dfglLO----------|&S=|cmnNrRs+Xz------|&K=|bBz-------------|',
   },
+  // ---- Quintuplets (quintuplet path, Div=20: five 1/16 notes per beat, x/4 only) ----
+  {
+    name: 'Quintuplets: every hi-hat articulation (Div 20)',
+    url: '?TimeSig=4/4&Div=20&Tempo=90&Measures=1&H=|bBcmnNorRsxX+-o-xxxx|&S=|-----O---------O----|&K=|o---------o---------|',
+  },
+  {
+    name: 'Quintuplets: every snare articulation, stickings and toms (Div 20)',
+    url: '?TimeSig=4/4&Div=20&Tempo=90&Measures=1&Stickings=|RLBc-RLRLRLRLRLRLRLR|&H=|x-x-x-x-x-x-x-x-x-x-|&S=|bdfgOox-------------|&K=|oxX-------o---------|&T1=|x----o--------------|&T4=|------ox------------|',
+  },
+  {
+    name: 'Quintuplets 3/4, two measures, 16th metronome, swing ignored (Div 20)',
+    url: '?TimeSig=3/4&Div=20&Tempo=100&Measures=2&MetronomeFreq=16&Swing=30&H=|xxxxxxxxxxxxxxx|x-x-x-x-x-x-x-x|&S=|-----O---------|-----O-----g-g-|&K=|o---------o----|o----o----o--o-|',
+  },
 ];

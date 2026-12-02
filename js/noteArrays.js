@@ -36,7 +36,7 @@ import {
   constant_ABC_T4_Normal,
   constant_NUMBER_OF_TOMS,
 } from './constants.js';
-import { calc_notes_per_measure, isTripletDivision } from './musicMath.js';
+import { calc_notes_per_measure, fullGridDivision } from './musicMath.js';
 
 function tablatureToABCNotationPerNote(drumType, tablatureChar) {
   switch (tablatureChar) {
@@ -484,6 +484,7 @@ export function figure_out_sticking_count_for_index(
 ) {
   // figure out the count state by looking at the id and the subdivision
   var note_index = index % notes_per_measure;
+  /** @type {number | string} the beat number, or e / & / a / ga */
   var new_state = 0;
   // 4/2 time changes the implied time from 4 up to 8, etc
   // 6/8 time changes the implied time from 8 down to 4
@@ -515,6 +516,14 @@ export function figure_out_sticking_count_for_index(
       else if (note_index % 3 == 1) new_state = '&';
       else new_state = 'a';
       break;
+    case 20: // 16th quintuplets: 1 e & a ga
+      if (note_index % 5 === 0)
+        new_state = Math.floor(note_index / 5) + 1; // 1,2,3,4,5, etc.
+      else if (note_index % 5 === 1) new_state = 'e';
+      else if (note_index % 5 === 2) new_state = '&';
+      else if (note_index % 5 === 3) new_state = 'a';
+      else new_state = 'ga';
+      break;
     case 16:
     case 32: // fall through
     default:
@@ -536,8 +545,7 @@ export function convert_sticking_counts_to_actual_counts(
   timeSigTop,
   timeSigBottom
 ) {
-  var cur_div_of_array = 32;
-  if (isTripletDivision(time_division)) cur_div_of_array = 48;
+  var cur_div_of_array = fullGridDivision(time_division); // 32, 48 for triplets, 20 for quintuplets
 
   var actual_notes_per_measure_in_this_array = calc_notes_per_measure(
     cur_div_of_array,
@@ -545,7 +553,7 @@ export function convert_sticking_counts_to_actual_counts(
     timeSigBottom
   );
 
-  // Time division is 4, 8, 16, 32, 12, 24, or 48
+  // Time division is 4, 8, 16, 32, 12, 24, 48 or 20
   var notes_per_measure_in_time_division = (time_division / 4) * timeSigTop * (4 / timeSigBottom);
 
   for (var i in sticking_array) {
