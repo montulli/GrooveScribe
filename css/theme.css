@@ -85,6 +85,7 @@
   --ink-05: #0c0e11;
   --ink-07: #121418;
   --ink-10: #1a1d22;
+  --ink-15: #23262b;
   --ink-16: #262a31;
   --ink-19: #30353d;
   --ink-20: #2c3139;
@@ -140,6 +141,7 @@
 
   /* the modern look (modern.css), layered over the editor, player and menus */
   --ml-bg: var(--ink-05);
+  --ml-outside: var(--ink-15); /* screen beyond the app's maximum width */
   --ml-card: var(--ink-10);
   --ml-card-inner: var(--ink-07);
   --ml-control: var(--ink-16);

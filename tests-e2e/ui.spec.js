@@ -738,3 +738,31 @@ test.describe('time signature + subdivision sidebar', () => {
     expect(await contentLeft()).toBe(0);
   });
 });
+
+test.describe('maximum width', () => {
+  const rightEdges = (page) =>
+    page.evaluate(() =>
+      ['TopNav', 'midiPlayer', 'RightHandContent'].map((id) =>
+        Math.round(document.getElementById(id).getBoundingClientRect().right)
+      )
+    );
+
+  test('on a screen wider than 1820px the app stops at 1820px', async ({ page }) => {
+    await page.setViewportSize({ width: 2400, height: 900 });
+    await expect.poll(() => rightEdges(page)).toEqual([1820, 1820, 1820]);
+    // the hamburger menu still opens under its button
+    await page.click('#hamburgerButton');
+    const [menuRight, buttonRight] = await page.evaluate(() =>
+      ['hamburgerMenu', 'hamburgerButton'].map((id) =>
+        Math.round(document.getElementById(id).getBoundingClientRect().right)
+      )
+    );
+    expect(buttonRight).toBeLessThanOrEqual(1820);
+    expect(Math.abs(menuRight - buttonRight)).toBeLessThan(40);
+  });
+
+  test('narrower screens still use their full width', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await expect.poll(() => rightEdges(page)).toEqual([1440, 1440, 1440]);
+  });
+});

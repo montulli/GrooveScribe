@@ -9,9 +9,19 @@
  * not here; they match --ml-accent-hover and --ml-note-off.
  */
 
+/* The app is at most 1820px wide, kept to the left; on wider screens the rest is dark gray, with a
+ * thin line at the app's edge. The fixed bars, sidebar, content and dialogs below are capped to match
+ * (min(100%, 1820px)); below 1820px wide none of this changes anything. */
 body,
 #GrooveWriter {
-  background: var(--ml-bg);
+  background: linear-gradient(
+    to right,
+    var(--ml-bg) 0,
+    var(--ml-bg) 1820px,
+    var(--ml-border) 1820px,
+    var(--ml-border) 1821px,
+    var(--ml-outside) 1821px
+  );
   color: var(--ml-text);
 }
 #GrooveWriter {
@@ -24,6 +34,7 @@ body,
 
 /* ------------------------------------------------------------------ top bar */
 #TopNav {
+  width: min(100%, 1820px);
   height: 72px;
   padding: 0 24px 0 16px;
   gap: 18px;
@@ -230,13 +241,14 @@ body,
   body:has(#divisionSidebar[style*='block']) #midiPlayer,
   body:has(#divisionSidebar[style*='block']) #RightHandContent {
     left: 176px;
-    width: calc(100% - 176px);
+    width: calc(min(100%, 1820px) - 176px);
   }
 }
 
 /* --------------------------------------------------------------- player bar */
 #midiPlayer {
   top: 72px;
+  width: min(100%, 1820px);
   height: 64px;
   box-sizing: border-box;
   padding: 0 24px;
@@ -357,6 +369,7 @@ body,
 /* ------------------------------------------------------------- main content */
 #RightHandContent {
   top: 136px;
+  width: min(100%, 1820px);
   height: calc(100% - 136px);
   box-sizing: border-box;
   padding: 24px 24px 40px;
@@ -726,6 +739,15 @@ div.navMenu li.grooveListHeaderLI {
 }
 
 /* ----------------------------------------- dialogs (Groove Setup, Auto Speed Up) */
+/* cover (and centre the dialog within) the app, not the whole screen */
+.navModal {
+  right: auto;
+  width: min(100%, 1820px);
+}
+/* the total play time readout sits at the app's bottom-right corner */
+#totalPlayTime {
+  right: max(3px, calc(100% - 1820px + 3px));
+}
 .navModalCard {
   padding: 20px 22px 22px;
   background: var(--ml-card);
