@@ -1,0 +1,791 @@
+/* MikesLessons.com look for the editor (index.html).
+ *
+ * Loaded last (after editor.css, player.css and nav.css) and layered over them: it restyles the
+ * existing layout -- top bar, player bar, sheet music, note grid, hamburger menu, popups and dialogs --
+ * without changing any markup or behaviour. Like every stylesheet here it holds no colour values of
+ * its own: they all come from the --ml-* roles in theme.css (tests/theme.test.js checks this).
+ *
+ * The note grid's on/off colours are painted by JavaScript (js/constants.js, js/groove_writer.js),
+ * not here; they match --ml-accent-hover and --ml-note-off.
+ */
+
+body,
+#GrooveWriter {
+  background: var(--ml-bg);
+  color: var(--ml-text);
+}
+#GrooveWriter {
+  font-family: 'Outfit', 'Lato', 'Segoe UI', Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+#GrooveWriter .fullWidthEle {
+  max-width: none;
+}
+
+/* ------------------------------------------------------------------ top bar */
+#TopNav {
+  height: 72px;
+  padding: 0 24px 0 16px;
+  gap: 18px;
+  background: var(--ml-bg);
+  border-bottom: 1px solid var(--ml-border);
+}
+#logoIconUpperLeft {
+  align-self: center;
+  width: 48px;
+  height: 48px;
+  margin: 0;
+  border: 1px solid var(--ml-border);
+  border-radius: 14px;
+  background: var(--ml-logo-tile);
+}
+#logoIconUpperLeft img {
+  height: 32px;
+}
+#logoTextUpperLeft {
+  padding: 0;
+  margin-right: 10px;
+}
+#logoTextUpperLeft img {
+  display: block;
+  height: 44px;
+}
+
+/* metronome: label + segmented pills */
+#metronomeContainer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+#metronomeLabel {
+  height: auto;
+  margin: 0 6px 0 0;
+  color: var(--ml-text-muted);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+#metronomeContainer .metronomeButton {
+  height: auto;
+  margin: 0;
+  padding: 10px 16px;
+  border-radius: 14px;
+  background: var(--ml-control);
+  color: var(--ml-text);
+  font-size: 15px;
+  font-weight: 600;
+  transition: background 0.15s ease;
+}
+#metronomeContainer .metronomeButton:hover {
+  transform: none;
+  font-weight: 600;
+  background: var(--ml-control-hover);
+}
+#metronomeContainer .metronomeButton.buttonSelected,
+#metronomeContainer .metronomeButton.selected {
+  background: var(--ml-accent);
+  color: var(--ml-paper);
+  box-shadow: 0 6px 18px var(--ml-accent-glow);
+}
+#metronomeContainer .metronomeButton.Options {
+  background: transparent;
+  border: 1.5px solid var(--ml-border-strong);
+  border-radius: 999px;
+  padding: 8.5px 18px;
+}
+#metronomeContainer .metronomeButton.Options:hover {
+  background: var(--ml-control);
+}
+
+/* View / Edit mode pill and the round hamburger button */
+#upperRight {
+  gap: 10px;
+}
+#viewEditButton {
+  width: auto;
+  height: 44px;
+  margin: 0;
+  padding: 0 20px;
+  border: 1.5px solid var(--ml-border-strong);
+  border-radius: 999px;
+  color: var(--ml-text);
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+}
+#viewEditButton:hover {
+  background: var(--ml-control);
+}
+#hamburgerButton {
+  width: 48px;
+  height: 48px;
+  box-sizing: border-box;
+  border: 1.5px solid var(--ml-border-strong);
+  border-radius: 50%;
+  color: var(--ml-text);
+  transition: background 0.15s ease;
+}
+#hamburgerButton:hover {
+  background: var(--ml-control);
+}
+
+/* --------------------------------------------------------------- player bar */
+#midiPlayer {
+  top: 72px;
+  height: 92px;
+  box-sizing: border-box;
+  padding: 0 24px;
+  display: flex;
+  align-items: center;
+  background: var(--ml-bg);
+  border-bottom: 1px solid var(--ml-border);
+}
+#midiPlayer .playerControl {
+  width: 100%;
+  background: transparent;
+  font-family: 'Outfit', 'Lato', 'Segoe UI', Roboto, sans-serif;
+}
+#midiPlayer .playerControlsRow {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  height: auto;
+  padding: 0;
+}
+#midiPlayer .midiPlayImage {
+  width: 64px;
+  height: 64px;
+  line-height: 64px;
+  margin: 0;
+  font-size: 24px;
+  color: var(--ml-paper);
+  background: var(--ml-go);
+  box-shadow: 0 8px 24px var(--ml-go-glow);
+  transition:
+    background 0.15s ease,
+    transform 0.15s ease;
+}
+#midiPlayer .midiPlayImage:hover {
+  background: var(--ml-go-hover);
+  transform: scale(1.04);
+}
+#midiPlayer .midiPlayImage.Stopped::before,
+#midiPlayer .midiPlayImage.Paused::before {
+  color: var(--ml-paper);
+  letter-spacing: 0;
+  margin-left: 4px;
+}
+#midiPlayer .midiPlayImage.Playing::before {
+  color: var(--ml-paper);
+}
+#midiPlayer .MIDIPlayTime {
+  width: 110px;
+  margin: 0;
+  padding: 0;
+  color: var(--ml-text);
+  font-size: 38px;
+  font-weight: 600;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+#midiPlayer .tempoAndProgress {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 14px;
+  width: auto;
+  height: auto;
+  flex: 1;
+  min-width: 220px;
+}
+#midiPlayer .tempoRow,
+#midiPlayer .swingRow {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  height: auto;
+}
+#midiPlayer .tempoLabel,
+#midiPlayer .swingLabel {
+  order: 1;
+  width: 60px;
+  text-align: left;
+  color: var(--ml-text-muted);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 1px;
+}
+#midiPlayer .tempoInput,
+#midiPlayer .swingInput {
+  order: 2;
+  margin: 0;
+}
+#midiPlayer .tempoTextField,
+#midiPlayer .swingOutput {
+  order: 3;
+  width: 60px;
+  height: auto;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  color: var(--ml-text);
+  font-family: 'Outfit', 'Lato', 'Segoe UI', Roboto, sans-serif;
+  font-size: 20px;
+  font-weight: 600;
+  text-align: left;
+}
+#midiPlayer .tempoTextField:focus {
+  outline: none;
+  color: var(--ml-accent-hover);
+}
+/* sliders: dark track, blue thumb with a white ring */
+#midiPlayer {
+  --player-track: var(--ml-control);
+  --player-track-focus: var(--ml-control-hover);
+  --player-track-before: var(--ml-accent);
+  --player-track-after: var(--ml-control);
+  --player-thumb: var(--ml-accent);
+  --player-thumb-border: var(--ml-paper);
+  --player-thumb-active: var(--ml-accent-hover);
+}
+
+/* ------------------------------------------------------------- main content */
+#RightHandContent {
+  top: 164px;
+  height: calc(100% - 164px);
+  box-sizing: border-box;
+  padding: 24px 24px 40px;
+}
+
+/* sheet music: a white rounded sheet inside a dark card */
+#RightHandContent > .Printable {
+  padding: 16px;
+  margin-bottom: 20px;
+  background: var(--ml-card);
+  border: 1px solid var(--ml-border);
+  border-radius: 22px;
+}
+#sheetMusicDiv {
+  background: var(--ml-paper);
+  border-radius: 16px;
+  overflow: hidden;
+}
+#PermutationOptions.displayed {
+  margin-bottom: 20px;
+  background: var(--ml-card);
+  border: 1px solid var(--ml-border);
+  border-radius: 22px;
+  color: var(--ml-text);
+}
+
+/* note grid: dark card, light labels, blue notes */
+#musicalInput {
+  box-sizing: border-box;
+  padding: 22px 20px 18px;
+  margin-bottom: 20px;
+  background: var(--ml-card);
+  border: 1px solid var(--ml-border);
+  border-radius: 22px;
+  color: var(--ml-text);
+}
+.staff-container {
+  background: transparent;
+}
+.line-labels {
+  width: 110px;
+  font-size: 17px;
+  font-weight: 600;
+}
+/* each label is exactly as tall as its note row (row height + 2px border) and centred on its notes */
+.hh-label,
+.snare-label,
+.kick-label,
+#tom1-label,
+#tom4-label {
+  display: block;
+  box-sizing: border-box;
+  margin: 0 0 0 6px;
+  line-height: 26px;
+  text-align: left;
+  color: var(--ml-text);
+}
+.hh-label {
+  height: 44px;
+  padding-top: 16px;
+}
+.snare-label,
+#tom1-label,
+#tom4-label {
+  height: 30px;
+}
+.kick-label {
+  height: 58px;
+}
+.hh-label:hover,
+.snare-label:hover,
+.kick-label:hover,
+#tom1-label:hover,
+#tom4-label:hover,
+.stickings-label:hover {
+  color: var(--ml-accent-hover);
+}
+.stickings-label,
+.stickings-container {
+  background: var(--ml-card-inner);
+  color: var(--ml-text-muted);
+  border-radius: 10px;
+}
+.staff-line-1,
+.staff-line-2,
+.staff-line-3,
+.staff-line-4,
+.staff-line-5 {
+  border-top: 1px solid var(--ml-border);
+}
+.snare_circle,
+.kick_circle,
+.tom_circle {
+  background: transparent;
+  border-color: var(--ml-border-strong);
+}
+.hh_cross,
+.sticking_right,
+.sticking_left {
+  color: var(--ml-border-strong);
+}
+.snare_accent {
+  font-weight: bold;
+}
+#addMeasureButton {
+  width: 56px;
+  height: 56px;
+  margin: 64px 0 0 18px;
+  padding: 0;
+  border-radius: 50%;
+  background: var(--ml-go);
+  color: var(--ml-paper);
+  font-size: 24px;
+  line-height: 56px;
+  text-align: center;
+  box-shadow: 0 8px 22px var(--ml-go-glow);
+  transition: background 0.15s ease;
+}
+#addMeasureButton .fa {
+  line-height: 56px;
+}
+#addMeasureButton:hover {
+  background: var(--ml-go-hover);
+  color: var(--ml-paper);
+}
+.closeMeasureButton {
+  color: var(--ml-text-dim);
+}
+.closeMeasureButton:hover {
+  color: var(--ml-text);
+}
+
+/* ------------------------------------------------- hamburger menu & popups */
+#hamburgerMenu {
+  top: 80px;
+  right: 24px;
+  width: 260px;
+  padding: 6px;
+  box-sizing: border-box;
+  background: var(--ml-card);
+  border: 1px solid var(--ml-border-strong);
+  border-radius: 16px;
+  box-shadow: 0 16px 40px var(--ml-shadow);
+}
+.menuItem {
+  border: 0;
+  border-radius: 10px;
+  padding: 0 14px;
+  min-height: 46px;
+  line-height: 46px;
+  color: var(--ml-text);
+  font-size: 16px;
+  font-weight: 500;
+}
+.menuItem:hover,
+.menuItem:active {
+  background: var(--ml-accent);
+  color: var(--ml-paper);
+}
+.menuIcon {
+  width: 30px;
+  color: var(--ml-text-muted);
+}
+.menuItem:hover .menuIcon {
+  color: var(--ml-paper);
+}
+.menuValue {
+  color: var(--ml-accent-hover);
+  font-weight: 600;
+}
+.menuItem:hover .menuValue {
+  color: var(--ml-paper);
+}
+.menuCascade:after {
+  color: var(--ml-text-dim);
+}
+.menuItem:hover.menuCascade:after {
+  color: var(--ml-paper);
+}
+#permutationAnchor {
+  color: var(--ml-text-dim);
+}
+#permutationAnchor.enabled,
+#permutationAnchor.buttonSelected {
+  color: var(--ml-text);
+}
+#advancedEditAnchor.buttonSelected:after {
+  color: var(--ml-go);
+}
+
+/* the menus the hamburger opens (Edit, Display, Grooves, Share & Export, Help, metronome Options) */
+.noteContextMenu > ul.navMenu,
+div.navMenu {
+  padding: 6px;
+  background: var(--ml-card);
+  color: var(--ml-text);
+  border: 1px solid var(--ml-border-strong);
+  border-radius: 14px;
+  box-shadow: 0 16px 40px var(--ml-shadow);
+  font-family: 'Outfit', 'Lato', 'Segoe UI', Roboto, sans-serif;
+}
+.noteContextMenu > ul.navMenu li,
+div.navMenu li,
+.noteContextMenu > ul.navMenu li:last-child {
+  min-height: 44px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 10px;
+  line-height: 44px;
+  font-size: 15px;
+}
+.noteContextMenu > ul.navMenu li:hover,
+.navMenu .grooveListLI:hover {
+  background: var(--ml-accent);
+  color: var(--ml-paper);
+}
+.navMenu .grooveListUL {
+  color: var(--ml-text);
+}
+.navMenu .grooveListHeaderLI,
+div.navMenu li.grooveListHeaderLI {
+  min-height: 0;
+  padding: 12px 14px 4px;
+  line-height: 1.4;
+  background: transparent;
+  color: var(--ml-text-muted);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+.noteContextMenu > ul.navMenu li.menuInfo,
+.noteContextMenu > ul.navMenu li.menuInfo:hover {
+  color: var(--ml-text-muted);
+  background: transparent;
+}
+
+/* the note-grid right-click menus */
+.noteContextMenu > ul.list:not(.navMenu) {
+  background: var(--ml-card);
+  color: var(--ml-text);
+  border: 1px solid var(--ml-border-strong);
+  border-radius: 12px;
+  box-shadow: 0 16px 40px var(--ml-shadow);
+  overflow: hidden;
+  font-family: 'Outfit', 'Lato', 'Segoe UI', Roboto, sans-serif;
+}
+.noteContextMenu > ul.list:not(.navMenu) li {
+  border-color: var(--ml-border);
+}
+.noteContextMenu > ul.list:not(.navMenu) li:hover {
+  background: var(--ml-accent);
+  color: var(--ml-paper);
+}
+
+/* ----------------------------------------- dialogs (Groove Setup, Auto Speed Up) */
+.navModalCard {
+  padding: 20px 22px 22px;
+  background: var(--ml-card);
+  border: 1px solid var(--ml-border-strong);
+  border-radius: 18px;
+  box-shadow: 0 24px 60px var(--ml-shadow);
+  color: var(--ml-text);
+  font-family: 'Outfit', 'Lato', 'Segoe UI', Roboto, sans-serif;
+}
+.navModalTitle {
+  margin-bottom: 16px;
+  font-size: 20px;
+  font-weight: 600;
+  text-align: left;
+}
+.navModalLabel,
+.navModalRowStacked .navModalLabel {
+  color: var(--ml-text-muted);
+  font-size: 14px;
+  font-weight: 500;
+}
+.navModal input[type='text'] {
+  box-sizing: border-box;
+  height: 44px;
+  padding: 0 18px;
+  border: 1.5px solid var(--ml-border-strong);
+  border-radius: 999px;
+  background: var(--ml-card-inner);
+  color: var(--ml-text);
+  font-family: 'Outfit', 'Lato', 'Segoe UI', Roboto, sans-serif;
+  font-size: 16px;
+}
+.navModal input[type='text']::placeholder {
+  color: var(--ml-text-dim);
+}
+.navModal input[type='text']:focus,
+.navModal select:focus {
+  outline: none;
+  border-color: var(--ml-accent);
+  box-shadow: 0 0 0 3px var(--ml-accent-glow);
+}
+.navModal select,
+#timeSigPopupTimeSigTop,
+#timeSigPopupTimeSigBottom {
+  height: 42px;
+  padding: 0 12px;
+  border: 1.5px solid var(--ml-border-strong);
+  border-radius: 12px;
+  background-color: var(--ml-card-inner);
+  color: var(--ml-text);
+  font-family: 'Outfit', 'Lato', 'Segoe UI', Roboto, sans-serif;
+  font-size: 16px;
+}
+.navModalDivider {
+  border-color: var(--ml-border);
+}
+.navModalButtons {
+  gap: 10px;
+}
+.navModalDone,
+.navModalCancel {
+  height: 48px;
+  border: 0;
+  border-radius: 999px;
+  font-family: 'Outfit', 'Lato', 'Segoe UI', Roboto, sans-serif;
+  font-size: 16px;
+  font-weight: 600;
+}
+.navModalDone {
+  background: var(--ml-accent);
+  color: var(--ml-paper);
+  box-shadow: 0 6px 18px var(--ml-accent-glow);
+}
+.navModalDone:hover {
+  background: var(--ml-accent-hover);
+}
+.navModalCancel {
+  background: var(--ml-control);
+  color: var(--ml-text);
+}
+.navModalCancel:hover {
+  background: var(--ml-control-hover);
+}
+
+/* ------------------------------------------------------------ small screens */
+@media screen and (max-width: 900px) {
+  /* smaller bars: top bar 60px, player bar 72px */
+  #TopNav {
+    height: 60px;
+  }
+  #midiPlayer {
+    top: 60px;
+    height: 72px;
+  }
+  #RightHandContent {
+    top: 132px;
+    height: calc(100% - 132px);
+  }
+  #hamburgerMenu {
+    top: 68px;
+  }
+  #RightHandContent > .Printable,
+  #musicalInput,
+  #PermutationOptions.displayed {
+    margin-bottom: 12px;
+  }
+  #TopNav {
+    padding: 0 12px;
+    gap: 10px;
+  }
+  #logoIconUpperLeft {
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+  }
+  #logoIconUpperLeft img {
+    height: 26px;
+  }
+  #logoTextUpperLeft img {
+    height: 34px;
+  }
+  #metronomeLabel {
+    display: none;
+  }
+  #metronomeContainer {
+    gap: 4px;
+  }
+  #metronomeContainer .metronomeButton {
+    padding: 7px 10px;
+    font-size: 13px;
+    border-radius: 10px;
+  }
+  #metronomeContainer .metronomeButton.Options {
+    padding: 5.5px 12px;
+  }
+  #viewEditButton {
+    height: 36px;
+    padding: 0 12px;
+    font-size: 13px;
+  }
+  #hamburgerButton {
+    width: 40px;
+    height: 40px;
+  }
+  #midiPlayer {
+    padding: 0 12px;
+  }
+  #midiPlayer .playerControlsRow {
+    gap: 14px;
+  }
+  #midiPlayer .midiPlayImage {
+    width: 48px;
+    height: 48px;
+    line-height: 48px;
+    font-size: 18px;
+  }
+  #midiPlayer .MIDIPlayTime {
+    width: 78px;
+    font-size: 26px;
+  }
+  #midiPlayer .tempoAndProgress {
+    gap: 8px;
+    min-width: 0;
+  }
+  #midiPlayer .tempoLabel,
+  #midiPlayer .swingLabel {
+    width: 44px;
+    font-size: 11px;
+  }
+  #midiPlayer .tempoTextField,
+  #midiPlayer .swingOutput {
+    width: 44px;
+    font-size: 16px;
+  }
+  #RightHandContent {
+    padding: 12px 10px 24px;
+  }
+  #RightHandContent > .Printable {
+    padding: 8px;
+    border-radius: 16px;
+  }
+  #sheetMusicDiv {
+    border-radius: 10px;
+  }
+  #musicalInput {
+    padding: 12px 8px;
+    border-radius: 16px;
+  }
+  #hamburgerMenu {
+    right: 8px;
+  }
+}
+@media screen and (max-width: 660px) {
+  #midiPlayer .MIDIPlayTime {
+    display: none;
+  }
+  .line-labels {
+    width: 72px;
+    font-size: 15px;
+  }
+}
+/* phones held upright: everything in the top bar has to fit in ~360px */
+@media screen and (max-width: 480px) {
+  #TopNav {
+    padding: 0 8px;
+    gap: 8px;
+  }
+  #logoIconUpperLeft {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+  }
+  #logoIconUpperLeft img {
+    height: 22px;
+  }
+  #metronomeContainer {
+    gap: 3px;
+  }
+  #metronomeContainer .metronomeButton {
+    padding: 6px 7px;
+    font-size: 12px;
+    border-radius: 8px;
+  }
+  #metronomeContainer .metronomeButton.Options {
+    padding: 4.5px 8px;
+  }
+  #viewEditButton {
+    width: 58px;
+    height: 34px;
+    padding: 0 6px;
+    font-size: 11px;
+    line-height: 1.1;
+  }
+  #upperRight {
+    gap: 6px;
+  }
+  #hamburgerButton {
+    width: 34px;
+    height: 34px;
+  }
+}
+
+/* the narrowest phones (360px) */
+@media screen and (max-width: 400px) {
+  #TopNav {
+    gap: 6px;
+  }
+  #metronomeContainer {
+    gap: 2px;
+  }
+  #metronomeContainer .metronomeButton {
+    padding: 6px 5px;
+  }
+  #metronomeContainer .metronomeButton.Options {
+    padding: 4.5px 6px;
+  }
+  #viewEditButton {
+    width: 50px;
+    font-size: 10px;
+  }
+}
+
+/* ------------------------------------------------------------------ printing */
+@media print {
+  body,
+  #GrooveWriter {
+    background: var(--ml-paper);
+  }
+  #RightHandContent {
+    padding: 0;
+    height: auto;
+  }
+  #RightHandContent > .Printable {
+    padding: 0;
+    margin: 0;
+    background: transparent;
+    border: 0;
+  }
+}

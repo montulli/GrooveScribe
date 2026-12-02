@@ -131,13 +131,13 @@ function GrooveWriter() {
 
   // local constants (UI colors used only by the note setters; the shared "on"
   // colors the gridState readers also compare against now live in constants.js)
-  var constant_note_on_color_hex = '#000000'; // black
-  var constant_note_off_color_hex = '#FFF';
-  var constant_note_border_color_hex = '#999';
-  var constant_hihat_note_off_color_hex = '#CCC';
+  var constant_note_on_color_hex = '#3D9BFF'; // brand blue (rgb form in constants.js)
+  var constant_note_off_color_hex = 'transparent';
+  var constant_note_border_color_hex = '#4A525E'; // --ink-33 in theme.css
+  var constant_hihat_note_off_color_hex = '#4A525E';
   var constant_note_hidden_color_rgb = 'transparent';
-  var constant_sticking_right_off_color_rgb = 'rgb(204, 204, 204)';
-  var constant_sticking_left_off_color_rgb = 'rgb(204, 204, 204)';
+  var constant_sticking_right_off_color_rgb = 'rgb(74, 82, 94)';
+  var constant_sticking_left_off_color_rgb = 'rgb(74, 82, 94)';
   var constant_snare_accent_on_color_hex = '#FFF';
 
   // functions below

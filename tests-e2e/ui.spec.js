@@ -17,7 +17,10 @@ const GROOVE =
   '?TimeSig=4/4&Div=16&Tempo=80&Measures=1' +
   '&H=|xxxxxxxxxxxxxxxx|&S=|----O-------O---|&K=|o---------o-----|';
 
-const GREEN = 'rgb(98, 192, 76)';
+// the modern look (theme.css palette: --brand-blue, --ink-05, --brand-green)
+const ACCENT_BLUE = 'rgb(30, 144, 255)';
+const PAGE_INK = 'rgb(12, 14, 17)';
+const GO_GREEN = 'rgb(31, 166, 122)';
 
 // labels of the top-level menu items that are currently visible
 function visibleMenuLabels(page) {
@@ -305,14 +308,16 @@ test.describe('top bar', () => {
     expect(heights[0]).toBe(heights[1]);
   });
 
-  test('the selected metronome interval is green', async ({ page }) => {
-    const color = (id) =>
-      page.evaluate((i) => getComputedStyle(document.getElementById(i)).color, id);
-    expect(await color('metronomeOff')).toBe(GREEN);
+  test('the selected metronome interval is the blue pill', async ({ page }) => {
+    // modern.css: the selected interval is a solid accent-blue pill (--brand-blue in theme.css)
+    const background = (id) =>
+      page.evaluate((i) => getComputedStyle(document.getElementById(i)).backgroundColor, id);
+    // poll: the pills fade between colours (a short CSS transition)
+    await expect.poll(() => background('metronomeOff')).toBe(ACCENT_BLUE);
     await page.click('#metronome8ths');
     await page.mouse.move(5, 400);
-    await expect.poll(() => color('metronome8ths')).toBe(GREEN);
-    expect(await color('metronomeOff')).not.toBe(GREEN);
+    await expect.poll(() => background('metronome8ths')).toBe(ACCENT_BLUE);
+    await expect.poll(() => background('metronomeOff')).not.toBe(ACCENT_BLUE);
   });
 });
 
@@ -514,14 +519,15 @@ test.describe('info pages', () => {
       await page.click('a.open');
       await page.waitForSelector('#svgTarget svg');
       expect(missing, 'stylesheets that failed to load').toEqual([]);
-      // the top bar gradient and the player bar both come from the stylesheets
+      // the top bar, the player bar and the play button all come from the stylesheets
+      // (modern.css over editor/player/nav.css; colours from theme.css)
       const styles = await page.evaluate(() => ({
-        header: getComputedStyle(document.getElementById('TopNav')).backgroundImage,
-        player: getComputedStyle(document.querySelector('.playerControl')).backgroundColor,
+        header: getComputedStyle(document.getElementById('TopNav')).backgroundColor,
+        play: getComputedStyle(document.querySelector('.midiPlayImage')).backgroundColor,
         bpm: getComputedStyle(document.querySelector('.tempoRow')).display,
       }));
-      expect(styles.header).toContain('linear-gradient');
-      expect(styles.player).toBe('rgb(34, 34, 34)');
+      expect(styles.header).toBe(PAGE_INK);
+      expect(styles.play).toBe(GO_GREEN);
       expect(styles.bpm).toBe('flex');
     });
   }
