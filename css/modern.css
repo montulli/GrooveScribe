@@ -140,7 +140,7 @@ body,
   bottom: 0;
   left: 0;
   z-index: 997;
-  width: 240px;
+  width: 200px;
   box-sizing: border-box;
   padding: 20px 14px;
   overflow-y: auto;
@@ -221,11 +221,15 @@ body,
   font-size: 14px;
   font-weight: 500;
 }
+/* "Time / signature" and "Mixed / division" are stacked on two lines to keep the sidebar narrow */
+.sideLabel {
+  line-height: 1.15;
+}
 @media screen and (min-width: 901px) {
   body:has(#divisionSidebar[style*='block']) #midiPlayer,
   body:has(#divisionSidebar[style*='block']) #RightHandContent {
-    left: 240px;
-    width: calc(100% - 240px);
+    left: 200px;
+    width: calc(100% - 200px);
   }
 }
 

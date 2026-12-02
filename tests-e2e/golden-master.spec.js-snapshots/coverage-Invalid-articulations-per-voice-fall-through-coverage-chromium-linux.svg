@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" version="1.1" xmlns:xlink="http://www.w3.org/1999/xlink" xml:space="preserve" color="black" width="7.14in" height="0.95in" viewBox="0 0 514 69">
+<svg xmlns="http://www.w3.org/2000/svg" version="1.1" xmlns:xlink="http://www.w3.org/1999/xlink" xml:space="preserve" color="black" width="7.47in" height="0.95in" viewBox="0 0 538 69">
 <title>abc2svg - 6.</title><style type="text/css">
 .fill {fill: currentColor}
 .stroke {stroke: currentColor; fill: none; stroke-width: .7}
@@ -10,17 +10,17 @@
 	c-2.6 -2.3 -5.1 0 -2.4 2.6
 	-4.8 -3 -1.5 -6.9 1.4 -4.1
 	l-3.1 -4.5 1.9 -5.1 -1.5 -3.5"></path>
-</defs><g transform="scale(0.75)"><path class="stroke" d="m685.33 68.34v-24.00"></path>
-<path class="stroke" d="m682.33 68.34v-24.00"></path>
+</defs><g transform="scale(0.75)"><path class="stroke" d="m717.33 68.34v-24.00"></path>
+<path class="stroke" d="m714.33 68.34v-24.00"></path>
 <path class="stroke" d="m0.00 68.34
-h685.33m-685.33 -6h685.33m-685.33 -6h685.33m-685.33 -6h685.33m-685.33 -6h685.33"></path>
+h717.33m-717.33 -6h717.33m-717.33 -6h717.33m-717.33 -6h717.33m-717.33 -6h717.33"></path>
 <use x="12.00" y="56.34" xlink:href="#pclef"></use>
 <g style="font:bold 16px serif" transform="translate(30.50,68.34) scale(1.2,1)">
 	<text y="-12" text-anchor="middle">4</text>
 	<text text-anchor="middle">4</text>
 </g>
 <use x="48.50" y="56.34" xlink:href="#r4"></use>
-<use x="208.82" y="56.34" xlink:href="#r4"></use>
-<use x="369.14" y="56.34" xlink:href="#r4"></use>
-<use x="529.47" y="56.34" xlink:href="#r4"></use>
+<use x="216.88" y="56.34" xlink:href="#r4"></use>
+<use x="385.26" y="56.34" xlink:href="#r4"></use>
+<use x="553.63" y="56.34" xlink:href="#r4"></use>
 </g></svg>
