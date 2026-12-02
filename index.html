@@ -90,6 +90,20 @@
 					<span id="hamburgerButton" aria-label="Menu" role="button"><i class="fa fa-bars fa-lg"></i></span>
 				</span>
 			</div>
+			<!-- Time signature + subdivision sidebar (wide screens; css/modern.css hides it below 900px, where
+			     the hamburger's Groove setup covers the same choices). js/sidebarNav.js wires it: the
+			     subdivision buttons call changeDivision and mirror the selected / disabled state that
+			     groove_writer.js keeps on the <option id="subdivision_*"> elements; the time signature tile
+			     shows #timeSigLabel and opens Groove Setup (js/hamburgerMenu.js). Edit mode only. -->
+			<nav id="divisionSidebar" class="edit-block" aria-label="Time signature and subdivision">
+				<button type="button" id="sideTimeSig" title="Change the time signature"><span id="sideTimeSigValue" class="sideFraction"><sup>4</sup>/<sub>4</sub></span><span class="sideLabel">Time signature</span></button>
+				<button type="button" class="sideDivision" id="sideDivision8" data-division="8"><span class="sideFraction">1/8</span><span class="sideLabel">Notes</span></button>
+				<button type="button" class="sideDivision" id="sideDivision16" data-division="16"><span class="sideFraction">1/16</span><span class="sideLabel">Notes</span></button>
+				<button type="button" class="sideDivision" id="sideDivision32" data-division="32"><span class="sideFraction">1/32</span><span class="sideLabel">Notes</span></button>
+				<button type="button" class="sideDivision" id="sideDivision12" data-division="12"><span class="sideFraction">1/8</span><span class="sideLabel">Triplets</span></button>
+				<button type="button" class="sideDivision" id="sideDivision24" data-division="24"><span class="sideFraction">1/16</span><span class="sideLabel">Triplets</span></button>
+				<button type="button" class="sideDivision" id="sideDivision48" data-division="48"><span class="sideFraction">Mix</span><span class="sideLabel">Mixed division</span></button>
+			</nav>
 			<div id="hamburgerMenu">
 				<span class="menuItem" id="grooveSetupItem"><span class="menuIcon"><i class="fa fa-sliders"></i></span><span class="menuLabel">Groove setup</span><span class="menuValue"><span id="timeSigLabel"><sup>4</sup>/<sub>4</sub></span></span></span>
 				<span class="menuItem menuCascade edit-block" id="editAnchor" onclick="myGrooveWriter.menuGroupClick('editContextMenu', 'editAnchor');"><span class="menuIcon"><i class="fa fa-pencil"></i></span><span class="menuLabel">Edit</span></span>

@@ -85,6 +85,10 @@ Pure / low-coupling core (extracted from the two big files, imported back):
 - `hamburgerMenu.js` — the top-bar hamburger menu and its dialogs (Groove Setup, Auto Speed Up): open/close,
   staged Done/Cancel, and mirroring GrooveWriter state into the dropdowns. Markup lives in `index.html`,
   styling in `css/nav.css`.
+- `sidebarNav.js` — the time signature + subdivision sidebar (`#divisionSidebar`, wide screens, edit mode):
+  its buttons call `changeDivision`; it keeps no state, mirroring the `buttonSelected` / `disabled` classes
+  groove_writer.js keeps on the `<option id="subdivision_*">` elements and `#timeSigLabel`. Its time
+  signature tile opens Groove Setup (wired in `hamburgerMenu.js`).
 - `gridState.js` — the DOM grid **read** layer: per-cell state (`is_*_on`/`get_*_state`)
   and whole-measure array readers (`get32NoteArrayFromClickableUI`, `muteArrayFromClickableUI`).
   Reads the ambient global `document`; caller state injected via ctx/callbacks.

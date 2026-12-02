@@ -160,13 +160,17 @@ export function initHamburgerMenu() {
     input.focus();
   });
 
-  document.getElementById('grooveSetupItem').addEventListener('click', () => {
+  const openGrooveSetup = () => {
     valuesOnOpen = readTextFields(); // the fields may have been filled from the URL since last time
     syncTimeSignature();
     syncSubdivision();
     syncClearButtons();
     setupModal.classList.add('open');
-  });
+  };
+  document.getElementById('grooveSetupItem').addEventListener('click', openGrooveSetup);
+  // the sidebar's time signature tile (wide screens) opens the same dialog
+  const sideTimeSig = document.getElementById('sideTimeSig');
+  if (sideTimeSig) sideTimeSig.addEventListener('click', openGrooveSetup);
   // Re-grey the subdivisions whenever the staged time signature changes.
   document
     .getElementById('timeSigPopupTimeSigTop')

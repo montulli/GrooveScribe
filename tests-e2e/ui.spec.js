@@ -677,3 +677,64 @@ test.describe('bottom action row', () => {
     await expect(page.locator('#bottomPrint')).toBeVisible();
   });
 });
+
+test.describe('time signature + subdivision sidebar', () => {
+  const selected = (page) =>
+    page.evaluate(() =>
+      [...document.querySelectorAll('#divisionSidebar .sideDivision.selected')].map((b) => b.id)
+    );
+
+  test('shows the current subdivision and switches it in one click', async ({ page }) => {
+    await expect(page.locator('#divisionSidebar')).toBeVisible();
+    expect(await selected(page)).toEqual(['sideDivision16']);
+    await page.click('#sideDivision8');
+    await expect(page.locator('#subdivision_8ths')).toHaveClass(/buttonSelected/);
+    await expect.poll(() => selected(page)).toEqual(['sideDivision8']);
+  });
+
+  test('the time signature tile shows the current one and opens Groove Setup', async ({ page }) => {
+    await expect(page.locator('#sideTimeSigValue')).toHaveText('4/4');
+    await page.click('#sideTimeSig');
+    await expect(page.locator('#grooveSetupModal')).toHaveClass(/open/);
+    await page.selectOption('#timeSigPopupTimeSigTop', '6');
+    await page.selectOption('#timeSigPopupTimeSigBottom', '8');
+    await page.click('#grooveSetupModalDone');
+    await expect(page.locator('#sideTimeSigValue')).toHaveText('6/8');
+  });
+
+  test('subdivisions that do not fit the time signature are greyed out and ignore clicks', async ({
+    page,
+  }) => {
+    const dialogs = [];
+    page.on('dialog', (d) => {
+      dialogs.push(d.message());
+      d.dismiss();
+    });
+    await loadGroove(
+      page,
+      grooveUrl('?TimeSig=6/8&Div=8&Measures=1&H=|xxxxxx|&S=|------|&K=|o-----|')
+    );
+    for (const id of ['sideDivision12', 'sideDivision24', 'sideDivision48']) {
+      await expect(page.locator('#' + id)).toHaveClass(/disabled/);
+    }
+    // force: Playwright won't click an aria-disabled button by itself; a user still can
+    await page.click('#sideDivision12', { force: true });
+    expect(await selected(page)).toEqual(['sideDivision8']);
+    expect(dialogs).toEqual([]);
+  });
+
+  test('hidden in view mode and on narrow screens, where the content moves back left', async ({
+    page,
+  }) => {
+    const contentLeft = () =>
+      page.evaluate(() => document.getElementById('RightHandContent').getBoundingClientRect().left);
+    expect(await contentLeft()).toBeGreaterThan(0);
+    await page.click('#viewEditButton');
+    await expect(page.locator('#divisionSidebar')).toBeHidden();
+    expect(await contentLeft()).toBe(0);
+    await page.click('#viewEditButton');
+    await page.setViewportSize({ width: 800, height: 600 });
+    await expect(page.locator('#divisionSidebar')).toBeHidden();
+    expect(await contentLeft()).toBe(0);
+  });
+});

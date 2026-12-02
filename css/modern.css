@@ -131,6 +131,104 @@ body,
   background: var(--ml-control);
 }
 
+/* ------------------------------------- time signature + subdivision sidebar */
+/* Shown on wide screens in edit mode (js/sidebarNav.js; .edit-block sets display:block inline). The
+ * player bar and the content move right by its width while it is showing. */
+#divisionSidebar {
+  position: fixed;
+  top: 72px;
+  bottom: 0;
+  left: 0;
+  z-index: 997;
+  width: 240px;
+  box-sizing: border-box;
+  padding: 20px 14px;
+  overflow-y: auto;
+  background: var(--ml-card-inner);
+  border-right: 1px solid var(--ml-border);
+}
+#divisionSidebar button {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  margin: 0 0 4px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 14px;
+  background: transparent;
+  color: var(--ml-text);
+  font-family: 'Montserrat', 'Lato', 'Segoe UI', Roboto, sans-serif;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+#divisionSidebar .sideDivision {
+  height: 48px;
+  font-size: 16px;
+  font-weight: 500;
+}
+#divisionSidebar .sideDivision:hover {
+  background: var(--ml-control);
+}
+#divisionSidebar .sideDivision.selected,
+#divisionSidebar .sideDivision.selected:hover {
+  background: var(--ml-accent);
+  color: var(--ml-paper);
+  box-shadow: 0 6px 20px var(--ml-accent-glow);
+  cursor: default;
+}
+#divisionSidebar .sideDivision.disabled,
+#divisionSidebar .sideDivision.disabled:hover {
+  background: transparent;
+  color: var(--ml-text-dim);
+  cursor: not-allowed;
+}
+#divisionSidebar button:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px var(--ml-accent-glow);
+}
+.sideFraction {
+  display: inline-block;
+  min-width: 52px;
+  font-weight: 700;
+  letter-spacing: -0.5px;
+}
+.sideFraction sup,
+.sideFraction sub {
+  font-size: inherit;
+  line-height: 1;
+  vertical-align: baseline;
+}
+/* the time signature tile: big 4/4 in a glowing blue frame */
+#divisionSidebar #sideTimeSig {
+  height: 72px;
+  margin-bottom: 16px;
+  border: 2px solid var(--ml-accent);
+  border-radius: 18px;
+  background: var(--ml-bg);
+  box-shadow: 0 0 22px var(--ml-accent-glow);
+}
+#divisionSidebar #sideTimeSig:hover {
+  background: var(--ml-control);
+}
+#sideTimeSig .sideFraction {
+  min-width: 0;
+  margin-right: 12px;
+  font-size: 30px;
+  letter-spacing: -1px;
+}
+#sideTimeSig .sideLabel {
+  font-size: 14px;
+  font-weight: 500;
+}
+@media screen and (min-width: 901px) {
+  body:has(#divisionSidebar[style*='block']) #midiPlayer,
+  body:has(#divisionSidebar[style*='block']) #RightHandContent {
+    left: 240px;
+    width: calc(100% - 240px);
+  }
+}
+
 /* --------------------------------------------------------------- player bar */
 #midiPlayer {
   top: 72px;
@@ -709,6 +807,10 @@ div.navMenu li.grooveListHeaderLI {
 
 /* ------------------------------------------------------------ small screens */
 @media screen and (max-width: 900px) {
+  /* no room for the sidebar: the hamburger's Groove setup has the same choices */
+  #divisionSidebar {
+    display: none !important;
+  }
   /* smaller bars: top bar 60px, player bar 56px */
   #TopNav {
     height: 60px;
@@ -917,6 +1019,7 @@ div.navMenu li.grooveListHeaderLI {
   #RightHandContent {
     padding: 0;
     height: auto;
+    left: 0 !important;
   }
   #RightHandContent > .Printable {
     padding: 0;
