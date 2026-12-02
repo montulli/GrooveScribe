@@ -15,7 +15,7 @@ body,
   color: var(--ml-text);
 }
 #GrooveWriter {
-  font-family: 'Outfit', 'Lato', 'Segoe UI', Roboto, sans-serif;
+  font-family: 'Montserrat', 'Lato', 'Segoe UI', Roboto, sans-serif;
   -webkit-font-smoothing: antialiased;
 }
 #GrooveWriter .fullWidthEle {
@@ -145,7 +145,7 @@ body,
 #midiPlayer .playerControl {
   width: 100%;
   background: transparent;
-  font-family: 'Outfit', 'Lato', 'Segoe UI', Roboto, sans-serif;
+  font-family: 'Montserrat', 'Lato', 'Segoe UI', Roboto, sans-serif;
 }
 #midiPlayer .playerControlsRow {
   display: flex;
@@ -231,7 +231,7 @@ body,
   padding: 0;
   background: transparent;
   color: var(--ml-text);
-  font-family: 'Outfit', 'Lato', 'Segoe UI', Roboto, sans-serif;
+  font-family: 'Montserrat', 'Lato', 'Segoe UI', Roboto, sans-serif;
   font-size: 20px;
   font-weight: 600;
   text-align: left;
@@ -306,7 +306,7 @@ body,
 #tom4-label {
   display: block;
   box-sizing: border-box;
-  margin: 0 0 0 6px;
+  margin: 0 0 0 18px;
   line-height: 26px;
   text-align: left;
   color: var(--ml-text);
@@ -337,12 +337,65 @@ body,
   color: var(--ml-text-muted);
   border-radius: 10px;
 }
+/* each instrument gets its own rounded bar (behind its label and notes) instead of staff lines */
 .staff-line-1,
 .staff-line-2,
 .staff-line-3,
 .staff-line-4,
 .staff-line-5 {
-  border-top: 1px solid var(--ml-border);
+  display: none;
+}
+.hi-hat-container,
+.toms-container,
+.snare-container,
+.kick-container {
+  position: relative;
+}
+/* The bar is drawn by each row's ::before, reaching left under the label column (.line-labels is
+ * 110px wide). Rows differ in height, so each bar is placed to centre on that row's note glyphs:
+ * the hi-hat crosses sit ~27px down their row, the snare / tom / kick circles ~13px down theirs. */
+.hi-hat-container::before,
+.toms-container::before,
+.snare-container::before,
+.kick-container::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  left: -110px;
+  right: -8px;
+  height: 40px;
+  border-radius: 14px;
+  background: var(--ml-card-inner);
+  pointer-events: none;
+}
+.hi-hat-container::before {
+  top: 7px;
+}
+.toms-container::before,
+.snare-container::before,
+.kick-container::before {
+  top: -7px;
+}
+/* With the toms shown, five rows share the space: slimmer bars so they don't overlap. */
+.notes-container:has(.toms-container[style*='visible']) .hi-hat-container::before,
+.notes-container:has(.toms-container[style*='visible']) .toms-container::before,
+.notes-container:has(.toms-container[style*='visible']) .snare-container::before,
+.notes-container:has(.toms-container[style*='visible']) .kick-container::before {
+  height: 28px;
+  border-radius: 10px;
+}
+.notes-container:has(.toms-container[style*='visible']) .hi-hat-container::before {
+  top: 13px;
+}
+.notes-container:has(.toms-container[style*='visible']) .toms-container::before,
+.notes-container:has(.toms-container[style*='visible']) .snare-container::before,
+.notes-container:has(.toms-container[style*='visible']) .kick-container::before {
+  top: -1px;
+}
+/* the labels sit on top of the bars (the bars belong to the notes' stacking context) */
+.line-labels > div {
+  position: relative;
+  z-index: 5;
 }
 .snare_circle,
 .kick_circle,
@@ -453,7 +506,7 @@ div.navMenu {
   border: 1px solid var(--ml-border-strong);
   border-radius: 14px;
   box-shadow: 0 16px 40px var(--ml-shadow);
-  font-family: 'Outfit', 'Lato', 'Segoe UI', Roboto, sans-serif;
+  font-family: 'Montserrat', 'Lato', 'Segoe UI', Roboto, sans-serif;
 }
 .noteContextMenu > ul.navMenu li,
 div.navMenu li,
@@ -499,7 +552,7 @@ div.navMenu li.grooveListHeaderLI {
   border-radius: 12px;
   box-shadow: 0 16px 40px var(--ml-shadow);
   overflow: hidden;
-  font-family: 'Outfit', 'Lato', 'Segoe UI', Roboto, sans-serif;
+  font-family: 'Montserrat', 'Lato', 'Segoe UI', Roboto, sans-serif;
 }
 .noteContextMenu > ul.list:not(.navMenu) li {
   border-color: var(--ml-border);
@@ -517,7 +570,7 @@ div.navMenu li.grooveListHeaderLI {
   border-radius: 18px;
   box-shadow: 0 24px 60px var(--ml-shadow);
   color: var(--ml-text);
-  font-family: 'Outfit', 'Lato', 'Segoe UI', Roboto, sans-serif;
+  font-family: 'Montserrat', 'Lato', 'Segoe UI', Roboto, sans-serif;
 }
 .navModalTitle {
   margin-bottom: 16px;
@@ -539,7 +592,7 @@ div.navMenu li.grooveListHeaderLI {
   border-radius: 999px;
   background: var(--ml-card-inner);
   color: var(--ml-text);
-  font-family: 'Outfit', 'Lato', 'Segoe UI', Roboto, sans-serif;
+  font-family: 'Montserrat', 'Lato', 'Segoe UI', Roboto, sans-serif;
   font-size: 16px;
 }
 .navModal input[type='text']::placeholder {
@@ -560,7 +613,7 @@ div.navMenu li.grooveListHeaderLI {
   border-radius: 12px;
   background-color: var(--ml-card-inner);
   color: var(--ml-text);
-  font-family: 'Outfit', 'Lato', 'Segoe UI', Roboto, sans-serif;
+  font-family: 'Montserrat', 'Lato', 'Segoe UI', Roboto, sans-serif;
   font-size: 16px;
 }
 .navModalDivider {
@@ -574,7 +627,7 @@ div.navMenu li.grooveListHeaderLI {
   height: 48px;
   border: 0;
   border-radius: 999px;
-  font-family: 'Outfit', 'Lato', 'Segoe UI', Roboto, sans-serif;
+  font-family: 'Montserrat', 'Lato', 'Segoe UI', Roboto, sans-serif;
   font-size: 16px;
   font-weight: 600;
 }
@@ -709,6 +762,19 @@ div.navMenu li.grooveListHeaderLI {
   .line-labels {
     width: 72px;
     font-size: 15px;
+  }
+  .hi-hat-container::before,
+  .toms-container::before,
+  .snare-container::before,
+  .kick-container::before {
+    left: -72px;
+  }
+  .hh-label,
+  .snare-label,
+  .kick-label,
+  #tom1-label,
+  #tom4-label {
+    margin-left: 12px;
   }
 }
 /* phones held upright: everything in the top bar has to fit in ~360px */
