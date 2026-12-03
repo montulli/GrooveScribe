@@ -90,6 +90,10 @@ Pure / low-coupling core (extracted from the two big files, imported back):
   its buttons call `changeDivision`; it keeps no state, mirroring the `buttonSelected` / `disabled` classes
   groove_writer.js keeps on the `<option id="subdivision_*">` elements and `#timeSigLabel`. Its time
   signature tile opens Groove Setup (wired in `hamburgerMenu.js`).
+- `drumKit.js` — drum kit switching (Standard / Jazz / Rock): `setDrumKit` loads `soundfont/kits/<kit>-ogg|mp3.js`
+  on first use and swaps the sounds in place (the `reloadInstrument` patch below); `applyDrumKit` runs once
+  MIDI.js is ready. The kit is `grooveData.drumKit`, in links as `&Kit=jazz|rock` (left out for standard).
+  UI: the top bar's DRUM KIT buttons and the Display menu (`GrooveWriter.setDrumKit`). See `soundfont/kits/README.md`.
 - `gridState.js` — the DOM grid **read** layer: per-cell state (`is_*_on`/`get_*_state`)
   and whole-measure array readers (`get32NoteArrayFromClickableUI`, `muteArrayFromClickableUI`).
   Reads the ambient global `document`; caller state injected via ctx/callbacks.
@@ -125,7 +129,9 @@ Entry/support: `main.js` (index.html bootstrap, wires `window.myGrooveWriter` et
   the file): the next loop pass is scheduled on the audio clock ~250ms before the current one ends, and each
   fired note removes its own entry from the event queue (not `shift()`). Without them a late timer on a busy
   phone shifted every repeat and left a note that Stop could not silence. `tests-e2e/playback.spec.js` guards
-  both; re-apply the patch if MIDI.js is ever updated.
+  both; re-apply the patch if MIDI.js is ever updated. **`MIDI.js/js/MIDI/Plugin.js` carries one too**:
+  `MIDI.WebAudio.reloadInstrument(instrument, callback)` re-decodes `MIDI.Soundfont[instrument]` and swaps all
+  its buffers at once (drum kits, `js/drumKit.js`); `tests-e2e/ui.spec.js` ("drum kit") guards it.
 - **Stylesheets (`css/`):** `theme.css` (colours), `player.css` (the MIDI player + sheet-music display; used by the
   editor _and_ the embed pages), `editor.css` (the editor page: frame, note grid, popups, share box, print),
   `nav.css` (top bar, hamburger menu, dialogs, popup menus), `info.css` (About / Help), plus the tiny

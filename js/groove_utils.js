@@ -55,6 +55,7 @@ import {
   constant_OUR_MIDI_TOM3_NORMAL,
   constant_OUR_MIDI_TOM4_NORMAL,
 } from './constants.js';
+import { applyDrumKit } from './drumKit.js';
 import {
   getBrowserInfo as _getBrowserInfo,
   is_touch_device as _is_touch_device,
@@ -1233,6 +1234,7 @@ function GrooveUtils() {
             !root.midiEventCallbacks.loopWillReload(root.midiEventCallbacks.classRoot)
           );
         };
+        applyDrumKit(); // a kit chosen before the player was ready (link or early click) takes effect now
         root.midiEventCallbacks.midiInitialized(root.midiEventCallbacks.classRoot);
       },
     });

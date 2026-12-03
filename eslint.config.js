@@ -103,6 +103,7 @@ export default [
       'js/hamburgerMenu.js',
       'js/screenOrientation.js',
       'js/sidebarNav.js',
+      'js/drumKit.js',
       'js/viewHtml.js',
       'js/gridState.js',
       'js/urlSerialization.js',

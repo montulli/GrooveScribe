@@ -80,7 +80,9 @@ import {
   constant_sticking_left_on_color_rgb,
   constant_sticking_both_on_color_rgb,
   constant_sticking_count_on_color_rgb,
+  constant_DRUM_KITS,
 } from './constants.js';
+import { getDrumKit, setDrumKit as _setDrumKit } from './drumKit.js';
 import * as _perm from './permutations.js';
 import * as _view from './viewHtml.js';
 import * as _grid from './gridState.js';
@@ -773,6 +775,17 @@ function GrooveWriter() {
   root.class_metronome_frequency = 0;
   root.getMetronomeFrequency = function () {
     return root.class_metronome_frequency;
+  };
+
+  // Drum kit (Standard / Jazz / Rock): switch the player's sounds (js/drumKit.js), mark the chosen kit's
+  // top-bar button and Display-menu item, and keep it in the URL (&Kit=) unless told not to.
+  root.setDrumKit = function (kit, dontUpdateURL) {
+    var chosen = _setDrumKit(kit);
+    constant_DRUM_KITS.forEach(function (name) {
+      addOrRemoveKeywordFromClassById('drumKit_' + name, 'buttonSelected', name === chosen);
+      addOrRemoveKeywordFromClassById('drumKitMenu_' + name, 'menuChecked', name === chosen);
+    });
+    if (!dontUpdateURL) root.updateCurrentURL();
   };
 
   root.setMetronomeFrequency = function (newFrequency) {
@@ -1797,6 +1810,7 @@ function GrooveWriter() {
     myGrooveData.swingPercent = root.myGrooveUtils.getSwing();
     myGrooveData.tempo = root.myGrooveUtils.getTempo();
     myGrooveData.metronomeFrequency = root.getMetronomeFrequency();
+    myGrooveData.drumKit = getDrumKit();
     myGrooveData.kickStemsUp = true;
 
     // (the loop that used to wrap this reused its counter below, so it only ever ran once)
@@ -3594,6 +3608,8 @@ function GrooveWriter() {
     root.myGrooveUtils.setSwing(myGrooveData.swingPercent);
 
     root.setMetronomeFrequency(myGrooveData.metronomeFrequency);
+
+    root.setDrumKit(myGrooveData.drumKit, true);
 
     updateSheetMusic();
   }

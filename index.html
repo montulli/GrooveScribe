@@ -83,6 +83,13 @@
 						<span class="metronomeButton" id="metronome16ths" onclick="myGrooveWriter.setMetronomeFrequency(16);">16th</span>
 						<span class="metronomeButton Options grooveDB_hidden" id="metronomeOptionsAnchor" onclick="myGrooveWriter.metronomeOptionsAnchorClick(event);">Options</span>
 					</span>
+					<!-- drum kit (js/drumKit.js via myGrooveWriter.setDrumKit; also in the Display menu for narrow screens) -->
+					<span id="drumKitContainer">
+						<span id="drumKitLabel">Drum kit:</span>
+						<span class="drumKitButton buttonSelected" id="drumKit_standard" role="button" onclick="myGrooveWriter.setDrumKit('standard');">STANDARD</span>
+						<span class="drumKitButton" id="drumKit_jazz" role="button" onclick="myGrooveWriter.setDrumKit('jazz');">JAZZ</span>
+						<span class="drumKitButton" id="drumKit_rock" role="button" onclick="myGrooveWriter.setDrumKit('rock');">ROCK</span>
+					</span>
 				</span>
 				<span id="upperRight">
 					<!-- Populated by js/main.js after load (was document.write). -->
@@ -269,6 +276,9 @@
 				<li id="legendButton" onclick="myGrooveWriter.toggleLegend();"><input type="checkbox" id="showLegend" hidden><span class="stateShowLabel">Show legend</span><span class="stateHideLabel">Hide legend</span></li>
 				<!-- native apps only (js/screenOrientation.js): lock to landscape / allow rotation -->
 				<li class="nativeOnly" id="screenRotationButton"><span class="stateShowLabel">Allow rotation</span><span class="stateHideLabel">Lock to landscape</span></li>
+				<li class="drumKitMenuItem menuChecked" id="drumKitMenu_standard" onclick="myGrooveWriter.setDrumKit('standard');">Standard kit</li>
+				<li class="drumKitMenuItem" id="drumKitMenu_jazz" onclick="myGrooveWriter.setDrumKit('jazz');">Jazz kit</li>
+				<li class="drumKitMenuItem" id="drumKitMenu_rock" onclick="myGrooveWriter.setDrumKit('rock');">Rock kit</li>
 				<li class="grooveDB_hidden" id="reverseStickingsButton" onclick="myGrooveWriter.stickingsReverseRL();">Reverse stickings R/L</li>
 			</ul>
 		</div>

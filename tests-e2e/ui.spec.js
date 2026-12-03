@@ -132,6 +132,9 @@ test.describe('hamburger menu', () => {
       'Show toms',
       'Show stickings',
       'Show legend',
+      'Standard kit',
+      'Jazz kit',
+      'Rock kit',
       'Reverse stickings R/L',
     ]);
     await page.click('#showHideTomsButton');
@@ -145,6 +148,9 @@ test.describe('hamburger menu', () => {
       'Hide toms',
       'Hide stickings',
       'Hide legend',
+      'Standard kit',
+      'Jazz kit',
+      'Rock kit',
       'Reverse stickings R/L',
     ]);
     const gd = await grooveData(page);
@@ -799,5 +805,84 @@ test.describe('quintuplets', () => {
     await expect(page.locator('#permutationAnchor')).not.toHaveClass(/enabled/);
     await openGroup(page, 'permutationAnchor');
     await expect(page.locator('#permutationDisabledContextMenu')).toContainText('quintuplets');
+  });
+});
+
+test.describe('drum kit', () => {
+  // the start of the snare sample the player currently has for each kit (from the soundfont files)
+  const snareSample = (page) =>
+    page.evaluate(() => window.MIDI.Soundfont.gunshot.D2.split(',')[1].slice(0, 40));
+  const kitSample = (page, kit) =>
+    page.evaluate(async (kit) => {
+      const file = kit === 'standard' ? 'gunshot-ogg.js' : 'kits/' + kit + '-ogg.js';
+      const text = await (await fetch('soundfont/' + file)).text();
+      return text.match(/"D2"\s*:\s*"data:audio\/ogg;base64,(.{40})/)[1];
+    }, kit);
+  const startPlayer = async (page) => {
+    await page.click('[id^="midiPlayImage"]');
+    await expect
+      .poll(() =>
+        page.evaluate(() =>
+          Boolean(window.MIDI && window.MIDI.Soundfont && window.MIDI.Soundfont.gunshot)
+        )
+      )
+      .toBe(true);
+    await page.evaluate(() => window.myGrooveWriter.myGrooveUtils.stopMIDI_playback());
+  };
+
+  test('the buttons switch the kit, the sounds, and the link', async ({ page }) => {
+    await page.setViewportSize({ width: 1600, height: 900 });
+    await expect(page.locator('#drumKit_standard')).toHaveClass(/buttonSelected/);
+    await startPlayer(page);
+    for (const kit of ['jazz', 'rock', 'standard']) {
+      await page.click('#drumKit_' + kit);
+      await expect(page.locator('#drumKit_' + kit)).toHaveClass(/buttonSelected/);
+      await expect(page.locator('#drumKitMenu_' + kit)).toHaveClass(/menuChecked/);
+      expect(new URL(page.url()).searchParams.get('Kit')).toBe(kit === 'standard' ? null : kit);
+      const expected = await kitSample(page, kit);
+      await expect.poll(() => snareSample(page)).toBe(expected);
+    }
+  });
+
+  test('a link with &Kit=rock opens with the Rock kit', async ({ page }) => {
+    await loadGroove(page, grooveUrl(GROOVE + '&Kit=rock'));
+    await expect(page.locator('#drumKit_rock')).toHaveClass(/buttonSelected/);
+    await startPlayer(page);
+    const expected = await kitSample(page, 'rock');
+    await expect.poll(() => snareSample(page)).toBe(expected);
+    expect(new URL(page.url()).searchParams.get('Kit')).toBe('rock');
+  });
+
+  test('the new sounds decode in the player (no fallback to the old kit)', async ({ page }) => {
+    await startPlayer(page);
+    await page.click('#drumKit_jazz');
+    const expected = await kitSample(page, 'jazz');
+    await expect.poll(() => snareSample(page)).toBe(expected);
+    const decoded = await page.evaluate(
+      () => new Promise((resolve) => window.MIDI.WebAudio.reloadInstrument('gunshot', resolve))
+    );
+    expect(decoded).toBe(true);
+  });
+
+  test('on narrower screens the kit is chosen in the Display menu', async ({ page }) => {
+    await page.setViewportSize({ width: 1000, height: 800 });
+    await expect(page.locator('#drumKitContainer')).toBeHidden();
+    await openGroup(page, 'displayAnchor');
+    await page.click('#drumKitMenu_jazz');
+    await expect(page.locator('#drumKitMenu_jazz')).toHaveClass(/menuChecked/);
+    expect(new URL(page.url()).searchParams.get('Kit')).toBe('jazz');
+  });
+
+  test('the top bar never overlaps, with the kit buttons, at any width', async ({ page }) => {
+    for (const width of [1820, 1600, 1498, 1497, 1440, 1404, 1366, 1280, 1240, 1239, 1100]) {
+      await page.setViewportSize({ width, height: 700 });
+      const gap = await page.evaluate(() => {
+        const r = (id) => document.getElementById(id).getBoundingClientRect();
+        const kitShown = r('drumKitContainer').width > 0;
+        const lastRight = kitShown ? r('drumKit_rock').right : r('metronomeOptionsAnchor').right;
+        return r('viewEditButton').left - lastRight;
+      });
+      expect(gap, `at ${width}px wide`).toBeGreaterThan(0);
+    }
   });
 });

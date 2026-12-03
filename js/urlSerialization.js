@@ -5,7 +5,12 @@
 // its instance flags through the parse function's `config` argument.
 
 import { createGrooveData } from './grooveData.js';
-import { constant_DEFAULT_TEMPO, constant_MAX_MEASURES } from './constants.js';
+import {
+  constant_DEFAULT_TEMPO,
+  constant_MAX_MEASURES,
+  constant_DRUM_KITS,
+  constant_DEFAULT_DRUM_KIT,
+} from './constants.js';
 import { parseTimeSigString, calc_notes_per_measure } from './musicMath.js';
 import {
   noteArraysFromURLData,
@@ -200,6 +205,12 @@ export function getGrooveDataFromUrlString(encodedURLData, config = {}) {
   )
     myGrooveData.swingPercent = 0;
 
+  // drum kit: &Kit=jazz / &Kit=rock (any other value, or none, is the standard kit)
+  var drumKit = String(
+    getQueryVariableFromString('Kit', constant_DEFAULT_DRUM_KIT, encodedURLData)
+  ).toLowerCase();
+  myGrooveData.drumKit = constant_DRUM_KITS.includes(drumKit) ? drumKit : constant_DEFAULT_DRUM_KIT;
+
   return myGrooveData;
 }
 
@@ -249,6 +260,10 @@ export function getUrlStringFromGrooveData(myGrooveData, url_destination) {
   fullURL += '&Tempo=' + myGrooveData.tempo;
 
   if (myGrooveData.swingPercent > 0) fullURL += '&Swing=' + myGrooveData.swingPercent;
+
+  // only a non-standard kit is written, so links to standard-kit grooves are unchanged
+  if (myGrooveData.drumKit && myGrooveData.drumKit !== constant_DEFAULT_DRUM_KIT)
+    fullURL += '&Kit=' + myGrooveData.drumKit;
 
   // # of measures
   fullURL += '&Measures=' + myGrooveData.numberOfMeasures;

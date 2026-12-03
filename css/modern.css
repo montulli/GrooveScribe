@@ -112,6 +112,58 @@ body,
   background: var(--ml-control);
 }
 
+/* the metronome and drum kit groups side by side */
+#upperLeft {
+  display: flex;
+  align-items: center;
+}
+/* drum kit: same label + pill look as the metronome, after it */
+#drumKitContainer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: 28px;
+}
+#drumKitLabel {
+  margin: 0 6px 0 0;
+  color: var(--ml-text-muted);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.drumKitButton {
+  display: inline-block;
+  padding: 10px 16px;
+  border-radius: 14px;
+  background: var(--ml-control);
+  color: var(--ml-text);
+  font-size: 15px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+.drumKitButton:hover {
+  background: var(--ml-control-hover);
+}
+.drumKitButton.buttonSelected {
+  background: var(--ml-accent);
+  color: var(--ml-paper);
+  box-shadow: 0 6px 18px var(--ml-accent-glow);
+}
+/* the kits in the Display menu: a check mark on the one playing, the others lined up with it */
+.drumKitMenuItem:before {
+  font-family: FontAwesome;
+  content: '\00a0';
+  display: inline-block;
+  width: 22px;
+}
+.drumKitMenuItem.menuChecked:before {
+  content: '\f00c';
+}
+
 /* View / Edit mode pill and the round hamburger button */
 #upperRight {
   gap: 10px;
@@ -242,10 +294,13 @@ body,
 }
 @media screen and (min-width: 901px) {
   /* with the sidebar showing, the BPM label starts at 368px: move the metronome group right so its
-   * label starts there too (204px + 164px). The top bar is 911px wider than its contents, so on
-   * narrower screens the shift shrinks (100vw - 927px keeps 16px clear of View mode) down to 0. */
+   * label starts there too (204px + 164px), as far as the top bar has room for while keeping 16px clear
+   * of View mode. Without the drum kit group the bar has 911px of fixed contents (so 100vw - 927px);
+   * the drum kit group adds 406px with its label (100vw - 1334px: the full shift from 1498px wide) or
+   * 312px without it (100vw - 1240px). Narrower screens drop the kit label, then the whole kit group
+   * (it is also in the Display menu); see the media queries below. */
   body:has(#divisionSidebar[style*='block']) #metronomeContainer {
-    margin-left: clamp(0px, calc(100vw - 927px), 164px);
+    margin-left: clamp(0px, calc(100vw - 1334px), 164px);
   }
   body:has(#divisionSidebar[style*='block']) #midiPlayer,
   body:has(#divisionSidebar[style*='block']) #RightHandContent {
@@ -980,6 +1035,26 @@ div.navMenu li.grooveListHeaderLI {
     height: 44px;
     gap: 8px;
     font-size: 15px;
+  }
+}
+/* top bar too narrow for the drum kit group with its label: buttons only */
+@media screen and (min-width: 1240px) and (max-width: 1497px) {
+  #drumKitLabel {
+    display: none;
+  }
+  body:has(#divisionSidebar[style*='block']) #metronomeContainer {
+    margin-left: clamp(0px, calc(100vw - 1240px), 164px);
+  }
+}
+/* no room for the drum kit buttons: choose the kit in the Display menu instead */
+@media screen and (max-width: 1239px) {
+  #drumKitContainer {
+    display: none;
+  }
+}
+@media screen and (min-width: 901px) and (max-width: 1239px) {
+  body:has(#divisionSidebar[style*='block']) #metronomeContainer {
+    margin-left: clamp(0px, calc(100vw - 927px), 164px);
   }
 }
 /* just above the 900px breakpoint the metronome row reached View mode: drop its label there too */
