@@ -449,9 +449,24 @@ body,
 }
 .stickings-label,
 .stickings-container {
-  background: var(--ml-card-inner);
+  background: transparent;
   color: var(--ml-text-muted);
-  border-radius: 10px;
+}
+/* one bar behind the STICKINGS label and its letters, like the instrument rows below */
+.stickings-container {
+  position: relative;
+}
+.stickings-container::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  top: 0;
+  bottom: 0;
+  left: -110px;
+  right: -8px;
+  border-radius: 14px;
+  background: var(--ml-card-inner);
+  pointer-events: none;
 }
 /* each instrument gets its own rounded bar (behind its label and notes) instead of staff lines */
 .staff-line-1,
@@ -965,6 +980,7 @@ div.navMenu li.grooveListHeaderLI {
     width: 72px;
     font-size: 15px;
   }
+  .stickings-container::before,
   .hi-hat-container::before,
   .toms-container::before,
   .snare-container::before,
