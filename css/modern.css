@@ -57,9 +57,12 @@ body,
   padding: 0;
   margin-right: 10px;
 }
+/* 92px wide puts the right edge of GROOVE / SCRIBE exactly on the sidebar's right edge (176px):
+ * the wordmark starts at 84px (16px bar padding + 48px "g" tile + 18px gap + 2px). */
 #logoTextUpperLeft img {
   display: block;
-  height: 44px;
+  width: 92px;
+  height: auto;
 }
 
 /* metronome: label + segmented pills */
@@ -889,6 +892,7 @@ div.navMenu li.grooveListHeaderLI {
     height: 26px;
   }
   #logoTextUpperLeft img {
+    width: auto;
     height: 34px;
   }
   #metronomeLabel {
