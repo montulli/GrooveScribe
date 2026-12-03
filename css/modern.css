@@ -520,9 +520,12 @@ body,
   border-color: var(--ml-border-strong);
 }
 .hh_cross,
-.sticking_right,
-.sticking_left {
+.sticking_right {
   color: var(--ml-border-strong);
+}
+/* an off sticking shows only a faint R; the L stays hidden until it is chosen */
+.sticking_left {
+  color: transparent;
 }
 .snare_accent {
   font-weight: bold;

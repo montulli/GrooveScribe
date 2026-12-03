@@ -137,7 +137,7 @@ function GrooveWriter() {
   var constant_hihat_note_off_color_hex = '#4A525E';
   var constant_note_hidden_color_rgb = 'transparent';
   var constant_sticking_right_off_color_rgb = 'rgb(74, 82, 94)';
-  var constant_sticking_left_off_color_rgb = 'rgb(74, 82, 94)';
+  var constant_sticking_left_off_color_rgb = 'transparent'; // off shows only a faint R (an L on top looked like an underline)
   var constant_snare_accent_on_color_hex = '#FFF';
 
   // functions below
