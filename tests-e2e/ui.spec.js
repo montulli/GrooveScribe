@@ -779,16 +779,17 @@ test.describe('maximum width', () => {
   });
 });
 
-test.describe('quintuplets', () => {
-  const division = (page) =>
-    page.evaluate(() => {
-      const gd = window.myGrooveWriter.grooveDataFromClickableUI();
-      return { div: gd.timeDivision, notes: gd.notesPerMeasure };
-    });
+// the subdivision the editor is on, and its notes per measure
+const currentDivision = (page) =>
+  page.evaluate(() => {
+    const gd = window.myGrooveWriter.grooveDataFromClickableUI();
+    return { div: gd.timeDivision, notes: gd.notesPerMeasure };
+  });
 
+test.describe('quintuplets', () => {
   test('the sidebar Quints button switches to five notes a beat', async ({ page }) => {
     await page.click('#sideDivision20');
-    await expect.poll(() => division(page)).toEqual({ div: 20, notes: 20 });
+    await expect.poll(() => currentDivision(page)).toEqual({ div: 20, notes: 20 });
     await expect(page.locator('#sideDivision20')).toHaveClass(/selected/);
     // the sheet music shows the groups as quintuplets ("5" over each beat), and swing is off
     await expect(page.locator('#ABCsource')).toHaveValue(/\(5:4:5/);
@@ -803,7 +804,7 @@ test.describe('quintuplets', () => {
     await page.click('#grooveSetupItem');
     await page.selectOption('#subdivisionSelect', '20');
     await page.click('#grooveSetupModalDone');
-    await expect.poll(() => division(page)).toEqual({ div: 20, notes: 20 });
+    await expect.poll(() => currentDivision(page)).toEqual({ div: 20, notes: 20 });
   });
 
   test('permutations explain that they are off with quintuplets', async ({ page }) => {
@@ -811,6 +812,41 @@ test.describe('quintuplets', () => {
     await expect(page.locator('#permutationAnchor')).not.toHaveClass(/enabled/);
     await openGroup(page, 'permutationAnchor');
     await expect(page.locator('#permutationDisabledContextMenu')).toContainText('quintuplets');
+  });
+});
+
+test.describe('septuplets', () => {
+  test('the sidebar Septs button switches to seven notes a beat', async ({ page }) => {
+    await page.click('#sideDivision28');
+    await expect.poll(() => currentDivision(page)).toEqual({ div: 28, notes: 28 });
+    await expect(page.locator('#sideDivision28')).toHaveClass(/selected/);
+    await expect(page.locator('#ABCsource')).toHaveValue(/\(7:4:7/);
+    await expect(page.locator('[id^="swingOutput"]')).toHaveText('N/A');
+    expect(new URL(page.url()).searchParams.get('Div')).toBe('28');
+  });
+
+  test('the sidebar and Groove Setup list septuplets between 1/16 triplets and 1/32 notes', async ({
+    page,
+  }) => {
+    const sidebar = await page
+      .locator('.sideDivision')
+      .evaluateAll((buttons) => buttons.map((b) => b.dataset.division));
+    expect(sidebar).toEqual(['8', '12', '16', '20', '24', '28', '32', '48']);
+    const options = await page.locator('#subdivisionSelect option').allTextContents();
+    expect(options.indexOf('1/16 septuplets')).toBe(options.indexOf('1/16 triplets') + 1);
+    expect(options.indexOf('1/32 notes')).toBe(options.indexOf('1/16 septuplets') + 1);
+  });
+
+  test('septuplets are x/4 only, and permutations say they are off', async ({ page }) => {
+    await page.click('#sideDivision28');
+    await openGroup(page, 'permutationAnchor');
+    await expect(page.locator('#permutationDisabledContextMenu')).toContainText('septuplets');
+    expect(
+      await page.evaluate(() => window.myGrooveWriter.divisionFitsTimeSignature(28, 6, 8))
+    ).toBe(false);
+    expect(
+      await page.evaluate(() => window.myGrooveWriter.divisionFitsTimeSignature(28, 3, 4))
+    ).toBe(true);
   });
 });
 

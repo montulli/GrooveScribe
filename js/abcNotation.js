@@ -6,7 +6,7 @@
 import { constant_NUMBER_OF_TOMS } from './constants.js';
 import {
   isTripletDivisionFromNotesPerMeasure,
-  isQuintupletDivisionFromNotesPerMeasure,
+  oddTupletSizeFromNotesPerMeasure,
   notesPerMeasureInFullSizeArray,
   scaleNoteArrayToFullSize,
 } from './musicMath.js';
@@ -491,11 +491,12 @@ function snare_HH_kick_ABC_for_triplets(
   return ABC_String;
 }
 
-// Quintuplets: the arrays are on the 20-per-4/4-measure grid, one group of five per beat (x/4 time
-// only). Every beat in every voice is written as exactly one quarter note long, so the voices stay
-// aligned: a beat with notes is "(5:4:5" (five 1/16 notes in the time of four) with a note or rest in
-// each of the five places; a beat with nothing in that voice is a single quarter note rest.
-function snare_HH_kick_ABC_for_quintuplets(
+// Quintuplets / septuplets: the arrays are on the 20- or 28-per-4/4-measure grid, one group of five
+// or seven per beat (x/4 time only). Every beat in every voice is written as exactly one quarter note
+// long, so the voices stay aligned: a beat with notes is "(5:4:5" / "(7:4:7" (five / seven 1/16 notes
+// in the time of four) with a note or rest in each place; a beat with nothing in that voice is a
+// single quarter note rest.
+function snare_HH_kick_ABC_for_odd_tuplets(
   sticking_array,
   HH_array,
   snare_array,
@@ -505,14 +506,14 @@ function snare_HH_kick_ABC_for_quintuplets(
   num_notes,
   notes_per_measure,
   kick_stems_up,
-  numberOfMeasuresPerLine
+  numberOfMeasuresPerLine,
+  notes_per_beat
 ) {
-  var notes_per_beat = 5;
   var scaler = 2; // each place is drawn as a 1/16 note (L:1/32)
-  var tuplet = '(5:4:5';
+  var tuplet = '(' + notes_per_beat + ':4:' + notes_per_beat;
   // The stickings voice needs the tuplets to stay in time with the hands, but must not draw them:
   // "%%tuplets 1 0 2" hides the bracket and number from there on; the drum voices set it back to the
-  // default "0 0 0" (a "5" over each group, with a bracket when the group is not one beam).
+  // default "0 0 0" (a "5" / "7" over each group, with a bracket when the group is not one beam).
   var stickings_voice_string = 'V:Stickings\n%%tuplets 1 0 2\n';
   var hh_snare_voice_string = 'V:Hands stem=up\n%%voicemap drum\n%%tuplets 0 0 0\n';
   var kick_voice_string = 'V:Feet stem=down\n%%voicemap drum\n%%tuplets 0 0 0\n';
@@ -525,7 +526,7 @@ function snare_HH_kick_ABC_for_quintuplets(
   }
   if (toms_array) all_drum_array_of_array = all_drum_array_of_array.concat(toms_array);
 
-  // one beat of one voice: the five places, or a quarter note rest when there is nothing to show
+  // one beat of one voice: the five / seven places, or a quarter note rest when there is nothing to show
   function beatABC(arrays, beatStart, rest, quarterRest) {
     if (count_active_notes_in_arrays(arrays, beatStart, notes_per_beat) === 0) return quarterRest;
     var abc = tuplet;
@@ -829,13 +830,14 @@ export function create_ABC_from_snare_HH_kick_arrays(
 
   var numberOfMeasuresPerLine = 2; // Default
 
-  if (notes_per_measure >= 32) {
-    // Only put one measure per line for 32nd notes and above because of width issues
+  if (notes_per_measure >= 28) {
+    // Only put one measure per line for septuplets, 32nd notes and above because of width issues
     numberOfMeasuresPerLine = 1;
   }
 
-  if (isQuintupletDivisionFromNotesPerMeasure(notes_per_measure, timeSigTop, timeSigBottom)) {
-    return snare_HH_kick_ABC_for_quintuplets(
+  var tupletSize = oddTupletSizeFromNotesPerMeasure(notes_per_measure, timeSigTop, timeSigBottom);
+  if (tupletSize) {
+    return snare_HH_kick_ABC_for_odd_tuplets(
       sticking_array,
       HH_array,
       snare_array,
@@ -845,7 +847,8 @@ export function create_ABC_from_snare_HH_kick_arrays(
       num_notes,
       notes_per_measure,
       kick_stems_up,
-      numberOfMeasuresPerLine
+      numberOfMeasuresPerLine,
+      tupletSize
     );
   }
 
@@ -961,12 +964,12 @@ export function createABCFromGrooveData(gu, myGrooveData, renderWidth) {
     '|\n',
     FullNoteHHArray.length,
     myGrooveData.timeDivision,
-    isQuintupletDivisionFromNotesPerMeasure(
+    oddTupletSizeFromNotesPerMeasure(
       myGrooveData.notesPerMeasure,
       myGrooveData.numBeats,
       myGrooveData.noteValue
     )
-      ? 20 * (myGrooveData.numBeats / myGrooveData.noteValue) // quintuplets: already full size
+      ? myGrooveData.notesPerMeasure // quintuplets / septuplets: already full size
       : notesPerMeasureInFullSizeArray(
           is_triplet_division,
           myGrooveData.numBeats,

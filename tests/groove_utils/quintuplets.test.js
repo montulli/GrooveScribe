@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { newGrooveUtils, installMidiGlobal } from '../helpers/legacyLoader.js';
 import {
-  isQuintupletDivision,
+  oddTupletSize,
   isTripletDivision,
   fullGridDivision,
   getNoteScaler,
@@ -10,8 +10,9 @@ import {
 } from '../../js/musicMath.js';
 import { figure_out_sticking_count_for_index } from '../../js/noteArrays.js';
 
-// Quintuplets (Div=20): five 1/16 notes per quarter-note beat, x/4 time only. They are stored on
-// their own full-size grid of 20 notes per 4/4 measure (not the 32nd-note or 48 triplet grids).
+// Quintuplets (Div=20) and septuplets (Div=28): five / seven 1/16 notes per quarter-note beat, x/4
+// time only. Each is stored on its own full-size grid of 20 / 28 notes per 4/4 measure (not the
+// 32nd-note or 48 triplet grids).
 
 // Minimal MIDI reader: the absolute tick time of every note-on in the file.
 const DATA_BYTES = { 0x80: 2, 0x90: 2, 0xa0: 2, 0xb0: 2, 0xc0: 1, 0xd0: 1, 0xe0: 2 };
@@ -55,16 +56,19 @@ function noteOnTimes(midiUrl) {
 }
 
 describe('quintuplet division math', () => {
-  it('only Div=20 is a quintuplet division', () => {
-    expect(isQuintupletDivision(20)).toBe(true);
+  it('only Div=20 is a quintuplet division, and only Div=28 a septuplet one', () => {
+    expect(oddTupletSize(20)).toBe(5);
+    expect(oddTupletSize(28)).toBe(7);
     for (const division of [4, 8, 12, 16, 24, 32, 48]) {
-      expect(isQuintupletDivision(division)).toBe(false);
+      expect(oddTupletSize(division)).toBe(0);
     }
     expect(isTripletDivision(20)).toBe(false);
+    expect(isTripletDivision(28)).toBe(false);
   });
 
   it('each family has its own full-size grid', () => {
     expect(fullGridDivision(20)).toBe(20);
+    expect(fullGridDivision(28)).toBe(28);
     for (const division of [4, 8, 16, 32]) expect(fullGridDivision(division)).toBe(32);
     for (const division of [12, 24, 48]) expect(fullGridDivision(division)).toBe(48);
   });
@@ -138,5 +142,68 @@ describe('quintuplet grooves through GrooveUtils', () => {
     const offsets = unique.map((t) => t - start);
     expect([offsets[5], offsets[10], offsets[15]]).toEqual([128, 256, 384]);
     expect(offsets.slice(0, 6)).toEqual([0, 26, 51, 77, 102, 128]);
+  });
+});
+
+describe('septuplets', () => {
+  let gu;
+  beforeEach(async () => {
+    await installMidiGlobal();
+    gu = await newGrooveUtils();
+  });
+
+  const SEPTS =
+    '?TimeSig=4/4&Div=28&Tempo=90&Measures=1' +
+    `&H=|${'x'.repeat(28)}|&S=|-------O-------------O------|&K=|o-------------o-------------|`;
+
+  it('notes are already full size, grouped seven to a beat', () => {
+    expect(calc_notes_per_measure(28, 4, 4)).toBe(28);
+    expect(calc_notes_per_measure(28, 3, 4)).toBe(21);
+    expect(getNoteScaler(28, 4, 4)).toBe(1);
+    expect(getNoteScaler(21, 3, 4)).toBe(1);
+    expect(noteGroupingSize(28, 4, 4)).toBe(7);
+    expect(noteGroupingSize(21, 3, 4)).toBe(7);
+  });
+
+  it('counts each beat as "1 & a 1 & a ga", with the beat number', () => {
+    const counts = [];
+    for (let i = 0; i < 14; i++) counts.push(figure_out_sticking_count_for_index(i, 28, 28, 4));
+    expect(counts).toEqual([1, '&', 'a', 1, '&', 'a', 'ga', 2, '&', 'a', 2, '&', 'a', 'ga']);
+  });
+
+  it('parses Div=28 into 28 notes a measure and round-trips through the URL', () => {
+    const gd = gu.getGrooveDataFromUrlString(SEPTS);
+    expect([gd.timeDivision, gd.notesPerMeasure, gd.hh_array.length]).toEqual([28, 28, 28]);
+    const url = gu.getUrlStringFromGrooveData(gd, 'fullGrooveScribe');
+    expect(url).toContain('Div=28');
+    expect(url).toContain('S=|-------O-------------O------|');
+  });
+
+  it('has no swing', () => {
+    expect(gu.doesDivisionSupportSwing(28)).toBe(false);
+  });
+
+  it('writes the sheet music as one "(7:4:7" group per beat, one measure per line', () => {
+    const two = SEPTS.replace('Measures=1', 'Measures=2')
+      .replace(/H=\|(x+)\|/, 'H=|$1|$1|')
+      .replace(/S=\|([^|]+)\|/, 'S=|$1|$1|')
+      .replace(/K=\|([^|]+)\|/, 'K=|$1|$1|');
+    const abc = gu.createABCFromGrooveData(gu.getGrooveDataFromUrlString(two), 600);
+    expect(abc.match(/\(7:4:7/g)).toHaveLength(8);
+    expect(abc).toContain('V:Stickings\n%%tuplets 1 0 2\n');
+    expect(abc).not.toMatch(/\(5:4:5/);
+    // a line break between the two measures
+    expect(abc).toMatch(/\|\n\(7:4:7/);
+  });
+
+  it('plays every beat exactly 128 ticks long (18.29 ticks a note, rounded without drift)', () => {
+    const times = noteOnTimes(
+      gu.create_MIDIURLFromGrooveData(gu.getGrooveDataFromUrlString(SEPTS))
+    );
+    const unique = [...new Set(times)].sort((a, b) => a - b);
+    expect(unique).toHaveLength(28);
+    const offsets = unique.map((t) => t - unique[0]);
+    expect([offsets[7], offsets[14], offsets[21]]).toEqual([128, 256, 384]);
+    expect(offsets.slice(0, 8)).toEqual([0, 18, 37, 55, 73, 91, 110, 128]);
   });
 });

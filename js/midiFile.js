@@ -61,7 +61,7 @@ import {
 } from './constants.js';
 import {
   isTripletDivisionFromNotesPerMeasure,
-  isQuintupletDivisionFromNotesPerMeasure,
+  oddTupletSizeFromNotesPerMeasure,
   scaleNoteArrayToFullSize,
 } from './musicMath.js';
 
@@ -131,14 +131,15 @@ export function MIDI_from_HH_Snare_Kick_Arrays(
     midiTrack.addNoteOff(midi_channel, 60, 1); // add a blank note for spacing
   }
 
-  var isQuintuplets = isQuintupletDivisionFromNotesPerMeasure(num_notes, timeSigTop, timeSigBottom);
+  // 5 for quintuplets, 7 for septuplets, 0 otherwise
+  var tupletSize = oddTupletSizeFromNotesPerMeasure(num_notes, timeSigTop, timeSigBottom);
   var isTriplets =
-    !isQuintuplets && isTripletDivisionFromNotesPerMeasure(num_notes, timeSigTop, timeSigBottom);
+    !tupletSize && isTripletDivisionFromNotesPerMeasure(num_notes, timeSigTop, timeSigBottom);
   var offsetClickStartBeat = gu.getMetronomeOptionsOffsetClickStartRotation(isTriplets);
   var delay_for_next_note = 0;
 
-  if (isQuintuplets) {
-    // quintuplets have no e / & / a to start an offset click on, and no swing
+  if (tupletSize) {
+    // quintuplets and septuplets have no e / & / a to start an offset click on, and no swing
     offsetClickStartBeat = '1';
     swing_percentage = 0;
   }
@@ -146,11 +147,14 @@ export function MIDI_from_HH_Snare_Kick_Arrays(
   for (var i = 0; i < num_notes; i++) {
     var duration = 0;
 
-    if (isQuintuplets) {
-      // 128 ticks per quarter note over five places = 25.6 ticks. MIDI times are whole ticks, so use
-      // the rounded running total (26, 25, 26, 25, 26): every beat is exactly 128 ticks, no drift.
-      var place_in_beat = i % 5;
-      duration = Math.round((place_in_beat + 1) * 25.6) - Math.round(place_in_beat * 25.6);
+    if (tupletSize) {
+      // 128 ticks per quarter note over five places = 25.6 ticks (seven: 18.29). MIDI times are whole
+      // ticks, so use the rounded running total (26, 25, 26, 25, 26 / 18, 19, 18, 18, 19, 18, 18):
+      // every beat is exactly 128 ticks, no drift.
+      var place_in_beat = i % tupletSize;
+      duration =
+        Math.round(((place_in_beat + 1) * 128) / tupletSize) -
+        Math.round((place_in_beat * 128) / tupletSize);
     } else if (isTriplets) {
       // 48th-note triplets: 128 ticks per quarter note over 12 places = 10.666 ticks. MIDI times are
       // whole ticks, and jsmidgen drops the fraction of every delay it writes (10.666 -> 10, 42.66 -> 42),
@@ -193,11 +197,11 @@ export function MIDI_from_HH_Snare_Kick_Arrays(
       var quarterNoteFrequency = isTriplets ? 12 : 8;
       var eighthNoteFrequency = isTriplets ? 6 : 4;
       var sixteenthNoteFrequency = 2;
-      if (isQuintuplets) {
-        // there is no 1/8 note place in a quintuplet: 8th clicks fall on the beats, and the
-        // 16th setting clicks every quintuplet note
-        quarterNoteFrequency = 5;
-        eighthNoteFrequency = 5;
+      if (tupletSize) {
+        // there is no 1/8 note place in a quintuplet or septuplet: 8th clicks fall on the beats,
+        // and the 16th setting clicks every note of the group
+        quarterNoteFrequency = tupletSize;
+        eighthNoteFrequency = tupletSize;
         sixteenthNoteFrequency = 1;
       }
 

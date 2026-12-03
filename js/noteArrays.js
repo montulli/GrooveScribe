@@ -524,6 +524,13 @@ export function figure_out_sticking_count_for_index(
       else if (note_index % 5 === 3) new_state = 'a';
       else new_state = 'ga';
       break;
+    case 28: // 16th septuplets: 1 & a 1 & a ga (the beat number on the first and the fourth)
+      if (note_index % 7 === 0 || note_index % 7 === 3)
+        new_state = Math.floor(note_index / 7) + 1; // 1,2,3,4,5, etc.
+      else if (note_index % 7 === 1 || note_index % 7 === 4) new_state = '&';
+      else if (note_index % 7 === 2 || note_index % 7 === 5) new_state = 'a';
+      else new_state = 'ga';
+      break;
     case 16:
     case 32: // fall through
     default:
@@ -545,7 +552,7 @@ export function convert_sticking_counts_to_actual_counts(
   timeSigTop,
   timeSigBottom
 ) {
-  var cur_div_of_array = fullGridDivision(time_division); // 32, 48 for triplets, 20 for quintuplets
+  var cur_div_of_array = fullGridDivision(time_division); // 32, 48 for triplets, 20 / 28 for quintuplets / septuplets
 
   var actual_notes_per_measure_in_this_array = calc_notes_per_measure(
     cur_div_of_array,
@@ -553,7 +560,7 @@ export function convert_sticking_counts_to_actual_counts(
     timeSigBottom
   );
 
-  // Time division is 4, 8, 16, 32, 12, 24, 48 or 20
+  // Time division is 4, 8, 16, 32, 12, 24, 48, 20 or 28
   var notes_per_measure_in_time_division = (time_division / 4) * timeSigTop * (4 / timeSigBottom);
 
   for (var i in sticking_array) {

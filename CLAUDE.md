@@ -74,7 +74,7 @@ Pure / low-coupling core (extracted from the two big files, imported back):
 
 - `constants.js` — all `constant_*` values (ABC tokens, MIDI numbers, grid colors).
 - `musicMath.js` — pure time-signature / note-scaling math, including the subdivision families:
-  `isTripletDivision`, `isQuintupletDivision` and `fullGridDivision` (see "Full-size grids" below).
+  `isTripletDivision`, `oddTupletSize` (5 / 7 / 0) and `fullGridDivision` (see "Full-size grids" below).
 - `noteArrays.js` — note-array ↔ tab/ABC conversions.
 - `grooveData.js` — `GrooveData` typedef + factory (see above).
 - `urlSerialization.js` — URL ↔ grooveData (fully pure; instance flags passed via a `config` arg).
@@ -148,19 +148,22 @@ Entry/support: `main.js` (index.html bootstrap, wires `window.myGrooveWriter` et
   variables defined there (a palette, plus role names such as `--page-bg`). Restyle by editing that file.
   Any page that loads our CSS must also link `css/theme.css` (embed pages get it from `groove_display.js`).
   `tests/theme.test.js` enforces both. Colours painted by JavaScript (the note grid, logo SVG) are not CSS.
-- **Full-size grids (straight / triplet / quintuplet).** Notes are stored on one of three full-size grids,
-  scaled from the subdivision shown: 32 per 4/4 measure for straight divisions (4, 8, 16, 32), 48 for
-  triplets (12, 24, 48) and 20 for quintuplets (Div=20: five 1/16 notes per beat, x/4 time only).
-  `fullGridDivision(division)` returns the grid; use it rather than `usingTriplets() ? 48 : 32`. Changing
-  subdivision keeps the notes within a grid and resets to the default groove across grids. Quintuplets
-  have their own ABC writer (`snare_HH_kick_ABC_for_quintuplets`: one `(5:4:5` per beat; `%%tuplets 1 0 2`
-  hides the brackets on the stickings voice), MIDI steps of 25.6 ticks rounded per beat (26/25, exactly
-  128 per beat), counts "1 e & a ga", and no swing, permutations or offset metronome click.
+- **Full-size grids (straight / triplet / quintuplet / septuplet).** Notes are stored on one of four full-size
+  grids, scaled from the subdivision shown: 32 per 4/4 measure for straight divisions (4, 8, 16, 32), 48 for
+  triplets (12, 24, 48), 20 for quintuplets (Div=20: five 1/16 notes per beat) and 28 for septuplets (Div=28:
+  seven per beat); the odd tuplets are x/4 time only. `fullGridDivision(division)` returns the grid; use it
+  rather than `usingTriplets() ? 48 : 32`, and `oddTupletSize(division)` for the odd-tuplet family. Changing
+  subdivision keeps the notes within a grid and resets to the default groove across grids. The odd tuplets share
+  one ABC writer (`snare_HH_kick_ABC_for_odd_tuplets`: one `(5:4:5` / `(7:4:7` per beat; `%%tuplets 1 0 2` hides
+  the brackets on the stickings voice), MIDI steps rounded per beat from the running total (26/25 and 18/19,
+  exactly 128 per beat), counts "1 e & a ga" / "1 & a 1 & a ga", one measure per line from 28 notes, and no
+  swing, permutations or offset metronome click.
 - **MIDI times are whole ticks** (128 per quarter note). jsmidgen drops the fraction of every delay it
-  writes, so never feed it a fractional step: `midiFile.js` gives triplet places (128/12 = 10.666 ticks) and
-  quintuplet places (128/5 = 25.6 ticks) whole-tick durations from the rounded running total (11, 10, 11, ...
-  and 26, 25, 26, 25, 26), which keeps every beat exactly 128 ticks. `tests/groove_utils/triplet-midi-timing.test.js`
-  and `tests/groove_utils/quintuplets.test.js` decode the MIDI to check it.
+  writes, so never feed it a fractional step: `midiFile.js` gives triplet places (128/12 = 10.666 ticks),
+  quintuplet places (128/5 = 25.6 ticks) and septuplet places (128/7 = 18.29 ticks) whole-tick durations from
+  the rounded running total (11, 10, 11, ...; 26, 25, 26, 25, 26; 18, 19, 18, 18, 19, 18, 18), which keeps
+  every beat exactly 128 ticks. `tests/groove_utils/triplet-midi-timing.test.js`
+  and `tests/groove_utils/quintuplets.test.js` (quintuplets and septuplets) decode the MIDI to check it.
 - Vendored globals (don't redefine): `Midi`, `MIDI`, `Abc`, `Share`, `ShareButton`, `Pablo`.
 
 ## Refactor status (strangler-fig, ES-module migration)

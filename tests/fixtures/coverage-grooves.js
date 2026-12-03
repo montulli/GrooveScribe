@@ -190,4 +190,17 @@ export const coverageGrooves = [
     name: 'Quintuplets 3/4, two measures, 16th metronome, swing ignored (Div 20)',
     url: '?TimeSig=3/4&Div=20&Tempo=100&Measures=2&MetronomeFreq=16&Swing=30&H=|xxxxxxxxxxxxxxx|x-x-x-x-x-x-x-x|&S=|-----O---------|-----O-----g-g-|&K=|o---------o----|o----o----o--o-|',
   },
+  // ---- Septuplets (odd-tuplet path, Div=28: seven 1/16 notes per beat, x/4 only) ----
+  {
+    name: 'Septuplets: every hi-hat articulation (Div 28)',
+    url: '?TimeSig=4/4&Div=28&Tempo=90&Measures=1&H=|bBcmnNorRsxX+-o-xxxxxxxxxxxx|&S=|-------O-------------O------|&K=|o-------------o-------------|',
+  },
+  {
+    name: 'Septuplets: every snare articulation, stickings and toms (Div 28)',
+    url: '?TimeSig=4/4&Div=28&Tempo=90&Measures=1&Stickings=|RLBc-RLRLRLRLRLRLRLRLRLRLRLR|&H=|x-x-x-x-x-x-x-x-x-x-x-x-x-x-|&S=|bdfgOox---------------------|&K=|oxX-----------o-------------|&T1=|x------o--------------------|&T4=|-------ox-------------------|',
+  },
+  {
+    name: 'Septuplets 3/4, two measures, 16th metronome, swing ignored (Div 28)',
+    url: '?TimeSig=3/4&Div=28&Tempo=100&Measures=2&MetronomeFreq=16&Swing=30&H=|xxxxxxxxxxxxxxxxxxxxx|x-x-x-x-x-x-x-x-x-x-x|&S=|-------O-------------|-------O-------g-g---|&K=|o-------------o------|o------o------o--o---|',
+  },
 ];

@@ -157,12 +157,13 @@ function GrooveWriter() {
     return root.myGrooveUtils.isTripletDivision(class_time_division);
   }
 
-  // is the division quintuplets?   20 notes (five per quarter note)
-  function usingQuintuplets() {
-    return root.myGrooveUtils.isQuintupletDivision(class_time_division);
+  // is the division quintuplets or septuplets?   20 / 28 notes (five / seven per quarter note)
+  function usingOddTuplets() {
+    return root.myGrooveUtils.oddTupletSize(class_time_division) > 0;
   }
 
-  // the division of the full-size note grid for the current division: 32, 48 (triplets), 20 (quintuplets)
+  // the division of the full-size note grid for the current division: 32, 48 (triplets),
+  // 20 / 28 (quintuplets / septuplets)
   function fullGridDivision() {
     return root.myGrooveUtils.fullGridDivision(class_time_division);
   }
@@ -170,7 +171,7 @@ function GrooveWriter() {
   // permutations need 4/4 time and a straight or triplet division
   function permutationsAvailable() {
     return (
-      class_num_beats_per_measure == 4 && class_note_value_per_measure == 4 && !usingQuintuplets()
+      class_num_beats_per_measure == 4 && class_note_value_per_measure == 4 && !usingOddTuplets()
     );
   }
 
@@ -846,7 +847,7 @@ function GrooveWriter() {
 
   // the user has clicked on the permutation menu
   root.permutationAnchorClick = function (event) {
-    // permutations are disabled except in 4/4 time (and with quintuplets): the submenu then just says so
+    // permutations are disabled except in 4/4 time (and with quintuplets / septuplets): the submenu then just says so
     var contextMenu = document.getElementById(
       permutationsAvailable() ? 'permutationContextMenu' : 'permutationDisabledContextMenu'
     );
@@ -1047,7 +1048,7 @@ function GrooveWriter() {
     if (permutationsAvailable()) {
       addOrRemoveKeywordFromClassById('permutationAnchor', 'enabled', true);
     } else {
-      // permutations disabled except in 4/4 time (and not with quintuplets)
+      // permutations disabled except in 4/4 time (and not with quintuplets / septuplets)
       addOrRemoveKeywordFromClassById('permutationAnchor', 'enabled', false);
       root.permutationPopupClick('none'); // make sure permutation is off
     }
@@ -1440,7 +1441,7 @@ function GrooveWriter() {
   // 2/4 would be 16 notes
   // 4/2 would be 32 notes
   function get_empty_note_array_in_32nds() {
-    var notes_per_4_beats = fullGridDivision(); // 32, 48 for triplets, 20 for quintuplets
+    var notes_per_4_beats = fullGridDivision(); // 32, 48 for triplets, 20 / 28 for quintuplets / septuplets
     var num_notes =
       (class_num_beats_per_measure * notes_per_4_beats) / class_note_value_per_measure;
 
@@ -2339,8 +2340,8 @@ function GrooveWriter() {
         var numberOfMeasuresPerLine = 2;
         var addon_abc;
 
-        if (class_notes_per_measure >= 32) {
-          // Only put one measure per line for 32nd notes and above because of width issues
+        if (class_notes_per_measure >= 28) {
+          // Only put one measure per line for septuplets, 32nd notes and above because of width issues
           numberOfMeasuresPerLine = 1;
         }
 
@@ -3397,11 +3398,13 @@ function GrooveWriter() {
       addOrRemoveKeywordFromClassById('subdivision_24ths', 'disabled', true);
       addOrRemoveKeywordFromClassById('subdivision_48ths', 'disabled', true);
       addOrRemoveKeywordFromClassById('subdivision_20ths', 'disabled', true); // quintuplets: x/4 only too
+      addOrRemoveKeywordFromClassById('subdivision_28ths', 'disabled', true); // septuplets: x/4 only too
     } else {
       addOrRemoveKeywordFromClassById('subdivision_12ths', 'disabled', false);
       addOrRemoveKeywordFromClassById('subdivision_24ths', 'disabled', false);
       addOrRemoveKeywordFromClassById('subdivision_48ths', 'disabled', false);
       addOrRemoveKeywordFromClassById('subdivision_20ths', 'disabled', false);
+      addOrRemoveKeywordFromClassById('subdivision_28ths', 'disabled', false);
     }
   };
 
@@ -3422,7 +3425,7 @@ function GrooveWriter() {
   root.divisionFitsTimeSignature = function (division, timeSigTop, timeSigBottom) {
     if (((division * timeSigTop) / timeSigBottom) % 1 != 0) return false; // e.g. 1/8 notes in 9/16
     if (root.myGrooveUtils.isTripletDivision(division) && timeSigBottom != 4) return false;
-    if (root.myGrooveUtils.isQuintupletDivision(division) && timeSigBottom != 4) return false;
+    if (root.myGrooveUtils.oddTupletSize(division) && timeSigBottom != 4) return false;
     return true;
   };
   var divisionFitsTimeSignature = root.divisionFitsTimeSignature;
@@ -3807,9 +3810,9 @@ function GrooveWriter() {
     }
 
     var isNewDivisionTriplets = root.myGrooveUtils.isTripletDivision(newDivision);
-    var isNewDivisionQuintuplets = root.myGrooveUtils.isQuintupletDivision(newDivision);
+    var newDivisionTupletSize = root.myGrooveUtils.oddTupletSize(newDivision); // 5, 7 or 0
     var new_notes_per_measure = root.myGrooveUtils.calc_notes_per_measure(
-      root.myGrooveUtils.fullGridDivision(newDivision), // 32, 48 for triplets, 20 for quintuplets
+      root.myGrooveUtils.fullGridDivision(newDivision), // 32, 48 for triplets, 20 / 28 for quintuplets / septuplets
       class_num_beats_per_measure,
       class_note_value_per_measure
     );
@@ -3838,19 +3841,23 @@ function GrooveWriter() {
       return;
     }
 
-    if (isNewDivisionQuintuplets && class_note_value_per_measure != 4) {
+    if (newDivisionTupletSize && class_note_value_per_measure != 4) {
+      var tupletName = newDivisionTupletSize == 5 ? 'Quintuplets' : 'Septuplets';
       alert(
-        'Quintuplets are disabled in ' +
+        tupletName +
+          ' are disabled in ' +
           class_num_beats_per_measure +
           '/' +
           class_note_value_per_measure +
-          ' time.  Use x/4 time for quintuplets.'
+          ' time.  Use x/4 time for ' +
+          tupletName.toLowerCase() +
+          '.'
       );
       return;
     }
 
     // notes carry over when both divisions are on the same full-size grid (straight, triplet or
-    // quintuplet); between grids they can't line up, so the new division starts from a default groove
+    // quintuplet or septuplet); between grids they can't line up, so the new division starts from a default groove
     if (fullGridDivision() === root.myGrooveUtils.fullGridDivision(newDivision)) {
       // get the encoded notes out of the UI.
       // run through both measures.

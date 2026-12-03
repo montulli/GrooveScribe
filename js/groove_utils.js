@@ -82,7 +82,7 @@ import {
   calc_notes_per_measure as _calc_notes_per_measure,
   isTripletDivision as _isTripletDivision,
   isTripletDivisionFromNotesPerMeasure as _isTripletDivisionFromNotesPerMeasure,
-  isQuintupletDivision as _isQuintupletDivision,
+  oddTupletSize as _oddTupletSize,
   fullGridDivision as _fullGridDivision,
   noteGroupingSize as _noteGroupingSize,
   notesPerMeasureInFullSizeArray as _notesPerMeasureInFullSizeArray,
@@ -303,12 +303,13 @@ function GrooveUtils() {
     return _isTripletDivision(division);
   };
 
-  // quintuplets: 20, 1/16 note quintuplets (five per quarter note), x/4 time only
-  root.isQuintupletDivision = function (division) {
-    return _isQuintupletDivision(division);
+  // quintuplets / septuplets: 20 / 28, five / seven 1/16 notes per quarter note, x/4 time only.
+  // The notes per beat: 5, 7, or 0 for every other division.
+  root.oddTupletSize = function (division) {
+    return _oddTupletSize(division);
   };
 
-  // the division of the full-size grid a subdivision is stored on: 32, 48 (triplets) or 20 (quintuplets)
+  // the division of the full-size grid a subdivision is stored on: 32, 48 (triplets), 20 / 28 (quintuplets / septuplets)
   root.fullGridDivision = function (division) {
     return _fullGridDivision(division);
   };
@@ -1591,11 +1592,7 @@ function GrooveUtils() {
   };
 
   root.doesDivisionSupportSwing = function (division) {
-    return !(
-      root.isTripletDivision(division) ||
-      root.isQuintupletDivision(division) ||
-      division == 4
-    );
+    return !(root.isTripletDivision(division) || root.oddTupletSize(division) > 0 || division == 4);
   };
 
   root.setSwingSlider = function (newSetting) {
