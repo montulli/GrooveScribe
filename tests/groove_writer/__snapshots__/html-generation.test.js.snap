@@ -4,7 +4,7 @@ exports[`HTMLforPermutationOptions > "kick_16ths" permutation type (straight 4/4
 "<span id="PermutationOptionsHeader">Permutation Options</span>
 <span class="PermutationOptionWrapper"><div class="PermutationOptionGroup" id="PermuationOptionsSkipSomeFirstNotesGroup">
 <div class="PermutationOption">
-<input checked type="checkbox" class="myCheckbox" id="PermuationOptionsSkipSomeFirstNotes" onClick="myGrooveWriter.permutationOptionClick(event)"><label for="PermuationOptionsSkipSomeFirstNotes">Simplify multiple kicks</label>
+<input  type="checkbox" class="myCheckbox" id="PermuationOptionsSkipSomeFirstNotes" onClick="myGrooveWriter.permutationOptionClick(event)"><label for="PermuationOptionsSkipSomeFirstNotes">Simplify multiple kicks</label>
 </div><span class="permutationSubOptionContainer" id="">
 	</span>
 </div>
@@ -54,7 +54,7 @@ exports[`HTMLforPermutationOptions > "kick_16ths" permutation type (straight 4/4
 </div>
 <div class="PermutationOptionGroup" id="PermuationOptionsQuadsGroup">
 <div class="PermutationOption">
-<input checked type="checkbox" class="myCheckbox" id="PermuationOptionsQuads" onClick="myGrooveWriter.permutationOptionClick(event)"><label for="PermuationOptionsQuads">Quads</label>
+<input  type="checkbox" class="myCheckbox" id="PermuationOptionsQuads" onClick="myGrooveWriter.permutationOptionClick(event)"><label for="PermuationOptionsQuads">Quads</label>
 </div><span class="permutationSubOptionContainer" id="PermuationOptionsQuads_sub">
 	</span>
 </div>

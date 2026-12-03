@@ -445,6 +445,9 @@ body,
 #PermutationOptions input[type='checkbox'] + label {
   color: var(--ml-text);
 }
+#PermutationOptions input[type='checkbox']:not(:checked) + label {
+  color: var(--ml-text-muted);
+}
 #PermutationOptions .myCheckbox + label:before {
   color: var(--ml-go);
 }

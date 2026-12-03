@@ -512,7 +512,7 @@ export function buildPermutationOptionsHTML(permutationType, usingTriplets) {
       subid: 'PermuationOptionsQuads_sub',
       name: 'Quads',
       SubOptions: [],
-      defaultOn: true,
+      defaultOn: false,
     });
   }
 
@@ -533,7 +533,7 @@ export function buildPermutationOptionsHTML(permutationType, usingTriplets) {
           subid: '',
           name: 'Simplify multiple kicks',
           SubOptions: [],
-          defaultOn: true,
+          defaultOn: false,
         });
       break;
     default:
