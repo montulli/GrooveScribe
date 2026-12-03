@@ -714,7 +714,7 @@ test.describe('time signature + subdivision sidebar', () => {
       page,
       grooveUrl('?TimeSig=6/8&Div=8&Measures=1&H=|xxxxxx|&S=|------|&K=|o-----|')
     );
-    for (const id of ['sideDivision12', 'sideDivision24', 'sideDivision48']) {
+    for (const id of ['sideDivision12', 'sideDivision24', 'sideDivision48', 'sideDivision20']) {
       await expect(page.locator('#' + id)).toHaveClass(/disabled/);
     }
     // force: Playwright won't click an aria-disabled button by itself; a user still can
@@ -764,5 +764,40 @@ test.describe('maximum width', () => {
   test('narrower screens still use their full width', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await expect.poll(() => rightEdges(page)).toEqual([1440, 1440, 1440]);
+  });
+});
+
+test.describe('quintuplets', () => {
+  const division = (page) =>
+    page.evaluate(() => {
+      const gd = window.myGrooveWriter.grooveDataFromClickableUI();
+      return { div: gd.timeDivision, notes: gd.notesPerMeasure };
+    });
+
+  test('the sidebar Quints button switches to five notes a beat', async ({ page }) => {
+    await page.click('#sideDivision20');
+    await expect.poll(() => division(page)).toEqual({ div: 20, notes: 20 });
+    await expect(page.locator('#sideDivision20')).toHaveClass(/selected/);
+    // the sheet music shows the groups as quintuplets ("5" over each beat), and swing is off
+    await expect(page.locator('#ABCsource')).toHaveValue(/\(5:4:5/);
+    await expect(page.locator('[id^="swingOutput"]')).toHaveText('N/A');
+    expect(new URL(page.url()).searchParams.get('Div')).toBe('20');
+  });
+
+  test('Groove Setup offers 1/16 quintuplets right after 1/16 notes', async ({ page }) => {
+    const options = await page.locator('#subdivisionSelect option').allTextContents();
+    expect(options.indexOf('1/16 quintuplets')).toBe(options.indexOf('1/16 notes') + 1);
+    await page.click('#hamburgerButton');
+    await page.click('#grooveSetupItem');
+    await page.selectOption('#subdivisionSelect', '20');
+    await page.click('#grooveSetupModalDone');
+    await expect.poll(() => division(page)).toEqual({ div: 20, notes: 20 });
+  });
+
+  test('permutations explain that they are off with quintuplets', async ({ page }) => {
+    await page.click('#sideDivision20');
+    await expect(page.locator('#permutationAnchor')).not.toHaveClass(/enabled/);
+    await openGroup(page, 'permutationAnchor');
+    await expect(page.locator('#permutationDisabledContextMenu')).toContainText('quintuplets');
   });
 });

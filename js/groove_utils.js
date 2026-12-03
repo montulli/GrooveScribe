@@ -81,6 +81,8 @@ import {
   calc_notes_per_measure as _calc_notes_per_measure,
   isTripletDivision as _isTripletDivision,
   isTripletDivisionFromNotesPerMeasure as _isTripletDivisionFromNotesPerMeasure,
+  isQuintupletDivision as _isQuintupletDivision,
+  fullGridDivision as _fullGridDivision,
   noteGroupingSize as _noteGroupingSize,
   notesPerMeasureInFullSizeArray as _notesPerMeasureInFullSizeArray,
   getNoteScaler as _getNoteScaler,
@@ -298,6 +300,16 @@ function GrooveUtils() {
   // Triplets only support 4/4 and 2/4 time signatures for now
   root.isTripletDivision = function (division) {
     return _isTripletDivision(division);
+  };
+
+  // quintuplets: 20, 1/16 note quintuplets (five per quarter note), x/4 time only
+  root.isQuintupletDivision = function (division) {
+    return _isQuintupletDivision(division);
+  };
+
+  // the division of the full-size grid a subdivision is stored on: 32, 48 (triplets) or 20 (quintuplets)
+  root.fullGridDivision = function (division) {
+    return _fullGridDivision(division);
   };
 
   // figure out if it is triplets from the number of notes (implied division)
@@ -1577,7 +1589,11 @@ function GrooveUtils() {
   };
 
   root.doesDivisionSupportSwing = function (division) {
-    return !(root.isTripletDivision(division) || division == 4);
+    return !(
+      root.isTripletDivision(division) ||
+      root.isQuintupletDivision(division) ||
+      division == 4
+    );
   };
 
   root.setSwingSlider = function (newSetting) {

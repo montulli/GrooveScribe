@@ -73,7 +73,8 @@ URL query string  ──parse──►  grooveData  ──►  ABC notation ─�
 Pure / low-coupling core (extracted from the two big files, imported back):
 
 - `constants.js` — all `constant_*` values (ABC tokens, MIDI numbers, grid colors).
-- `musicMath.js` — pure time-signature / note-scaling math.
+- `musicMath.js` — pure time-signature / note-scaling math, including the subdivision families:
+  `isTripletDivision`, `isQuintupletDivision` and `fullGridDivision` (see "Full-size grids" below).
 - `noteArrays.js` — note-array ↔ tab/ABC conversions.
 - `grooveData.js` — `GrooveData` typedef + factory (see above).
 - `urlSerialization.js` — URL ↔ grooveData (fully pure; instance flags passed via a `config` arg).
@@ -137,6 +138,14 @@ Entry/support: `main.js` (index.html bootstrap, wires `window.myGrooveWriter` et
   variables defined there (a palette, plus role names such as `--page-bg`). Restyle by editing that file.
   Any page that loads our CSS must also link `css/theme.css` (embed pages get it from `groove_display.js`).
   `tests/theme.test.js` enforces both. Colours painted by JavaScript (the note grid, logo SVG) are not CSS.
+- **Full-size grids (straight / triplet / quintuplet).** Notes are stored on one of three full-size grids,
+  scaled from the subdivision shown: 32 per 4/4 measure for straight divisions (4, 8, 16, 32), 48 for
+  triplets (12, 24, 48) and 20 for quintuplets (Div=20: five 1/16 notes per beat, x/4 time only).
+  `fullGridDivision(division)` returns the grid; use it rather than `usingTriplets() ? 48 : 32`. Changing
+  subdivision keeps the notes within a grid and resets to the default groove across grids. Quintuplets
+  have their own ABC writer (`snare_HH_kick_ABC_for_quintuplets`: one `(5:4:5` per beat; `%%tuplets 1 0 2`
+  hides the brackets on the stickings voice), MIDI steps of 25.6 ticks rounded per beat (26/25, exactly
+  128 per beat), counts "1 e & a ga", and no swing, permutations or offset metronome click.
 - Vendored globals (don't redefine): `Midi`, `MIDI`, `Abc`, `Share`, `ShareButton`, `Pablo`.
 
 ## Refactor status (strangler-fig, ES-module migration)

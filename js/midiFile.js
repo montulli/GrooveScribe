@@ -59,7 +59,11 @@ import {
   constant_OUR_MIDI_VELOCITY_GHOST,
   constant_OUR_MIDI_VELOCITY_NORMAL,
 } from './constants.js';
-import { isTripletDivisionFromNotesPerMeasure, scaleNoteArrayToFullSize } from './musicMath.js';
+import {
+  isTripletDivisionFromNotesPerMeasure,
+  isQuintupletDivisionFromNotesPerMeasure,
+  scaleNoteArrayToFullSize,
+} from './musicMath.js';
 
 export function MIDI_build_midi_url_count_in_track(gu, timeSigTop, timeSigBottom) {
   var midiFile = new Midi.File();
@@ -127,14 +131,27 @@ export function MIDI_from_HH_Snare_Kick_Arrays(
     midiTrack.addNoteOff(midi_channel, 60, 1); // add a blank note for spacing
   }
 
-  var isTriplets = isTripletDivisionFromNotesPerMeasure(num_notes, timeSigTop, timeSigBottom);
+  var isQuintuplets = isQuintupletDivisionFromNotesPerMeasure(num_notes, timeSigTop, timeSigBottom);
+  var isTriplets =
+    !isQuintuplets && isTripletDivisionFromNotesPerMeasure(num_notes, timeSigTop, timeSigBottom);
   var offsetClickStartBeat = gu.getMetronomeOptionsOffsetClickStartRotation(isTriplets);
   var delay_for_next_note = 0;
+
+  if (isQuintuplets) {
+    // quintuplets have no e / & / a to start an offset click on, and no swing
+    offsetClickStartBeat = '1';
+    swing_percentage = 0;
+  }
 
   for (var i = 0; i < num_notes; i++) {
     var duration = 0;
 
-    if (isTriplets) {
+    if (isQuintuplets) {
+      // 128 ticks per quarter note over five places = 25.6 ticks. MIDI times are whole ticks, so use
+      // the rounded running total (26, 25, 26, 25, 26): every beat is exactly 128 ticks, no drift.
+      var place_in_beat = i % 5;
+      duration = Math.round((place_in_beat + 1) * 25.6) - Math.round(place_in_beat * 25.6);
+    } else if (isTriplets) {
       duration = 10.666; // "ticks"   16 for 32nd notes.  10.66 for 48th triplets
     } else {
       duration = 16;
@@ -170,6 +187,13 @@ export function MIDI_from_HH_Snare_Kick_Arrays(
       var quarterNoteFrequency = isTriplets ? 12 : 8;
       var eighthNoteFrequency = isTriplets ? 6 : 4;
       var sixteenthNoteFrequency = 2;
+      if (isQuintuplets) {
+        // there is no 1/8 note place in a quintuplet: 8th clicks fall on the beats, and the
+        // 16th setting clicks every quintuplet note
+        quarterNoteFrequency = 5;
+        eighthNoteFrequency = 5;
+        sixteenthNoteFrequency = 1;
+      }
 
       var metronome_specific_index = i;
       switch (offsetClickStartBeat) {

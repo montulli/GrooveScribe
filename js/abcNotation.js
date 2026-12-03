@@ -6,6 +6,7 @@
 import { constant_NUMBER_OF_TOMS } from './constants.js';
 import {
   isTripletDivisionFromNotesPerMeasure,
+  isQuintupletDivisionFromNotesPerMeasure,
   notesPerMeasureInFullSizeArray,
   scaleNoteArrayToFullSize,
 } from './musicMath.js';
@@ -490,6 +491,82 @@ function snare_HH_kick_ABC_for_triplets(
   return ABC_String;
 }
 
+// Quintuplets: the arrays are on the 20-per-4/4-measure grid, one group of five per beat (x/4 time
+// only). Every beat in every voice is written as exactly one quarter note long, so the voices stay
+// aligned: a beat with notes is "(5:4:5" (five 1/16 notes in the time of four) with a note or rest in
+// each of the five places; a beat with nothing in that voice is a single quarter note rest.
+function snare_HH_kick_ABC_for_quintuplets(
+  sticking_array,
+  HH_array,
+  snare_array,
+  kick_array,
+  toms_array,
+  post_voice_abc,
+  num_notes,
+  notes_per_measure,
+  kick_stems_up,
+  numberOfMeasuresPerLine
+) {
+  var notes_per_beat = 5;
+  var scaler = 2; // each place is drawn as a 1/16 note (L:1/32)
+  var tuplet = '(5:4:5';
+  // The stickings voice needs the tuplets to stay in time with the hands, but must not draw them:
+  // "%%tuplets 1 0 2" hides the bracket and number from there on; the drum voices set it back to the
+  // default "0 0 0" (a "5" over each group, with a bracket when the group is not one beam).
+  var stickings_voice_string = 'V:Stickings\n%%tuplets 1 0 2\n';
+  var hh_snare_voice_string = 'V:Hands stem=up\n%%voicemap drum\n%%tuplets 0 0 0\n';
+  var kick_voice_string = 'V:Feet stem=down\n%%voicemap drum\n%%tuplets 0 0 0\n';
+  var all_drum_array_of_array;
+
+  if (kick_stems_up) {
+    all_drum_array_of_array = [snare_array, HH_array, kick_array];
+  } else {
+    all_drum_array_of_array = [snare_array, HH_array]; // exclude the kick
+  }
+  if (toms_array) all_drum_array_of_array = all_drum_array_of_array.concat(toms_array);
+
+  // one beat of one voice: the five places, or a quarter note rest when there is nothing to show
+  function beatABC(arrays, beatStart, rest, quarterRest) {
+    if (count_active_notes_in_arrays(arrays, beatStart, notes_per_beat) === 0) return quarterRest;
+    var abc = tuplet;
+    for (var i = beatStart; i < beatStart + notes_per_beat; i++) {
+      var note = getABCforNote(arrays, i, 1, scaler);
+      abc += note !== '' ? note : rest + scaler;
+    }
+    return abc;
+  }
+
+  for (var beatStart = 0; beatStart < num_notes; beatStart += notes_per_beat) {
+    stickings_voice_string += beatABC([sticking_array], beatStart, 'x', 'x8') + ' ';
+    hh_snare_voice_string += beatABC(all_drum_array_of_array, beatStart, 'z', 'z8') + ' ';
+    if (!kick_stems_up) kick_voice_string += beatABC([kick_array], beatStart, 'x', 'x8') + ' ';
+
+    var beatEnd = beatStart + notes_per_beat;
+    if (beatEnd % notes_per_measure === 0) {
+      // add a bar line every measure, and a line break every numberOfMeasuresPerLine measures
+      stickings_voice_string += '|';
+      hh_snare_voice_string += '|';
+      kick_voice_string += '|';
+      if (beatEnd < num_notes && beatEnd % (notes_per_measure * numberOfMeasuresPerLine) === 0) {
+        stickings_voice_string += '\n';
+        hh_snare_voice_string += '\n';
+        kick_voice_string += '\n';
+      }
+    }
+  }
+
+  if (kick_stems_up)
+    return stickings_voice_string + post_voice_abc + hh_snare_voice_string + post_voice_abc;
+  return (
+    stickings_voice_string +
+    post_voice_abc +
+    hh_snare_voice_string +
+    post_voice_abc +
+    kick_voice_string +
+    post_voice_abc
+  );
+}
+
 function snare_HH_kick_ABC_for_quads(
   sticking_array,
   HH_array,
@@ -757,6 +834,21 @@ export function create_ABC_from_snare_HH_kick_arrays(
     numberOfMeasuresPerLine = 1;
   }
 
+  if (isQuintupletDivisionFromNotesPerMeasure(notes_per_measure, timeSigTop, timeSigBottom)) {
+    return snare_HH_kick_ABC_for_quintuplets(
+      sticking_array,
+      HH_array,
+      snare_array,
+      kick_array,
+      toms_array,
+      post_voice_abc,
+      num_notes,
+      notes_per_measure,
+      kick_stems_up,
+      numberOfMeasuresPerLine
+    );
+  }
+
   if (isTripletDivisionFromNotesPerMeasure(notes_per_measure, timeSigTop, timeSigBottom)) {
     return snare_HH_kick_ABC_for_triplets(
       sticking_array,
@@ -869,11 +961,17 @@ export function createABCFromGrooveData(gu, myGrooveData, renderWidth) {
     '|\n',
     FullNoteHHArray.length,
     myGrooveData.timeDivision,
-    notesPerMeasureInFullSizeArray(
-      is_triplet_division,
+    isQuintupletDivisionFromNotesPerMeasure(
+      myGrooveData.notesPerMeasure,
       myGrooveData.numBeats,
       myGrooveData.noteValue
-    ), // notes_per_measure, We scaled up to 48/32 above
+    )
+      ? 20 * (myGrooveData.numBeats / myGrooveData.noteValue) // quintuplets: already full size
+      : notesPerMeasureInFullSizeArray(
+          is_triplet_division,
+          myGrooveData.numBeats,
+          myGrooveData.noteValue
+        ), // notes_per_measure, We scaled up to 48/32 above
     myGrooveData.kickStemsUp,
     myGrooveData.numBeats,
     myGrooveData.noteValue
