@@ -132,6 +132,16 @@ describe('quintuplet grooves through GrooveUtils', () => {
     expect(abc).toMatch(/z8 z8 z8/);
   });
 
+  it('writes a beat whose only note is on the beat as a plain quarter note', () => {
+    const gd = gu.getGrooveDataFromUrlString(
+      '?TimeSig=4/4&Div=20&Measures=1&H=|--------------------|&S=|-----O---------O--g-|&K=|o---------o---------|'
+    );
+    const abc = gu.createABCFromGrooveData(gd, 600);
+    // beats 1-3: kick, snare, kick as quarter notes; beat 4 has a ghost note off the beat
+    expect(abc).toContain('F8 !accent!c8 F8 (5:4:5');
+    expect(abc.match(/\(5:4:5/g)).toHaveLength(1);
+  });
+
   it('plays every beat exactly 128 ticks long (25.6 ticks a note, rounded without drift)', () => {
     const times = noteOnTimes(
       gu.create_MIDIURLFromGrooveData(gu.getGrooveDataFromUrlString(QUINTS))
@@ -194,6 +204,15 @@ describe('septuplets', () => {
     expect(abc).not.toMatch(/\(5:4:5/);
     // a line break between the two measures
     expect(abc).toMatch(/\|\n\(7:4:7/);
+  });
+
+  it('writes a beat whose only note is on the beat as a plain quarter note', () => {
+    const gd = gu.getGrooveDataFromUrlString(
+      `?TimeSig=4/4&Div=28&Measures=1&H=|${'-'.repeat(28)}|` +
+        '&S=|-------O-------------O------|&K=|o-------------o--o----------|'
+    );
+    const abc = gu.createABCFromGrooveData(gd, 600);
+    expect(abc).toContain('F8 !accent!c8 (7:4:7F2z2z2F2z2z2z2 !accent!c8');
   });
 
   it('plays every beat exactly 128 ticks long (18.29 ticks a note, rounded without drift)', () => {

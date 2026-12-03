@@ -494,8 +494,9 @@ function snare_HH_kick_ABC_for_triplets(
 // Quintuplets / septuplets: the arrays are on the 20- or 28-per-4/4-measure grid, one group of five
 // or seven per beat (x/4 time only). Every beat in every voice is written as exactly one quarter note
 // long, so the voices stay aligned: a beat with notes is "(5:4:5" / "(7:4:7" (five / seven 1/16 notes
-// in the time of four) with a note or rest in each place; a beat with nothing in that voice is a
-// single quarter note rest.
+// in the time of four) with a note or rest in each place. Beats are kept as simple as possible: one
+// with nothing in that voice is a single quarter note rest, and one whose only note is on the beat is
+// a single quarter note.
 function snare_HH_kick_ABC_for_odd_tuplets(
   sticking_array,
   HH_array,
@@ -526,9 +527,12 @@ function snare_HH_kick_ABC_for_odd_tuplets(
   }
   if (toms_array) all_drum_array_of_array = all_drum_array_of_array.concat(toms_array);
 
-  // one beat of one voice: the five / seven places, or a quarter note rest when there is nothing to show
+  // one beat of one voice: the five / seven places; or, written as simply as possible, a quarter note
+  // rest when there is nothing to show, and a quarter note when the only note is on the beat
   function beatABC(arrays, beatStart, rest, quarterRest) {
     if (count_active_notes_in_arrays(arrays, beatStart, notes_per_beat) === 0) return quarterRest;
+    if (count_active_notes_in_arrays(arrays, beatStart + 1, notes_per_beat - 1) === 0)
+      return getABCforNote(arrays, beatStart, 1, 4 * scaler);
     var abc = tuplet;
     for (var i = beatStart; i < beatStart + notes_per_beat; i++) {
       var note = getABCforNote(arrays, i, 1, scaler);

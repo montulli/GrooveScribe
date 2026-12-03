@@ -203,4 +203,12 @@ export const coverageGrooves = [
     name: 'Septuplets 3/4, two measures, 16th metronome, swing ignored (Div 28)',
     url: '?TimeSig=3/4&Div=28&Tempo=100&Measures=2&MetronomeFreq=16&Swing=30&H=|xxxxxxxxxxxxxxxxxxxxx|x-x-x-x-x-x-x-x-x-x-x|&S=|-------O-------------|-------O-------g-g---|&K=|o-------------o------|o------o------o--o---|',
   },
+  {
+    name: 'Quintuplets: lone on-beat notes written as quarter notes (Div 20)',
+    url: '?TimeSig=4/4&Div=20&Tempo=90&Measures=1&Stickings=|R----RLRLR----------|&H=|x----x-x-x----------|&S=|-----O---------O--g-|&K=|o---------o---------|',
+  },
+  {
+    name: 'Septuplets: lone on-beat notes written as quarter notes (Div 28)',
+    url: '?TimeSig=4/4&Div=28&Tempo=90&Measures=1&H=|----------------------------|&S=|-------O-------------O------|&K=|o-------------o--o----------|',
+  },
 ];
