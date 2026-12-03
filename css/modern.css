@@ -74,7 +74,7 @@ body,
 #metronomeLabel {
   height: auto;
   margin: 0 6px 0 0;
-  color: var(--ml-text-muted);
+  color: var(--ml-text);
   font-size: 13px;
   font-weight: 600;
   letter-spacing: 1px;
@@ -126,7 +126,7 @@ body,
 }
 #drumKitLabel {
   margin: 0 6px 0 0;
-  color: var(--ml-text-muted);
+  color: var(--ml-text);
   font-size: 13px;
   font-weight: 600;
   letter-spacing: 1px;
@@ -277,13 +277,12 @@ body,
   line-height: 1.15;
 }
 @media screen and (min-width: 901px) {
-  /* with the sidebar showing, the BPM label starts at 368px: move the metronome group right so its
-   * label starts there too (204px + 164px), as far as the top bar has room for while keeping 16px clear
-   * of the hamburger button. With the drum kit group and its label that is 100vw - 1194px (the full
-   * shift from 1358px wide); without the kit label 100vw - 1100px; without the kit group 100vw - 788px.
-   * Narrower screens drop the kit label, then the whole kit group (it is also in the Display menu). */
+  /* with the sidebar showing, the play button starts at 200px (176px sidebar + 24px padding): line the
+   * metronome group up with it (it would start at 204px). Metronome + drum kit then end at ~1102px, so
+   * the whole top bar fits from 1190px wide (13" laptops are 1280px and up); narrower screens drop the
+   * kit label, then the whole kit group (it is also in the Display menu). */
   body:has(#divisionSidebar[style*='block']) #metronomeContainer {
-    margin-left: clamp(0px, calc(100vw - 1194px), 164px);
+    margin-left: -4px;
   }
   body:has(#divisionSidebar[style*='block']) #midiPlayer,
   body:has(#divisionSidebar[style*='block']) #RightHandContent {
@@ -562,6 +561,12 @@ body,
 .snare-container::before,
 .kick-container::before {
   top: -7px;
+}
+/* In Kick / Snare Permutation mode the permutation writes that row's notes, so the editor hides the
+ * row's notes (inline visibility: hidden); hide its label too, leaving no half-shown row to click. */
+.notes-row-container:has(.kick-container[style*='hidden']) .kick-label,
+.notes-row-container:has(.snare-container[style*='hidden']) .snare-label {
+  visibility: hidden;
 }
 /* With the toms shown, five rows share the space: slimmer bars so they don't overlap. */
 .notes-container:has(.toms-container[style*='visible']) .hi-hat-container::before,
@@ -1025,23 +1030,15 @@ div.navMenu li.grooveListHeaderLI {
   }
 }
 /* top bar too narrow for the drum kit group with its label: buttons only */
-@media screen and (min-width: 1100px) and (max-width: 1357px) {
+@media screen and (max-width: 1189px) {
   #drumKitLabel {
     display: none;
-  }
-  body:has(#divisionSidebar[style*='block']) #metronomeContainer {
-    margin-left: clamp(0px, calc(100vw - 1100px), 164px);
   }
 }
 /* no room for the drum kit buttons: choose the kit in the Display menu instead */
 @media screen and (max-width: 1099px) {
   #drumKitContainer {
     display: none;
-  }
-}
-@media screen and (min-width: 901px) and (max-width: 1099px) {
-  body:has(#divisionSidebar[style*='block']) #metronomeContainer {
-    margin-left: clamp(0px, calc(100vw - 788px), 164px);
   }
 }
 @media screen and (max-width: 660px) {

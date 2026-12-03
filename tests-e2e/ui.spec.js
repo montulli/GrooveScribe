@@ -880,7 +880,7 @@ test.describe('drum kit', () => {
   });
 
   test('the top bar never overlaps, with the kit buttons, at any width', async ({ page }) => {
-    for (const width of [1820, 1600, 1440, 1358, 1357, 1300, 1264, 1200, 1100, 1099, 952, 901]) {
+    for (const width of [1820, 1600, 1440, 1280, 1190, 1189, 1100, 1099, 952, 901]) {
       await page.setViewportSize({ width, height: 700 });
       const gap = await page.evaluate(() => {
         const r = (id) => document.getElementById(id).getBoundingClientRect();
@@ -890,6 +890,42 @@ test.describe('drum kit', () => {
       });
       expect(gap, `at ${width}px wide`).toBeGreaterThan(0);
     }
+  });
+});
+
+test.describe('top bar layout', () => {
+  test('METRONOME lines up with the play button, and a 13" laptop shows everything', async ({
+    page,
+  }) => {
+    for (const width of [1820, 1280, 1190, 1000]) {
+      await page.setViewportSize({ width, height: 800 });
+      const left = await page.evaluate(() =>
+        ['#metronomeLabel', '[id^="midiPlayImage"]'].map((s) =>
+          Math.round(document.querySelector(s).getBoundingClientRect().left)
+        )
+      );
+      expect(left[0], `at ${width}px wide`).toBe(left[1]);
+    }
+    await page.setViewportSize({ width: 1280, height: 800 });
+    for (const id of ['#metronomeLabel', '#drumKitLabel', '#drumKit_rock', '#hamburgerButton'])
+      await expect(page.locator(id)).toBeVisible();
+  });
+});
+
+test.describe('permutation mode note grid', () => {
+  test('the row the permutation writes is hidden, label and all', async ({ page }) => {
+    const shown = () =>
+      page.evaluate(() =>
+        ['.kick-label', '.kick', '.snare-label', '.snare'].map(
+          (s) => getComputedStyle(document.querySelector(s)).visibility
+        )
+      );
+    await page.evaluate(() => window.myGrooveWriter.permutationPopupClick('kick_16ths'));
+    expect(await shown()).toEqual(['hidden', 'hidden', 'visible', 'visible']);
+    await page.evaluate(() => window.myGrooveWriter.permutationPopupClick('snare_16ths'));
+    expect(await shown()).toEqual(['visible', 'visible', 'hidden', 'hidden']);
+    await page.evaluate(() => window.myGrooveWriter.permutationPopupClick('none'));
+    expect(await shown()).toEqual(['visible', 'visible', 'visible', 'visible']);
   });
 });
 
