@@ -146,6 +146,11 @@ Entry/support: `main.js` (index.html bootstrap, wires `window.myGrooveWriter` et
   have their own ABC writer (`snare_HH_kick_ABC_for_quintuplets`: one `(5:4:5` per beat; `%%tuplets 1 0 2`
   hides the brackets on the stickings voice), MIDI steps of 25.6 ticks rounded per beat (26/25, exactly
   128 per beat), counts "1 e & a ga", and no swing, permutations or offset metronome click.
+- **MIDI times are whole ticks** (128 per quarter note). jsmidgen drops the fraction of every delay it
+  writes, so never feed it a fractional step: `midiFile.js` gives triplet places (128/12 = 10.666 ticks) and
+  quintuplet places (128/5 = 25.6 ticks) whole-tick durations from the rounded running total (11, 10, 11, ...
+  and 26, 25, 26, 25, 26), which keeps every beat exactly 128 ticks. `tests/groove_utils/triplet-midi-timing.test.js`
+  and `tests/groove_utils/quintuplets.test.js` decode the MIDI to check it.
 - Vendored globals (don't redefine): `Midi`, `MIDI`, `Abc`, `Share`, `ShareButton`, `Pablo`.
 
 ## Refactor status (strangler-fig, ES-module migration)
