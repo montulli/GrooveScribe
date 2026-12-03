@@ -892,3 +892,47 @@ test.describe('drum kit', () => {
     }
   });
 });
+
+test.describe('permutations in links', () => {
+  const perm = (page) => {
+    const params = new URL(page.url()).searchParams;
+    return [params.get('Perm'), params.get('PermOpts')];
+  };
+
+  test('the link keeps the permutation and its options, and opening it brings them back', async ({
+    page,
+  }) => {
+    expect(perm(page)).toEqual([null, null]);
+    await page.evaluate(() => window.myGrooveWriter.permutationPopupClick('kick_16ths'));
+    expect(perm(page)).toEqual(['kick', null]); // default options: no PermOpts
+    await page.click('label[for=PermuationOptionsSingles_sub2]');
+    await page.click('label[for=PermuationOptionsQuads]');
+    expect(perm(page)).toEqual(['kick', 'O.S134.D1234.U12.T1234.Q']);
+    const svg = await getSvg(page);
+
+    const shared = page.url();
+    await page.goto('about:blank');
+    await loadGroove(page, shared);
+    await expect(page.locator('#PermutationOptions')).toHaveClass(/displayed/);
+    await expect(page.locator('#PermuationOptionsSingles_sub2')).not.toBeChecked();
+    await expect(page.locator('#PermuationOptionsQuads')).toBeChecked();
+    expect(await getSvg(page)).toBe(svg);
+    expect(page.url()).toBe(shared);
+  });
+
+  test('undo steps back through the options, then out of permutation mode', async ({ page }) => {
+    await page.evaluate(() => window.myGrooveWriter.permutationPopupClick('kick_16ths'));
+    await page.click('label[for=PermuationOptionsSingles_sub2]');
+    await page.click('label[for=PermuationOptionsQuads]');
+    const undo = () => page.evaluate(() => window.myGrooveWriter.undoCommand());
+    await undo();
+    expect(perm(page)).toEqual(['kick', 'O.S134.D1234.U12.T1234']);
+    await expect(page.locator('#PermuationOptionsQuads')).not.toBeChecked();
+    await undo();
+    expect(perm(page)).toEqual(['kick', null]);
+    await expect(page.locator('#PermuationOptionsSingles_sub2')).toBeChecked();
+    await undo();
+    expect(perm(page)).toEqual([null, null]);
+    await expect(page.locator('#PermutationOptions')).not.toHaveClass(/displayed/);
+  });
+});

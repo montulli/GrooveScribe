@@ -81,7 +81,11 @@ Pure / low-coupling core (extracted from the two big files, imported back):
 - `midiFile.js` — grooveData → MIDI (takes a GrooveUtils `gu`).
 - `abcNotation.js` — grooveData → ABC (takes `gu`).
 - `browserInfo.js` — user-agent / touch / phone probes (`is_mobile_phone` decides the Advanced Edit default).
-- `permutations.js` — pure permutation-mode note-array generators (+ kick-array merge/filter).
+- `permutations.js` — pure permutation-mode note-array generators (+ kick-array merge/filter), and the
+  `&PermOpts=` code for the ticked permutation options (`encodePermutationOptions` / `decodePermutationOptions`).
+  Links carry the permutation mode as `&Perm=kick|snare` (`grooveData.permutation`), plus `&PermOpts=` only when the
+  options differ from the menu's defaults; both are left out of embed (`display`) links. The editor applies them
+  on page load and undo/redo, not when a groove is picked from the library.
 - `viewHtml.js` — pure HTML string builders (staff container, permutation-options menu, the note/row-label context menus that `main.js` fills into `#noteMenusSlot`).
 - `hamburgerMenu.js` — the top-bar hamburger menu and its dialogs (Groove Setup, Auto Speed Up): open/close,
   staged Done/Cancel, and mirroring GrooveWriter state into the dropdowns. Markup lives in `index.html`,

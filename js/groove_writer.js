@@ -1053,7 +1053,8 @@ function GrooveWriter() {
     }
   }
 
-  root.permutationPopupClick = function (perm_type) {
+  // dontRender: leave the sheet music (and the URL) to the caller, which is still setting things up
+  root.permutationPopupClick = function (perm_type, dontRender) {
     if (class_permutation_type == perm_type) return;
 
     class_permutation_type = perm_type;
@@ -1094,8 +1095,70 @@ function GrooveWriter() {
         break;
     }
 
-    updateSheetMusic();
+    if (!dontRender) updateSheetMusic();
   };
+
+  // ---- the permutation options in links (&PermOpts=, see encodePermutationOptions) ----
+
+  function checkboxById(id) {
+    return /** @type {HTMLInputElement|null} */ (document.getElementById(id));
+  }
+
+  // the options as the checkboxes show them now
+  function permutationOptionsStateFromUI() {
+    return _view
+      .permutationOptionTypes(class_permutation_type, usingTriplets())
+      .map(function (type) {
+        var checkbox = checkboxById(type.id);
+        return {
+          id: type.id,
+          on: Boolean(checkbox && checkbox.checked),
+          subs: type.SubOptions.map(function (_name, i) {
+            var sub = checkboxById(type.subid + (i + 1));
+            return Boolean(sub && sub.checked);
+          }),
+        };
+      });
+  }
+
+  // the code for the ticked options, or '' while they are the menu's defaults
+  function permutationOptionsCodeFromUI() {
+    if (class_permutation_type == 'none') return '';
+    var code = _perm.encodePermutationOptions(permutationOptionsStateFromUI());
+    var defaults = _perm.encodePermutationOptions(
+      _view.permutationOptionTypes(class_permutation_type, usingTriplets()).map(function (type) {
+        return {
+          id: type.id,
+          on: type.defaultOn,
+          subs: type.SubOptions.map(function () {
+            return type.defaultOn;
+          }),
+        };
+      })
+    );
+    return code === defaults ? '' : code;
+  }
+
+  // turn on the permutation mode a link asks for, with its options ('' = the defaults)
+  function setPermutationFromGrooveData(permutation, optionsCode) {
+    if (permutation != 'none' && !permutationsAvailable()) permutation = 'none';
+    root.permutationPopupClick(permutation, true);
+    if (permutation == 'none') return;
+
+    // start from the defaults, then apply the link's options
+    document.getElementById('PermutationOptions').innerHTML = root.HTMLforPermutationOptions();
+    if (!optionsCode) return;
+    var state = _perm.decodePermutationOptions(optionsCode);
+    _view.permutationOptionTypes(permutation, usingTriplets()).forEach(function (type) {
+      var option = state[type.id];
+      var checkbox = checkboxById(type.id);
+      if (checkbox && option) checkbox.checked = option.on;
+      type.SubOptions.forEach(function (_name, i) {
+        var sub = checkboxById(type.subid + (i + 1));
+        if (sub && option) sub.checked = option.subs.includes(i + 1);
+      });
+    });
+  }
 
   root.muteInstrument = function (instrument, measure, muteElseUnmute) {
     // find unmuteHHButton1  or unmuteSnareButton2
@@ -1811,6 +1874,8 @@ function GrooveWriter() {
     myGrooveData.tempo = root.myGrooveUtils.getTempo();
     myGrooveData.metronomeFrequency = root.getMetronomeFrequency();
     myGrooveData.drumKit = getDrumKit();
+    myGrooveData.permutation = class_permutation_type;
+    myGrooveData.permutationOptions = permutationOptionsCodeFromUI();
     myGrooveData.kickStemsUp = true;
 
     // (the loop that used to wrap this reused its counter below, so it only ever ran once)
@@ -2015,7 +2080,7 @@ function GrooveWriter() {
       // the one we want to load is behind the head, since all changes go on the undo stack immediately
       // no need to pop, since it would just get added right back on anyways
       undoURL = class_undo_stack[class_undo_stack.length - 1];
-      set_Default_notes(undoURL);
+      set_Default_notes(undoURL, true);
     }
   };
 
@@ -2023,7 +2088,7 @@ function GrooveWriter() {
     if (class_redo_stack.length > 0) {
       var redoURL = class_redo_stack.pop();
       root.AddItemToUndoOrRedoStack(redoURL, class_undo_stack); // add to undo stack
-      set_Default_notes(redoURL);
+      set_Default_notes(redoURL, true);
     }
   };
 
@@ -2784,7 +2849,7 @@ function GrooveWriter() {
     root.myGrooveUtils.AddMidiPlayerToPage('midiPlayer', class_time_division);
 
     // load the groove from the URL data if it was passed in.
-    set_Default_notes(window.location.search);
+    set_Default_notes(window.location.search, true);
 
     root.myGrooveUtils.midiEventCallbacks.loadMidiDataEvent = function (myroot, playStarting) {
       var midiURL;
@@ -3570,7 +3635,9 @@ function GrooveWriter() {
     }
   };
 
-  function set_Default_notes(encodedURLData) {
+  // applyPermutation: also take the permutation mode from the link (page load, undo/redo); grooves
+  // picked from the library leave the current permutation mode as it is
+  function set_Default_notes(encodedURLData, applyPermutation) {
     var myGrooveData = root.myGrooveUtils.getGrooveDataFromUrlString(encodedURLData);
 
     class_num_beats_per_measure = myGrooveData.numBeats; // TimeSigTop
@@ -3585,6 +3652,11 @@ function GrooveWriter() {
     }
 
     root.expandAuthoringViewWhenNecessary(class_notes_per_measure, class_number_of_measures);
+
+    // before anything below can update the URL (tempo, metronome, ...), so that it never records the
+    // old permutation options under the new notes
+    if (applyPermutation)
+      setPermutationFromGrooveData(myGrooveData.permutation, myGrooveData.permutationOptions);
 
     setNotesFromABCArray('Stickings', myGrooveData.sticking_array, class_number_of_measures);
     setNotesFromABCArray('H', myGrooveData.hh_array, class_number_of_measures);

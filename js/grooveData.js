@@ -74,6 +74,9 @@ const EMPTY_NOTE_ARRAY = [
  * @property {boolean} kickStemsUp     Kick note stem direction.
  * @property {number} metronomeFrequency  Metronome click subdivision (0, 4, 8, 16).
  * @property {string} drumKit         Drum kit sounds: 'standard', 'jazz' or 'rock' (constant_DRUM_KITS).
+ * @property {string} permutation     Permutation practice mode: 'none', 'kick_16ths' or 'snare_16ths'.
+ * @property {string} permutationOptions  The ticked permutation options as a code (permutations.js
+ *                                    encodePermutationOptions); '' means the menu's defaults.
  * @property {(boolean|number)} debugMode  Debug flag inherited from the owning GrooveUtils.
  * @property {boolean} grooveDBAuthoring   GrooveDB authoring mode flag.
  * @property {boolean} viewMode        View (vs. edit) mode flag.
@@ -117,6 +120,8 @@ export function createGrooveData(config = {}) {
     kickStemsUp: true,
     metronomeFrequency: 0, // 0, 4, 8, 16
     drumKit: constant_DEFAULT_DRUM_KIT, // 'standard', 'jazz' or 'rock'
+    permutation: 'none', // 'none', 'kick_16ths' or 'snare_16ths'
+    permutationOptions: '', // '' = the default options
     debugMode: config.debugMode ?? false,
     grooveDBAuthoring: config.grooveDBAuthoring ?? false,
     viewMode: config.viewMode ?? true,
