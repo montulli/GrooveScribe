@@ -442,6 +442,12 @@ body,
   border-radius: 22px;
   color: var(--ml-text);
 }
+#PermutationOptions input[type='checkbox'] + label {
+  color: var(--ml-text);
+}
+#PermutationOptions .myCheckbox + label:before {
+  color: var(--ml-go);
+}
 
 /* note grid: dark card, light labels, blue notes */
 #musicalInput {

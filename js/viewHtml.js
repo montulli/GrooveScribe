@@ -467,7 +467,7 @@ export function buildPermutationOptionsHTML(permutationType, usingTriplets) {
       subid: 'PermuationOptionsOstinato_sub',
       name: 'Ostinato',
       SubOptions: [],
-      defaultOn: false,
+      defaultOn: true,
     },
     {
       id: 'PermuationOptionsSingles',
@@ -505,14 +505,14 @@ export function buildPermutationOptionsHTML(permutationType, usingTriplets) {
       subid: 'PermuationOptionsUpsDowns_sub',
       name: 'Downbeats/Upbeats',
       SubOptions: ['downs', 'ups'],
-      defaultOn: false,
+      defaultOn: true,
     });
     optionTypeArray.splice(5, 0, {
       id: 'PermuationOptionsQuads',
       subid: 'PermuationOptionsQuads_sub',
       name: 'Quads',
       SubOptions: [],
-      defaultOn: false,
+      defaultOn: true,
     });
   }
 
@@ -523,7 +523,7 @@ export function buildPermutationOptionsHTML(permutationType, usingTriplets) {
         subid: '',
         name: 'Use Accent Grid',
         SubOptions: [],
-        defaultOn: false,
+        defaultOn: true,
       });
       break;
     case 'kick_16ths':
@@ -533,7 +533,7 @@ export function buildPermutationOptionsHTML(permutationType, usingTriplets) {
           subid: '',
           name: 'Simplify multiple kicks',
           SubOptions: [],
-          defaultOn: false,
+          defaultOn: true,
         });
       break;
     default:
