@@ -164,25 +164,9 @@ body,
   content: '\f00c';
 }
 
-/* View / Edit mode pill and the round hamburger button */
+/* the round hamburger button */
 #upperRight {
   gap: 10px;
-}
-#viewEditButton {
-  width: auto;
-  height: 44px;
-  margin: 0;
-  padding: 0 20px;
-  border: 1.5px solid var(--ml-border-strong);
-  border-radius: 999px;
-  color: var(--ml-text);
-  font-size: 15px;
-  font-weight: 600;
-  letter-spacing: 0;
-  text-transform: none;
-}
-#viewEditButton:hover {
-  background: var(--ml-control);
 }
 #hamburgerButton {
   width: 48px;
@@ -295,12 +279,11 @@ body,
 @media screen and (min-width: 901px) {
   /* with the sidebar showing, the BPM label starts at 368px: move the metronome group right so its
    * label starts there too (204px + 164px), as far as the top bar has room for while keeping 16px clear
-   * of View mode. Without the drum kit group the bar has 911px of fixed contents (so 100vw - 927px);
-   * the drum kit group adds 406px with its label (100vw - 1334px: the full shift from 1498px wide) or
-   * 312px without it (100vw - 1240px). Narrower screens drop the kit label, then the whole kit group
-   * (it is also in the Display menu); see the media queries below. */
+   * of the hamburger button. With the drum kit group and its label that is 100vw - 1194px (the full
+   * shift from 1358px wide); without the kit label 100vw - 1100px; without the kit group 100vw - 788px.
+   * Narrower screens drop the kit label, then the whole kit group (it is also in the Display menu). */
   body:has(#divisionSidebar[style*='block']) #metronomeContainer {
-    margin-left: clamp(0px, calc(100vw - 1334px), 164px);
+    margin-left: clamp(0px, calc(100vw - 1194px), 164px);
   }
   body:has(#divisionSidebar[style*='block']) #midiPlayer,
   body:has(#divisionSidebar[style*='block']) #RightHandContent {
@@ -970,11 +953,6 @@ div.navMenu li.grooveListHeaderLI {
   #metronomeContainer .metronomeButton.Options {
     padding: 5.5px 12px;
   }
-  #viewEditButton {
-    height: 36px;
-    padding: 0 12px;
-    font-size: 13px;
-  }
   #hamburgerButton {
     width: 40px;
     height: 40px;
@@ -1038,29 +1016,23 @@ div.navMenu li.grooveListHeaderLI {
   }
 }
 /* top bar too narrow for the drum kit group with its label: buttons only */
-@media screen and (min-width: 1240px) and (max-width: 1497px) {
+@media screen and (min-width: 1100px) and (max-width: 1357px) {
   #drumKitLabel {
     display: none;
   }
   body:has(#divisionSidebar[style*='block']) #metronomeContainer {
-    margin-left: clamp(0px, calc(100vw - 1240px), 164px);
+    margin-left: clamp(0px, calc(100vw - 1100px), 164px);
   }
 }
 /* no room for the drum kit buttons: choose the kit in the Display menu instead */
-@media screen and (max-width: 1239px) {
+@media screen and (max-width: 1099px) {
   #drumKitContainer {
     display: none;
   }
 }
-@media screen and (min-width: 901px) and (max-width: 1239px) {
+@media screen and (min-width: 901px) and (max-width: 1099px) {
   body:has(#divisionSidebar[style*='block']) #metronomeContainer {
-    margin-left: clamp(0px, calc(100vw - 927px), 164px);
-  }
-}
-/* just above the 900px breakpoint the metronome row reached View mode: drop its label there too */
-@media screen and (max-width: 960px) {
-  #metronomeLabel {
-    display: none;
+    margin-left: clamp(0px, calc(100vw - 788px), 164px);
   }
 }
 @media screen and (max-width: 660px) {
@@ -1111,13 +1083,6 @@ div.navMenu li.grooveListHeaderLI {
   #metronomeContainer .metronomeButton.Options {
     padding: 4.5px 8px;
   }
-  #viewEditButton {
-    width: 58px;
-    height: 34px;
-    padding: 0 6px;
-    font-size: 11px;
-    line-height: 1.1;
-  }
   #upperRight {
     gap: 6px;
   }
@@ -1140,10 +1105,6 @@ div.navMenu li.grooveListHeaderLI {
   }
   #metronomeContainer .metronomeButton.Options {
     padding: 4.5px 6px;
-  }
-  #viewEditButton {
-    width: 50px;
-    font-size: 10px;
   }
 }
 

@@ -92,8 +92,6 @@
 					</span>
 				</span>
 				<span id="upperRight">
-					<!-- Populated by js/main.js after load (was document.write). -->
-					<span id="viewEditSwitchSlot"></span>
 					<span id="hamburgerButton" aria-label="Menu" role="button"><i class="fa fa-bars fa-lg"></i></span>
 				</span>
 			</div>
@@ -113,6 +111,8 @@
 				<button type="button" class="sideDivision" id="sideDivision48" data-division="48"><span class="sideFraction">Mix</span><span class="sideLabel">Mixed<br>Division</span></button>
 			</nav>
 			<div id="hamburgerMenu">
+				<!-- View mode / Edit mode: filled in by js/main.js (not in GrooveDB authoring) -->
+				<span id="viewEditSwitchSlot"></span>
 				<span class="menuItem" id="grooveSetupItem"><span class="menuIcon"><i class="fa fa-sliders"></i></span><span class="menuLabel">Groove setup</span><span class="menuValue"><span id="timeSigLabel"><sup>4</sup>/<sub>4</sub></span></span></span>
 				<span class="menuItem menuCascade edit-block" id="editAnchor" onclick="myGrooveWriter.menuGroupClick('editContextMenu', 'editAnchor');"><span class="menuIcon"><i class="fa fa-pencil"></i></span><span class="menuLabel">Edit</span></span>
 				<span class="menuItem menuCascade" id="displayAnchor" onclick="myGrooveWriter.menuGroupClick('displayContextMenu', 'displayAnchor');"><span class="menuIcon"><i class="fa fa-eye"></i></span><span class="menuLabel">Display</span></span>

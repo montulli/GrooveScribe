@@ -55,8 +55,9 @@ function fillContainer(id, html) {
 if (!utils.grooveDBAuthoring) {
   replaceSlot(
     'viewEditSwitchSlot',
-    '<span id="viewEditButton" onclick="myGrooveWriter.swapViewEditMode();">' +
-      '<span id="view-edit-switch">Edit mode</span></span>'
+    '<span class="menuItem" id="viewEditButton" onclick="myGrooveWriter.swapViewEditMode();">' +
+      '<span class="menuIcon"><i class="fa fa-book"></i></span>' +
+      '<span class="menuLabel" id="view-edit-switch">Edit mode</span></span>'
   );
 }
 if (utils.is_touch_device()) {

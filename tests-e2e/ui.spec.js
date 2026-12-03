@@ -43,6 +43,12 @@ function visibleEntries(page, menuId) {
   );
 }
 
+// View mode / Edit mode is the first item of the hamburger menu (choosing it closes the menu)
+async function toggleViewMode(page) {
+  await openMenu(page);
+  await page.click('#viewEditButton');
+}
+
 test.beforeEach(async ({ page }) => {
   await loadGroove(page, grooveUrl(GROOVE));
 });
@@ -51,6 +57,7 @@ test.describe('hamburger menu', () => {
   test('lists the top-level items, and drops Edit in View mode', async ({ page }) => {
     await openMenu(page);
     expect(await visibleMenuLabels(page)).toEqual([
+      'View mode',
       'Groove setup',
       'Edit',
       'Display',
@@ -60,10 +67,10 @@ test.describe('hamburger menu', () => {
       'Help',
     ]);
 
-    await page.click('#hamburgerButton'); // close
-    await page.click('#viewEditButton'); // -> View mode
+    await page.click('#viewEditButton'); // -> View mode (closes the menu)
     await openMenu(page);
     expect(await visibleMenuLabels(page)).toEqual([
+      'Edit mode',
       'Groove setup',
       'Display',
       'Permutations',
@@ -253,10 +260,11 @@ test.describe('Groove Setup dialog', () => {
 });
 
 test.describe('top bar', () => {
-  test('the View / Edit button names the mode it switches to', async ({ page }) => {
+  test('the View / Edit menu item names the mode it switches to', async ({ page }) => {
     await expect(page.locator('#view-edit-switch')).toHaveText('View mode');
-    await page.click('#viewEditButton');
+    await toggleViewMode(page);
     await expect(page.locator('#view-edit-switch')).toHaveText('Edit mode');
+    await expect(page.locator('#hamburgerMenu')).toBeHidden();
   });
 
   test('the top bar and the player bar touch, with the music right below', async ({ page }) => {
@@ -274,15 +282,13 @@ test.describe('top bar', () => {
     expect(edges.contentTop).toBe(edges.playerBottom);
   });
 
-  test('the metronome row never runs into the View / Edit button, at any width', async ({
-    page,
-  }) => {
+  test('the metronome row never runs into the hamburger button, at any width', async ({ page }) => {
     for (const width of [1280, 800, 700, 661, 660, 600, 521, 480, 390, 360]) {
       await page.setViewportSize({ width, height: 600 });
       const gap = await page.evaluate(() => {
         const options = document.getElementById('metronomeOptionsAnchor').getBoundingClientRect();
-        const pill = document.getElementById('viewEditButton').getBoundingClientRect();
-        return pill.left - options.right;
+        const button = document.getElementById('hamburgerButton').getBoundingClientRect();
+        return button.left - options.right;
       });
       expect(gap, `at ${width}px wide`).toBeGreaterThan(0);
     }
@@ -676,7 +682,7 @@ test.describe('bottom action row', () => {
   });
 
   test('Clear all and Toms are edit-only; the rest stay in view mode', async ({ page }) => {
-    await page.click('#viewEditButton');
+    await toggleViewMode(page);
     await expect(page.locator('#bottomClearAll')).toBeHidden();
     await expect(page.locator('#bottomToms')).toBeHidden();
     await expect(page.locator('#bottomShare')).toBeVisible();
@@ -735,10 +741,10 @@ test.describe('time signature + subdivision sidebar', () => {
     const contentLeft = () =>
       page.evaluate(() => document.getElementById('RightHandContent').getBoundingClientRect().left);
     expect(await contentLeft()).toBeGreaterThan(0);
-    await page.click('#viewEditButton');
+    await toggleViewMode(page);
     await expect(page.locator('#divisionSidebar')).toBeHidden();
     expect(await contentLeft()).toBe(0);
-    await page.click('#viewEditButton');
+    await toggleViewMode(page);
     await page.setViewportSize({ width: 800, height: 600 });
     await expect(page.locator('#divisionSidebar')).toBeHidden();
     expect(await contentLeft()).toBe(0);
@@ -874,13 +880,13 @@ test.describe('drum kit', () => {
   });
 
   test('the top bar never overlaps, with the kit buttons, at any width', async ({ page }) => {
-    for (const width of [1820, 1600, 1498, 1497, 1440, 1404, 1366, 1280, 1240, 1239, 1100]) {
+    for (const width of [1820, 1600, 1440, 1358, 1357, 1300, 1264, 1200, 1100, 1099, 952, 901]) {
       await page.setViewportSize({ width, height: 700 });
       const gap = await page.evaluate(() => {
         const r = (id) => document.getElementById(id).getBoundingClientRect();
         const kitShown = r('drumKitContainer').width > 0;
         const lastRight = kitShown ? r('drumKit_rock').right : r('metronomeOptionsAnchor').right;
-        return r('viewEditButton').left - lastRight;
+        return r('hamburgerButton').left - lastRight;
       });
       expect(gap, `at ${width}px wide`).toBeGreaterThan(0);
     }

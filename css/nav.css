@@ -35,28 +35,6 @@
   align-items: center;
   flex: 0 0 auto;
 }
-#viewEditButton {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  box-sizing: border-box;
-  width: 84px;
-  height: 34px;
-  margin-right: 6px;
-  padding: 0 6px;
-  border: 1px solid var(--gray-93);
-  border-radius: 17px;
-  color: var(--gray-93);
-  font-size: 10px;
-  font-weight: bold;
-  line-height: 1.1;
-  text-align: center;
-  text-transform: uppercase;
-  cursor: pointer;
-}
-#viewEditButton:hover {
-  background: var(--wash-15);
-}
 #hamburgerButton {
   display: flex;
   align-items: center;
@@ -74,10 +52,6 @@
   }
   #upperLeft {
     font-size: 12px;
-  }
-  #viewEditButton {
-    width: 70px;
-    font-size: 9px;
   }
   #metronomeContainer .metronomeButton {
     margin: 0;
