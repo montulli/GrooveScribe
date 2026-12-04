@@ -791,7 +791,8 @@ test.describe('quintuplets', () => {
     await page.click('#sideDivision20');
     await expect.poll(() => currentDivision(page)).toEqual({ div: 20, notes: 20 });
     await expect(page.locator('#sideDivision20')).toHaveClass(/selected/);
-    // the sheet music shows the groups as quintuplets ("5" over each beat), and swing is off
+    // a new grid starts blank; a note off the beat shows its group as a quintuplet, and swing is off
+    await page.click('#hi-hat1');
     await expect(page.locator('#ABCsource')).toHaveValue(/\(5:4:5/);
     await expect(page.locator('[id^="swingOutput"]')).toHaveText('N/A');
     expect(new URL(page.url()).searchParams.get('Div')).toBe('20');
@@ -820,6 +821,7 @@ test.describe('septuplets', () => {
     await page.click('#sideDivision28');
     await expect.poll(() => currentDivision(page)).toEqual({ div: 28, notes: 28 });
     await expect(page.locator('#sideDivision28')).toHaveClass(/selected/);
+    await page.click('#hi-hat1');
     await expect(page.locator('#ABCsource')).toHaveValue(/\(7:4:7/);
     await expect(page.locator('[id^="swingOutput"]')).toHaveText('N/A');
     expect(new URL(page.url()).searchParams.get('Div')).toBe('28');
@@ -925,6 +927,33 @@ test.describe('drum kit', () => {
         return r('hamburgerButton').left - lastRight;
       });
       expect(gap, `at ${width}px wide`).toBeGreaterThan(0);
+    }
+  });
+});
+
+test.describe('a blank grid to start from', () => {
+  const notes = (page) => {
+    const params = new URL(page.url()).searchParams;
+    return ['H', 'S', 'K'].map((voice) => params.get(voice));
+  };
+
+  test('the editor opened without a groove starts with no notes', async ({ page }) => {
+    await page.goto('/index.html');
+    await page.waitForSelector('#svgTarget svg');
+    const empty = '|' + '-'.repeat(16) + '|';
+    expect(notes(page)).toEqual([empty, empty, empty]);
+  });
+
+  test('switching to another kind of subdivision starts blank; a similar one keeps the notes', async ({
+    page,
+  }) => {
+    // from the 16th-note groove: 8th notes keep the beats it has, 8th triplets start blank
+    await page.click('#sideDivision8');
+    expect(notes(page)).toEqual(['|xxxxxxxx|', '|--O---O-|', '|o----o--|']);
+    for (const division of ['12', '20', '28']) {
+      await page.click('#sideDivision' + division);
+      const empty = '|' + '-'.repeat(Number(division)) + '|';
+      expect(notes(page), 'Div=' + division).toEqual([empty, empty, empty]);
     }
   });
 });

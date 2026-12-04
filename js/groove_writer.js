@@ -2849,8 +2849,8 @@ function GrooveWriter() {
     // add html for the midi player
     root.myGrooveUtils.AddMidiPlayerToPage('midiPlayer', class_time_division);
 
-    // load the groove from the URL data if it was passed in.
-    set_Default_notes(window.location.search, true);
+    // load the groove from the URL data if it was passed in (a link without notes starts blank)
+    set_Default_notes(withBlankGrooveIfNoNotes(window.location.search), true);
 
     root.myGrooveUtils.midiEventCallbacks.loadMidiDataEvent = function (myroot, playStarting) {
       var midiURL;
@@ -3638,6 +3638,20 @@ function GrooveWriter() {
     }
   };
 
+  // A link with no notes in it (e.g. the bare editor page) opens on an empty grid, ready to write
+  // into, rather than the default groove the URL parser fills in for missing voices.
+  function withBlankGrooveIfNoNotes(encodedURLData) {
+    var gu = root.myGrooveUtils;
+    var hasNotes = ['Stickings', 'H', 'S', 'K', 'T1', 'T2', 'T3', 'T4'].some(function (voice) {
+      return gu.getQueryVariableFromString(voice, false, encodedURLData) !== false;
+    });
+    if (hasNotes) return encodedURLData;
+    var grooveData = gu.getGrooveDataFromUrlString(encodedURLData);
+    var empty = gu.GetEmptyGroove(grooveData.notesPerMeasure, grooveData.numberOfMeasures);
+    var query = encodedURLData && encodedURLData !== '?' ? encodedURLData + '&' : '?';
+    return query + 'H=' + empty + '&S=' + empty + '&K=' + empty;
+  }
+
   // applyPermutation: also take the permutation mode from the link (page load, undo/redo); grooves
   // picked from the library leave the current permutation mode as it is
   function set_Default_notes(encodedURLData, applyPermutation) {
@@ -3857,7 +3871,7 @@ function GrooveWriter() {
     }
 
     // notes carry over when both divisions are on the same full-size grid (straight, triplet or
-    // quintuplet or septuplet); between grids they can't line up, so the new division starts from a default groove
+    // quintuplet or septuplet); between grids they can't line up, so the new division starts blank
     if (fullGridDivision() === root.myGrooveUtils.fullGridDivision(newDivision)) {
       // get the encoded notes out of the UI.
       // run through both measures.
@@ -3876,44 +3890,13 @@ function GrooveWriter() {
       //if (newDivision > class_notes_per_measure)
       //	uiHH = root.myGrooveUtils.GetDefaultHHGroove(new_notes_per_measure, class_num_beats_per_measure, class_note_value_per_measure, class_number_of_measures);
     } else {
-      // changing from or changing to a triplet division
-      // triplets don't scale well, so use defaults when we change
-      uiStickings = root.myGrooveUtils.GetDefaultStickingsGroove(
+      // changing to another grid (straight / triplet / quintuplet / septuplet): the notes don't line
+      // up, so the new division starts blank, ready to write into
+      var emptyGroove = root.myGrooveUtils.GetEmptyGroove(
         new_notes_per_measure,
-        class_num_beats_per_measure,
-        class_note_value_per_measure,
         class_number_of_measures
       );
-      uiHH = root.myGrooveUtils.GetDefaultHHGroove(
-        new_notes_per_measure,
-        class_num_beats_per_measure,
-        class_note_value_per_measure,
-        class_number_of_measures
-      );
-      uiTom1 = root.myGrooveUtils.GetDefaultTom1Groove(
-        new_notes_per_measure,
-        class_num_beats_per_measure,
-        class_note_value_per_measure,
-        class_number_of_measures
-      );
-      uiTom4 = root.myGrooveUtils.GetDefaultTom4Groove(
-        new_notes_per_measure,
-        class_num_beats_per_measure,
-        class_note_value_per_measure,
-        class_number_of_measures
-      );
-      uiSnare = root.myGrooveUtils.GetDefaultSnareGroove(
-        new_notes_per_measure,
-        class_num_beats_per_measure,
-        class_note_value_per_measure,
-        class_number_of_measures
-      );
-      uiKick = root.myGrooveUtils.GetDefaultKickGroove(
-        new_notes_per_measure,
-        class_num_beats_per_measure,
-        class_note_value_per_measure,
-        class_number_of_measures
-      );
+      uiStickings = uiHH = uiTom1 = uiTom4 = uiSnare = uiKick = emptyGroove;
 
       // reset the metronome click, since it has different options
       root.resetMetronomeOptionsMenuOffsetClick();
