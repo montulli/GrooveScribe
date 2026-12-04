@@ -958,6 +958,25 @@ test.describe('a blank grid to start from', () => {
   });
 });
 
+test.describe('the g logo', () => {
+  test('starts GrooveScribe afresh, and Back returns to the groove', async ({ page }) => {
+    const groove = page.url();
+    await page.click('#logoIconUpperLeft');
+    await page.waitForSelector('#svgTarget svg');
+    const params = new URL(page.url()).searchParams;
+    const empty = '|' + '-'.repeat(16) + '|';
+    expect([params.get('TimeSig'), params.get('Div'), params.get('Tempo')]).toEqual([
+      '4/4',
+      '16',
+      '80',
+    ]);
+    expect([params.get('H'), params.get('S'), params.get('K')]).toEqual([empty, empty, empty]);
+    await page.goBack();
+    await page.waitForSelector('#svgTarget svg');
+    expect(page.url()).toBe(groove);
+  });
+});
+
 test.describe('top bar layout', () => {
   test('METRONOME lines up with the play button, and a 13" laptop shows everything', async ({
     page,

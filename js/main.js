@@ -72,6 +72,10 @@ if (utils.is_touch_device()) {
 fillContainer('noteMenusSlot', buildNoteMenusHTML());
 fillContainer('PermutationOptions', myGrooveWriter.HTMLforPermutationOptions());
 
+// The "g" logo starts GrooveScribe afresh: this page with nothing in the link, as on a first visit
+// (a blank grid, default settings). Back returns to the groove the user was on.
+document.getElementById('logoIconUpperLeft').href = window.location.pathname;
+
 let gridHTML = '';
 for (let m = 1; m <= myGrooveWriter.numberOfMeasures(); m++) {
   gridHTML += myGrooveWriter.HTMLforStaffContainer(m, (m - 1) * myGrooveWriter.notesPerMeasure());
