@@ -1056,3 +1056,18 @@ test.describe('permutations in links', () => {
     await expect(page.locator('#PermutationOptions')).not.toHaveClass(/displayed/);
   });
 });
+
+test.describe('adding measures', () => {
+  test('a fifth measure (and more) is added without a warning popup', async ({ page }) => {
+    const dialogs = [];
+    page.on('dialog', (d) => {
+      dialogs.push(d.message());
+      return d.dismiss();
+    });
+    await page.goto('/index.html');
+    await page.waitForSelector('#svgTarget svg');
+    for (let i = 0; i < 5; i++) await page.click('#addMeasureButton');
+    expect(new URL(page.url()).searchParams.get('Measures')).toBe('6');
+    expect(dialogs).toEqual([]);
+  });
+});
