@@ -115,6 +115,7 @@
 				<!-- View mode / Edit mode: filled in by js/main.js (not in GrooveDB authoring) -->
 				<span id="viewEditSwitchSlot"></span>
 				<span class="menuItem" id="grooveSetupItem"><span class="menuIcon"><i class="fa fa-sliders"></i></span><span class="menuLabel">Groove setup</span><span class="menuValue"><span id="timeSigLabel"><sup>4</sup>/<sub>4</sub></span></span></span>
+				<span class="menuItem menuCascade edit-block" id="templatesAnchor" onclick="myGrooveWriter.menuGroupClick('templatesContextMenu', 'templatesAnchor');"><span class="menuIcon"><i class="fa fa-clone"></i></span><span class="menuLabel">Templates</span></span>
 				<span class="menuItem menuCascade edit-block" id="editAnchor" onclick="myGrooveWriter.menuGroupClick('editContextMenu', 'editAnchor');"><span class="menuIcon"><i class="fa fa-pencil"></i></span><span class="menuLabel">Edit</span></span>
 				<span class="menuItem menuCascade" id="displayAnchor" onclick="myGrooveWriter.menuGroupClick('displayContextMenu', 'displayAnchor');"><span class="menuIcon"><i class="fa fa-eye"></i></span><span class="menuLabel">Display</span></span>
 				<span class="menuItem menuCascade grooveDB_hidden" id="permutationAnchor" onclick="myGrooveWriter.permutationAnchorClick(event);"><span class="menuIcon"><i class="fa fa-random"></i></span><span class="menuLabel">Permutations</span></span>
@@ -258,6 +259,15 @@
 			<ul id="helpContextMenu" class="list navMenu">
 				<li onclick='myGrooveWriter.helpMenuPopupClick("help");'>Help</li>
 				<li onclick='myGrooveWriter.helpMenuPopupClick("about");'>About</li>
+			</ul>
+		</div>
+		<!-- Templates: start a blank groove this many bars long, keeping the time signature and subdivision -->
+		<div class="noteContextMenu">
+			<ul id="templatesContextMenu" class="list navMenu">
+				<li id="template4Bars" onclick="myGrooveWriter.startBlankGroove(4);">4 bars</li>
+				<li id="template8Bars" onclick="myGrooveWriter.startBlankGroove(8);">8 bars</li>
+				<li id="template12Bars" onclick="myGrooveWriter.startBlankGroove(12);">12 bars</li>
+				<li id="template16Bars" onclick="myGrooveWriter.startBlankGroove(16);">16 bars</li>
 			</ul>
 		</div>
 		<div class="noteContextMenu">

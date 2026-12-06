@@ -2648,6 +2648,22 @@ function GrooveWriter() {
     return nowVisible;
   }
 
+  // Templates menu: start over with a blank groove this many measures long, keeping the time
+  // signature and subdivision. Permutation mode is single-measure, so it is turned off. Undo
+  // brings back the groove that was there.
+  root.startBlankGroove = function (numberOfMeasures) {
+    root.myGrooveUtils.hideContextMenu(document.getElementById('templatesContextMenu'));
+    root.permutationPopupClick('none', true);
+    class_number_of_measures = numberOfMeasures;
+    root.expandAuthoringViewWhenNecessary(class_notes_per_measure, class_number_of_measures);
+    var empty = root.myGrooveUtils.GetEmptyGroove(
+      class_notes_per_measure,
+      class_number_of_measures
+    );
+    changeDivisionWithNotes(class_time_division, empty, empty, empty, empty, empty, empty);
+    updateSheetMusic();
+  };
+
   // clear all the notes on all measures
   root.clearAllNotes = function () {
     for (var i = 0; i < class_number_of_measures * class_notes_per_measure; i++) {

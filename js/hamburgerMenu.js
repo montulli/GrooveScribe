@@ -94,6 +94,7 @@ function applyStagedChoices(valuesOnOpen) {
 // Items that open a submenu beside the panel; the panel stays open behind them. Every other
 // item closes the panel when chosen.
 const CASCADING_ITEM_IDS = [
+  'templatesAnchor',
   'editAnchor',
   'displayAnchor',
   'permutationAnchor',

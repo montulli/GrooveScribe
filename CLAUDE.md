@@ -89,7 +89,8 @@ Pure / low-coupling core (extracted from the two big files, imported back):
 - `viewHtml.js` — pure HTML string builders (staff container, permutation-options menu, the note/row-label context menus that `main.js` fills into `#noteMenusSlot`).
 - `hamburgerMenu.js` — the top-bar hamburger menu and its dialogs (Groove Setup, Auto Speed Up): open/close,
   staged Done/Cancel, and mirroring GrooveWriter state into the dropdowns. Markup lives in `index.html`,
-  styling in `css/nav.css`.
+  styling in `css/nav.css`. Its Templates submenu (edit mode) calls `GrooveWriter.startBlankGroove(n)`: a blank
+  groove of 4 / 8 / 12 / 16 measures keeping the time signature and subdivision (permutation mode off; undoable).
 - `sidebarNav.js` — the time signature + subdivision sidebar (`#divisionSidebar`, wide screens, edit mode):
   its buttons call `changeDivision`; it keeps no state, mirroring the `buttonSelected` / `disabled` classes
   groove_writer.js keeps on the `<option id="subdivision_*">` elements and `#timeSigLabel`. Its time

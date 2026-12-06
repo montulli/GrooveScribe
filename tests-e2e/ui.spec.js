@@ -54,11 +54,12 @@ test.beforeEach(async ({ page }) => {
 });
 
 test.describe('hamburger menu', () => {
-  test('lists the top-level items, and drops Edit in View mode', async ({ page }) => {
+  test('lists the top-level items, and drops Templates and Edit in View mode', async ({ page }) => {
     await openMenu(page);
     expect(await visibleMenuLabels(page)).toEqual([
       'View mode',
       'Groove setup',
+      'Templates',
       'Edit',
       'Display',
       'Permutations',
@@ -1069,5 +1070,58 @@ test.describe('adding measures', () => {
     for (let i = 0; i < 5; i++) await page.click('#addMeasureButton');
     expect(new URL(page.url()).searchParams.get('Measures')).toBe('6');
     expect(dialogs).toEqual([]);
+  });
+});
+
+test.describe('templates', () => {
+  const params = (page) => new URL(page.url()).searchParams;
+
+  test('the menu lists 4, 8, 12 and 16 bars', async ({ page }) => {
+    await loadGroove(page, GROOVE);
+    await openGroup(page, 'templatesAnchor');
+    await expect(page.locator('#templatesContextMenu')).toBeVisible();
+    expect(await page.locator('#templatesContextMenu li').allInnerTexts()).toEqual([
+      '4 bars',
+      '8 bars',
+      '12 bars',
+      '16 bars',
+    ]);
+  });
+
+  for (const bars of [4, 8, 12, 16]) {
+    test(`${bars} bars starts a blank groove that long, keeping time signature and subdivision`, async ({
+      page,
+    }) => {
+      await loadGroove(page, '?TimeSig=3/4&Div=8&Measures=1&H=|xxxxxx|&S=|--O---|&K=|o-----|');
+      await chooseFromGroup(page, 'templatesAnchor', `template${bars}Bars`);
+      await expect(page.locator('#templatesContextMenu')).toBeHidden();
+      await expect(page.locator('#hamburgerMenu')).toBeHidden();
+      const p = params(page);
+      expect(p.get('Measures')).toBe(String(bars));
+      expect(p.get('TimeSig')).toBe('3/4');
+      expect(p.get('Div')).toBe('8');
+      const empty = ('|' + '-'.repeat(6)).repeat(bars) + '|';
+      expect([p.get('H'), p.get('S'), p.get('K')]).toEqual([empty, empty, empty]);
+      await expect(page.locator('.staff-container')).toHaveCount(bars);
+    });
+  }
+
+  test('undo brings back the groove that was there', async ({ page }) => {
+    await loadGroove(page, GROOVE);
+    const before = page.url();
+    await chooseFromGroup(page, 'templatesAnchor', 'template8Bars');
+    expect(params(page).get('Measures')).toBe('8');
+    await page.evaluate(() => window.myGrooveWriter.undoCommand());
+    expect(page.url()).toBe(before);
+    await expect(page.locator('.staff-container')).toHaveCount(1);
+  });
+
+  test('a template turns permutation mode off', async ({ page }) => {
+    await loadGroove(page, GROOVE);
+    await page.evaluate(() => window.myGrooveWriter.permutationPopupClick('kick_16ths'));
+    await chooseFromGroup(page, 'templatesAnchor', 'template4Bars');
+    expect(params(page).get('Perm')).toBeNull();
+    await expect(page.locator('#PermutationOptions')).not.toHaveClass(/displayed/);
+    await expect(page.locator('.kick-container').first()).toBeVisible();
   });
 });
