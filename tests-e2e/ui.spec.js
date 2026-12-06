@@ -1028,7 +1028,7 @@ test.describe('permutations in links', () => {
     expect(perm(page)).toEqual(['kick', null]); // default options: no PermOpts
     await page.click('label[for=PermuationOptionsSingles_sub2]');
     await page.click('label[for=PermuationOptionsQuads]');
-    expect(perm(page)).toEqual(['kick', 'O.S134.D1234.U12.T1234.Q']);
+    expect(perm(page)).toEqual(['kick', 'S134.D1234.U12.Q']);
     const svg = await getSvg(page);
 
     const shared = page.url();
@@ -1047,7 +1047,7 @@ test.describe('permutations in links', () => {
     await page.click('label[for=PermuationOptionsQuads]');
     const undo = () => page.evaluate(() => window.myGrooveWriter.undoCommand());
     await undo();
-    expect(perm(page)).toEqual(['kick', 'O.S134.D1234.U12.T1234']);
+    expect(perm(page)).toEqual(['kick', 'S134.D1234.U12']);
     await expect(page.locator('#PermuationOptionsQuads')).not.toBeChecked();
     await undo();
     expect(perm(page)).toEqual(['kick', null]);
