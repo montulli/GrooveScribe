@@ -154,9 +154,12 @@ Entry/support: `main.js` (index.html bootstrap, wires `window.myGrooveWriter` et
   triplets (12, 24, 48), 20 for quintuplets (Div=20: five 1/16 notes per beat) and 28 for septuplets (Div=28:
   seven per beat); the odd tuplets are x/4 time only. `fullGridDivision(division)` returns the grid; use it
   rather than `usingTriplets() ? 48 : 32`, and `oddTupletSize(division)` for the odd-tuplet family. Changing
-  subdivision keeps the notes within a grid and, across grids, the notes on places both divisions share (8th
-  triplets / quintuplets / septuplets keep the beats, 16th triplets the 8th notes: `notesOnSharedPlaces`) (the editor opened from a link with no
-  notes starts blank too: `withBlankGrooveIfNoNotes` in groove_writer.js). The odd tuplets share
+  subdivision shows every note written that the new division has a place for, from a **note memory**
+  (`class_note_memory` in groove_writer.js: the notes at 840 places per quarter note, which every division divides).
+  So 16ths -> 8th triplets shows the beats, and back to 16ths brings the whole 16th groove back, with any edits
+  made meanwhile. Undo/redo keep each step's memory (`class_note_memory_by_url`); adding/removing measures carries
+  it along; loading a groove, Clear all and Templates drop it; it is not saved in links. The editor opened from a
+  link with no notes starts blank (`withBlankGrooveIfNoNotes`). The odd tuplets share
   one ABC writer (`snare_HH_kick_ABC_for_odd_tuplets`: one `(5:4:5` / `(7:4:7` per beat; `%%tuplets 1 0 2` hides
   the brackets on the stickings voice), MIDI steps rounded per beat from the running total (26/25 and 18/19,
   exactly 128 per beat), counts "1 e & a ga" / "1 & a 1 & a ga", one measure per line from 28 notes, and no

@@ -1164,3 +1164,75 @@ test.describe('templates', () => {
     await expect(page.locator('.kick-container').first()).toBeVisible();
   });
 });
+
+test.describe('switching subdivision remembers the notes written', () => {
+  const GROOVE16 =
+    '?TimeSig=4/4&Div=16&Measures=1' +
+    '&H=|X-x-X-x-X-x-X-xx|&S=|----O--g----O-g-|&K=|o-----o-o--o----|';
+  const ORIGINAL = ['|X-x-X-x-X-x-X-xx|', '|----O--g----O-g-|', '|o-----o-o--o----|'];
+  const notes = (page) => {
+    const params = new URL(page.url()).searchParams;
+    return ['H', 'S', 'K'].map((voice) => params.get(voice));
+  };
+  const division = async (page, d) => page.click('#sideDivision' + d);
+
+  test('16ths -> 8th triplets -> quintuplets -> septuplets -> 16ths brings the whole groove back', async ({
+    page,
+  }) => {
+    await loadGroove(page, GROOVE16);
+    for (const d of ['12', '20', '28']) await division(page, d);
+    await division(page, '16');
+    expect(notes(page)).toEqual(ORIGINAL);
+    await division(page, '8');
+    await division(page, '32');
+    expect(notes(page)).toEqual([
+      '|X---x---X---x---X---x---X---x-x-|',
+      '|--------O-----g---------O---g---|',
+      '|o-----------o---o-----o---------|',
+    ]);
+  });
+
+  test('changes made in the other subdivision are kept along with the remembered notes', async ({
+    page,
+  }) => {
+    await loadGroove(page, GROOVE16);
+    await division(page, '12');
+    await page.evaluate(() => {
+      window.myGrooveWriter.noteLeftClick(null, 'snare', 6); // add a snare on 3
+      window.myGrooveWriter.noteLeftClick(null, 'kick', 0); // take the kick off 1
+    });
+    await division(page, '16');
+    expect(notes(page)).toEqual([ORIGINAL[0], '|----O--gO---O-g-|', '|------o-o--o----|']);
+  });
+
+  test('undo and redo keep the memory of each step; Clear all forgets it', async ({ page }) => {
+    await loadGroove(page, GROOVE16);
+    await division(page, '12');
+    await division(page, '16');
+    const undo = () => page.evaluate(() => window.myGrooveWriter.undoCommand());
+    await undo(); // back in 8th triplets
+    await undo(); // the 16ths as loaded
+    await page.evaluate(() => window.myGrooveWriter.redoCommand()); // 8th triplets again
+    await division(page, '16');
+    expect(notes(page)).toEqual(ORIGINAL);
+
+    await division(page, '12');
+    await page.evaluate(() => window.myGrooveWriter.clearAllNotes());
+    await division(page, '16');
+    const empty = '|' + '-'.repeat(16) + '|';
+    expect(notes(page)).toEqual([empty, empty, empty]);
+  });
+
+  test('adding or removing a measure keeps the memory of the others', async ({ page }) => {
+    await loadGroove(page, GROOVE16);
+    await division(page, '12');
+    await page.click('#addMeasureButton'); // copies the last measure, memory and all
+    await division(page, '16');
+    expect(notes(page)).toEqual(ORIGINAL.map((voice) => voice + voice.slice(1)));
+
+    await division(page, '12');
+    await page.evaluate(() => window.myGrooveWriter.closeMeasureButtonClick(1));
+    await division(page, '16');
+    expect(notes(page)).toEqual(ORIGINAL);
+  });
+});

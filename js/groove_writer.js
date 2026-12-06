@@ -98,6 +98,11 @@ function GrooveWriter() {
 
   var class_undo_stack = [];
   var class_redo_stack = [];
+  // The notes as written, kept at a resolution every subdivision fits in (see noteMemoryAfterView):
+  // changing subdivision shows what the new one can, and changing back brings the rest back.
+  // null until the first change of subdivision. Undo / redo bring back the memory each step had.
+  var class_note_memory = null;
+  var class_note_memory_by_url = {};
   var constant_undo_stack_max_size = 40;
 
   // public class vars
@@ -2084,7 +2089,7 @@ function GrooveWriter() {
       // the one we want to load is behind the head, since all changes go on the undo stack immediately
       // no need to pop, since it would just get added right back on anyways
       undoURL = class_undo_stack[class_undo_stack.length - 1];
-      set_Default_notes(undoURL, true);
+      set_Default_notes(undoURL, true, class_note_memory_by_url[undoURL]);
     }
   };
 
@@ -2092,7 +2097,7 @@ function GrooveWriter() {
     if (class_redo_stack.length > 0) {
       var redoURL = class_redo_stack.pop();
       root.AddItemToUndoOrRedoStack(redoURL, class_undo_stack); // add to undo stack
-      set_Default_notes(redoURL, true);
+      set_Default_notes(redoURL, true, class_note_memory_by_url[redoURL]);
     }
   };
 
@@ -2114,12 +2119,25 @@ function GrooveWriter() {
     return true;
   };
 
+  // keep the note memory each undo / redo step had; forget the ones no longer on either stack
+  function rememberNoteMemoryForUrl(urlFragment) {
+    class_note_memory_by_url[urlFragment] = class_note_memory;
+    var keys = Object.keys(class_note_memory_by_url);
+    if (keys.length <= 3 * constant_undo_stack_max_size) return;
+    var kept = {};
+    class_undo_stack.concat(class_redo_stack, [urlFragment]).forEach(function (url) {
+      if (url in class_note_memory_by_url) kept[url] = class_note_memory_by_url[url];
+    });
+    class_note_memory_by_url = kept;
+  }
+
   root.AddFullURLToUndoStack = function (fullURL) {
     var urlFragment;
 
     var searchData = fullURL.indexOf('?');
 
     urlFragment = fullURL.slice(searchData);
+    rememberNoteMemoryForUrl(urlFragment);
 
     // clear redo array whenever we add a new valid element to the stack
     // when we undo, we end up with a null push that returns false here
@@ -2537,6 +2555,11 @@ function GrooveWriter() {
       }
     }
 
+    var fromMeasures = [];
+    for (var m = 0; m < class_number_of_measures; m++)
+      if (m !== measureNum - 1) fromMeasures.push(m);
+    rearrangeNoteMemory(fromMeasures);
+
     class_number_of_measures--;
 
     root.expandAuthoringViewWhenNecessary(class_notes_per_measure, class_number_of_measures);
@@ -2586,6 +2609,11 @@ function GrooveWriter() {
       uiSnare += get_snare_state(i, 'URL');
       uiKick += get_kick_state(i, 'URL');
     }
+
+    var fromMeasures = [];
+    for (i = 0; i < class_number_of_measures; i++) fromMeasures.push(i);
+    fromMeasures.push(class_number_of_measures - 1); // the new measure copies the last one
+    rearrangeNoteMemory(fromMeasures);
 
     class_number_of_measures++;
 
@@ -2657,6 +2685,7 @@ function GrooveWriter() {
   root.startBlankGroove = function (numberOfMeasures) {
     root.myGrooveUtils.hideContextMenu(document.getElementById('templatesContextMenu'));
     root.permutationPopupClick('none', true);
+    class_note_memory = null;
     class_number_of_measures = numberOfMeasures;
     root.expandAuthoringViewWhenNecessary(class_notes_per_measure, class_number_of_measures);
     var empty = root.myGrooveUtils.GetEmptyGroove(
@@ -2669,6 +2698,7 @@ function GrooveWriter() {
 
   // clear all the notes on all measures
   root.clearAllNotes = function () {
+    class_note_memory = null;
     for (var i = 0; i < class_number_of_measures * class_notes_per_measure; i++) {
       set_sticking_state(i, 'off');
       set_hh_state(i, 'off');
@@ -3666,7 +3696,9 @@ function GrooveWriter() {
 
   // applyPermutation: also take the permutation mode from the link (page load, undo/redo); grooves
   // picked from the library leave the current permutation mode as it is
-  function set_Default_notes(encodedURLData, applyPermutation) {
+  // noteMemory: the note memory to go with the groove (undo / redo); a new groove starts with none
+  function set_Default_notes(encodedURLData, applyPermutation, noteMemory) {
+    class_note_memory = noteMemory || null;
     var myGrooveData = root.myGrooveUtils.getGrooveDataFromUrlString(encodedURLData);
 
     class_num_beats_per_measure = myGrooveData.numBeats; // TimeSigTop
@@ -3820,54 +3852,119 @@ function GrooveWriter() {
   // eg  16th to 8ths or   32nds to 8th note triplets
   // need to re-layout the html notes, change any globals and then reinitialize
   var have_shown_mixed_division_message = false;
-  // The notes of every voice, written out on a grid of newNotesPerMeasure places per measure: a
-  // note the grid has a place for at the same moment (place p of the current measure lands on
-  // place p * new / current) is kept, and every other place is a rest.
-  function notesOnSharedPlaces(newNotesPerMeasure) {
-    var voices = {
-      Stickings: function (i) {
-        return get_sticking_state(i, 'URL');
-      },
-      HH: function (i) {
-        return get_hh_state(i, 'URL');
-      },
-      Tom1: function (i) {
-        return get_tom_state(i, 1, 'URL');
-      },
-      Tom4: function (i) {
-        return get_tom_state(i, 4, 'URL');
-      },
-      Snare: function (i) {
-        return get_snare_state(i, 'URL');
-      },
-      Kick: function (i) {
-        return get_kick_state(i, 'URL');
-      },
+  // Places per measure of the note memory: 840 per quarter note, which every subdivision's places
+  // divide (8 for 32nds, 12 for the triplet grid, 5 for quintuplets, 7 for septuplets).
+  function noteMemoryPlacesPerMeasure() {
+    return (3360 * class_num_beats_per_measure) / class_note_value_per_measure;
+  }
+
+  var NOTE_MEMORY_VOICES = {
+    Stickings: function (i) {
+      return get_sticking_state(i, 'URL');
+    },
+    HH: function (i) {
+      return get_hh_state(i, 'URL');
+    },
+    Tom1: function (i) {
+      return get_tom_state(i, 1, 'URL');
+    },
+    Tom4: function (i) {
+      return get_tom_state(i, 4, 'URL');
+    },
+    Snare: function (i) {
+      return get_snare_state(i, 'URL');
+    },
+    Kick: function (i) {
+      return get_kick_state(i, 'URL');
+    },
+  };
+
+  // The note memory with the grid as it is now written into it: every place the grid shows is
+  // taken from the grid (a note, or a rest that clears the memory there); the memory keeps the
+  // notes at places the grid has none for. A memory from another time signature or number of
+  // measures is dropped.
+  function noteMemoryAfterView() {
+    var old = class_note_memory;
+    var usable =
+      old &&
+      old.numBeats == class_num_beats_per_measure &&
+      old.noteValue == class_note_value_per_measure &&
+      old.numberOfMeasures == class_number_of_measures;
+    var memory = {
+      numBeats: class_num_beats_per_measure,
+      noteValue: class_note_value_per_measure,
+      numberOfMeasures: class_number_of_measures,
+      voices: {},
     };
-    var carried = {};
-    Object.keys(voices).forEach(function (voice) {
+    var step = noteMemoryPlacesPerMeasure() / class_notes_per_measure;
+    var total = class_notes_per_measure * class_number_of_measures;
+    Object.keys(NOTE_MEMORY_VOICES).forEach(function (voice) {
+      var notes = usable ? Object.assign({}, old.voices[voice]) : {};
+      for (var i = 0; i < total; i++) {
+        var note = NOTE_MEMORY_VOICES[voice](i);
+        if (note === '-') delete notes[i * step];
+        else notes[i * step] = note;
+      }
+      memory.voices[voice] = notes;
+    });
+    return memory;
+  }
+
+  // Rebuild the note memory measure by measure as the measures are added or removed: new measure
+  // n takes the memory of old measure fromMeasures[n]. Call before class_number_of_measures changes.
+  function rearrangeNoteMemory(fromMeasures) {
+    var old = class_note_memory;
+    if (
+      !old ||
+      old.numBeats != class_num_beats_per_measure ||
+      old.noteValue != class_note_value_per_measure ||
+      old.numberOfMeasures != class_number_of_measures
+    ) {
+      class_note_memory = null;
+      return;
+    }
+    var perMeasure = noteMemoryPlacesPerMeasure();
+    var memory = {
+      numBeats: old.numBeats,
+      noteValue: old.noteValue,
+      numberOfMeasures: fromMeasures.length,
+      voices: {},
+    };
+    Object.keys(old.voices).forEach(function (voice) {
+      var oldNotes = old.voices[voice];
+      var notes = {};
+      for (var newMeasure = 0; newMeasure < fromMeasures.length; newMeasure++) {
+        var shift = (newMeasure - fromMeasures[newMeasure]) * perMeasure;
+        for (var key in oldNotes) {
+          if (Math.floor(Number(key) / perMeasure) === fromMeasures[newMeasure])
+            notes[Number(key) + shift] = oldNotes[key];
+        }
+      }
+      memory.voices[voice] = notes;
+    });
+    class_note_memory = memory;
+  }
+
+  // The memory's notes written out on a grid of notesPerMeasure places per measure: each place
+  // shows the note remembered at that moment, if any.
+  function notesFromMemory(memory, notesPerMeasure) {
+    var step = noteMemoryPlacesPerMeasure() / notesPerMeasure;
+    var strings = {};
+    Object.keys(memory.voices).forEach(function (voice) {
       var notes = '';
       for (var measure = 0; measure < class_number_of_measures; measure++) {
         notes += '|';
-        for (var place = 0; place < newNotesPerMeasure; place++) {
-          var oldPlace = (place * class_notes_per_measure) / newNotesPerMeasure;
-          notes +=
-            oldPlace % 1 === 0 ? voices[voice](measure * class_notes_per_measure + oldPlace) : '-';
+        for (var place = 0; place < notesPerMeasure; place++) {
+          var note = memory.voices[voice][(measure * notesPerMeasure + place) * step];
+          notes += note || '-';
         }
       }
-      carried[voice] = notes + '|';
+      strings[voice] = notes + '|';
     });
-    return carried;
+    return strings;
   }
 
   root.changeDivision = function (newDivision) {
-    var uiStickings = '|';
-    var uiHH = '|';
-    var uiTom1 = '|';
-    var uiTom4 = '|';
-    var uiSnare = '|';
-    var uiKick = '|';
-
     if (newDivision == 48 && !have_shown_mixed_division_message) {
       have_shown_mixed_division_message = true;
       alert(
@@ -3917,50 +4014,35 @@ function GrooveWriter() {
       return;
     }
 
-    // notes carry over when both divisions are on the same full-size grid (straight, triplet,
-    // quintuplet or septuplet); between grids only the notes on places both share carry over
-    if (fullGridDivision() === root.myGrooveUtils.fullGridDivision(newDivision)) {
-      // get the encoded notes out of the UI.
-      // run through both measures.
-      var topIndex = class_notes_per_measure * class_number_of_measures;
-      for (var i = 0; i < topIndex; i++) {
-        uiStickings += get_sticking_state(i, 'URL');
-        uiHH += get_hh_state(i, 'URL');
-        uiTom1 += get_tom_state(i, 1, 'URL');
-        uiTom4 += get_tom_state(i, 4, 'URL');
-        uiSnare += get_snare_state(i, 'URL');
-        uiKick += get_kick_state(i, 'URL');
-      }
+    // The new division shows every note written that it has a place for, including notes from an
+    // earlier division that the current one could not show (16ths -> 8th triplets -> 16ths keeps
+    // the whole 16th-note groove): see noteMemoryAfterView.
+    class_note_memory = noteMemoryAfterView();
+    var carried = notesFromMemory(
+      class_note_memory,
+      root.myGrooveUtils.calc_notes_per_measure(
+        newDivision,
+        class_num_beats_per_measure,
+        class_note_value_per_measure
+      )
+    );
 
-      // override the hi-hat if we are going to a higher division.
-      // otherwise the notes get lost in translation (not enough)
-      //if (newDivision > class_notes_per_measure)
-      //	uiHH = root.myGrooveUtils.GetDefaultHHGroove(new_notes_per_measure, class_num_beats_per_measure, class_note_value_per_measure, class_number_of_measures);
-    } else {
-      // changing to another grid (straight / triplet / quintuplet / septuplet): keep the notes that
-      // fall on a place the new division also has (for 8th triplets, quintuplets and septuplets the
-      // beats; for 16th triplets the 8th notes), and drop the rest
-      var carried = notesOnSharedPlaces(
-        root.myGrooveUtils.calc_notes_per_measure(
-          newDivision,
-          class_num_beats_per_measure,
-          class_note_value_per_measure
-        )
-      );
-      uiStickings = carried.Stickings;
-      uiHH = carried.HH;
-      uiTom1 = carried.Tom1;
-      uiTom4 = carried.Tom4;
-      uiSnare = carried.Snare;
-      uiKick = carried.Kick;
-
-      // reset the metronome click, since it has different options
+    // changing to another grid (straight / triplet / quintuplet / septuplet): reset the metronome
+    // click, since it has different options
+    if (fullGridDivision() !== root.myGrooveUtils.fullGridDivision(newDivision))
       root.resetMetronomeOptionsMenuOffsetClick();
-    }
 
     root.expandAuthoringViewWhenNecessary(newDivision, class_number_of_measures);
 
-    changeDivisionWithNotes(newDivision, uiStickings, uiHH, uiTom1, uiTom4, uiSnare, uiKick);
+    changeDivisionWithNotes(
+      newDivision,
+      carried.Stickings,
+      carried.HH,
+      carried.Tom1,
+      carried.Tom4,
+      carried.Snare,
+      carried.Kick
+    );
 
     updateSheetMusic();
   };
