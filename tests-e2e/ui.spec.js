@@ -932,17 +932,32 @@ test.describe('drum kit', () => {
   });
 });
 
+// what the bare editor page opens on (withBlankGrooveIfNoNotes in groove_writer.js)
+const STARTER = ['|X-x-X-x-X-x-X-x-|', '|----O-------O---|', '|o-------o-------|'];
+
 test.describe('a blank grid to start from', () => {
   const notes = (page) => {
     const params = new URL(page.url()).searchParams;
     return ['H', 'S', 'K'].map((voice) => params.get(voice));
   };
 
-  test('the editor opened without a groove starts with no notes', async ({ page }) => {
+  test('the editor opened without a groove starts on the starter groove', async ({ page }) => {
     await page.goto('/index.html');
     await page.waitForSelector('#svgTarget svg');
-    const empty = '|' + '-'.repeat(16) + '|';
-    expect(notes(page)).toEqual([empty, empty, empty]);
+    expect(notes(page)).toEqual(STARTER);
+  });
+
+  test('a link with no notes in another layout starts with no notes', async ({ page }) => {
+    for (const [query, notesPerMeasure, measures] of [
+      ['?Div=8', 8, 1],
+      ['?TimeSig=3/4', 12, 1],
+      ['?Measures=2', 16, 2],
+    ]) {
+      await page.goto('/index.html' + query);
+      await page.waitForSelector('#svgTarget svg');
+      const empty = ('|' + '-'.repeat(notesPerMeasure)).repeat(measures) + '|';
+      expect(notes(page), query).toEqual([empty, empty, empty]);
+    }
   });
 
   test('switching to another kind of subdivision starts blank; a similar one keeps the notes', async ({
@@ -965,13 +980,12 @@ test.describe('the g logo', () => {
     await page.click('#logoIconUpperLeft');
     await page.waitForSelector('#svgTarget svg');
     const params = new URL(page.url()).searchParams;
-    const empty = '|' + '-'.repeat(16) + '|';
     expect([params.get('TimeSig'), params.get('Div'), params.get('Tempo')]).toEqual([
       '4/4',
       '16',
       '80',
     ]);
-    expect([params.get('H'), params.get('S'), params.get('K')]).toEqual([empty, empty, empty]);
+    expect([params.get('H'), params.get('S'), params.get('K')]).toEqual(STARTER);
     await page.goBack();
     await page.waitForSelector('#svgTarget svg');
     expect(page.url()).toBe(groove);

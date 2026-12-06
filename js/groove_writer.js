@@ -2861,7 +2861,8 @@ function GrooveWriter() {
     // add html for the midi player
     root.myGrooveUtils.AddMidiPlayerToPage('midiPlayer', class_time_division);
 
-    // load the groove from the URL data if it was passed in (a link without notes starts blank)
+    // load the groove from the URL data if it was passed in (a link without notes starts on the
+    // starter groove, or blank: withBlankGrooveIfNoNotes)
     set_Default_notes(withBlankGrooveIfNoNotes(window.location.search), true);
 
     root.myGrooveUtils.midiEventCallbacks.loadMidiDataEvent = function (myroot, playStarting) {
@@ -3650,8 +3651,17 @@ function GrooveWriter() {
     }
   };
 
-  // A link with no notes in it (e.g. the bare editor page) opens on an empty grid, ready to write
-  // into, rather than the default groove the URL parser fills in for missing voices.
+  // The groove the bare editor page (and the g logo) opens on: accented 8th-note hi-hats, a backbeat
+  // on the snare and the kick on 1 and 3, in 4/4 1/16 notes.
+  var STARTER_GROOVE = {
+    H: '|X-x-X-x-X-x-X-x-|',
+    S: '|----O-------O---|',
+    K: '|o-------o-------|',
+  };
+
+  // A link with no notes in it opens on the starter groove when it is the bare editor (4/4, 1/16
+  // notes, one measure), and otherwise on an empty grid, ready to write into, rather than the
+  // default groove the URL parser fills in for missing voices.
   function withBlankGrooveIfNoNotes(encodedURLData) {
     var gu = root.myGrooveUtils;
     var hasNotes = ['Stickings', 'H', 'S', 'K', 'T1', 'T2', 'T3', 'T4'].some(function (voice) {
@@ -3659,8 +3669,15 @@ function GrooveWriter() {
     });
     if (hasNotes) return encodedURLData;
     var grooveData = gu.getGrooveDataFromUrlString(encodedURLData);
-    var empty = gu.GetEmptyGroove(grooveData.notesPerMeasure, grooveData.numberOfMeasures);
     var query = encodedURLData && encodedURLData !== '?' ? encodedURLData + '&' : '?';
+    var isBareEditor =
+      grooveData.numBeats == 4 &&
+      grooveData.noteValue == 4 &&
+      grooveData.timeDivision == 16 &&
+      grooveData.numberOfMeasures == 1;
+    if (isBareEditor)
+      return query + 'H=' + STARTER_GROOVE.H + '&S=' + STARTER_GROOVE.S + '&K=' + STARTER_GROOVE.K;
+    var empty = gu.GetEmptyGroove(grooveData.notesPerMeasure, grooveData.numberOfMeasures);
     return query + 'H=' + empty + '&S=' + empty + '&K=' + empty;
   }
 

@@ -154,8 +154,9 @@ Entry/support: `main.js` (index.html bootstrap, wires `window.myGrooveWriter` et
   triplets (12, 24, 48), 20 for quintuplets (Div=20: five 1/16 notes per beat) and 28 for septuplets (Div=28:
   seven per beat); the odd tuplets are x/4 time only. `fullGridDivision(division)` returns the grid; use it
   rather than `usingTriplets() ? 48 : 32`, and `oddTupletSize(division)` for the odd-tuplet family. Changing
-  subdivision keeps the notes within a grid and starts blank across grids (the editor opened from a link with no
-  notes starts blank too: `withBlankGrooveIfNoNotes` in groove_writer.js). The odd tuplets share
+  subdivision keeps the notes within a grid and starts blank across grids (a link with no notes starts blank
+  too, except the bare editor page, 4/4 1/16 one measure, which opens on the starter groove:
+  `withBlankGrooveIfNoNotes` in groove_writer.js). The odd tuplets share
   one ABC writer (`snare_HH_kick_ABC_for_odd_tuplets`: one `(5:4:5` / `(7:4:7` per beat; `%%tuplets 1 0 2` hides
   the brackets on the stickings voice), MIDI steps rounded per beat from the running total (26/25 and 18/19,
   exactly 128 per beat), counts "1 e & a ga" / "1 & a 1 & a ga", one measure per line from 28 notes, and no
