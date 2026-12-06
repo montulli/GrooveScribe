@@ -2861,8 +2861,7 @@ function GrooveWriter() {
     // add html for the midi player
     root.myGrooveUtils.AddMidiPlayerToPage('midiPlayer', class_time_division);
 
-    // load the groove from the URL data if it was passed in (a link without notes starts on the
-    // starter groove, or blank: withBlankGrooveIfNoNotes)
+    // load the groove from the URL data if it was passed in (a link without notes starts blank)
     set_Default_notes(withBlankGrooveIfNoNotes(window.location.search), true);
 
     root.myGrooveUtils.midiEventCallbacks.loadMidiDataEvent = function (myroot, playStarting) {
@@ -3651,17 +3650,8 @@ function GrooveWriter() {
     }
   };
 
-  // The groove the bare editor page (and the g logo) opens on: accented 8th-note hi-hats, a backbeat
-  // on the snare and the kick on 1 and 3, in 4/4 1/16 notes.
-  var STARTER_GROOVE = {
-    H: '|X-x-X-x-X-x-X-x-|',
-    S: '|----O-------O---|',
-    K: '|o-------o-------|',
-  };
-
-  // A link with no notes in it opens on the starter groove when it is the bare editor (4/4, 1/16
-  // notes, one measure), and otherwise on an empty grid, ready to write into, rather than the
-  // default groove the URL parser fills in for missing voices.
+  // A link with no notes in it (e.g. the bare editor page) opens on an empty grid, ready to write
+  // into, rather than the default groove the URL parser fills in for missing voices.
   function withBlankGrooveIfNoNotes(encodedURLData) {
     var gu = root.myGrooveUtils;
     var hasNotes = ['Stickings', 'H', 'S', 'K', 'T1', 'T2', 'T3', 'T4'].some(function (voice) {
@@ -3669,15 +3659,8 @@ function GrooveWriter() {
     });
     if (hasNotes) return encodedURLData;
     var grooveData = gu.getGrooveDataFromUrlString(encodedURLData);
-    var query = encodedURLData && encodedURLData !== '?' ? encodedURLData + '&' : '?';
-    var isBareEditor =
-      grooveData.numBeats == 4 &&
-      grooveData.noteValue == 4 &&
-      grooveData.timeDivision == 16 &&
-      grooveData.numberOfMeasures == 1;
-    if (isBareEditor)
-      return query + 'H=' + STARTER_GROOVE.H + '&S=' + STARTER_GROOVE.S + '&K=' + STARTER_GROOVE.K;
     var empty = gu.GetEmptyGroove(grooveData.notesPerMeasure, grooveData.numberOfMeasures);
+    var query = encodedURLData && encodedURLData !== '?' ? encodedURLData + '&' : '?';
     return query + 'H=' + empty + '&S=' + empty + '&K=' + empty;
   }
 
@@ -3837,6 +3820,46 @@ function GrooveWriter() {
   // eg  16th to 8ths or   32nds to 8th note triplets
   // need to re-layout the html notes, change any globals and then reinitialize
   var have_shown_mixed_division_message = false;
+  // The notes of every voice, written out on a grid of newNotesPerMeasure places per measure: a
+  // note the grid has a place for at the same moment (place p of the current measure lands on
+  // place p * new / current) is kept, and every other place is a rest.
+  function notesOnSharedPlaces(newNotesPerMeasure) {
+    var voices = {
+      Stickings: function (i) {
+        return get_sticking_state(i, 'URL');
+      },
+      HH: function (i) {
+        return get_hh_state(i, 'URL');
+      },
+      Tom1: function (i) {
+        return get_tom_state(i, 1, 'URL');
+      },
+      Tom4: function (i) {
+        return get_tom_state(i, 4, 'URL');
+      },
+      Snare: function (i) {
+        return get_snare_state(i, 'URL');
+      },
+      Kick: function (i) {
+        return get_kick_state(i, 'URL');
+      },
+    };
+    var carried = {};
+    Object.keys(voices).forEach(function (voice) {
+      var notes = '';
+      for (var measure = 0; measure < class_number_of_measures; measure++) {
+        notes += '|';
+        for (var place = 0; place < newNotesPerMeasure; place++) {
+          var oldPlace = (place * class_notes_per_measure) / newNotesPerMeasure;
+          notes +=
+            oldPlace % 1 === 0 ? voices[voice](measure * class_notes_per_measure + oldPlace) : '-';
+        }
+      }
+      carried[voice] = notes + '|';
+    });
+    return carried;
+  }
+
   root.changeDivision = function (newDivision) {
     var uiStickings = '|';
     var uiHH = '|';
@@ -3854,11 +3877,6 @@ function GrooveWriter() {
 
     var isNewDivisionTriplets = root.myGrooveUtils.isTripletDivision(newDivision);
     var newDivisionTupletSize = root.myGrooveUtils.oddTupletSize(newDivision); // 5, 7 or 0
-    var new_notes_per_measure = root.myGrooveUtils.calc_notes_per_measure(
-      root.myGrooveUtils.fullGridDivision(newDivision), // 32, 48 for triplets, 20 / 28 for quintuplets / septuplets
-      class_num_beats_per_measure,
-      class_note_value_per_measure
-    );
 
     // check for incompatible odd time signature division   9/8 and 1/4notes for instance or 9/16 and 1/8notes
     if (((newDivision * class_num_beats_per_measure) / class_note_value_per_measure) % 1 != 0) {
@@ -3899,8 +3917,8 @@ function GrooveWriter() {
       return;
     }
 
-    // notes carry over when both divisions are on the same full-size grid (straight, triplet or
-    // quintuplet or septuplet); between grids they can't line up, so the new division starts blank
+    // notes carry over when both divisions are on the same full-size grid (straight, triplet,
+    // quintuplet or septuplet); between grids only the notes on places both share carry over
     if (fullGridDivision() === root.myGrooveUtils.fullGridDivision(newDivision)) {
       // get the encoded notes out of the UI.
       // run through both measures.
@@ -3919,13 +3937,22 @@ function GrooveWriter() {
       //if (newDivision > class_notes_per_measure)
       //	uiHH = root.myGrooveUtils.GetDefaultHHGroove(new_notes_per_measure, class_num_beats_per_measure, class_note_value_per_measure, class_number_of_measures);
     } else {
-      // changing to another grid (straight / triplet / quintuplet / septuplet): the notes don't line
-      // up, so the new division starts blank, ready to write into
-      var emptyGroove = root.myGrooveUtils.GetEmptyGroove(
-        new_notes_per_measure,
-        class_number_of_measures
+      // changing to another grid (straight / triplet / quintuplet / septuplet): keep the notes that
+      // fall on a place the new division also has (for 8th triplets, quintuplets and septuplets the
+      // beats; for 16th triplets the 8th notes), and drop the rest
+      var carried = notesOnSharedPlaces(
+        root.myGrooveUtils.calc_notes_per_measure(
+          newDivision,
+          class_num_beats_per_measure,
+          class_note_value_per_measure
+        )
       );
-      uiStickings = uiHH = uiTom1 = uiTom4 = uiSnare = uiKick = emptyGroove;
+      uiStickings = carried.Stickings;
+      uiHH = carried.HH;
+      uiTom1 = carried.Tom1;
+      uiTom4 = carried.Tom4;
+      uiSnare = carried.Snare;
+      uiKick = carried.Kick;
 
       // reset the metronome click, since it has different options
       root.resetMetronomeOptionsMenuOffsetClick();

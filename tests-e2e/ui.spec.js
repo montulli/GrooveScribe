@@ -932,45 +932,69 @@ test.describe('drum kit', () => {
   });
 });
 
-// what the bare editor page opens on (withBlankGrooveIfNoNotes in groove_writer.js)
-const STARTER = ['|X-x-X-x-X-x-X-x-|', '|----O-------O---|', '|o-------o-------|'];
-
 test.describe('a blank grid to start from', () => {
   const notes = (page) => {
     const params = new URL(page.url()).searchParams;
     return ['H', 'S', 'K'].map((voice) => params.get(voice));
   };
 
-  test('the editor opened without a groove starts on the starter groove', async ({ page }) => {
+  test('the editor opened without a groove starts with no notes', async ({ page }) => {
     await page.goto('/index.html');
     await page.waitForSelector('#svgTarget svg');
-    expect(notes(page)).toEqual(STARTER);
+    const empty = '|' + '-'.repeat(16) + '|';
+    expect(notes(page)).toEqual([empty, empty, empty]);
   });
 
-  test('a link with no notes in another layout starts with no notes', async ({ page }) => {
-    for (const [query, notesPerMeasure, measures] of [
-      ['?Div=8', 8, 1],
-      ['?TimeSig=3/4', 12, 1],
-      ['?Measures=2', 16, 2],
-    ]) {
-      await page.goto('/index.html' + query);
-      await page.waitForSelector('#svgTarget svg');
-      const empty = ('|' + '-'.repeat(notesPerMeasure)).repeat(measures) + '|';
-      expect(notes(page), query).toEqual([empty, empty, empty]);
-    }
-  });
-
-  test('switching to another kind of subdivision starts blank; a similar one keeps the notes', async ({
+  test('switching subdivision keeps every note on a place the new one also has', async ({
     page,
   }) => {
-    // from the 16th-note groove: 8th notes keep the beats it has, 8th triplets start blank
-    await page.click('#sideDivision8');
-    expect(notes(page)).toEqual(['|xxxxxxxx|', '|--O---O-|', '|o----o--|']);
-    for (const division of ['12', '20', '28']) {
+    const groove =
+      '?TimeSig=4/4&Div=16&Measures=1' +
+      '&H=|X-x-X-x-X-x-X-xx|&S=|----O-------O-g-|&K=|o-----o-o-------|';
+    for (const [division, expected] of [
+      // 8th notes: the same family, converted as before
+      ['8', ['|XxXxXxXx|', '|--O---Og|', '|o--oo---|']],
+      // 8th triplets, quintuplets, septuplets: the notes on the beats
+      ['12', ['|X--X--X--X--|', '|---O-----O--|', '|o-----o-----|']],
+      ['20', ['|X----X----X----X----|', '|-----O---------O----|', '|o---------o---------|']],
+      [
+        '28',
+        [
+          '|X------X------X------X------|',
+          '|-------O-------------O------|',
+          '|o-------------o-------------|',
+        ],
+      ],
+      // 16th triplets: the notes on the 8th notes
+      [
+        '24',
+        ['|X--x--X--x--X--x--X--x--|', '|------O-----------O--g--|', '|o--------o--o-----------|'],
+      ],
+    ]) {
+      await loadGroove(page, groove);
       await page.click('#sideDivision' + division);
-      const empty = '|' + '-'.repeat(Number(division)) + '|';
-      expect(notes(page), 'Div=' + division).toEqual([empty, empty, empty]);
+      expect(notes(page), 'Div=' + division).toEqual(expected);
     }
+  });
+
+  test('back from 16th triplets, the notes on the 8th notes carry over, measure by measure', async ({
+    page,
+  }) => {
+    await loadGroove(
+      page,
+      '?TimeSig=4/4&Div=24&Measures=2' +
+        '&H=|x-xx-xx-xx-xx-xx-xx-xx-x|x--x--x--x--x--x--x--x--|' +
+        '&S=|---O-----O-----O-----O--|------------------------|' +
+        '&K=|o-----o-----o-----o-----|o-----------o-----------|'
+    );
+    await page.click('#sideDivision16');
+    expect(notes(page)).toEqual([
+      '|x-x-x-x-x-x-x-x-|x-x-x-x-x-x-x-x-|',
+      '|--O---O---O---O-|----------------|',
+      '|o---o---o---o---|o-------o-------|',
+    ]);
+    await page.evaluate(() => window.myGrooveWriter.undoCommand());
+    expect(new URL(page.url()).searchParams.get('Div')).toBe('24');
   });
 });
 
@@ -980,12 +1004,13 @@ test.describe('the g logo', () => {
     await page.click('#logoIconUpperLeft');
     await page.waitForSelector('#svgTarget svg');
     const params = new URL(page.url()).searchParams;
+    const empty = '|' + '-'.repeat(16) + '|';
     expect([params.get('TimeSig'), params.get('Div'), params.get('Tempo')]).toEqual([
       '4/4',
       '16',
       '80',
     ]);
-    expect([params.get('H'), params.get('S'), params.get('K')]).toEqual(STARTER);
+    expect([params.get('H'), params.get('S'), params.get('K')]).toEqual([empty, empty, empty]);
     await page.goBack();
     await page.waitForSelector('#svgTarget svg');
     expect(page.url()).toBe(groove);
