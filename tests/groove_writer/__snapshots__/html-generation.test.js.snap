@@ -10,7 +10,7 @@ exports[`HTMLforPermutationOptions > "kick_16ths" permutation type (straight 4/4
 </div>
 <div class="PermutationOptionGroup" id="PermuationOptionsOstinatoGroup">
 <div class="PermutationOption">
-<input checked type="checkbox" class="myCheckbox" id="PermuationOptionsOstinato" onClick="myGrooveWriter.permutationOptionClick(event)"><label for="PermuationOptionsOstinato">Ostinato</label>
+<input  type="checkbox" class="myCheckbox" id="PermuationOptionsOstinato" onClick="myGrooveWriter.permutationOptionClick(event)"><label for="PermuationOptionsOstinato">Ostinato</label>
 </div><span class="permutationSubOptionContainer" id="PermuationOptionsOstinato_sub">
 	</span>
 </div>
@@ -44,13 +44,13 @@ exports[`HTMLforPermutationOptions > "kick_16ths" permutation type (straight 4/4
 </div>
 <div class="PermutationOptionGroup" id="PermuationOptionsTriplesGroup">
 <div class="PermutationOption">
-<input checked type="checkbox" class="myCheckbox" id="PermuationOptionsTriples" onClick="myGrooveWriter.permutationOptionClick(event)"><label for="PermuationOptionsTriples">Triples</label>
+<input  type="checkbox" class="myCheckbox" id="PermuationOptionsTriples" onClick="myGrooveWriter.permutationOptionClick(event)"><label for="PermuationOptionsTriples">Triples</label>
 </div><span class="permutationSubOptionContainer" id="PermuationOptionsTriples_sub">
 <span class="PermutationSubOption">
-	<input checked type="checkbox" class="myCheckbox" id="PermuationOptionsTriples_sub1" onClick="myGrooveWriter.permutationSubOptionClick(event)">	<label for="PermuationOptionsTriples_sub1">1</label></span><span class="PermutationSubOption">
-	<input checked type="checkbox" class="myCheckbox" id="PermuationOptionsTriples_sub2" onClick="myGrooveWriter.permutationSubOptionClick(event)">	<label for="PermuationOptionsTriples_sub2">e</label></span><span class="PermutationSubOption">
-	<input checked type="checkbox" class="myCheckbox" id="PermuationOptionsTriples_sub3" onClick="myGrooveWriter.permutationSubOptionClick(event)">	<label for="PermuationOptionsTriples_sub3">&</label></span><span class="PermutationSubOption">
-	<input checked type="checkbox" class="myCheckbox" id="PermuationOptionsTriples_sub4" onClick="myGrooveWriter.permutationSubOptionClick(event)">	<label for="PermuationOptionsTriples_sub4">a</label></span>	</span>
+	<input  type="checkbox" class="myCheckbox" id="PermuationOptionsTriples_sub1" onClick="myGrooveWriter.permutationSubOptionClick(event)">	<label for="PermuationOptionsTriples_sub1">1</label></span><span class="PermutationSubOption">
+	<input  type="checkbox" class="myCheckbox" id="PermuationOptionsTriples_sub2" onClick="myGrooveWriter.permutationSubOptionClick(event)">	<label for="PermuationOptionsTriples_sub2">e</label></span><span class="PermutationSubOption">
+	<input  type="checkbox" class="myCheckbox" id="PermuationOptionsTriples_sub3" onClick="myGrooveWriter.permutationSubOptionClick(event)">	<label for="PermuationOptionsTriples_sub3">&</label></span><span class="PermutationSubOption">
+	<input  type="checkbox" class="myCheckbox" id="PermuationOptionsTriples_sub4" onClick="myGrooveWriter.permutationSubOptionClick(event)">	<label for="PermuationOptionsTriples_sub4">a</label></span>	</span>
 </div>
 <div class="PermutationOptionGroup" id="PermuationOptionsQuadsGroup">
 <div class="PermutationOption">

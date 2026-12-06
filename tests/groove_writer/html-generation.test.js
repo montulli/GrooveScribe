@@ -362,20 +362,22 @@ describe('HTMLforPermutationOptions', () => {
       expect(html).toContain('>Quads</label>');
       // Kick permutation does NOT add the snare-only "Use Accent Grid" option.
       expect(html).not.toContain('Use Accent Grid');
-      // Every option starts on (checked) except Simplify multiple kicks and Quads.
+      // Singles, Doubles and Downbeats/Upbeats start on (checked); the rest start off.
       for (const id of [
-        'PermuationOptionsOstinato',
         'PermuationOptionsSingles',
         'PermuationOptionsDoubles',
         'PermuationOptionsUpsDowns',
-        'PermuationOptionsTriples',
       ]) {
         expect(html).toMatch(new RegExp('checked type="checkbox"[^>]*id="' + id + '"'));
       }
-      expect(html).toMatch(
-        /<input {2}type="checkbox"[^>]*id="PermuationOptionsSkipSomeFirstNotes"/
-      );
-      expect(html).toMatch(/<input {2}type="checkbox"[^>]*id="PermuationOptionsQuads"/);
+      for (const id of [
+        'PermuationOptionsSkipSomeFirstNotes',
+        'PermuationOptionsOstinato',
+        'PermuationOptionsTriples',
+        'PermuationOptionsQuads',
+      ]) {
+        expect(html).toMatch(new RegExp('<input {2}type="checkbox"[^>]*id="' + id + '"'));
+      }
     });
 
     it('drops SkipSomeFirstNotes/Downbeats-Upbeats/Quads and uses 3-way (not 4-way) sub-options when the division is triplet-based', async () => {

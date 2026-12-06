@@ -470,7 +470,7 @@ export function permutationOptionTypes(permutationType, usingTriplets) {
       subid: 'PermuationOptionsOstinato_sub',
       name: 'Ostinato',
       SubOptions: [],
-      defaultOn: true,
+      defaultOn: false,
     },
     {
       id: 'PermuationOptionsSingles',
@@ -491,7 +491,7 @@ export function permutationOptionTypes(permutationType, usingTriplets) {
       subid: 'PermuationOptionsTriples_sub',
       name: 'Triples',
       SubOptions: [],
-      defaultOn: true,
+      defaultOn: false,
     },
   ];
 
