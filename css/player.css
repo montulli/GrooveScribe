@@ -61,13 +61,9 @@ button {
   margin: 0px 0px 0px 0px;
 }
 .playerControl.small {
-  width: 90px;
+  width: fit-content;
   border: 1px solid var(--player-border);
   padding-left: 0px;
-}
-/* room for the reverse-stickings button as well */
-.playerControl.small:has(.midiReverseStickings.available) {
-  width: 134px;
 }
 .playerControlsRow {
   display: flex;
@@ -77,7 +73,8 @@ button {
 }
 .playerControlsRow.large,
 .playerControlsRow.small {
-  padding-left: 0px;
+  padding-left: 10px; /* room before the play button */
+  padding-right: 10px; /* and after the expand / collapse button */
 }
 .midiPlayImage,
 .midiRepeatImage,
@@ -165,13 +162,16 @@ button {
   fill: var(--player-logo-dot);
 }
 /* reverse stickings (embeds with R/L stickings): swaps every R and L; lit while reversed */
+.midiMetronomeMenu {
+  margin-left: 11px;
+}
 .midiReverseStickings {
   display: none;
   flex: none;
   align-self: center;
   width: 40px;
   height: 40px;
-  margin: 0 2px;
+  margin: 0 2px 0 6px;
   cursor: pointer;
 }
 .midiReverseStickings.available {
@@ -272,10 +272,12 @@ button {
 }
 .MIDIPlayTime {
   display: inline-block;
-  width: 100px;
+  width: auto; /* just the time, so the gaps either side of it are the same */
+  font-variant-numeric: tabular-nums; /* equal-width digits: the gaps hold steady as it counts */
   color: var(--player-value);
   font-size: 30px;
-  margin-left: 6px;
+  margin-left: 12px;
+  margin-right: 0;
   padding-top: 4px;
   text-align: left;
   line-height: 40px;
