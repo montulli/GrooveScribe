@@ -383,10 +383,19 @@ button {
   width: 34px;
   flex: none;
 }
-/* the swing amount can be clicked and typed into, like the tempo */
-.swingOutput:focus {
-  outline: none;
-  color: var(--player-input-text);
+/* the swing amount can be clicked and typed into, like the tempo: the same focus ring, drawn
+   just around the number (its gaps are margins, not padding, so the ring leaves them out). Embed
+   player only: the editor's player keeps its own look (modern.css) */
+.playerControl.large .swingOutput {
+  padding-left: 0;
+  margin: 2px 6px 0 6px; /* placed like the tempo box above it */
+  width: 30px;
+  height: 18px;
+  line-height: 18px;
+  text-align: center;
+}
+.playerControl.large .swingOutput:focus {
+  outline: auto 1px;
 }
 .MIDIPlayTime {
   display: inline-block;
