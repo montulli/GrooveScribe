@@ -116,29 +116,29 @@
   --highlight-color-on-white: var(--blue);
   --muted-text-color: var(--gray-76);
 
-  /* the MIDI player and the sheet-music highlight (player.css): light by default, as in the embed
-   * pages; the editor's player bar (#midiPlayer) is dark (see below) */
-  --player-bg: var(--gray-95);
-  --player-border: var(--gray-84);
-  --player-icon: var(--slate-55);
-  --player-label: var(--slate-55);
-  --player-value: var(--gray-60);
+  /* the MIDI player and the sheet-music highlight (player.css): dark, in the editor's colours (the
+   * embed pages use these; the editor's own player bar, #midiPlayer, sets its own below) */
+  --player-bg: var(--ml-bg);
+  --player-border: var(--ml-border);
+  --player-icon: var(--ml-text-muted);
+  --player-label: var(--ml-text-muted);
+  --player-value: var(--ml-text);
   --player-button-bg: var(--brand-green);
   --player-button-text: var(--white);
   --player-button-bg-hover: var(--brand-green-light);
   --player-button-glow: var(--brand-green-glow);
-  --player-expand-hover: var(--slate-55);
-  --player-input-text: var(--slate-55);
-  --player-slider-bg: var(--gray-95);
-  --player-track: var(--slate-55);
-  --player-track-focus: var(--slate-55);
-  --player-track-before: var(--slate-67);
-  --player-track-after: var(--slate-55);
-  --player-thumb: var(--gray-93);
-  --player-thumb-border: var(--gray-40);
-  --player-thumb-active: var(--white);
-  /* the "g" logo in the expanded embed player: the editor's g and green dot, the g dark on the light player */
-  --player-logo-g: var(--black);
+  --player-expand-hover: var(--ml-text);
+  --player-input-text: var(--ml-text);
+  --player-slider-bg: var(--ml-bg);
+  --player-track: var(--ml-control);
+  --player-track-focus: var(--ml-control-hover);
+  --player-track-before: var(--ml-accent);
+  --player-track-after: var(--ml-control);
+  --player-thumb: var(--ml-accent);
+  --player-thumb-border: var(--ml-paper);
+  --player-thumb-active: var(--ml-accent-hover);
+  /* the "g" logo in the expanded embed player: the editor's white g and green dot */
+  --player-logo-g: var(--white);
   --player-logo-dot: var(--green);
   /* the reverse-stickings button: lit while the stickings are reversed */
   --player-reverse-on: var(--brand-green);
