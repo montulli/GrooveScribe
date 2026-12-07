@@ -151,8 +151,11 @@ button {
   height: 34px;
   margin: 0 4px;
 }
+/* exactly as tall as the two sliders' tracks, top of the BPM track to the bottom of the swing track */
 .midiGSLogo svg {
-  width: 20px;
+  position: relative;
+  top: 1px; /* centring leaves it 1px above the tracks */
+  width: 19px;
   height: 30px;
 }
 .midiGSLogo .gsLogoG {

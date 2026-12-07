@@ -1763,10 +1763,11 @@ function GrooveUtils() {
     );
   }
 
-  // the lone "g" logo; its colours come from css/player.css (--player-logo-* in css/theme.css)
+  // the lone "g" logo; its colours come from css/player.css (--player-logo-* in css/theme.css). The
+  // viewBox is cropped to the g's own outline, so the size set in CSS is the size of the g.
   function addInLineGScribeLogoLoneGSVG() {
     return (
-      '<?xml version="1.0"?><svg width="20" heigth="30" viewBox="0 0 60 90" xmlns="http://www.w3.org/2000/svg" xmlns:svg="http://www.w3.org/2000/svg">' +
+      '<?xml version="1.0"?><svg width="19" height="30" viewBox="3.39 3.19 51.74 82.39" xmlns="http://www.w3.org/2000/svg" xmlns:svg="http://www.w3.org/2000/svg">' +
       ' <g>' +
       '  <title>Layer 1</title>' +
       '  <g id="svg_15">' +
