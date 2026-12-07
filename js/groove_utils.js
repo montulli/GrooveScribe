@@ -1675,10 +1675,13 @@ function GrooveUtils() {
     win.focus();
   };
 
+  // the note value the embed's metronome plays when turned on (its Options menu changes it)
+  root.metronomeFrequencyWhenOn = 4;
+
   // turn the metronome on and off
   root.metronomeMiniMenuClick = function () {
     if (root.myGrooveData.metronomeFrequency > 0) root.myGrooveData.metronomeFrequency = 0;
-    else root.myGrooveData.metronomeFrequency = 4;
+    else root.myGrooveData.metronomeFrequency = root.metronomeFrequencyWhenOn;
 
     root.setMetronomeFrequencyDisplay(root.myGrooveData.metronomeFrequency);
     root.midiNoteHasChanged();

@@ -122,3 +122,111 @@ test.describe('reverse stickings button', () => {
     await expect(page.locator('.midiReverseStickings')).toBeHidden();
   });
 });
+
+test.describe('metronome options menu', () => {
+  const metronome = (page) => page.locator('.midiMetronomeMenu');
+  const options = (page) => page.locator('.midiMetronomeOptions');
+
+  async function openExpanded(page, query = GROOVE) {
+    await page.goto('/GrooveEmbed.html' + query);
+    await page.waitForSelector('svg', { timeout: 15000 });
+    await page.click('.midiExpandImage');
+  }
+
+  test('is hidden in the compact player and shown expanded', async ({ page }) => {
+    await page.goto('/GrooveEmbed.html' + GROOVE);
+    await page.waitForSelector('svg', { timeout: 15000 });
+    await expect(options(page)).toBeHidden();
+    await page.click('.midiExpandImage');
+    await expect(options(page)).toBeVisible();
+  });
+
+  test('picks the note value, which turns the metronome on and stays for the on/off icon', async ({
+    page,
+  }) => {
+    const errors = collectErrors(page);
+    await openExpanded(page);
+    await expect(metronome(page)).not.toHaveClass(/selected/);
+
+    await options(page).click();
+    const menu = page.locator('.metronomeOptionsMenu');
+    await expect(menu).toBeVisible();
+    await expect(menu.locator('[data-frequency="4"]')).toHaveClass(/checked/); // the default
+    await menu.locator('[data-frequency="16"]').click();
+    await expect(menu).toBeHidden(); // closes once picked
+    await expect(metronome(page)).toHaveClass(/selected/);
+
+    // the icon turns it off, and back on at 1/16 (not the old fixed 1/4)
+    await metronome(page).click();
+    await expect(metronome(page)).not.toHaveClass(/selected/);
+    await metronome(page).click();
+    await expect(metronome(page)).toHaveClass(/selected/);
+    const freq = await page.evaluate(() => {
+      // the groove's frequency goes into the editor link the g logo opens
+      let opened = '';
+      window.open = (url) => {
+        opened = url;
+        return { focus() {} };
+      };
+      document.querySelector('.midiGSLogo').click();
+      return opened.match(/MetronomeFreq=(\d+)/)?.[1];
+    });
+    expect(freq).toBe('16');
+
+    await options(page).click();
+    await expect(menu.locator('[data-frequency="16"]')).toHaveClass(/checked/);
+    await page.keyboard.press('Escape');
+    await expect(menu).toBeHidden();
+    expect(errors, errors.join('\n')).toEqual([]);
+  });
+
+  test('a link with MetronomeFreq=8 starts at 1/8', async ({ page }) => {
+    await openExpanded(page, GROOVE + '&MetronomeFreq=8');
+    await expect(metronome(page)).toHaveClass(/selected/);
+    await options(page).click();
+    await expect(page.locator('[data-frequency="8"]')).toHaveClass(/checked/);
+  });
+
+  test('a click outside closes the menu', async ({ page }) => {
+    await openExpanded(page);
+    await options(page).click();
+    await expect(page.locator('.metronomeOptionsMenu')).toBeVisible();
+    await page.mouse.click(5, 5);
+    await expect(page.locator('.metronomeOptionsMenu')).toBeHidden();
+  });
+
+  test('Auto Speed Up shows its settings and raises the tempo while playing', async ({ page }) => {
+    const errors = collectErrors(page);
+    // one short measure at 200 BPM: a pass every 1.2s
+    await openExpanded(
+      page,
+      '?TimeSig=4/4&Div=16&Tempo=200&Measures=1' +
+        '&H=|xxxxxxxxxxxxxxxx|&S=|----O-------O---|&K=|o---------o-----|'
+    );
+    await options(page).click();
+    const settings = page.locator('.metronomeSpeedUpSettings');
+    await expect(settings).toBeHidden();
+    await page.locator('[data-speed-up]').click();
+    await expect(page.locator('[data-speed-up]')).toHaveClass(/checked/);
+    await expect(settings).toBeVisible();
+    await expect(options(page)).toHaveClass(/selected/);
+
+    // speed the test up: +10 BPM every 3 seconds instead of every few minutes
+    await page.evaluate(() => {
+      const bpm = document.querySelector('.speedUpBpm');
+      bpm.value = '10';
+      const minutes = document.querySelector('.speedUpMinutes');
+      minutes.min = '0';
+      minutes.step = 'any';
+      minutes.value = '0.05';
+    });
+    await page.keyboard.press('Escape');
+    const tempo = () => page.locator('[id^="tempoTextField"]').inputValue();
+    expect(await tempo()).toBe('200');
+
+    await page.click('[id^="midiPlayImage"]');
+    await expect.poll(async () => Number(await tempo()), { timeout: 15000 }).toBeGreaterThan(200);
+    await page.click('[id^="midiPlayImage"]');
+    expect(errors, errors.join('\n')).toEqual([]);
+  });
+});

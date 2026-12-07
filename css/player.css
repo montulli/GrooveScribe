@@ -201,6 +201,131 @@ button {
 .midiReverseStickings.selected .reverseArrows {
   stroke: var(--player-reverse-on);
 }
+/* metronome Options (embeds): a sliders icon right after the metronome; opens a menu upward */
+.midiMetronomeOptions {
+  position: relative;
+  flex: none;
+  align-self: center;
+  width: 30px;
+  height: 40px;
+  margin-left: 1px;
+  cursor: pointer;
+}
+.playerControl.small .midiMetronomeOptions {
+  display: none;
+}
+.midiMetronomeOptions svg {
+  display: block;
+  width: 30px;
+  height: 40px;
+}
+.midiMetronomeOptions .optionsLines {
+  fill: none;
+  stroke: var(--player-icon);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+}
+.midiMetronomeOptions .optionsKnob {
+  fill: var(--player-bg);
+  stroke: var(--player-icon);
+  stroke-width: 2.2;
+}
+.midiMetronomeOptions.selected .optionsLines,
+.midiMetronomeOptions.selected .optionsKnob {
+  stroke: var(--player-options-on);
+}
+.metronomeOptionsMenu {
+  display: none;
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: -10px;
+  z-index: 20;
+  min-width: 180px;
+  padding: 6px 0;
+  border: 1px solid var(--player-menu-border);
+  border-radius: 10px;
+  background: var(--player-menu-bg);
+  box-shadow: 0 6px 20px var(--player-menu-shadow);
+  color: var(--player-menu-text);
+  font: 14px/1.2 sans-serif;
+  text-align: left;
+  cursor: default;
+}
+.metronomeOptionsMenu.below {
+  top: calc(100% + 6px);
+  bottom: auto;
+}
+.midiMetronomeOptions.open .metronomeOptionsMenu {
+  display: block;
+  overflow-y: auto;
+}
+.metronomeOptionsHeading {
+  padding: 4px 14px 8px;
+  color: var(--player-menu-heading);
+  font-size: 11px;
+  font-weight: bold;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.metronomeOptionsItem {
+  position: relative;
+  padding: 8px 14px 8px 34px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.metronomeOptionsItem:hover {
+  background: var(--player-menu-hover);
+}
+.metronomeFrequencyRow {
+  display: flex;
+  gap: 6px;
+  padding: 0 14px 4px;
+}
+.metronomeFrequency {
+  flex: 1;
+  padding: 7px 0;
+  border: 1px solid var(--player-menu-border);
+  border-radius: 7px;
+  text-align: center;
+  cursor: pointer;
+}
+.metronomeFrequency:hover {
+  background: var(--player-menu-hover);
+}
+.metronomeFrequency.checked {
+  border-color: var(--player-menu-check);
+  color: var(--player-menu-check);
+  font-weight: bold;
+}
+.metronomeOptionsItem.checked::before {
+  content: '\2713';
+  position: absolute;
+  left: 13px;
+  color: var(--player-menu-check);
+  font-weight: bold;
+}
+.metronomeOptionsDivider {
+  margin: 6px 0;
+  border-top: 1px solid var(--player-menu-border);
+}
+/* Auto Speed Up's amount and interval, shown while it is on */
+.metronomeSpeedUpSettings {
+  display: none;
+  padding: 2px 14px 8px 34px;
+  font-size: 13px;
+}
+.metronomeOptionsMenu.speedUpOn .metronomeSpeedUpSettings {
+  display: block;
+}
+.metronomeSpeedUpSettings label {
+  display: block;
+  margin-top: 4px;
+}
+.metronomeSpeedUpSettings input {
+  width: 100%;
+  margin: 4px 0;
+  accent-color: var(--player-menu-check);
+}
 .midiMetronomeImage {
   margin-top: 9px;
   width: 30px;

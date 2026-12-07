@@ -144,6 +144,15 @@
   --player-logo-dot: var(--green);
   /* the reverse-stickings button: lit while the stickings are reversed */
   --player-reverse-on: var(--brand-green);
+  /* the metronome Options button and its menu; ticks match the lit metronome */
+  --player-options-on: var(--blue-cyan);
+  --player-menu-bg: var(--ml-card);
+  --player-menu-border: var(--ml-border-strong);
+  --player-menu-text: var(--ml-text);
+  --player-menu-heading: var(--ml-text-dim);
+  --player-menu-hover: var(--ml-control-hover);
+  --player-menu-check: var(--blue-cyan);
+  --player-menu-shadow: var(--ml-shadow);
   --note-highlight: var(--red-dark);
   --note-highlight-opacity: 0.25;
 

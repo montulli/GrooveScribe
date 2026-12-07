@@ -29,6 +29,7 @@
 // a drop-in embed: a page only needs <script type="module" src="groove_display.js">.
 import { GrooveUtils } from './groove_utils.js';
 import { constant_ABC_STICK_R, constant_ABC_STICK_L } from './constants.js';
+import { addMetronomeOptionsMenu } from './embedMetronomeOptions.js';
 
 // GrooveDisplay class.   The only one in this file.
 // singleton
@@ -332,6 +333,7 @@ if (typeof GrooveDisplay === 'undefined') {
         myGrooveUtils.setSwing(GrooveData.swingPercent);
         myGrooveUtils.setMetronomeFrequencyDisplay(GrooveData.metronomeFrequency);
         myGrooveUtils.oneTimeInitializeMidi();
+        addMetronomeOptionsMenu(myGrooveUtils, GrooveData);
         addReverseStickingsButton(myGrooveUtils, GrooveData, layoutFunction);
       }
     };

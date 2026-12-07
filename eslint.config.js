@@ -113,6 +113,7 @@ export default [
       'js/groove_writer.js',
       'js/grooves.js',
       'js/groove_display.js',
+      'js/embedMetronomeOptions.js',
       'js/main.js',
     ],
     languageOptions: {

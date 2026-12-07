@@ -99,6 +99,10 @@ Pure / low-coupling core (extracted from the two big files, imported back):
   on first use and swaps the sounds in place (the `reloadInstrument` patch below); `applyDrumKit` runs once
   MIDI.js is ready. The kit is `grooveData.drumKit`, in links as `&Kit=jazz|rock` (left out for standard).
   UI: the top bar's DRUM KIT buttons and the Display menu (`GrooveWriter.setDrumKit`). See `soundfont/kits/README.md`.
+- `embedMetronomeOptions.js` — the embed player's metronome Options button (added by GrooveDisplay, expanded player
+  only): a menu to pick the click's note value (1/4, 1/8, 1/16; picking one turns the metronome on, and the
+  metronome icon's on/off then uses it via `GrooveUtils.metronomeFrequencyWhenOn`) and Auto Speed Up (+BPM every N
+  minutes while looping, through the `loopWillReload` / `notePlaying` callbacks; pure math in `autoSpeedUpIncrease`).
 - `gridState.js` — the DOM grid **read** layer: per-cell state (`is_*_on`/`get_*_state`)
   and whole-measure array readers (`get32NoteArrayFromClickableUI`, `muteArrayFromClickableUI`).
   Reads the ambient global `document`; caller state injected via ctx/callbacks.
