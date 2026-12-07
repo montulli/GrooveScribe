@@ -136,9 +136,8 @@
   --player-thumb: var(--gray-93);
   --player-thumb-border: var(--gray-40);
   --player-thumb-active: var(--white);
-  /* the "g" logo in the expanded embed player: the editor's tile (a white g with a green dot on black) */
-  --player-logo-tile: var(--black);
-  --player-logo-g: var(--white);
+  /* the "g" logo in the expanded embed player: the editor's g and green dot, the g dark on the light player */
+  --player-logo-g: var(--black);
   --player-logo-dot: var(--green);
   --note-highlight: var(--red-dark);
   --note-highlight-opacity: 0.25;
