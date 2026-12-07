@@ -121,7 +121,9 @@
   --player-bg: var(--ml-bg);
   --player-border: var(--ml-border);
   --player-icon: var(--ml-text-muted);
-  --player-label: var(--ml-text-muted);
+  --player-label: var(
+    --ml-text
+  ); /* BPM and SWING, white like the time; the muted grey marks an icon that is off */
   --player-value: var(--ml-text);
   --player-button-bg: var(--brand-green);
   --player-button-text: var(--white);

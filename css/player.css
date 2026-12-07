@@ -171,15 +171,18 @@ button {
   align-self: center;
   width: 40px;
   height: 40px;
-  margin: 0 2px 0 6px;
+  margin: 0 2px 0 7px;
   cursor: pointer;
 }
 .midiReverseStickings.available {
   display: block;
 }
+/* drawn the same height as the metronome icon (28px of 30) */
 .midiReverseStickings svg {
-  width: 40px;
-  height: 40px;
+  position: relative;
+  top: -1px; /* level with the metronome */
+  width: 37.3px;
+  height: 37.3px;
 }
 .midiReverseStickings .reverseLetters {
   fill: var(--player-icon);
