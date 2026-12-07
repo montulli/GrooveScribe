@@ -563,16 +563,19 @@ function GrooveUtils() {
     return _urlBuild(myGrooveData, url_destination);
   };
 
+  // true for a field being typed into (a text input, a textarea, or editable text such as the
+  // swing amount), where the spacebar types a space rather than playing; sliders don't count
+  function isTypingIn(target) {
+    if (target.isContentEditable) return true;
+    var tag = target.tagName.toUpperCase();
+    return target.type != 'range' && (tag == 'INPUT' || tag == 'TEXTAREA');
+  }
+
   function setupHotKeys() {
     document.onkeydown = function (e) {
       // only accept the event if it not going to an INPUT field
       // otherwise we can't use spacebar in text fields :(
-      if (
-        e.which == 32 &&
-        (e.target.type == 'range' ||
-          (e.target.tagName.toUpperCase() != 'INPUT' &&
-            e.target.tagName.toUpperCase() != 'TEXTAREA'))
-      ) {
+      if (e.which == 32 && !isTypingIn(e.target)) {
         // spacebar
         root.startOrStopMIDI_playback();
         return false;
@@ -1628,6 +1631,9 @@ function GrooveUtils() {
   // used to update the on screen swing display
   // also the onClick handler for the swing slider
   root.swingUpdateText = function (swingAmount) {
+    var swingOutput = document.getElementById('swingOutput' + root.grooveUtilsUniqueIndex);
+    // it can only be typed into while this division can swing
+    if (swingOutput) swingOutput.contentEditable = root.swingIsEnabled ? 'true' : 'false';
     if (root.swingIsEnabled === false) {
       document.getElementById('swingOutput' + root.grooveUtilsUniqueIndex).innerHTML = 'N/A';
     } else {
@@ -1654,6 +1660,36 @@ function GrooveUtils() {
       updateRangeSlider('swingInput' + root.grooveUtilsUniqueIndex);
     }
   };
+
+  // the swing amount typed into its label: digits only, 0 to 50 (the slider's range), set on
+  // Enter or when the field loses focus; Escape puts the old amount back
+  function swingTypedEvents(swingOutput) {
+    if (!swingOutput) return;
+    swingOutput.addEventListener('focus', function () {
+      swingOutput.textContent = String(root.getSwing());
+      var range = document.createRange();
+      range.selectNodeContents(swingOutput);
+      var selection = window.getSelection();
+      if (selection) {
+        selection.removeAllRanges();
+        selection.addRange(range);
+      }
+    });
+    swingOutput.addEventListener('keydown', function (event) {
+      if (event.key === 'Enter') {
+        event.preventDefault();
+        swingOutput.blur();
+      } else if (event.key === 'Escape') {
+        swingOutput.textContent = String(root.getSwing());
+        swingOutput.blur();
+      }
+    });
+    swingOutput.addEventListener('blur', function () {
+      var typed = parseInt((swingOutput.textContent || '').replace(/\D/g, ''), 10);
+      if (isNaN(typed)) typed = root.getSwing();
+      root.setSwing(Math.max(0, Math.min(50, typed)));
+    });
+  }
 
   root.setMetronomeFrequencyDisplay = function (newFrequency) {
     var mm = document.getElementById('midiMetronomeMenu' + root.grooveUtilsUniqueIndex);
@@ -1841,7 +1877,8 @@ function GrooveUtils() {
       '			</div>' +
       '			<div class="swingRow">' +
       '				<span class="swingLabel">SWING</span>' +
-      '				<span for="swingAmount" class="swingOutput" id="swingOutput' +
+      // click and type a swing amount, like the tempo (see swingTypedEvents)
+      '				<span for="swingAmount" class="swingOutput" contenteditable="true" inputmode="numeric" spellcheck="false" title="Click to type a swing amount" id="swingOutput' +
       root.grooveUtilsUniqueIndex +
       '">0% swing</span>' +
       '				<input type=range min=0 max=50 value=0 class="swingInput' +
@@ -1886,6 +1923,8 @@ function GrooveUtils() {
     if (html_element) {
       html_element.addEventListener('change', root.tempoUpdateFromTextField, false);
     }
+
+    swingTypedEvents(document.getElementById('swingOutput' + root.grooveUtilsUniqueIndex));
 
     html_element = document.getElementById('swingInput' + root.grooveUtilsUniqueIndex);
     if (html_element) {

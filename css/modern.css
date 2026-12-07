@@ -397,7 +397,8 @@ body,
   font-weight: 600;
   text-align: left;
 }
-#midiPlayer .tempoTextField:focus {
+#midiPlayer .tempoTextField:focus,
+#midiPlayer .swingOutput:focus {
   outline: none;
   color: var(--ml-accent-hover);
 }

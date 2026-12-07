@@ -2809,8 +2809,10 @@ function GrooveWriter() {
     document.addEventListener('keydown', function (e) {
       // only accept the event if it not going to an INPUT field   (allow for range types)
       if (
-        e.target.type == 'range' ||
-        (e.target.tagName.toUpperCase() != 'INPUT' && e.target.tagName.toUpperCase() != 'TEXTAREA')
+        !(/** @type {HTMLElement} */ (e.target).isContentEditable) && // e.g. the player's swing amount, being typed into
+        (e.target.type == 'range' ||
+          (e.target.tagName.toUpperCase() != 'INPUT' &&
+            e.target.tagName.toUpperCase() != 'TEXTAREA'))
       ) {
         switch (e.which) {
           case 90: // ctrl-z

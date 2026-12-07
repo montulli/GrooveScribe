@@ -83,7 +83,7 @@ test('index.html?GDB_Author=1 (the GrooveDB authoring tool) works with the menu 
   expect(errors, errors.join('\n')).toEqual([]);
 });
 
-test('phones: sliders on their own row, BPM and SWING words hidden, all on screen', async ({
+test('phones: BPM and SWING words hidden, the player and its menu fit the screen', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 480, height: 700 });
@@ -94,10 +94,7 @@ test('phones: sliders on their own row, BPM and SWING words hidden, all on scree
   await expect(page.locator('.tempoTextField')).toBeVisible(); // the numbers stay
   const box = await page.locator('.playerControl').boundingBox();
   expect(box.x + box.width).toBeLessThanOrEqual(480);
-  // the sliders get their own row under the buttons, nearly the player's full width
-  const slider = await page.locator('.tempoInput').boundingBox();
-  expect(slider.width).toBeGreaterThan(350);
-  expect(slider.y).toBeGreaterThan((await page.locator('.midiPlayImage').boundingBox()).y + 40);
+  expect((await page.locator('.tempoInput').boundingBox()).width).toBeGreaterThan(100);
 
   // the options menu stays on a 320px screen
   await page.setViewportSize({ width: 320, height: 700 });
@@ -109,6 +106,43 @@ test('phones: sliders on their own row, BPM and SWING words hidden, all on scree
 
   await page.setViewportSize({ width: 1000, height: 700 });
   await expect(page.locator('.tempoLabel')).toBeVisible();
+});
+
+test.describe('typing the swing amount', () => {
+  const swingText = (page) => page.locator('.swingOutput');
+  const swingSlider = (page) => page.locator('.swingInput').inputValue();
+
+  test('click, type and Enter sets the swing (kept within 0-50%)', async ({ page }) => {
+    const errors = collectErrors(page);
+    await page.goto('/GrooveEmbed.html' + GROOVE);
+    await page.waitForSelector('svg', { timeout: 15000 });
+    await expect(swingText(page)).toHaveText('0%');
+
+    await swingText(page).click();
+    await page.keyboard.type('25');
+    await page.keyboard.press('Enter');
+    await expect(swingText(page)).toHaveText('25%');
+    expect(await swingSlider(page)).toBe('25');
+    expect(await page.evaluate(() => window.MIDI?.Player?.playing ?? false)).toBe(false);
+
+    await swingText(page).click();
+    await page.keyboard.type('80'); // too much: the slider tops out at 50
+    await swingText(page).blur();
+    await expect(swingText(page)).toHaveText('50%');
+
+    await swingText(page).click();
+    await page.keyboard.type('12');
+    await page.keyboard.press('Escape'); // never mind
+    await expect(swingText(page)).toHaveText('50%');
+    expect(errors, errors.join('\n')).toEqual([]);
+  });
+
+  test('cannot be typed into for a division that cannot swing', async ({ page }) => {
+    await page.goto('/GrooveEmbed.html' + GROOVE.replace('Div=16', 'Div=12'));
+    await page.waitForSelector('svg', { timeout: 15000 });
+    await expect(swingText(page)).toHaveText('N/A');
+    await expect(swingText(page)).toHaveAttribute('contenteditable', 'false');
+  });
 });
 
 test.describe('reverse stickings button', () => {

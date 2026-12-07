@@ -364,28 +364,17 @@ button {
   width: 60px;
   color: var(--player-label);
 }
-/* phones: the sliders move to their own full-width row under the buttons, and the BPM / SWING
-   words go (the numbers stay) */
+/* phones: drop the BPM / SWING words so the sliders get the room (the numbers stay) */
 @media (max-width: 540px) {
   .tempoLabel,
   .swingLabel {
     display: none;
   }
-  .playerControlsRow.large {
-    flex-wrap: wrap;
-  }
-  .playerControlsRow.large .midiGSLogo {
-    margin-left: auto; /* stays at the right end of the button row */
-  }
-  .tempoAndProgress.large {
-    order: 1;
-    flex: 0 0 100%;
-    margin-top: 6px;
-  }
 }
 .tempoOutput,
 .swingOutput {
   display: inline-block;
+  cursor: text;
   text-align: left;
   padding-top: 0px;
   font-size: 16px;
@@ -393,6 +382,11 @@ button {
   padding-left: 8px;
   width: 34px;
   flex: none;
+}
+/* the swing amount can be clicked and typed into, like the tempo */
+.swingOutput:focus {
+  outline: none;
+  color: var(--player-input-text);
 }
 .MIDIPlayTime {
   display: inline-block;
