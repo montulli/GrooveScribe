@@ -395,7 +395,9 @@ button {
   text-align: center;
 }
 .playerControl.large .swingOutput:focus {
-  outline: auto 1px;
+  /* the browser's own focus ring for text boxes, as the tempo box gets (its colour too: without
+     it the ring takes the white text colour and draws heavier) */
+  outline: -webkit-focus-ring-color auto 1px;
 }
 .MIDIPlayTime {
   display: inline-block;
