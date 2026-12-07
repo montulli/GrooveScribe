@@ -83,7 +83,9 @@ test('index.html?GDB_Author=1 (the GrooveDB authoring tool) works with the menu 
   expect(errors, errors.join('\n')).toEqual([]);
 });
 
-test('phones: BPM and SWING words hidden, the player fits the screen', async ({ page }) => {
+test('phones: sliders on their own row, BPM and SWING words hidden, all on screen', async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 480, height: 700 });
   await page.goto('/GrooveEmbed.html' + GROOVE);
   await page.waitForSelector('svg', { timeout: 15000 });
@@ -92,7 +94,18 @@ test('phones: BPM and SWING words hidden, the player fits the screen', async ({ 
   await expect(page.locator('.tempoTextField')).toBeVisible(); // the numbers stay
   const box = await page.locator('.playerControl').boundingBox();
   expect(box.x + box.width).toBeLessThanOrEqual(480);
-  expect((await page.locator('.tempoInput').boundingBox()).width).toBeGreaterThan(100);
+  // the sliders get their own row under the buttons, nearly the player's full width
+  const slider = await page.locator('.tempoInput').boundingBox();
+  expect(slider.width).toBeGreaterThan(350);
+  expect(slider.y).toBeGreaterThan((await page.locator('.midiPlayImage').boundingBox()).y + 40);
+
+  // the options menu stays on a 320px screen
+  await page.setViewportSize({ width: 320, height: 700 });
+  await page.locator('.midiMetronomeOptions').click();
+  const menu = await page.locator('.metronomeOptionsMenu').boundingBox();
+  expect(menu.x).toBeGreaterThanOrEqual(0);
+  expect(menu.x + menu.width).toBeLessThanOrEqual(320);
+  await page.keyboard.press('Escape');
 
   await page.setViewportSize({ width: 1000, height: 700 });
   await expect(page.locator('.tempoLabel')).toBeVisible();

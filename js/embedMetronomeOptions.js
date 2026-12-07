@@ -140,6 +140,10 @@ export function addMetronomeOptionsMenu(myGrooveUtils, GrooveData) {
   function placeMenu() {
     menu.classList.remove('below');
     menu.style.maxHeight = '';
+    menu.style.left = '';
+    // keep it on screen sideways (a narrow phone): slide it left by whatever would stick out
+    var overflow = menu.getBoundingClientRect().right - (document.documentElement.clientWidth - 6);
+    if (overflow > 0) menu.style.left = menu.offsetLeft - overflow + 'px';
     var gap = 10;
     var rect = button.getBoundingClientRect();
     var above = rect.top - gap;
