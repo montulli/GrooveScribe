@@ -392,6 +392,7 @@ button {
   width: 30px;
   height: 18px;
   line-height: 18px;
+  overflow: hidden; /* keeps the typing highlight inside the focus ring */
   text-align: center;
 }
 .playerControl.large .swingOutput:focus {
