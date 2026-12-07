@@ -130,10 +130,11 @@
   --player-expand-hover: var(--ml-text);
   --player-input-text: var(--ml-text);
   --player-slider-bg: var(--ml-bg);
-  --player-track: var(--ml-control);
-  --player-track-focus: var(--ml-control-hover);
+  /* the unfilled part of the sliders: lighter than the editor's, to stand out on the embed's dark bar */
+  --player-track: var(--ink-33);
+  --player-track-focus: var(--ink-33);
   --player-track-before: var(--ml-accent);
-  --player-track-after: var(--ml-control);
+  --player-track-after: var(--ink-33);
   --player-thumb: var(--ml-accent);
   --player-thumb-border: var(--ml-paper);
   --player-thumb-active: var(--ml-accent-hover);

@@ -43,6 +43,15 @@ button {
   white-space: nowrap;
   border-radius: 5px;
 }
+/* the embed players: 10px above and below the controls (the editor's #midiPlayer sets its own) */
+.playerControl {
+  padding-top: 10px;
+  padding-bottom: 10px;
+}
+#midiPlayer .playerControl {
+  padding-top: 0;
+  padding-bottom: 0;
+}
 .playerControl.large {
   display: block;
   width: 100%;
