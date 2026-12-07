@@ -82,3 +82,43 @@ test('index.html?GDB_Author=1 (the GrooveDB authoring tool) works with the menu 
 
   expect(errors, errors.join('\n')).toEqual([]);
 });
+
+test.describe('reverse stickings button', () => {
+  const STICKINGS =
+    '?TimeSig=4/4&Div=16&Tempo=80&Measures=1' +
+    '&H=|----------------|&S=|OooOooOooOooOooO|&K=|----------------|' +
+    '&Stickings=|RLLRLRBRLc------|';
+  // the sticking letters drawn above the notes, in order ("both" is drawn R/L)
+  const stickingLetters = (page) =>
+    page.$$eval('.svgTarget svg text', (texts) =>
+      texts
+        .map((t) => t.textContent)
+        .filter((t) => /^(R|L|R\/L)$/.test(t))
+        .join(' ')
+    );
+
+  test('swaps every R and L, and back again, lit while reversed', async ({ page }) => {
+    const errors = collectErrors(page);
+    await page.goto('/GrooveEmbed.html' + STICKINGS);
+    await page.waitForSelector('svg', { timeout: 15000 });
+    const button = page.locator('.midiReverseStickings');
+    await expect(button).toBeVisible(); // in the compact player too
+    await expect(page.locator('.midiExpandImage')).toBeVisible();
+    expect(await stickingLetters(page)).toBe('R L L R L R R/L R L');
+
+    await button.click();
+    expect(await stickingLetters(page)).toBe('L R R L R L R/L L R'); // "both" stays
+    await expect(button).toHaveClass(/selected/);
+
+    await button.click();
+    expect(await stickingLetters(page)).toBe('R L L R L R R/L R L');
+    await expect(button).not.toHaveClass(/selected/);
+    expect(errors, errors.join('\n')).toEqual([]);
+  });
+
+  test('is not shown for a groove without R/L stickings', async ({ page }) => {
+    await page.goto('/GrooveEmbed.html' + GROOVE);
+    await page.waitForSelector('svg', { timeout: 15000 });
+    await expect(page.locator('.midiReverseStickings')).toBeHidden();
+  });
+});

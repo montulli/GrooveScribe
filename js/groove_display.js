@@ -28,6 +28,7 @@
 // libraries and CSS are still injected at load time (below) so this file remains
 // a drop-in embed: a page only needs <script type="module" src="groove_display.js">.
 import { GrooveUtils } from './groove_utils.js';
+import { constant_ABC_STICK_R, constant_ABC_STICK_L } from './constants.js';
 
 // GrooveDisplay class.   The only one in this file.
 // singleton
@@ -331,8 +332,33 @@ if (typeof GrooveDisplay === 'undefined') {
         myGrooveUtils.setSwing(GrooveData.swingPercent);
         myGrooveUtils.setMetronomeFrequencyDisplay(GrooveData.metronomeFrequency);
         myGrooveUtils.oneTimeInitializeMidi();
+        addReverseStickingsButton(myGrooveUtils, GrooveData, layoutFunction);
       }
     };
+
+    // The player's reverse-stickings button, for a groove with R/L stickings: each click swaps
+    // every R and L in the stickings and redraws the music; the button is lit while reversed.
+    function addReverseStickingsButton(myGrooveUtils, GrooveData, layoutFunction) {
+      var button = document.getElementById(
+        'midiReverseStickings' + myGrooveUtils.grooveUtilsUniqueIndex
+      );
+      var stickings = GrooveData.sticking_array || [];
+      var hasRightsOrLefts = stickings.some(function (sticking) {
+        return sticking === constant_ABC_STICK_R || sticking === constant_ABC_STICK_L;
+      });
+      if (!button || !hasRightsOrLefts) return;
+
+      button.classList.add('available');
+      button.addEventListener('click', function () {
+        GrooveData.sticking_array = GrooveData.sticking_array.map(function (sticking) {
+          if (sticking === constant_ABC_STICK_R) return constant_ABC_STICK_L;
+          if (sticking === constant_ABC_STICK_L) return constant_ABC_STICK_R;
+          return sticking;
+        });
+        button.classList.toggle('selected');
+        layoutFunction();
+      });
+    }
 
     // Add a groove to a page
     // URLEncodedGrooveData:  The URL Search data from the Groove Scribe application looks like ?TimeSig=4/4&Div=16&Title=Test...

@@ -123,9 +123,10 @@
   --player-icon: var(--slate-55);
   --player-label: var(--slate-55);
   --player-value: var(--gray-60);
-  --player-button-bg: var(--slate-55);
+  --player-button-bg: var(--brand-green);
   --player-button-text: var(--white);
-  --player-button-bg-hover: var(--slate-55);
+  --player-button-bg-hover: var(--brand-green-light);
+  --player-button-glow: var(--brand-green-glow);
   --player-expand-hover: var(--slate-55);
   --player-input-text: var(--slate-55);
   --player-slider-bg: var(--gray-95);
@@ -139,6 +140,8 @@
   /* the "g" logo in the expanded embed player: the editor's g and green dot, the g dark on the light player */
   --player-logo-g: var(--black);
   --player-logo-dot: var(--green);
+  /* the reverse-stickings button: lit while the stickings are reversed */
+  --player-reverse-on: var(--brand-green);
   --note-highlight: var(--red-dark);
   --note-highlight-opacity: 0.25;
 

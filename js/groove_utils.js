@@ -1751,6 +1751,18 @@ function GrooveUtils() {
     );
   }
 
+  // "R" and "L" over a pair of swap arrows; colours from css/player.css
+  function reverseStickingsSVG() {
+    return (
+      '<svg viewBox="0 0 40 40" xmlns="http://www.w3.org/2000/svg">' +
+      '<text class="reverseLetters" x="6" y="18">R</text>' +
+      '<text class="reverseLetters" x="24" y="18">L</text>' +
+      '<path class="reverseArrows" d="M8 25 H32 M28 21 L32 25 L28 29"/>' +
+      '<path class="reverseArrows" d="M32 32 H8 M12 28 L8 32 L12 36"/>' +
+      '</svg>'
+    );
+  }
+
   // the lone "g" logo; its colours come from css/player.css (--player-logo-* in css/theme.css)
   function addInLineGScribeLogoLoneGSVG() {
     return (
@@ -1807,6 +1819,12 @@ function GrooveUtils() {
         root.grooveUtilsUniqueIndex +
         '">' +
         addInlineMetronomeSVG() +
+        '       </span>' +
+        // shown by GrooveDisplay when the groove has R/L stickings
+        '       <span title="Reverse the sticking (rights become lefts)" class="midiReverseStickings" id="midiReverseStickings' +
+        root.grooveUtilsUniqueIndex +
+        '">' +
+        reverseStickingsSVG() +
         '       </span>';
 
     newHTML +=

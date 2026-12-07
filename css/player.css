@@ -56,6 +56,10 @@ button {
   border: 1px solid var(--player-border);
   padding-left: 0px;
 }
+/* room for the reverse-stickings button as well */
+.playerControl.small:has(.midiReverseStickings.available) {
+  width: 134px;
+}
 .playerControlsRow {
   display: flex;
   padding-left: 6px;
@@ -89,6 +93,7 @@ button {
   background: var(--player-button-bg);
   color: var(--player-button-text);
   margin: 4px 4px 4px 4px;
+  box-shadow: 0 3px 10px var(--player-button-glow);
 }
 .midiPlayImage:hover,
 .midiRepeatImage:hover {
@@ -146,6 +151,40 @@ button {
 }
 .midiGSLogo .gsLogoDot {
   fill: var(--player-logo-dot);
+}
+/* reverse stickings (embeds with R/L stickings): swaps every R and L; lit while reversed */
+.midiReverseStickings {
+  display: none;
+  flex: none;
+  align-self: center;
+  width: 40px;
+  height: 40px;
+  margin: 0 2px;
+  cursor: pointer;
+}
+.midiReverseStickings.available {
+  display: block;
+}
+.midiReverseStickings svg {
+  width: 40px;
+  height: 40px;
+}
+.midiReverseStickings .reverseLetters {
+  fill: var(--player-icon);
+  font: bold 15px sans-serif;
+}
+.midiReverseStickings .reverseArrows {
+  fill: none;
+  stroke: var(--player-icon);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.midiReverseStickings.selected .reverseLetters {
+  fill: var(--player-reverse-on);
+}
+.midiReverseStickings.selected .reverseArrows {
+  stroke: var(--player-reverse-on);
 }
 .midiMetronomeImage {
   margin-top: 9px;
