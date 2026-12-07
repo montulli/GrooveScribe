@@ -83,6 +83,21 @@ test('index.html?GDB_Author=1 (the GrooveDB authoring tool) works with the menu 
   expect(errors, errors.join('\n')).toEqual([]);
 });
 
+test('phones: BPM and SWING words hidden, the player fits the screen', async ({ page }) => {
+  await page.setViewportSize({ width: 480, height: 700 });
+  await page.goto('/GrooveEmbed.html' + GROOVE);
+  await page.waitForSelector('svg', { timeout: 15000 });
+  await expect(page.locator('.tempoLabel')).toBeHidden();
+  await expect(page.locator('.swingLabel')).toBeHidden();
+  await expect(page.locator('.tempoTextField')).toBeVisible(); // the numbers stay
+  const box = await page.locator('.playerControl').boundingBox();
+  expect(box.x + box.width).toBeLessThanOrEqual(480);
+  expect((await page.locator('.tempoInput').boundingBox()).width).toBeGreaterThan(100);
+
+  await page.setViewportSize({ width: 1000, height: 700 });
+  await expect(page.locator('.tempoLabel')).toBeVisible();
+});
+
 test.describe('reverse stickings button', () => {
   const STICKINGS =
     '?TimeSig=4/4&Div=16&Tempo=80&Measures=1' +
@@ -102,8 +117,7 @@ test.describe('reverse stickings button', () => {
     await page.goto('/GrooveEmbed.html' + STICKINGS);
     await page.waitForSelector('svg', { timeout: 15000 });
     const button = page.locator('.midiReverseStickings');
-    await expect(button).toBeVisible(); // in the compact player too
-    await expect(page.locator('.midiExpandImage')).toBeVisible();
+    await expect(button).toBeVisible();
     expect(await stickingLetters(page)).toBe('R L L R L R R/L R L');
 
     await button.click();
@@ -130,14 +144,13 @@ test.describe('metronome options menu', () => {
   async function openExpanded(page, query = GROOVE) {
     await page.goto('/GrooveEmbed.html' + query);
     await page.waitForSelector('svg', { timeout: 15000 });
-    await page.click('.midiExpandImage');
   }
 
-  test('is hidden in the compact player and shown expanded', async ({ page }) => {
+  test('the player is always full (no expand button), options shown', async ({ page }) => {
     await page.goto('/GrooveEmbed.html' + GROOVE);
     await page.waitForSelector('svg', { timeout: 15000 });
-    await expect(options(page)).toBeHidden();
-    await page.click('.midiExpandImage');
+    await expect(page.locator('.playerControl')).toHaveClass(/large/);
+    await expect(page.locator('.midiExpandImage')).toHaveCount(0);
     await expect(options(page)).toBeVisible();
   });
 

@@ -328,7 +328,8 @@ if (typeof GrooveDisplay === 'undefined') {
         //console.log(GrooveData);
 
         myGrooveUtils.AddMidiPlayerToPage(midiPlayerTargetId, GrooveData.notesPerMeasure, true);
-        myGrooveUtils.expandOrRetractMIDI_playback(true, expandPlayer); // make it small
+        // always the full player: it has no expand / collapse button (expandPlayer is ignored)
+        myGrooveUtils.expandOrRetractMIDI_playback(true, true);
         myGrooveUtils.setTempo(GrooveData.tempo);
         myGrooveUtils.setSwing(GrooveData.swingPercent);
         myGrooveUtils.setMetronomeFrequencyDisplay(GrooveData.metronomeFrequency);
@@ -366,7 +367,7 @@ if (typeof GrooveDisplay === 'undefined') {
     // URLEncodedGrooveData:  The URL Search data from the Groove Scribe application looks like ?TimeSig=4/4&Div=16&Title=Test...
     // showPlayer:  true/false   true to add the sound player to the page along with the sheet music
     // linkToEditor: true/false  true to add a link back to Groove Scribe on the sheet music
-    // expandPlayer: true/false  true to have the sound player be full width by default.
+    // expandPlayer: no longer used (the player is always full width); kept so old pages still work
     root.AddGrooveDisplayToPage = function (
       URLEncodedGrooveData,
       showPlayer,

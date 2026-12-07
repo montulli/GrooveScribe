@@ -1703,9 +1703,6 @@ function GrooveUtils() {
     var gsLogoLoadFullGSElement = document.getElementById(
       'midiGSLogo' + root.grooveUtilsUniqueIndex
     );
-    var midiExpandImageElement = document.getElementById(
-      'midiExpandImage' + root.grooveUtilsUniqueIndex
-    );
     var midiPlayTime = document.getElementById('MIDIPlayTime' + root.grooveUtilsUniqueIndex);
 
     if (playerControlElement.className.indexOf('small') > -1 || (force && expandElseContract)) {
@@ -1720,8 +1717,6 @@ function GrooveUtils() {
         midiMetronomeMenuElement.className.replace(' small', '') + ' large';
       gsLogoLoadFullGSElement.className =
         gsLogoLoadFullGSElement.className.replace(' small', '') + ' large';
-      midiExpandImageElement.className =
-        midiExpandImageElement.className.replace(' small', '') + ' large';
       midiPlayTime.className = midiPlayTime.className.replace(' small', '') + ' large';
     } else {
       // make small
@@ -1735,8 +1730,6 @@ function GrooveUtils() {
         tempoAndProgressElement.className.replace(' large', '') + ' small';
       gsLogoLoadFullGSElement.className =
         gsLogoLoadFullGSElement.className.replace(' large', '') + ' small';
-      midiExpandImageElement.className =
-        midiExpandImageElement.className.replace(' large', '') + ' small';
       midiPlayTime.className = midiPlayTime.className.replace(' large', '') + ' small';
     }
   };
@@ -1865,10 +1858,7 @@ function GrooveUtils() {
         root.grooveUtilsUniqueIndex +
         '">' +
         addInLineGScribeLogoLoneGSVG() +
-        '       </span>' +
-        '		<span title="Expand/Retract player" class="midiExpandImage" id="midiExpandImage' +
-        root.grooveUtilsUniqueIndex +
-        '"></span>';
+        '       </span>';
 
     newHTML += '</div>';
 
@@ -1906,11 +1896,6 @@ function GrooveUtils() {
     html_element = document.getElementById('midiRepeatImage' + root.grooveUtilsUniqueIndex);
     if (html_element) {
       html_element.addEventListener('click', root.repeatMIDI_playback, false);
-    }
-
-    html_element = document.getElementById('midiExpandImage' + root.grooveUtilsUniqueIndex);
-    if (html_element) {
-      html_element.addEventListener('click', root.expandOrRetractMIDI_playback, false);
     }
 
     html_element = document.getElementById('midiGSLogo' + root.grooveUtilsUniqueIndex);

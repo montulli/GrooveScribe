@@ -128,7 +128,6 @@
   --player-button-text: var(--white);
   --player-button-bg-hover: var(--brand-green-light);
   --player-button-glow: var(--brand-green-glow);
-  --player-expand-hover: var(--ml-text);
   --player-input-text: var(--ml-text);
   --player-slider-bg: var(--ml-bg);
   /* the unfilled part of the sliders: lighter than the editor's, to stand out on the embed's dark bar */
@@ -201,7 +200,6 @@
   --player-button-bg: var(--gray-40);
   --player-button-text: var(--gray-80);
   --player-button-bg-hover: var(--gray-47);
-  --player-expand-hover: var(--blue-light);
   --player-input-text: var(--blue-sky);
   --player-slider-bg: var(--gray-53);
   --player-track: var(--gray-27);
