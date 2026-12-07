@@ -127,10 +127,28 @@ button {
   letter-spacing: -3px;
   content: '\f066';
 }
+/* the "g" logo: the editor's tile, a white g with a green dot on a black rounded square */
 .midiGSLogo {
-  padding-top: 6px;
-  width: 20px;
-  height: 30px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  align-self: center;
+  box-sizing: border-box;
+  width: 34px;
+  height: 34px;
+  margin: 0 4px;
+  border-radius: 10px;
+  background: var(--player-logo-tile);
+}
+.midiGSLogo svg {
+  width: 16px;
+  height: 24px;
+}
+.midiGSLogo .gsLogoG {
+  fill: var(--player-logo-g);
+}
+.midiGSLogo .gsLogoDot {
+  fill: var(--player-logo-dot);
 }
 .midiMetronomeImage {
   margin-top: 9px;
