@@ -206,7 +206,7 @@ test.describe('metronome options menu', () => {
   }) => {
     const errors = collectErrors(page);
     await openExpanded(page);
-    await expect(metronome(page)).not.toHaveClass(/selected/);
+    await expect(metronome(page)).toHaveClass(/selected/); // on by default
 
     await options(page).click();
     const menu = page.locator('.metronomeOptionsMenu');
@@ -238,6 +238,20 @@ test.describe('metronome options menu', () => {
     await page.keyboard.press('Escape');
     await expect(menu).toBeHidden();
     expect(errors, errors.join('\n')).toEqual([]);
+  });
+
+  test('the metronome starts on, at 1/4 notes', async ({ page }) => {
+    await openExpanded(page);
+    await expect(metronome(page)).toHaveClass(/selected/);
+    await options(page).click();
+    await expect(page.locator('[data-frequency="4"]')).toHaveClass(/checked/);
+  });
+
+  test('a link with MetronomeFreq=0 starts it off', async ({ page }) => {
+    await openExpanded(page, GROOVE + '&MetronomeFreq=0');
+    await expect(metronome(page)).not.toHaveClass(/selected/);
+    await metronome(page).click(); // and the icon turns it on at 1/4
+    await expect(metronome(page)).toHaveClass(/selected/);
   });
 
   test('a link with MetronomeFreq=8 starts at 1/8', async ({ page }) => {

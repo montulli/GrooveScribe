@@ -30,6 +30,7 @@
 import { GrooveUtils } from './groove_utils.js';
 import { constant_ABC_STICK_R, constant_ABC_STICK_L } from './constants.js';
 import { addMetronomeOptionsMenu } from './embedMetronomeOptions.js';
+import { getQueryVariableFromString } from './urlSerialization.js';
 
 // GrooveDisplay class.   The only one in this file.
 // singleton
@@ -296,6 +297,10 @@ if (typeof GrooveDisplay === 'undefined') {
 
       // load the groove from the URL data if it was passed in.
       var GrooveData = myGrooveUtils.getGrooveDataFromUrlString(GrooveDefinition);
+      // the embed's metronome starts on (1/4 notes) unless the link says otherwise:
+      // &MetronomeFreq=8 / 16 picks the note value, &MetronomeFreq=0 starts it off
+      if (getQueryVariableFromString('MetronomeFreq', null, GrooveDefinition) === null)
+        GrooveData.metronomeFrequency = 4;
       // console.log(GrooveData);
 
       var layoutFunction = function () {
