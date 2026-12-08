@@ -555,8 +555,10 @@ body,
   background: var(--ml-card-inner);
   pointer-events: none;
 }
+/* the hi-hat bar reaches up over the accent marks (>) above its crosses; its bottom edge stays put */
 .hi-hat-container::before {
-  top: 7px;
+  top: 1px;
+  height: 46px;
 }
 .toms-container::before,
 .snare-container::before,
@@ -578,7 +580,8 @@ body,
   border-radius: 10px;
 }
 .notes-container:has(.toms-container[style*='visible']) .hi-hat-container::before {
-  top: 13px;
+  top: 2px;
+  height: 39px;
 }
 .notes-container:has(.toms-container[style*='visible']) .toms-container::before,
 .notes-container:has(.toms-container[style*='visible']) .snare-container::before,
