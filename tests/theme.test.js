@@ -11,7 +11,7 @@ const read = (path) => readFileSync(join(root, path), 'utf8');
 const stripComments = (css) => css.replace(/\/\*[\s\S]*?\*\//g, '');
 
 // The stylesheets we maintain. (Not: the vendored share-button / Font Awesome CSS.)
-const STYLESHEETS = ['editor.css', 'player.css', 'nav.css', 'info.css'].map(
+const STYLESHEETS = ['editor.css', 'player.css', 'nav.css', 'info.css', 'modern.css'].map(
   (name) => `css/${name}`
 );
 
@@ -78,7 +78,7 @@ describe('every page that loads our stylesheets also loads the theme', () => {
       .filter((f) => f.endsWith('.html'))
       .map((f) => `html_examples_and_tests/${f}`),
   ];
-  const OURS = /css\/(editor|player|nav|info)\.css/;
+  const OURS = /css\/(editor|player|nav|info|modern)\.css/;
 
   for (const page of pages) {
     const html = read(page);

@@ -80,7 +80,9 @@ import {
   constant_sticking_left_on_color_rgb,
   constant_sticking_both_on_color_rgb,
   constant_sticking_count_on_color_rgb,
+  constant_DRUM_KITS,
 } from './constants.js';
+import { getDrumKit, setDrumKit as _setDrumKit } from './drumKit.js';
 import * as _perm from './permutations.js';
 import * as _view from './viewHtml.js';
 import * as _grid from './gridState.js';
@@ -96,6 +98,11 @@ function GrooveWriter() {
 
   var class_undo_stack = [];
   var class_redo_stack = [];
+  // The notes as written, kept at a resolution every subdivision fits in (see noteMemoryAfterView):
+  // changing subdivision shows what the new one can, and changing back brings the rest back.
+  // null until the first change of subdivision. Undo / redo bring back the memory each step had.
+  var class_note_memory = null;
+  var class_note_memory_by_url = {};
   var constant_undo_stack_max_size = 40;
 
   // public class vars
@@ -131,13 +138,13 @@ function GrooveWriter() {
 
   // local constants (UI colors used only by the note setters; the shared "on"
   // colors the gridState readers also compare against now live in constants.js)
-  var constant_note_on_color_hex = '#000000'; // black
-  var constant_note_off_color_hex = '#FFF';
-  var constant_note_border_color_hex = '#999';
-  var constant_hihat_note_off_color_hex = '#CCC';
+  var constant_note_on_color_hex = '#3D9BFF'; // brand blue (rgb form in constants.js)
+  var constant_note_off_color_hex = 'transparent';
+  var constant_note_border_color_hex = '#4A525E'; // --ink-33 in theme.css
+  var constant_hihat_note_off_color_hex = '#4A525E';
   var constant_note_hidden_color_rgb = 'transparent';
-  var constant_sticking_right_off_color_rgb = 'rgb(204, 204, 204)';
-  var constant_sticking_left_off_color_rgb = 'rgb(204, 204, 204)';
+  var constant_sticking_right_off_color_rgb = 'rgb(74, 82, 94)';
+  var constant_sticking_left_off_color_rgb = 'transparent'; // off shows only a faint R (an L on top looked like an underline)
   var constant_snare_accent_on_color_hex = '#FFF';
 
   // functions below
@@ -153,6 +160,24 @@ function GrooveWriter() {
   // is the division a triplet groove?   12, 24, or 48 notes
   function usingTriplets() {
     return root.myGrooveUtils.isTripletDivision(class_time_division);
+  }
+
+  // is the division quintuplets or septuplets?   20 / 28 notes (five / seven per quarter note)
+  function usingOddTuplets() {
+    return root.myGrooveUtils.oddTupletSize(class_time_division) > 0;
+  }
+
+  // the division of the full-size note grid for the current division: 32, 48 (triplets),
+  // 20 / 28 (quintuplets / septuplets)
+  function fullGridDivision() {
+    return root.myGrooveUtils.fullGridDivision(class_time_division);
+  }
+
+  // permutations need 4/4 time and a straight or triplet division
+  function permutationsAvailable() {
+    return (
+      class_num_beats_per_measure == 4 && class_note_value_per_measure == 4 && !usingOddTuplets()
+    );
   }
 
   function addOrRemoveKeywordFromClass(tag_class, keyword, addElseRemove) {
@@ -645,7 +670,7 @@ function GrooveWriter() {
     var note_id_in_32 = Math.floor(
       percent_complete *
         root.myGrooveUtils.calc_notes_per_measure(
-          usingTriplets() ? 48 : 32,
+          fullGridDivision(),
           class_num_beats_per_measure,
           class_note_value_per_measure
         ) *
@@ -758,6 +783,17 @@ function GrooveWriter() {
     return root.class_metronome_frequency;
   };
 
+  // Drum kit (Standard / Jazz / Rock): switch the player's sounds (js/drumKit.js), mark the chosen kit's
+  // top-bar button and Display-menu item, and keep it in the URL (&Kit=) unless told not to.
+  root.setDrumKit = function (kit, dontUpdateURL) {
+    var chosen = _setDrumKit(kit);
+    constant_DRUM_KITS.forEach(function (name) {
+      addOrRemoveKeywordFromClassById('drumKit_' + name, 'buttonSelected', name === chosen);
+      addOrRemoveKeywordFromClassById('drumKitMenu_' + name, 'menuChecked', name === chosen);
+    });
+    if (!dontUpdateURL) root.updateCurrentURL();
+  };
+
   root.setMetronomeFrequency = function (newFrequency) {
     root.class_metronome_frequency = newFrequency;
     root.setMetronomeButton(newFrequency);
@@ -816,11 +852,9 @@ function GrooveWriter() {
 
   // the user has clicked on the permutation menu
   root.permutationAnchorClick = function (event) {
-    // permutations are disabled except in 4/4 time: the submenu then just says so
-    var permutationsAvailable =
-      class_num_beats_per_measure == 4 && class_note_value_per_measure == 4;
+    // permutations are disabled except in 4/4 time (and with quintuplets / septuplets): the submenu then just says so
     var contextMenu = document.getElementById(
-      permutationsAvailable ? 'permutationContextMenu' : 'permutationDisabledContextMenu'
+      permutationsAvailable() ? 'permutationContextMenu' : 'permutationDisabledContextMenu'
     );
     if (contextMenu) {
       positionMenuBesideItem(contextMenu, 'permutationAnchor');
@@ -1016,16 +1050,17 @@ function GrooveWriter() {
   };
 
   function setupPermutationMenu() {
-    if (class_num_beats_per_measure == 4 && class_note_value_per_measure == 4) {
+    if (permutationsAvailable()) {
       addOrRemoveKeywordFromClassById('permutationAnchor', 'enabled', true);
     } else {
-      // permutations disabled except in 4/4 time
+      // permutations disabled except in 4/4 time (and not with quintuplets / septuplets)
       addOrRemoveKeywordFromClassById('permutationAnchor', 'enabled', false);
       root.permutationPopupClick('none'); // make sure permutation is off
     }
   }
 
-  root.permutationPopupClick = function (perm_type) {
+  // dontRender: leave the sheet music (and the URL) to the caller, which is still setting things up
+  root.permutationPopupClick = function (perm_type, dontRender) {
     if (class_permutation_type == perm_type) return;
 
     class_permutation_type = perm_type;
@@ -1066,8 +1101,70 @@ function GrooveWriter() {
         break;
     }
 
-    updateSheetMusic();
+    if (!dontRender) updateSheetMusic();
   };
+
+  // ---- the permutation options in links (&PermOpts=, see encodePermutationOptions) ----
+
+  function checkboxById(id) {
+    return /** @type {HTMLInputElement|null} */ (document.getElementById(id));
+  }
+
+  // the options as the checkboxes show them now
+  function permutationOptionsStateFromUI() {
+    return _view
+      .permutationOptionTypes(class_permutation_type, usingTriplets())
+      .map(function (type) {
+        var checkbox = checkboxById(type.id);
+        return {
+          id: type.id,
+          on: Boolean(checkbox && checkbox.checked),
+          subs: type.SubOptions.map(function (_name, i) {
+            var sub = checkboxById(type.subid + (i + 1));
+            return Boolean(sub && sub.checked);
+          }),
+        };
+      });
+  }
+
+  // the code for the ticked options, or '' while they are the menu's defaults
+  function permutationOptionsCodeFromUI() {
+    if (class_permutation_type == 'none') return '';
+    var code = _perm.encodePermutationOptions(permutationOptionsStateFromUI());
+    var defaults = _perm.encodePermutationOptions(
+      _view.permutationOptionTypes(class_permutation_type, usingTriplets()).map(function (type) {
+        return {
+          id: type.id,
+          on: type.defaultOn,
+          subs: type.SubOptions.map(function () {
+            return type.defaultOn;
+          }),
+        };
+      })
+    );
+    return code === defaults ? '' : code;
+  }
+
+  // turn on the permutation mode a link asks for, with its options ('' = the defaults)
+  function setPermutationFromGrooveData(permutation, optionsCode) {
+    if (permutation != 'none' && !permutationsAvailable()) permutation = 'none';
+    root.permutationPopupClick(permutation, true);
+    if (permutation == 'none') return;
+
+    // start from the defaults, then apply the link's options
+    document.getElementById('PermutationOptions').innerHTML = root.HTMLforPermutationOptions();
+    if (!optionsCode) return;
+    var state = _perm.decodePermutationOptions(optionsCode);
+    _view.permutationOptionTypes(permutation, usingTriplets()).forEach(function (type) {
+      var option = state[type.id];
+      var checkbox = checkboxById(type.id);
+      if (checkbox && option) checkbox.checked = option.on;
+      type.SubOptions.forEach(function (_name, i) {
+        var sub = checkboxById(type.subid + (i + 1));
+        if (sub && option) sub.checked = option.subs.includes(i + 1);
+      });
+    });
+  }
 
   root.muteInstrument = function (instrument, measure, muteElseUnmute) {
     // find unmuteHHButton1  or unmuteSnareButton2
@@ -1349,8 +1446,7 @@ function GrooveWriter() {
   // 2/4 would be 16 notes
   // 4/2 would be 32 notes
   function get_empty_note_array_in_32nds() {
-    var notes_per_4_beats = 32;
-    if (usingTriplets()) notes_per_4_beats = 48;
+    var notes_per_4_beats = fullGridDivision(); // 32, 48 for triplets, 20 / 28 for quintuplets / septuplets
     var num_notes =
       (class_num_beats_per_measure * notes_per_4_beats) / class_note_value_per_measure;
 
@@ -1783,6 +1879,9 @@ function GrooveWriter() {
     myGrooveData.swingPercent = root.myGrooveUtils.getSwing();
     myGrooveData.tempo = root.myGrooveUtils.getTempo();
     myGrooveData.metronomeFrequency = root.getMetronomeFrequency();
+    myGrooveData.drumKit = getDrumKit();
+    myGrooveData.permutation = class_permutation_type;
+    myGrooveData.permutationOptions = permutationOptionsCodeFromUI();
     myGrooveData.kickStemsUp = true;
 
     // (the loop that used to wrap this reused its counter below, so it only ever ran once)
@@ -1796,15 +1895,18 @@ function GrooveWriter() {
       myGrooveData.toms_array = [[], [], [], []];
 
       // query the clickable UI and generate a arrays representing the notes of all measures
+      // (stickings / toms visibility was read once above: re-reading it per note searched every
+      // measure's rows each time, which made a click on a 16-measure groove take a quarter second)
       for (i = 0; i < total_notes; i++) {
         // only grab the stickings if they are visible
-        if (isStickingsVisible()) myGrooveData.sticking_array.push(get_sticking_state(i, 'ABC'));
+        if (myGrooveData.showStickings)
+          myGrooveData.sticking_array.push(get_sticking_state(i, 'ABC'));
 
         myGrooveData.hh_array.push(get_hh_state(i, 'ABC'));
         myGrooveData.snare_array.push(get_snare_state(i, 'ABC'));
         myGrooveData.kick_array.push(get_kick_state(i, 'ABC'));
 
-        if (isTomsVisible()) {
+        if (myGrooveData.showToms) {
           myGrooveData.toms_array[0].push(get_tom_state(i, 1, 'ABC'));
           myGrooveData.toms_array[3].push(get_tom_state(i, 4, 'ABC'));
         } else {
@@ -1851,7 +1953,7 @@ function GrooveWriter() {
     var myGrooveData = root.grooveDataFromClickableUI();
 
     var notesPerMeasureInTab = root.myGrooveUtils.calc_notes_per_measure(
-      usingTriplets() ? 48 : 32,
+      fullGridDivision(),
       class_num_beats_per_measure,
       class_note_value_per_measure
     );
@@ -1987,7 +2089,7 @@ function GrooveWriter() {
       // the one we want to load is behind the head, since all changes go on the undo stack immediately
       // no need to pop, since it would just get added right back on anyways
       undoURL = class_undo_stack[class_undo_stack.length - 1];
-      set_Default_notes(undoURL);
+      set_Default_notes(undoURL, true, class_note_memory_by_url[undoURL]);
     }
   };
 
@@ -1995,7 +2097,7 @@ function GrooveWriter() {
     if (class_redo_stack.length > 0) {
       var redoURL = class_redo_stack.pop();
       root.AddItemToUndoOrRedoStack(redoURL, class_undo_stack); // add to undo stack
-      set_Default_notes(redoURL);
+      set_Default_notes(redoURL, true, class_note_memory_by_url[redoURL]);
     }
   };
 
@@ -2017,12 +2119,25 @@ function GrooveWriter() {
     return true;
   };
 
+  // keep the note memory each undo / redo step had; forget the ones no longer on either stack
+  function rememberNoteMemoryForUrl(urlFragment) {
+    class_note_memory_by_url[urlFragment] = class_note_memory;
+    var keys = Object.keys(class_note_memory_by_url);
+    if (keys.length <= 3 * constant_undo_stack_max_size) return;
+    var kept = {};
+    class_undo_stack.concat(class_redo_stack, [urlFragment]).forEach(function (url) {
+      if (url in class_note_memory_by_url) kept[url] = class_note_memory_by_url[url];
+    });
+    class_note_memory_by_url = kept;
+  }
+
   root.AddFullURLToUndoStack = function (fullURL) {
     var urlFragment;
 
     var searchData = fullURL.indexOf('?');
 
     urlFragment = fullURL.slice(searchData);
+    rememberNoteMemoryForUrl(urlFragment);
 
     // clear redo array whenever we add a new valid element to the stack
     // when we undo, we end up with a null push that returns false here
@@ -2246,8 +2361,8 @@ function GrooveWriter() {
         var numberOfMeasuresPerLine = 2;
         var addon_abc;
 
-        if (class_notes_per_measure >= 32) {
-          // Only put one measure per line for 32nd notes and above because of width issues
+        if (class_notes_per_measure >= 28) {
+          // Only put one measure per line for septuplets, 32nd notes and above because of width issues
           numberOfMeasuresPerLine = 1;
         }
 
@@ -2440,6 +2555,11 @@ function GrooveWriter() {
       }
     }
 
+    var fromMeasures = [];
+    for (var m = 0; m < class_number_of_measures; m++)
+      if (m !== measureNum - 1) fromMeasures.push(m);
+    rearrangeNoteMemory(fromMeasures);
+
     class_number_of_measures--;
 
     root.expandAuthoringViewWhenNecessary(class_notes_per_measure, class_number_of_measures);
@@ -2490,6 +2610,11 @@ function GrooveWriter() {
       uiKick += get_kick_state(i, 'URL');
     }
 
+    var fromMeasures = [];
+    for (i = 0; i < class_number_of_measures; i++) fromMeasures.push(i);
+    fromMeasures.push(class_number_of_measures - 1); // the new measure copies the last one
+    rearrangeNoteMemory(fromMeasures);
+
     class_number_of_measures++;
 
     root.expandAuthoringViewWhenNecessary(class_notes_per_measure, class_number_of_measures);
@@ -2510,13 +2635,6 @@ function GrooveWriter() {
       add_measure_button.scrollIntoView({ block: 'start', behavior: 'smooth' });
 
     updateSheetMusic();
-
-    if (class_number_of_measures === 5)
-      window.alert(
-        'Please be aware that the Groove Scribe is not designed to write an entire musical score.\n' +
-          'You can create as many measures as you want, but your browser may slow down as more measures are added.\n' +
-          'There are also many notation features that would be useful for score writing that are not part of Groove Scribe'
-      );
   };
 
   function showHideCSS_ClassDisplay(className, force, showElseHide, showState) {
@@ -2561,8 +2679,28 @@ function GrooveWriter() {
     return nowVisible;
   }
 
+  // Templates menu: start over with a blank groove this many measures long, keeping the time
+  // signature and subdivision. Permutation mode is single-measure, so it is turned off. Undo
+  // brings back the groove that was there.
+  root.startBlankGroove = function (numberOfMeasures) {
+    root.myGrooveUtils.hideContextMenu(document.getElementById('templatesContextMenu'));
+    class_starter_groove_state = false;
+    root.permutationPopupClick('none', true);
+    class_note_memory = null;
+    class_number_of_measures = numberOfMeasures;
+    root.expandAuthoringViewWhenNecessary(class_notes_per_measure, class_number_of_measures);
+    var empty = root.myGrooveUtils.GetEmptyGroove(
+      class_notes_per_measure,
+      class_number_of_measures
+    );
+    changeDivisionWithNotes(class_time_division, empty, empty, empty, empty, empty, empty);
+    updateSheetMusic();
+  };
+
   // clear all the notes on all measures
   root.clearAllNotes = function () {
+    class_note_memory = null;
+    class_starter_groove_state = false;
     for (var i = 0; i < class_number_of_measures * class_notes_per_measure; i++) {
       set_sticking_state(i, 'off');
       set_hh_state(i, 'off');
@@ -2673,8 +2811,10 @@ function GrooveWriter() {
     document.addEventListener('keydown', function (e) {
       // only accept the event if it not going to an INPUT field   (allow for range types)
       if (
-        e.target.type == 'range' ||
-        (e.target.tagName.toUpperCase() != 'INPUT' && e.target.tagName.toUpperCase() != 'TEXTAREA')
+        !(/** @type {HTMLElement} */ (e.target).isContentEditable) && // e.g. the player's swing amount, being typed into
+        (e.target.type == 'range' ||
+          (e.target.tagName.toUpperCase() != 'INPUT' &&
+            e.target.tagName.toUpperCase() != 'TEXTAREA'))
       ) {
         switch (e.which) {
           case 90: // ctrl-z
@@ -2755,8 +2895,8 @@ function GrooveWriter() {
     // add html for the midi player
     root.myGrooveUtils.AddMidiPlayerToPage('midiPlayer', class_time_division);
 
-    // load the groove from the URL data if it was passed in.
-    set_Default_notes(window.location.search);
+    // load the groove from the URL data if it was passed in (a link without notes starts blank)
+    set_Default_notes(withBlankGrooveIfNoNotes(window.location.search), true);
 
     root.myGrooveUtils.midiEventCallbacks.loadMidiDataEvent = function (myroot, playStarting) {
       var midiURL;
@@ -3303,10 +3443,14 @@ function GrooveWriter() {
       addOrRemoveKeywordFromClassById('subdivision_12ths', 'disabled', true);
       addOrRemoveKeywordFromClassById('subdivision_24ths', 'disabled', true);
       addOrRemoveKeywordFromClassById('subdivision_48ths', 'disabled', true);
+      addOrRemoveKeywordFromClassById('subdivision_20ths', 'disabled', true); // quintuplets: x/4 only too
+      addOrRemoveKeywordFromClassById('subdivision_28ths', 'disabled', true); // septuplets: x/4 only too
     } else {
       addOrRemoveKeywordFromClassById('subdivision_12ths', 'disabled', false);
       addOrRemoveKeywordFromClassById('subdivision_24ths', 'disabled', false);
       addOrRemoveKeywordFromClassById('subdivision_48ths', 'disabled', false);
+      addOrRemoveKeywordFromClassById('subdivision_20ths', 'disabled', false);
+      addOrRemoveKeywordFromClassById('subdivision_28ths', 'disabled', false);
     }
   };
 
@@ -3327,6 +3471,7 @@ function GrooveWriter() {
   root.divisionFitsTimeSignature = function (division, timeSigTop, timeSigBottom) {
     if (((division * timeSigTop) / timeSigBottom) % 1 != 0) return false; // e.g. 1/8 notes in 9/16
     if (root.myGrooveUtils.isTripletDivision(division) && timeSigBottom != 4) return false;
+    if (root.myGrooveUtils.oddTupletSize(division) && timeSigBottom != 4) return false;
     return true;
   };
   var divisionFitsTimeSignature = root.divisionFitsTimeSignature;
@@ -3539,7 +3684,85 @@ function GrooveWriter() {
     }
   };
 
-  function set_Default_notes(encodedURLData) {
+  // The groove the bare editor page (and the g logo) opens on, so the notes are there to see: accented
+  // 8th-note hi-hats, a backbeat on the snare and the kick on 1 and 3, in 4/4 1/16 notes.
+  var STARTER_GROOVE = {
+    H: '|X-x-X-x-X-x-X-x-|',
+    S: '|----O-------O---|',
+    K: '|o-------o-------|',
+  };
+  var NOTE_VOICES = ['Stickings', 'H', 'S', 'K', 'T1', 'T2', 'T3', 'T4'];
+
+  // While nothing has been written yet: 'starter' on the starter groove (1/16 notes), 'blank' on the
+  // empty grid of another subdivision chosen from it; false once anything changes (see
+  // starterGrooveIsUntouched).
+  /** @type {false | 'starter' | 'blank'} */
+  var class_starter_groove_state = false;
+
+  // A link with no notes in it opens on the starter groove when it is the bare editor (4/4, 1/16
+  // notes, one measure), and otherwise on an empty grid, ready to write into, rather than the
+  // default groove the URL parser fills in for missing voices.
+  function withBlankGrooveIfNoNotes(encodedURLData) {
+    var gu = root.myGrooveUtils;
+    var hasNotes = NOTE_VOICES.some(function (voice) {
+      return gu.getQueryVariableFromString(voice, false, encodedURLData) !== false;
+    });
+    if (hasNotes) return encodedURLData;
+    var grooveData = gu.getGrooveDataFromUrlString(encodedURLData);
+    var query = encodedURLData && encodedURLData !== '?' ? encodedURLData + '&' : '?';
+    if (isBareEditorShape(grooveData, grooveData.timeDivision == 16)) {
+      class_starter_groove_state = 'starter';
+      return query + 'H=' + STARTER_GROOVE.H + '&S=' + STARTER_GROOVE.S + '&K=' + STARTER_GROOVE.K;
+    }
+    var empty = gu.GetEmptyGroove(grooveData.notesPerMeasure, grooveData.numberOfMeasures);
+    return query + 'H=' + empty + '&S=' + empty + '&K=' + empty;
+  }
+
+  // 4/4, one measure (and, if asked, 1/16 notes): the shape the starter groove lives in
+  function isBareEditorShape(grooveData, isSixteenths) {
+    return (
+      grooveData.numBeats == 4 &&
+      grooveData.noteValue == 4 &&
+      grooveData.numberOfMeasures == 1 &&
+      isSixteenths
+    );
+  }
+
+  // The starter groove counts as untouched until the notes differ from it. Until then a new
+  // subdivision opens blank (and 1/16 notes, with nothing written, brings the starter back); after
+  // any change, subdivisions carry the notes across as usual.
+  function starterGrooveIsUntouched() {
+    if (!class_starter_groove_state) return false;
+    var gu = root.myGrooveUtils;
+    var url = get_FullURLForPage();
+    var grooveData = gu.getGrooveDataFromUrlString(url);
+    var notes = {};
+    NOTE_VOICES.forEach(function (voice) {
+      notes[voice] = gu.getQueryVariableFromString(voice, '', url);
+    });
+    var isRest = function (voice) {
+      return /^[|-]*$/.test(notes[voice]);
+    };
+    var isStarter =
+      class_starter_groove_state == 'starter' &&
+      isBareEditorShape(grooveData, class_time_division == 16) &&
+      ['H', 'S', 'K'].every(function (voice) {
+        return notes[voice] === STARTER_GROOVE[voice];
+      }) &&
+      ['Stickings', 'T1', 'T2', 'T3', 'T4'].every(isRest);
+    var isBlank =
+      class_starter_groove_state == 'blank' &&
+      isBareEditorShape(grooveData, true) &&
+      NOTE_VOICES.every(isRest);
+    if (!isStarter && !isBlank) class_starter_groove_state = false;
+    return isStarter || isBlank;
+  }
+
+  // applyPermutation: also take the permutation mode from the link (page load, undo/redo); grooves
+  // picked from the library leave the current permutation mode as it is
+  // noteMemory: the note memory to go with the groove (undo / redo); a new groove starts with none
+  function set_Default_notes(encodedURLData, applyPermutation, noteMemory) {
+    class_note_memory = noteMemory || null;
     var myGrooveData = root.myGrooveUtils.getGrooveDataFromUrlString(encodedURLData);
 
     class_num_beats_per_measure = myGrooveData.numBeats; // TimeSigTop
@@ -3554,6 +3777,11 @@ function GrooveWriter() {
     }
 
     root.expandAuthoringViewWhenNecessary(class_notes_per_measure, class_number_of_measures);
+
+    // before anything below can update the URL (tempo, metronome, ...), so that it never records the
+    // old permutation options under the new notes
+    if (applyPermutation)
+      setPermutationFromGrooveData(myGrooveData.permutation, myGrooveData.permutationOptions);
 
     setNotesFromABCArray('Stickings', myGrooveData.sticking_array, class_number_of_measures);
     setNotesFromABCArray('H', myGrooveData.hh_array, class_number_of_measures);
@@ -3577,6 +3805,8 @@ function GrooveWriter() {
     root.myGrooveUtils.setSwing(myGrooveData.swingPercent);
 
     root.setMetronomeFrequency(myGrooveData.metronomeFrequency);
+
+    root.setDrumKit(myGrooveData.drumKit, true);
 
     updateSheetMusic();
   }
@@ -3686,14 +3916,141 @@ function GrooveWriter() {
   // eg  16th to 8ths or   32nds to 8th note triplets
   // need to re-layout the html notes, change any globals and then reinitialize
   var have_shown_mixed_division_message = false;
-  root.changeDivision = function (newDivision) {
-    var uiStickings = '|';
-    var uiHH = '|';
-    var uiTom1 = '|';
-    var uiTom4 = '|';
-    var uiSnare = '|';
-    var uiKick = '|';
+  // Places per measure of the note memory: 840 per quarter note, which every subdivision's places
+  // divide (8 for 32nds, 12 for the triplet grid, 5 for quintuplets, 7 for septuplets).
+  function noteMemoryPlacesPerMeasure() {
+    return (3360 * class_num_beats_per_measure) / class_note_value_per_measure;
+  }
 
+  var NOTE_MEMORY_VOICES = {
+    Stickings: function (i) {
+      return get_sticking_state(i, 'URL');
+    },
+    HH: function (i) {
+      return get_hh_state(i, 'URL');
+    },
+    Tom1: function (i) {
+      return get_tom_state(i, 1, 'URL');
+    },
+    Tom4: function (i) {
+      return get_tom_state(i, 4, 'URL');
+    },
+    Snare: function (i) {
+      return get_snare_state(i, 'URL');
+    },
+    Kick: function (i) {
+      return get_kick_state(i, 'URL');
+    },
+  };
+
+  // The note memory with the grid as it is now written into it: every place the grid shows is
+  // taken from the grid (a note, or a rest that clears the memory there); the memory keeps the
+  // notes at places the grid has none for. A memory from another time signature or number of
+  // measures is dropped.
+  function noteMemoryAfterView() {
+    var old = class_note_memory;
+    var usable =
+      old &&
+      old.numBeats == class_num_beats_per_measure &&
+      old.noteValue == class_note_value_per_measure &&
+      old.numberOfMeasures == class_number_of_measures;
+    var memory = {
+      numBeats: class_num_beats_per_measure,
+      noteValue: class_note_value_per_measure,
+      numberOfMeasures: class_number_of_measures,
+      voices: {},
+    };
+    var step = noteMemoryPlacesPerMeasure() / class_notes_per_measure;
+    var total = class_notes_per_measure * class_number_of_measures;
+    Object.keys(NOTE_MEMORY_VOICES).forEach(function (voice) {
+      var notes = usable ? Object.assign({}, old.voices[voice]) : {};
+      for (var i = 0; i < total; i++) {
+        var note = NOTE_MEMORY_VOICES[voice](i);
+        if (note === '-') delete notes[i * step];
+        else notes[i * step] = note;
+      }
+      memory.voices[voice] = notes;
+    });
+    return memory;
+  }
+
+  // Rebuild the note memory measure by measure as the measures are added or removed: new measure
+  // n takes the memory of old measure fromMeasures[n]. Call before class_number_of_measures changes.
+  function rearrangeNoteMemory(fromMeasures) {
+    var old = class_note_memory;
+    if (
+      !old ||
+      old.numBeats != class_num_beats_per_measure ||
+      old.noteValue != class_note_value_per_measure ||
+      old.numberOfMeasures != class_number_of_measures
+    ) {
+      class_note_memory = null;
+      return;
+    }
+    var perMeasure = noteMemoryPlacesPerMeasure();
+    var memory = {
+      numBeats: old.numBeats,
+      noteValue: old.noteValue,
+      numberOfMeasures: fromMeasures.length,
+      voices: {},
+    };
+    Object.keys(old.voices).forEach(function (voice) {
+      var oldNotes = old.voices[voice];
+      var notes = {};
+      for (var newMeasure = 0; newMeasure < fromMeasures.length; newMeasure++) {
+        var shift = (newMeasure - fromMeasures[newMeasure]) * perMeasure;
+        for (var key in oldNotes) {
+          if (Math.floor(Number(key) / perMeasure) === fromMeasures[newMeasure])
+            notes[Number(key) + shift] = oldNotes[key];
+        }
+      }
+      memory.voices[voice] = notes;
+    });
+    class_note_memory = memory;
+  }
+
+  // The memory's notes written out on a grid of notesPerMeasure places per measure: each place
+  // shows the note remembered at that moment, if any.
+  function notesFromMemory(memory, notesPerMeasure) {
+    var step = noteMemoryPlacesPerMeasure() / notesPerMeasure;
+    var strings = {};
+    Object.keys(memory.voices).forEach(function (voice) {
+      var notes = '';
+      for (var measure = 0; measure < class_number_of_measures; measure++) {
+        notes += '|';
+        for (var place = 0; place < notesPerMeasure; place++) {
+          var note = memory.voices[voice][(measure * notesPerMeasure + place) * step];
+          notes += note || '-';
+        }
+      }
+      strings[voice] = notes + '|';
+    });
+    return strings;
+  }
+
+  // the untouched starter groove changing subdivision: 1/16 notes show the starter groove, any other
+  // subdivision a blank grid (nothing is carried across, and there is no note memory to keep)
+  function showStarterOrBlankForDivision(newDivision) {
+    var empty = root.myGrooveUtils.GetEmptyGroove(
+      root.myGrooveUtils.calc_notes_per_measure(
+        newDivision,
+        class_num_beats_per_measure,
+        class_note_value_per_measure
+      ),
+      class_number_of_measures
+    );
+    var starter = newDivision == 16 ? STARTER_GROOVE : { H: empty, S: empty, K: empty };
+
+    class_note_memory = null;
+    class_starter_groove_state = newDivision == 16 ? 'starter' : 'blank';
+    if (fullGridDivision() !== root.myGrooveUtils.fullGridDivision(newDivision))
+      root.resetMetronomeOptionsMenuOffsetClick();
+    root.expandAuthoringViewWhenNecessary(newDivision, class_number_of_measures);
+    changeDivisionWithNotes(newDivision, empty, starter.H, empty, empty, starter.S, starter.K);
+    updateSheetMusic();
+  }
+
+  root.changeDivision = function (newDivision) {
     if (newDivision == 48 && !have_shown_mixed_division_message) {
       have_shown_mixed_division_message = true;
       alert(
@@ -3702,11 +4059,7 @@ function GrooveWriter() {
     }
 
     var isNewDivisionTriplets = root.myGrooveUtils.isTripletDivision(newDivision);
-    var new_notes_per_measure = root.myGrooveUtils.calc_notes_per_measure(
-      isNewDivisionTriplets ? 48 : 32,
-      class_num_beats_per_measure,
-      class_note_value_per_measure
-    );
+    var newDivisionTupletSize = root.myGrooveUtils.oddTupletSize(newDivision); // 5, 7 or 0
 
     // check for incompatible odd time signature division   9/8 and 1/4notes for instance or 9/16 and 1/8notes
     if (((newDivision * class_num_beats_per_measure) / class_note_value_per_measure) % 1 != 0) {
@@ -3732,70 +4085,55 @@ function GrooveWriter() {
       return;
     }
 
-    if (usingTriplets() === isNewDivisionTriplets) {
-      // get the encoded notes out of the UI.
-      // run through both measures.
-      var topIndex = class_notes_per_measure * class_number_of_measures;
-      for (var i = 0; i < topIndex; i++) {
-        uiStickings += get_sticking_state(i, 'URL');
-        uiHH += get_hh_state(i, 'URL');
-        uiTom1 += get_tom_state(i, 1, 'URL');
-        uiTom4 += get_tom_state(i, 4, 'URL');
-        uiSnare += get_snare_state(i, 'URL');
-        uiKick += get_kick_state(i, 'URL');
-      }
-
-      // override the hi-hat if we are going to a higher division.
-      // otherwise the notes get lost in translation (not enough)
-      //if (newDivision > class_notes_per_measure)
-      //	uiHH = root.myGrooveUtils.GetDefaultHHGroove(new_notes_per_measure, class_num_beats_per_measure, class_note_value_per_measure, class_number_of_measures);
-    } else {
-      // changing from or changing to a triplet division
-      // triplets don't scale well, so use defaults when we change
-      uiStickings = root.myGrooveUtils.GetDefaultStickingsGroove(
-        new_notes_per_measure,
-        class_num_beats_per_measure,
-        class_note_value_per_measure,
-        class_number_of_measures
+    if (newDivisionTupletSize && class_note_value_per_measure != 4) {
+      var tupletName = newDivisionTupletSize == 5 ? 'Quintuplets' : 'Septuplets';
+      alert(
+        tupletName +
+          ' are disabled in ' +
+          class_num_beats_per_measure +
+          '/' +
+          class_note_value_per_measure +
+          ' time.  Use x/4 time for ' +
+          tupletName.toLowerCase() +
+          '.'
       );
-      uiHH = root.myGrooveUtils.GetDefaultHHGroove(
-        new_notes_per_measure,
-        class_num_beats_per_measure,
-        class_note_value_per_measure,
-        class_number_of_measures
-      );
-      uiTom1 = root.myGrooveUtils.GetDefaultTom1Groove(
-        new_notes_per_measure,
-        class_num_beats_per_measure,
-        class_note_value_per_measure,
-        class_number_of_measures
-      );
-      uiTom4 = root.myGrooveUtils.GetDefaultTom4Groove(
-        new_notes_per_measure,
-        class_num_beats_per_measure,
-        class_note_value_per_measure,
-        class_number_of_measures
-      );
-      uiSnare = root.myGrooveUtils.GetDefaultSnareGroove(
-        new_notes_per_measure,
-        class_num_beats_per_measure,
-        class_note_value_per_measure,
-        class_number_of_measures
-      );
-      uiKick = root.myGrooveUtils.GetDefaultKickGroove(
-        new_notes_per_measure,
-        class_num_beats_per_measure,
-        class_note_value_per_measure,
-        class_number_of_measures
-      );
-
-      // reset the metronome click, since it has different options
-      root.resetMetronomeOptionsMenuOffsetClick();
+      return;
     }
+
+    if (starterGrooveIsUntouched()) {
+      showStarterOrBlankForDivision(newDivision);
+      return;
+    }
+
+    // The new division shows every note written that it has a place for, including notes from an
+    // earlier division that the current one could not show (16ths -> 8th triplets -> 16ths keeps
+    // the whole 16th-note groove): see noteMemoryAfterView.
+    class_note_memory = noteMemoryAfterView();
+    var carried = notesFromMemory(
+      class_note_memory,
+      root.myGrooveUtils.calc_notes_per_measure(
+        newDivision,
+        class_num_beats_per_measure,
+        class_note_value_per_measure
+      )
+    );
+
+    // changing to another grid (straight / triplet / quintuplet / septuplet): reset the metronome
+    // click, since it has different options
+    if (fullGridDivision() !== root.myGrooveUtils.fullGridDivision(newDivision))
+      root.resetMetronomeOptionsMenuOffsetClick();
 
     root.expandAuthoringViewWhenNecessary(newDivision, class_number_of_measures);
 
-    changeDivisionWithNotes(newDivision, uiStickings, uiHH, uiTom1, uiTom4, uiSnare, uiKick);
+    changeDivisionWithNotes(
+      newDivision,
+      carried.Stickings,
+      carried.HH,
+      carried.Tom1,
+      carried.Tom4,
+      carried.Snare,
+      carried.Kick
+    );
 
     updateSheetMusic();
   };

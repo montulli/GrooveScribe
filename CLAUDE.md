@@ -12,6 +12,9 @@ build step). A groove is encoded in the URL, rendered to sheet music as SVG
   (CORS on the `*-ogg.js` files).
 - No compile/bundle: source in `js/` is loaded directly as native ES modules
   (`<script type="module">`). Editing a file = refresh the page.
+- **Windows:** setup is in `WINDOWS_SETUP.md`. The E2E snapshots are Linux-only
+  (`*-chromium-linux.*`), so skip `npm run test:e2e` on Windows and never commit
+  `*-win32.*` snapshots; everything else in the verify loop runs as normal.
 
 ### Verify loop (run after every change; all must stay green)
 
@@ -27,6 +30,18 @@ build step). A groove is encoded in the URL, rendered to sheet music as SVG
 
 Standing rule for all refactoring here: **nothing functional may change** —
 prove it with the golden-master E2E, not by eyeballing.
+
+## Git workflow
+
+- **Never commit on `master` or push to it.** All changes reach `master` through a reviewed pull request.
+- Start each piece of work on a new feature branch (`git switch -c <short-description>`), branched from
+  `master` unless the user names another base branch.
+- Commit there, push the branch (`git push -u origin <branch>`), and open a PR into `master`
+  (`gh pr create --base master`); the PR is how the change gets merged.
+- If the working tree is on `master` when changes are ready to commit, create the feature branch first:
+  the uncommitted changes move to it.
+- Enforced by a PreToolUse hook (`.claude/hooks/protect-master.mjs`, registered in `.claude/settings.json`)
+  that blocks `git commit` on `master`/`main` and any `git push` targeting them.
 
 ## Architecture
 
@@ -58,18 +73,37 @@ URL query string  ──parse──►  grooveData  ──►  ABC notation ─�
 Pure / low-coupling core (extracted from the two big files, imported back):
 
 - `constants.js` — all `constant_*` values (ABC tokens, MIDI numbers, grid colors).
-- `musicMath.js` — pure time-signature / note-scaling math.
+- `musicMath.js` — pure time-signature / note-scaling math, including the subdivision families:
+  `isTripletDivision`, `oddTupletSize` (5 / 7 / 0) and `fullGridDivision` (see "Full-size grids" below).
 - `noteArrays.js` — note-array ↔ tab/ABC conversions.
 - `grooveData.js` — `GrooveData` typedef + factory (see above).
 - `urlSerialization.js` — URL ↔ grooveData (fully pure; instance flags passed via a `config` arg).
 - `midiFile.js` — grooveData → MIDI (takes a GrooveUtils `gu`).
 - `abcNotation.js` — grooveData → ABC (takes `gu`).
 - `browserInfo.js` — user-agent / touch / phone probes (`is_mobile_phone` decides the Advanced Edit default).
-- `permutations.js` — pure permutation-mode note-array generators (+ kick-array merge/filter).
+- `permutations.js` — pure permutation-mode note-array generators (+ kick-array merge/filter), and the
+  `&PermOpts=` code for the ticked permutation options (`encodePermutationOptions` / `decodePermutationOptions`).
+  Links carry the permutation mode as `&Perm=kick|snare` (`grooveData.permutation`), plus `&PermOpts=` only when the
+  options differ from the menu's defaults; both are left out of embed (`display`) links. The editor applies them
+  on page load and undo/redo, not when a groove is picked from the library.
 - `viewHtml.js` — pure HTML string builders (staff container, permutation-options menu, the note/row-label context menus that `main.js` fills into `#noteMenusSlot`).
 - `hamburgerMenu.js` — the top-bar hamburger menu and its dialogs (Groove Setup, Auto Speed Up): open/close,
   staged Done/Cancel, and mirroring GrooveWriter state into the dropdowns. Markup lives in `index.html`,
-  styling in `css/nav.css`.
+  styling in `css/nav.css`. Its Templates submenu (edit mode) calls `GrooveWriter.startBlankGroove(n)`: a blank
+  groove of 1 / 2 / 4 / 8 / 12 / 16 measures keeping the time signature and subdivision (permutation mode off; undoable).
+- `sidebarNav.js` — the time signature + subdivision sidebar (`#divisionSidebar`, wide screens, edit mode):
+  its buttons call `changeDivision`; it keeps no state, mirroring the `buttonSelected` / `disabled` classes
+  groove_writer.js keeps on the `<option id="subdivision_*">` elements and `#timeSigLabel`. Its time
+  signature tile opens Groove Setup (wired in `hamburgerMenu.js`).
+- `drumKit.js` — drum kit switching (Standard / Jazz / Rock): `setDrumKit` loads `soundfont/kits/<kit>-ogg|mp3.js`
+  on first use and swaps the sounds in place (the `reloadInstrument` patch below); `applyDrumKit` runs once
+  MIDI.js is ready. The kit is `grooveData.drumKit`, in links as `&Kit=jazz|rock` (left out for standard).
+  UI: the top bar's DRUM KIT buttons and the Display menu (`GrooveWriter.setDrumKit`). See `soundfont/kits/README.md`.
+- `embedMetronomeOptions.js` — the embed player's metronome Options button (added by GrooveDisplay; the embed player
+  is always the full one, no expand/collapse button, and its metronome starts on at 1/4 notes unless the link has
+  `&MetronomeFreq=`, where `0` starts it off): a menu to pick the click's note value (1/4, 1/8, 1/16; picking one turns the metronome on, and the
+  metronome icon's on/off then uses it via `GrooveUtils.metronomeFrequencyWhenOn`) and Auto Speed Up (+BPM every N
+  minutes while looping, through the `loopWillReload` / `notePlaying` callbacks; pure math in `autoSpeedUpIncrease`).
 - `gridState.js` — the DOM grid **read** layer: per-cell state (`is_*_on`/`get_*_state`)
   and whole-measure array readers (`get32NoteArrayFromClickableUI`, `muteArrayFromClickableUI`).
   Reads the ambient global `document`; caller state injected via ctx/callbacks.
@@ -105,17 +139,45 @@ Entry/support: `main.js` (index.html bootstrap, wires `window.myGrooveWriter` et
   the file): the next loop pass is scheduled on the audio clock ~250ms before the current one ends, and each
   fired note removes its own entry from the event queue (not `shift()`). Without them a late timer on a busy
   phone shifted every repeat and left a note that Stop could not silence. `tests-e2e/playback.spec.js` guards
-  both; re-apply the patch if MIDI.js is ever updated.
+  both; re-apply the patch if MIDI.js is ever updated. **`MIDI.js/js/MIDI/Plugin.js` carries one too**:
+  `MIDI.WebAudio.reloadInstrument(instrument, callback)` re-decodes `MIDI.Soundfont[instrument]` and swaps all
+  its buffers at once (drum kits, `js/drumKit.js`); `tests-e2e/ui.spec.js` ("drum kit") guards it.
 - **Stylesheets (`css/`):** `theme.css` (colours), `player.css` (the MIDI player + sheet-music display; used by the
   editor _and_ the embed pages), `editor.css` (the editor page: frame, note grid, popups, share box, print),
   `nav.css` (top bar, hamburger menu, dialogs, popup menus), `info.css` (About / Help), plus the tiny
-  `grooveDB_authoring.css` / `groove_debug.css`. Load order in `index.html`: theme, editor, player, nav.
+  `grooveDB_authoring.css` / `groove_debug.css`, and `modern.css` (the MikesLessons.com look: restyles the
+  editor's top bar, player bar, cards, note grid, menus and dialogs; colours from its `--ml-*` roles in theme.css).
+  Load order in `index.html`: theme, editor, player, nav, modern.
   Embeds load theme + player (via `groove_display.js`). `tests/theme.test.js` fails on an unused stylesheet.
   Popup menus opened from the hamburger menu / metronome Options carry the class `navMenu`.
 - **Colours live in `css/theme.css` only.** Our stylesheets contain no colour values: they use the
   variables defined there (a palette, plus role names such as `--page-bg`). Restyle by editing that file.
   Any page that loads our CSS must also link `css/theme.css` (embed pages get it from `groove_display.js`).
   `tests/theme.test.js` enforces both. Colours painted by JavaScript (the note grid, logo SVG) are not CSS.
+- **Full-size grids (straight / triplet / quintuplet / septuplet).** Notes are stored on one of four full-size
+  grids, scaled from the subdivision shown: 32 per 4/4 measure for straight divisions (4, 8, 16, 32), 48 for
+  triplets (12, 24, 48), 20 for quintuplets (Div=20: five 1/16 notes per beat) and 28 for septuplets (Div=28:
+  seven per beat); the odd tuplets are x/4 time only. `fullGridDivision(division)` returns the grid; use it
+  rather than `usingTriplets() ? 48 : 32`, and `oddTupletSize(division)` for the odd-tuplet family. Changing
+  subdivision shows every note written that the new division has a place for, from a **note memory**
+  (`class_note_memory` in groove_writer.js: the notes at 840 places per quarter note, which every division divides).
+  So 16ths -> 8th triplets shows the beats, and back to 16ths brings the whole 16th groove back, with any edits
+  made meanwhile. Undo/redo keep each step's memory (`class_note_memory_by_url`); adding/removing measures carries
+  it along; loading a groove, Clear all and Templates drop it; it is not saved in links. The bare editor (a link with
+  no notes in 4/4, 1/16 notes, one measure; also the g logo) opens on a **starter groove** (accented 8th hats, snare
+  on 2 and 4, kick on 1 and 3; other links without notes open blank: `withBlankGrooveIfNoNotes`). Until a note
+  changes, another subdivision opens blank and 1/16 notes bring the starter back (`starterGrooveIsUntouched`,
+  `class_starter_groove_state`); after any change (Clear all and Templates count) notes carry over as above. The odd tuplets share
+  one ABC writer (`snare_HH_kick_ABC_for_odd_tuplets`: one `(5:4:5` / `(7:4:7` per beat; `%%tuplets 1 0 2` hides
+  the brackets on the stickings voice), MIDI steps rounded per beat from the running total (26/25 and 18/19,
+  exactly 128 per beat), counts "1 e & a ga" / "1 & a 1 & a ga", one measure per line from 28 notes, and no
+  swing, permutations or offset metronome click.
+- **MIDI times are whole ticks** (128 per quarter note). jsmidgen drops the fraction of every delay it
+  writes, so never feed it a fractional step: `midiFile.js` gives triplet places (128/12 = 10.666 ticks),
+  quintuplet places (128/5 = 25.6 ticks) and septuplet places (128/7 = 18.29 ticks) whole-tick durations from
+  the rounded running total (11, 10, 11, ...; 26, 25, 26, 25, 26; 18, 19, 18, 18, 19, 18, 18), which keeps
+  every beat exactly 128 ticks. `tests/groove_utils/triplet-midi-timing.test.js`
+  and `tests/groove_utils/quintuplets.test.js` (quintuplets and septuplets) decode the MIDI to check it.
 - Vendored globals (don't redefine): `Midi`, `MIDI`, `Abc`, `Share`, `ShareButton`, `Pablo`.
 
 ## Refactor status (strangler-fig, ES-module migration)

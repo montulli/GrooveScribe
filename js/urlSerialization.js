@@ -5,7 +5,12 @@
 // its instance flags through the parse function's `config` argument.
 
 import { createGrooveData } from './grooveData.js';
-import { constant_DEFAULT_TEMPO, constant_MAX_MEASURES } from './constants.js';
+import {
+  constant_DEFAULT_TEMPO,
+  constant_MAX_MEASURES,
+  constant_DRUM_KITS,
+  constant_DEFAULT_DRUM_KIT,
+} from './constants.js';
 import { parseTimeSigString, calc_notes_per_measure } from './musicMath.js';
 import {
   noteArraysFromURLData,
@@ -200,7 +205,44 @@ export function getGrooveDataFromUrlString(encodedURLData, config = {}) {
   )
     myGrooveData.swingPercent = 0;
 
+  // drum kit: &Kit=jazz / &Kit=rock (any other value, or none, is the standard kit)
+  var drumKit = String(
+    getQueryVariableFromString('Kit', constant_DEFAULT_DRUM_KIT, encodedURLData)
+  ).toLowerCase();
+  myGrooveData.drumKit = constant_DRUM_KITS.includes(drumKit) ? drumKit : constant_DEFAULT_DRUM_KIT;
+
+  readPermutationFromUrl(myGrooveData, encodedURLData);
+
   return myGrooveData;
+}
+
+// the permutation modes as they are named in links
+var PERMUTATION_URL_NAMES = { kick: 'kick_16ths', snare: 'snare_16ths' };
+
+// permutation mode: &Perm=kick / &Perm=snare, with &PermOpts= when the options differ from the
+// defaults (see encodePermutationOptions in permutations.js)
+function readPermutationFromUrl(myGrooveData, encodedURLData) {
+  var permutation = String(
+    getQueryVariableFromString('Perm', 'none', encodedURLData)
+  ).toLowerCase();
+  if (!Object.prototype.hasOwnProperty.call(PERMUTATION_URL_NAMES, permutation)) return;
+  myGrooveData.permutation = PERMUTATION_URL_NAMES[permutation];
+  var permutationOptions = String(getQueryVariableFromString('PermOpts', '', encodedURLData));
+  if (/^(-|[A-Z]\d*(\.[A-Z]\d*)*)$/.test(permutationOptions))
+    myGrooveData.permutationOptions = permutationOptions;
+}
+
+// the &Perm= / &PermOpts= part of a link (none for the embed viewer, which has no permutations)
+function permutationUrlPart(myGrooveData, url_destination) {
+  var name = Object.keys(PERMUTATION_URL_NAMES).find(
+    (key) => PERMUTATION_URL_NAMES[key] === myGrooveData.permutation
+  );
+  if (!name || url_destination == 'display') return '';
+  return (
+    '&Perm=' +
+    name +
+    (myGrooveData.permutationOptions ? '&PermOpts=' + myGrooveData.permutationOptions : '')
+  );
 }
 
 /**
@@ -250,6 +292,10 @@ export function getUrlStringFromGrooveData(myGrooveData, url_destination) {
 
   if (myGrooveData.swingPercent > 0) fullURL += '&Swing=' + myGrooveData.swingPercent;
 
+  // only a non-standard kit is written, so links to standard-kit grooves are unchanged
+  if (myGrooveData.drumKit && myGrooveData.drumKit !== constant_DEFAULT_DRUM_KIT)
+    fullURL += '&Kit=' + myGrooveData.drumKit;
+
   // # of measures
   fullURL += '&Measures=' + myGrooveData.numberOfMeasures;
 
@@ -257,6 +303,8 @@ export function getUrlStringFromGrooveData(myGrooveData, url_destination) {
   if (myGrooveData.metronomeFrequency !== 0) {
     fullURL += '&MetronomeFreq=' + myGrooveData.metronomeFrequency;
   }
+
+  fullURL += permutationUrlPart(myGrooveData, url_destination);
 
   // notes
   var total_notes = myGrooveData.notesPerMeasure * myGrooveData.numberOfMeasures;

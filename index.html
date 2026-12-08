@@ -29,6 +29,9 @@
 		<link rel="stylesheet" type="text/css" href="css/player.css">
 		<link rel="stylesheet" type="text/css" href="css/nav.css">
 		<link href='https://fonts.googleapis.com/css?family=Lato:400,700,300' rel='stylesheet' type='text/css'>
+		<link href='https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=swap' rel='stylesheet' type='text/css'>
+		<!-- MikesLessons.com look, layered over editor/player/nav (colours come from theme.css) -->
+		<link rel="stylesheet" type="text/css" href="css/modern.css">
 
 		<!--   Other peoples JS libraries    -->
 		<!-- <script src="./MIDI.js/js/MIDI/MIDI.JS.min.js" type="text/javascript"></script> -->
@@ -69,8 +72,8 @@
 	<div id="GrooveWriter">
 		<div class="nonPrintable">
 			<div id="TopNav" class="fullWidthEle">
-				<span id="logoIconUpperLeft"><img src="images/GScribe_Logo_lone_g.svg" alt="GrooveScribe"></span>
-				<span id="logoTextUpperLeft"><img src="images/GScribe_Logo_word_stack.svg"></span>
+				<a id="logoIconUpperLeft" href="?" title="Start a new groove"><img src="images/GScribe_Logo_lone_g.svg" alt="GrooveScribe: start a new groove"></a>
+				<span id="logoTextUpperLeft"><img src="images/GScribe_Logo_word_stack_aligned.svg" alt="Groove Scribe"></span>
 				<span id="upperLeft">
 					<span id="metronomeContainer">
 						<span id="metronomeLabel">METRONOME:</span>
@@ -80,15 +83,39 @@
 						<span class="metronomeButton" id="metronome16ths" onclick="myGrooveWriter.setMetronomeFrequency(16);">16th</span>
 						<span class="metronomeButton Options grooveDB_hidden" id="metronomeOptionsAnchor" onclick="myGrooveWriter.metronomeOptionsAnchorClick(event);">Options</span>
 					</span>
+					<!-- drum kit (js/drumKit.js via myGrooveWriter.setDrumKit; also in the Display menu for narrow screens) -->
+					<span id="drumKitContainer">
+						<span id="drumKitLabel">Drum kit:</span>
+						<span class="drumKitButton buttonSelected" id="drumKit_standard" role="button" onclick="myGrooveWriter.setDrumKit('standard');">Standard</span>
+						<span class="drumKitButton" id="drumKit_jazz" role="button" onclick="myGrooveWriter.setDrumKit('jazz');">Jazz</span>
+						<span class="drumKitButton" id="drumKit_rock" role="button" onclick="myGrooveWriter.setDrumKit('rock');">Rock</span>
+					</span>
 				</span>
 				<span id="upperRight">
-					<!-- Populated by js/main.js after load (was document.write). -->
-					<span id="viewEditSwitchSlot"></span>
 					<span id="hamburgerButton" aria-label="Menu" role="button"><i class="fa fa-bars fa-lg"></i></span>
 				</span>
 			</div>
+			<!-- Time signature + subdivision sidebar (wide screens; css/modern.css hides it below 900px, where
+			     the hamburger's Groove setup covers the same choices). js/sidebarNav.js wires it: the
+			     subdivision buttons call changeDivision and mirror the selected / disabled state that
+			     groove_writer.js keeps on the <option id="subdivision_*"> elements; the time signature tile
+			     shows #timeSigLabel and opens Groove Setup (js/hamburgerMenu.js). Edit mode only. -->
+			<nav id="divisionSidebar" class="edit-block" aria-label="Time signature and subdivision">
+				<button type="button" id="sideTimeSig" title="Change the time signature"><span id="sideTimeSigValue" class="sideFraction"><sup>4</sup>/<sub>4</sub></span><span class="sideLabel">Time<br>Signature</span></button>
+				<button type="button" class="sideDivision" id="sideDivision8" data-division="8"><span class="sideFraction">1/8</span><span class="sideLabel">Notes</span></button>
+				<button type="button" class="sideDivision" id="sideDivision12" data-division="12"><span class="sideFraction">1/8</span><span class="sideLabel">Triplets</span></button>
+				<button type="button" class="sideDivision" id="sideDivision16" data-division="16"><span class="sideFraction">1/16</span><span class="sideLabel">Notes</span></button>
+				<button type="button" class="sideDivision" id="sideDivision20" data-division="20" title="1/16 quintuplets"><span class="sideFraction">1/16</span><span class="sideLabel">Quints</span></button>
+				<button type="button" class="sideDivision" id="sideDivision24" data-division="24"><span class="sideFraction">1/16</span><span class="sideLabel">Triplets</span></button>
+				<button type="button" class="sideDivision" id="sideDivision28" data-division="28" title="1/16 septuplets"><span class="sideFraction">1/16</span><span class="sideLabel">Septs</span></button>
+				<button type="button" class="sideDivision" id="sideDivision32" data-division="32"><span class="sideFraction">1/32</span><span class="sideLabel">Notes</span></button>
+				<button type="button" class="sideDivision" id="sideDivision48" data-division="48"><span class="sideFraction">Mix</span><span class="sideLabel">Mixed<br>Division</span></button>
+			</nav>
 			<div id="hamburgerMenu">
+				<!-- View mode / Edit mode: filled in by js/main.js (not in GrooveDB authoring) -->
+				<span id="viewEditSwitchSlot"></span>
 				<span class="menuItem" id="grooveSetupItem"><span class="menuIcon"><i class="fa fa-sliders"></i></span><span class="menuLabel">Groove setup</span><span class="menuValue"><span id="timeSigLabel"><sup>4</sup>/<sub>4</sub></span></span></span>
+				<span class="menuItem menuCascade edit-block" id="templatesAnchor" onclick="myGrooveWriter.menuGroupClick('templatesContextMenu', 'templatesAnchor');"><span class="menuIcon"><i class="fa fa-clone"></i></span><span class="menuLabel">Templates</span></span>
 				<span class="menuItem menuCascade edit-block" id="editAnchor" onclick="myGrooveWriter.menuGroupClick('editContextMenu', 'editAnchor');"><span class="menuIcon"><i class="fa fa-pencil"></i></span><span class="menuLabel">Edit</span></span>
 				<span class="menuItem menuCascade" id="displayAnchor" onclick="myGrooveWriter.menuGroupClick('displayContextMenu', 'displayAnchor');"><span class="menuIcon"><i class="fa fa-eye"></i></span><span class="menuLabel">Display</span></span>
 				<span class="menuItem menuCascade grooveDB_hidden" id="permutationAnchor" onclick="myGrooveWriter.permutationAnchorClick(event);"><span class="menuIcon"><i class="fa fa-random"></i></span><span class="menuLabel">Permutations</span></span>
@@ -123,6 +150,18 @@
 				<div id="musicalInput" class="fullWidthEle edit-block">
 					<!-- The clickable note grid is built by js/main.js (was document.write). -->
 					<div id="measureContainer"></div>
+				</div>
+
+				<!-- Bottom action row: shortcuts to actions that also live in the hamburger menu (Edit, Display,
+				     Share & Export). Same handlers; the ids are new because the menu items own the old ones.
+				     Toms / Stickings show as "on" from the menu items' ClickToHide state (css/modern.css). -->
+				<div id="bottomActionRow" class="fullWidthEle">
+					<button type="button" class="bottomAction edit-block" id="bottomClearAll" onclick="myGrooveWriter.clearAllNotes();"><i class="fa fa-trash-o"></i><span>Clear all</span></button>
+					<button type="button" class="bottomAction edit-block" id="bottomToms" onclick="myGrooveWriter.showHideToms(false, false);"><span class="bottomTomsIcon"><i class="fa fa-circle"></i><i class="fa fa-circle-o"></i><i class="fa fa-circle-o"></i></span><span>Toms</span></button>
+					<button type="button" class="bottomAction grooveDB_hidden" id="bottomStickings" onclick="myGrooveWriter.stickingsShowHideToggle();"><i class="fa fa-expand"></i><span>Stickings</span></button>
+					<button type="button" class="bottomAction grooveDB_hidden" id="bottomDownload" onclick="gsBottomRow.openDownloadMenu(event);"><i class="fa fa-download"></i><span>Download</span></button>
+					<button type="button" class="bottomAction grooveDB_hidden" id="bottomPrint" onclick="myGrooveWriter.printMusic();"><i class="fa fa-print"></i><span>Print</span></button>
+					<button type="button" class="bottomAction bottomActionPrimary grooveDB_hidden" id="bottomShare" onclick="myGrooveWriter.show_FullURLPopup();"><i class="fa fa-share"></i><span>Share</span></button>
 				</div>
 
 
@@ -213,13 +252,24 @@
 		</div>
 		<div class="noteContextMenu">
 			<ul id="permutationDisabledContextMenu" class="list navMenu">
-				<li class="menuInfo">Permutations disabled if not in 4/4 time</li>
+				<li class="menuInfo">Permutations disabled if not in 4/4 time, or with quintuplets or septuplets</li>
 			</ul>
 		</div>
 		<div class="noteContextMenu">
 			<ul id="helpContextMenu" class="list navMenu">
 				<li onclick='myGrooveWriter.helpMenuPopupClick("help");'>Help</li>
 				<li onclick='myGrooveWriter.helpMenuPopupClick("about");'>About</li>
+			</ul>
+		</div>
+		<!-- Templates: start a blank groove this many bars long, keeping the time signature and subdivision -->
+		<div class="noteContextMenu">
+			<ul id="templatesContextMenu" class="list navMenu">
+				<li id="template1Bar" onclick="myGrooveWriter.startBlankGroove(1);">1 bar</li>
+				<li id="template2Bars" onclick="myGrooveWriter.startBlankGroove(2);">2 bars</li>
+				<li id="template4Bars" onclick="myGrooveWriter.startBlankGroove(4);">4 bars</li>
+				<li id="template8Bars" onclick="myGrooveWriter.startBlankGroove(8);">8 bars</li>
+				<li id="template12Bars" onclick="myGrooveWriter.startBlankGroove(12);">12 bars</li>
+				<li id="template16Bars" onclick="myGrooveWriter.startBlankGroove(16);">16 bars</li>
 			</ul>
 		</div>
 		<div class="noteContextMenu">
@@ -239,6 +289,9 @@
 				<li id="legendButton" onclick="myGrooveWriter.toggleLegend();"><input type="checkbox" id="showLegend" hidden><span class="stateShowLabel">Show legend</span><span class="stateHideLabel">Hide legend</span></li>
 				<!-- native apps only (js/screenOrientation.js): lock to landscape / allow rotation -->
 				<li class="nativeOnly" id="screenRotationButton"><span class="stateShowLabel">Allow rotation</span><span class="stateHideLabel">Lock to landscape</span></li>
+				<li class="drumKitMenuItem menuChecked" id="drumKitMenu_standard" onclick="myGrooveWriter.setDrumKit('standard');">Standard kit</li>
+				<li class="drumKitMenuItem" id="drumKitMenu_jazz" onclick="myGrooveWriter.setDrumKit('jazz');">Jazz kit</li>
+				<li class="drumKitMenuItem" id="drumKitMenu_rock" onclick="myGrooveWriter.setDrumKit('rock');">Rock kit</li>
 				<li class="grooveDB_hidden" id="reverseStickingsButton" onclick="myGrooveWriter.stickingsReverseRL();">Reverse stickings R/L</li>
 			</ul>
 		</div>
@@ -249,6 +302,14 @@
 				<li id="downloadSVGButton" onclick="myGrooveWriter.SVGSaveAs();">Download SVG images</li>
 				<li id="downloadPNGButton" onclick="myGrooveWriter.PNGSaveAs();">Download PNG images</li>
 				<li id="downloadMIDIButton" onclick="myGrooveWriter.MIDISaveAs();">Download MIDI file</li>
+			</ul>
+		</div>
+		<!-- Download choices for the bottom row's Download button (same handlers as Share & Export) -->
+		<div class="noteContextMenu">
+			<ul id="downloadContextMenu" class="list navMenu">
+				<li onclick="myGrooveWriter.SVGSaveAs();">Download SVG images</li>
+				<li onclick="myGrooveWriter.PNGSaveAs();">Download PNG images</li>
+				<li onclick="myGrooveWriter.MIDISaveAs();">Download MIDI file</li>
 			</ul>
 		</div>
 		<!-- The grooves menu is built by js/main.js (was document.write). -->
@@ -308,10 +369,12 @@
 					<span class="navModalControl">
 					<select id="subdivisionSelect">
 						<option id="subdivision_8ths" value="8">1/8 notes</option>
-						<option id="subdivision_16ths" value="16">1/16 notes</option>
-						<option id="subdivision_32ths" value="32">1/32 notes</option>
 						<option id="subdivision_12ths" value="12">1/8 triplets</option>
+						<option id="subdivision_16ths" value="16">1/16 notes</option>
+						<option id="subdivision_20ths" value="20">1/16 quintuplets</option>
 						<option id="subdivision_24ths" value="24">1/16 triplets</option>
+						<option id="subdivision_28ths" value="28">1/16 septuplets</option>
+						<option id="subdivision_32ths" value="32">1/32 notes</option>
 						<option id="subdivision_48ths" value="48">Mixed division</option>
 					</select>
 					</span>

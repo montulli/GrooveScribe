@@ -43,16 +43,25 @@ button {
   white-space: nowrap;
   border-radius: 5px;
 }
+/* the embed players: 10px above and below the controls (the editor's #midiPlayer sets its own) */
+.playerControl {
+  padding-top: 10px;
+  padding-bottom: 10px;
+}
+#midiPlayer .playerControl {
+  padding-top: 0;
+  padding-bottom: 0;
+}
 .playerControl.large {
   display: block;
   width: 100%;
-  min-width: 450px;
+  min-width: 0;
   border: 1px solid var(--player-border);
   padding-left: 0px;
   margin: 0px 0px 0px 0px;
 }
 .playerControl.small {
-  width: 90px;
+  width: fit-content;
   border: 1px solid var(--player-border);
   padding-left: 0px;
 }
@@ -64,12 +73,12 @@ button {
 }
 .playerControlsRow.large,
 .playerControlsRow.small {
-  padding-left: 0px;
+  padding-left: 10px; /* room before the play button */
+  padding-right: 10px; /* and after the g logo */
 }
 .midiPlayImage,
 .midiRepeatImage,
-.midiGSLogo,
-.midiExpandImage {
+.midiGSLogo {
   width: 40px;
   height: 40px;
   cursor: pointer;
@@ -89,23 +98,12 @@ button {
   background: var(--player-button-bg);
   color: var(--player-button-text);
   margin: 4px 4px 4px 4px;
+  box-shadow: 0 3px 10px var(--player-button-glow);
 }
 .midiPlayImage:hover,
 .midiRepeatImage:hover {
   color: var(--white);
   background: var(--player-button-bg-hover);
-}
-.midiExpandImage {
-  font-size: 26px;
-  transition: all 0.6s ease-in-out;
-}
-.midiExpandImage.small:hover {
-  color: var(--player-expand-hover);
-  transform: scale(1.4);
-}
-.midiExpandImage.large:hover {
-  color: var(--player-expand-hover);
-  transform: scale(0.8);
 }
 .midiPlayImage.Stopped::before,
 .midiPlayImage.Paused::before {
@@ -117,20 +115,193 @@ button {
   font-family: 'FontAwesome';
   content: '\f04c';
 }
-.midiExpandImage.small::before {
-  font-family: 'FontAwesome';
-  letter-spacing: -3px;
-  content: '\f065';
-}
-.midiExpandImage.large::before {
-  font-family: 'FontAwesome';
-  letter-spacing: -3px;
-  content: '\f066';
-}
+/* the "g" logo: the editor's g with its green dot */
 .midiGSLogo {
-  padding-top: 6px;
-  width: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  align-self: center;
+  width: 34px;
+  height: 34px;
+  margin: 0 4px;
+}
+/* exactly as tall as the two sliders' tracks, top of the BPM track to the bottom of the swing track */
+.midiGSLogo svg {
+  position: relative;
+  top: 1px; /* centring leaves it 1px above the tracks */
+  width: 19px;
   height: 30px;
+}
+.midiGSLogo .gsLogoG {
+  fill: var(--player-logo-g);
+}
+.midiGSLogo .gsLogoDot {
+  fill: var(--player-logo-dot);
+}
+/* reverse stickings (embeds with R/L stickings): swaps every R and L; lit while reversed */
+.midiMetronomeMenu {
+  margin-left: 11px;
+}
+.midiReverseStickings {
+  display: none;
+  flex: none;
+  align-self: center;
+  width: 40px;
+  height: 40px;
+  margin: 0 2px 0 7px;
+  cursor: pointer;
+}
+.midiReverseStickings.available {
+  display: block;
+}
+/* drawn the same height as the metronome icon (28px of 30) */
+.midiReverseStickings svg {
+  position: relative;
+  top: -1px; /* level with the metronome */
+  width: 37.3px;
+  height: 37.3px;
+}
+.midiReverseStickings .reverseLetters {
+  fill: var(--player-icon);
+  font: bold 15px sans-serif;
+}
+.midiReverseStickings .reverseArrows {
+  fill: none;
+  stroke: var(--player-icon);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.midiReverseStickings.selected .reverseLetters {
+  fill: var(--player-reverse-on);
+}
+.midiReverseStickings.selected .reverseArrows {
+  stroke: var(--player-reverse-on);
+}
+/* metronome Options (embeds): a sliders icon right after the metronome; opens a menu upward */
+.midiMetronomeOptions {
+  position: relative;
+  flex: none;
+  align-self: center;
+  width: 30px;
+  height: 40px;
+  margin-left: 1px;
+  cursor: pointer;
+}
+.playerControl.small .midiMetronomeOptions {
+  display: none;
+}
+.midiMetronomeOptions svg {
+  display: block;
+  width: 30px;
+  height: 40px;
+}
+.midiMetronomeOptions .optionsLines {
+  fill: none;
+  stroke: var(--player-icon);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+}
+.midiMetronomeOptions .optionsKnob {
+  fill: var(--player-bg);
+  stroke: var(--player-icon);
+  stroke-width: 2.2;
+}
+.midiMetronomeOptions.selected .optionsLines,
+.midiMetronomeOptions.selected .optionsKnob {
+  stroke: var(--player-options-on);
+}
+.metronomeOptionsMenu {
+  display: none;
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: -10px;
+  z-index: 20;
+  min-width: 180px;
+  padding: 6px 0;
+  border: 1px solid var(--player-menu-border);
+  border-radius: 10px;
+  background: var(--player-menu-bg);
+  box-shadow: 0 6px 20px var(--player-menu-shadow);
+  color: var(--player-menu-text);
+  font: 14px/1.2 sans-serif;
+  text-align: left;
+  cursor: default;
+}
+.metronomeOptionsMenu.below {
+  top: calc(100% + 6px);
+  bottom: auto;
+}
+.midiMetronomeOptions.open .metronomeOptionsMenu {
+  display: block;
+  overflow-y: auto;
+}
+.metronomeOptionsHeading {
+  padding: 4px 14px 8px;
+  color: var(--player-menu-heading);
+  font-size: 11px;
+  font-weight: bold;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.metronomeOptionsItem {
+  position: relative;
+  padding: 8px 14px 8px 34px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.metronomeOptionsItem:hover {
+  background: var(--player-menu-hover);
+}
+.metronomeFrequencyRow {
+  display: flex;
+  gap: 6px;
+  padding: 0 14px 4px;
+}
+.metronomeFrequency {
+  flex: 1;
+  padding: 7px 0;
+  border: 1px solid var(--player-menu-border);
+  border-radius: 7px;
+  text-align: center;
+  cursor: pointer;
+}
+.metronomeFrequency:hover {
+  background: var(--player-menu-hover);
+}
+.metronomeFrequency.checked {
+  border-color: var(--player-menu-check);
+  color: var(--player-menu-check);
+  font-weight: bold;
+}
+.metronomeOptionsItem.checked::before {
+  content: '\2713';
+  position: absolute;
+  left: 13px;
+  color: var(--player-menu-check);
+  font-weight: bold;
+}
+.metronomeOptionsDivider {
+  margin: 6px 0;
+  border-top: 1px solid var(--player-menu-border);
+}
+/* Auto Speed Up's amount and interval, shown while it is on */
+.metronomeSpeedUpSettings {
+  display: none;
+  padding: 2px 14px 8px 34px;
+  font-size: 13px;
+}
+.metronomeOptionsMenu.speedUpOn .metronomeSpeedUpSettings {
+  display: block;
+}
+.metronomeSpeedUpSettings label {
+  display: block;
+  margin-top: 4px;
+}
+.metronomeSpeedUpSettings input {
+  width: 100%;
+  margin: 4px 0;
+  accent-color: var(--player-menu-check);
 }
 .midiMetronomeImage {
   margin-top: 9px;
@@ -193,9 +364,17 @@ button {
   width: 60px;
   color: var(--player-label);
 }
+/* phones: drop the BPM / SWING words so the sliders get the room (the numbers stay) */
+@media (max-width: 540px) {
+  .tempoLabel,
+  .swingLabel {
+    display: none;
+  }
+}
 .tempoOutput,
 .swingOutput {
   display: inline-block;
+  cursor: text;
   text-align: left;
   padding-top: 0px;
   font-size: 16px;
@@ -204,12 +383,31 @@ button {
   width: 34px;
   flex: none;
 }
+/* the swing amount can be clicked and typed into, like the tempo: the same focus ring, drawn
+   just around the number (its gaps are margins, not padding, so the ring leaves them out). Embed
+   player only: the editor's player keeps its own look (modern.css) */
+.playerControl.large .swingOutput {
+  padding-left: 0;
+  margin: 2px 6px 0 6px; /* placed like the tempo box above it */
+  width: 30px;
+  height: 18px;
+  line-height: 18px;
+  overflow: hidden; /* keeps the typing highlight inside the focus ring */
+  text-align: center;
+}
+.playerControl.large .swingOutput:focus {
+  /* the browser's own focus ring for text boxes, as the tempo box gets (its colour too: without
+     it the ring takes the white text colour and draws heavier) */
+  outline: -webkit-focus-ring-color auto 1px;
+}
 .MIDIPlayTime {
   display: inline-block;
-  width: 100px;
+  width: auto; /* just the time, so the gaps either side of it are the same */
+  font-variant-numeric: tabular-nums; /* equal-width digits: the gaps hold steady as it counts */
   color: var(--player-value);
   font-size: 30px;
-  margin-left: 6px;
+  margin-left: 12px;
+  margin-right: 0;
   padding-top: 4px;
   text-align: left;
   line-height: 40px;
@@ -289,8 +487,7 @@ input[type='range']:active::-webkit-slider-thumb {
   height: 48px;
 }
 #midiPlayer .midiPlayImage,
-#midiPlayer .midiRepeatImage,
-#midiPlayer .midiExpandImage {
+#midiPlayer .midiRepeatImage {
   display: inline-block;
   vertical-align: top;
 }
