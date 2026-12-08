@@ -80,6 +80,27 @@
   --scrim-65: rgba(0, 0, 0, 0.65);
   --wash-15: rgba(255, 255, 255, 0.15);
 
+  /* MikesLessons.com look (css/modern.css): near-black "ink" surfaces, cool "mist" text greys,
+   * and the site's brand blue and green. --ink-N / --mist-N are N% lightness, like --gray-N. */
+  --ink-05: #0c0e11;
+  --ink-07: #121418;
+  --ink-10: #1a1d22;
+  --ink-15: #23262b;
+  --ink-16: #262a31;
+  --ink-19: #30353d;
+  --ink-20: #2c3139;
+  --ink-26: #3a414b;
+  --ink-33: #4a525e;
+  --mist-43: #6b7380;
+  --mist-65: #9aa3b0;
+  --mist-96: #f2f4f7;
+  --brand-blue: #1e90ff;
+  --brand-blue-light: #3d9bff;
+  --brand-green: #1fa67a;
+  --brand-green-light: #24bb8a;
+  --brand-blue-glow: rgba(30, 144, 255, 0.35);
+  --brand-green-glow: rgba(31, 166, 122, 0.35);
+
   /* ---------------------------------------------------------------- 2. Roles */
 
   /* the editor (editor.css) */
@@ -95,28 +116,67 @@
   --highlight-color-on-white: var(--blue);
   --muted-text-color: var(--gray-76);
 
-  /* the MIDI player and the sheet-music highlight (player.css): light by default, as in the embed
-   * pages; the editor's player bar (#midiPlayer) is dark (see below) */
-  --player-bg: var(--gray-95);
-  --player-border: var(--gray-84);
-  --player-icon: var(--slate-55);
-  --player-label: var(--slate-55);
-  --player-value: var(--gray-60);
-  --player-button-bg: var(--slate-55);
+  /* the MIDI player and the sheet-music highlight (player.css): dark, in the editor's colours (the
+   * embed pages use these; the editor's own player bar, #midiPlayer, sets its own below) */
+  --player-bg: var(--ml-bg);
+  --player-border: var(--ml-border);
+  --player-icon: var(--ml-text-muted);
+  /* BPM and SWING: white like the time (the muted grey marks an icon that is off) */
+  --player-label: var(--ml-text);
+  --player-value: var(--ml-text);
+  --player-button-bg: var(--brand-green);
   --player-button-text: var(--white);
-  --player-button-bg-hover: var(--slate-55);
-  --player-expand-hover: var(--slate-55);
-  --player-input-text: var(--slate-55);
-  --player-slider-bg: var(--gray-95);
-  --player-track: var(--slate-55);
-  --player-track-focus: var(--slate-55);
-  --player-track-before: var(--slate-67);
-  --player-track-after: var(--slate-55);
-  --player-thumb: var(--gray-93);
-  --player-thumb-border: var(--gray-40);
-  --player-thumb-active: var(--white);
+  --player-button-bg-hover: var(--brand-green-light);
+  --player-button-glow: var(--brand-green-glow);
+  --player-input-text: var(--ml-text);
+  --player-slider-bg: var(--ml-bg);
+  /* the unfilled part of the sliders: lighter than the editor's, to stand out on the embed's dark bar */
+  --player-track: var(--ink-33);
+  --player-track-focus: var(--ink-33);
+  --player-track-before: var(--ml-accent);
+  --player-track-after: var(--ink-33);
+  --player-thumb: var(--ml-accent);
+  --player-thumb-border: var(--ml-paper);
+  --player-thumb-active: var(--ml-accent-hover);
+  /* the "g" logo in the expanded embed player: the editor's white g and green dot */
+  --player-logo-g: var(--white);
+  --player-logo-dot: var(--green);
+  /* the reverse-stickings button: lit while the stickings are reversed */
+  --player-reverse-on: var(--brand-green);
+  /* the metronome Options button and its menu; ticks match the lit metronome */
+  --player-options-on: var(--blue-cyan);
+  --player-menu-bg: var(--ml-card);
+  --player-menu-border: var(--ml-border-strong);
+  --player-menu-text: var(--ml-text);
+  --player-menu-heading: var(--ml-text-dim);
+  --player-menu-hover: var(--ml-control-hover);
+  --player-menu-check: var(--blue-cyan);
+  --player-menu-shadow: var(--ml-shadow);
   --note-highlight: var(--red-dark);
   --note-highlight-opacity: 0.25;
+
+  /* the modern look (modern.css), layered over the editor, player and menus */
+  --ml-bg: var(--ink-05);
+  --ml-outside: var(--ink-15); /* screen beyond the app's maximum width */
+  --ml-card: var(--ink-10);
+  --ml-card-inner: var(--ink-07);
+  --ml-control: var(--ink-16);
+  --ml-control-hover: var(--ink-19);
+  --ml-border: var(--ink-20);
+  --ml-border-strong: var(--ink-26);
+  --ml-note-off: var(--ink-33);
+  --ml-text: var(--mist-96);
+  --ml-text-muted: var(--mist-65);
+  --ml-text-dim: var(--mist-43);
+  --ml-accent: var(--brand-blue);
+  --ml-accent-hover: var(--brand-blue-light);
+  --ml-accent-glow: var(--brand-blue-glow);
+  --ml-go: var(--brand-green);
+  --ml-go-hover: var(--brand-green-light);
+  --ml-go-glow: var(--brand-green-glow);
+  --ml-logo-tile: var(--black);
+  --ml-paper: var(--white);
+  --ml-shadow: var(--shadow-50);
 
   /* the About and Help pages (info.css) */
   --page-bg: var(--gray-22);
@@ -140,7 +200,6 @@
   --player-button-bg: var(--gray-40);
   --player-button-text: var(--gray-80);
   --player-button-bg-hover: var(--gray-47);
-  --player-expand-hover: var(--blue-light);
   --player-input-text: var(--blue-sky);
   --player-slider-bg: var(--gray-53);
   --player-track: var(--gray-27);

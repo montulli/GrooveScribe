@@ -1,0 +1,1166 @@
+/* MikesLessons.com look for the editor (index.html).
+ *
+ * Loaded last (after editor.css, player.css and nav.css) and layered over them: it restyles the
+ * existing layout -- top bar, player bar, sheet music, note grid, hamburger menu, popups and dialogs --
+ * without changing any markup or behaviour. Like every stylesheet here it holds no colour values of
+ * its own: they all come from the --ml-* roles in theme.css (tests/theme.test.js checks this).
+ *
+ * The note grid's on/off colours are painted by JavaScript (js/constants.js, js/groove_writer.js),
+ * not here; they match --ml-accent-hover and --ml-note-off.
+ */
+
+/* The app is at most 1820px wide, kept to the left; on wider screens the rest is dark gray, with a
+ * thin line at the app's edge. The fixed bars, sidebar, content and dialogs below are capped to match
+ * (min(100%, 1820px)); below 1820px wide none of this changes anything. */
+body,
+#GrooveWriter {
+  background: linear-gradient(
+    to right,
+    var(--ml-bg) 0,
+    var(--ml-bg) 1820px,
+    var(--ml-border) 1820px,
+    var(--ml-border) 1821px,
+    var(--ml-outside) 1821px
+  );
+  color: var(--ml-text);
+}
+#GrooveWriter {
+  font-family: 'Montserrat', 'Lato', 'Segoe UI', Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+#GrooveWriter .fullWidthEle {
+  max-width: none;
+}
+
+/* ------------------------------------------------------------------ top bar */
+#TopNav {
+  width: min(100%, 1820px);
+  height: 72px;
+  padding: 0 24px 0 16px;
+  gap: 18px;
+  background: var(--ml-bg);
+  border-bottom: 1px solid var(--ml-border);
+}
+#logoIconUpperLeft {
+  align-self: center;
+  width: 48px;
+  height: 48px;
+  margin: 0;
+  border: 1px solid var(--ml-border);
+  border-radius: 14px;
+  background: var(--ml-logo-tile);
+}
+#logoIconUpperLeft img {
+  height: 32px;
+}
+#logoTextUpperLeft {
+  padding: 0;
+  margin-right: 10px;
+}
+/* 92px wide puts the right edge of GROOVE / SCRIBE exactly on the sidebar's right edge (176px):
+ * the wordmark starts at 84px (16px bar padding + 48px "g" tile + 18px gap + 2px). */
+#logoTextUpperLeft img {
+  display: block;
+  width: 92px;
+  height: auto;
+}
+
+/* metronome: label + segmented pills */
+#metronomeContainer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+#metronomeLabel {
+  height: auto;
+  margin: 0 6px 0 0;
+  color: var(--ml-text);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+#metronomeContainer .metronomeButton {
+  height: auto;
+  margin: 0;
+  padding: 10px 16px;
+  border-radius: 14px;
+  background: var(--ml-control);
+  color: var(--ml-text);
+  font-size: 15px;
+  font-weight: 600;
+  transition: background 0.15s ease;
+}
+#metronomeContainer .metronomeButton:hover {
+  transform: none;
+  font-weight: 600;
+  background: var(--ml-control-hover);
+}
+#metronomeContainer .metronomeButton.buttonSelected,
+#metronomeContainer .metronomeButton.selected {
+  background: var(--ml-accent);
+  color: var(--ml-paper);
+  box-shadow: 0 6px 18px var(--ml-accent-glow);
+}
+#metronomeContainer .metronomeButton.Options {
+  background: transparent;
+  border: 1.5px solid var(--ml-border-strong);
+  border-radius: 999px;
+  padding: 8.5px 18px;
+}
+#metronomeContainer .metronomeButton.Options:hover {
+  background: var(--ml-control);
+}
+
+/* the metronome and drum kit groups side by side */
+#upperLeft {
+  display: flex;
+  align-items: center;
+}
+/* drum kit: same label + pill look as the metronome, after it */
+#drumKitContainer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: 28px;
+}
+#drumKitLabel {
+  margin: 0 6px 0 0;
+  color: var(--ml-text);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.drumKitButton {
+  display: inline-block;
+  padding: 10px 16px;
+  border-radius: 14px;
+  background: var(--ml-control);
+  color: var(--ml-text);
+  font-size: 15px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+.drumKitButton:hover {
+  background: var(--ml-control-hover);
+}
+.drumKitButton.buttonSelected {
+  background: var(--ml-accent);
+  color: var(--ml-paper);
+  box-shadow: 0 6px 18px var(--ml-accent-glow);
+}
+/* the kits in the Display menu: a check mark on the one playing, the others lined up with it */
+.drumKitMenuItem:before {
+  font-family: FontAwesome;
+  content: '\00a0';
+  display: inline-block;
+  width: 22px;
+}
+.drumKitMenuItem.menuChecked:before {
+  content: '\f00c';
+}
+
+/* the round hamburger button */
+#upperRight {
+  gap: 10px;
+}
+#hamburgerButton {
+  width: 48px;
+  height: 48px;
+  box-sizing: border-box;
+  border: 1.5px solid var(--ml-border-strong);
+  border-radius: 50%;
+  color: var(--ml-text);
+  transition: background 0.15s ease;
+}
+#hamburgerButton:hover {
+  background: var(--ml-control);
+}
+
+/* ------------------------------------- time signature + subdivision sidebar */
+/* Shown on wide screens in edit mode (js/sidebarNav.js; .edit-block sets display:block inline). The
+ * player bar and the content move right by its width while it is showing. */
+#divisionSidebar {
+  position: fixed;
+  top: 72px;
+  bottom: 0;
+  left: 0;
+  z-index: 997;
+  width: 176px;
+  box-sizing: border-box;
+  padding: 20px 14px;
+  overflow-y: auto;
+  background: var(--ml-card-inner);
+  border-right: 1px solid var(--ml-border);
+}
+#divisionSidebar button {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  margin: 0 0 4px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 14px;
+  background: transparent;
+  color: var(--ml-text);
+  font-family: 'Montserrat', 'Lato', 'Segoe UI', Roboto, sans-serif;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+#divisionSidebar .sideDivision {
+  height: 48px;
+  font-size: 16px;
+  font-weight: 500;
+}
+#divisionSidebar .sideDivision:hover {
+  background: var(--ml-control);
+}
+#divisionSidebar .sideDivision.selected,
+#divisionSidebar .sideDivision.selected:hover {
+  background: var(--ml-accent);
+  color: var(--ml-paper);
+  box-shadow: 0 6px 20px var(--ml-accent-glow);
+  cursor: default;
+}
+#divisionSidebar .sideDivision.disabled,
+#divisionSidebar .sideDivision.disabled:hover {
+  background: transparent;
+  color: var(--ml-text-dim);
+  cursor: not-allowed;
+}
+#divisionSidebar button:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px var(--ml-accent-glow);
+}
+.sideFraction {
+  display: inline-block;
+  min-width: 52px;
+  font-weight: 700;
+  letter-spacing: -0.5px;
+}
+.sideFraction sup,
+.sideFraction sub {
+  font-size: inherit;
+  line-height: 1;
+  vertical-align: baseline;
+}
+/* the time signature tile: big 4/4 in a glowing blue frame */
+#divisionSidebar #sideTimeSig {
+  height: 64px;
+  padding: 0 12px;
+  margin-bottom: 16px;
+  border: 2px solid var(--ml-accent);
+  border-radius: 18px;
+  background: var(--ml-bg);
+  box-shadow: 0 0 22px var(--ml-accent-glow);
+}
+#divisionSidebar #sideTimeSig:hover {
+  background: var(--ml-control);
+}
+#sideTimeSig .sideFraction {
+  min-width: 0;
+  margin-right: 10px;
+  font-size: 22px;
+  letter-spacing: -0.5px;
+}
+#sideTimeSig .sideLabel {
+  font-size: 14px;
+  font-weight: 500;
+}
+/* "Time / signature" and "Mixed / division" are stacked on two lines to keep the sidebar narrow */
+.sideLabel {
+  line-height: 1.15;
+}
+@media screen and (min-width: 901px) {
+  /* with the sidebar showing, the play button starts at 200px (176px sidebar + 24px padding): line the
+   * metronome group up with it (it would start at 204px). Metronome + drum kit then end at ~1102px, so
+   * the whole top bar fits from 1190px wide (13" laptops are 1280px and up); narrower screens drop the
+   * kit label, then the whole kit group (it is also in the Display menu). */
+  body:has(#divisionSidebar[style*='block']) #metronomeContainer {
+    margin-left: -4px;
+  }
+  body:has(#divisionSidebar[style*='block']) #midiPlayer,
+  body:has(#divisionSidebar[style*='block']) #RightHandContent {
+    left: 176px;
+    width: calc(min(100%, 1820px) - 176px);
+  }
+}
+
+/* --------------------------------------------------------------- player bar */
+#midiPlayer {
+  top: 72px;
+  width: min(100%, 1820px);
+  height: 64px;
+  box-sizing: border-box;
+  padding: 0 24px;
+  display: flex;
+  align-items: center;
+  background: var(--ml-bg);
+  border-bottom: 1px solid var(--ml-border);
+}
+#midiPlayer .playerControl {
+  width: 100%;
+  background: transparent;
+  font-family: 'Montserrat', 'Lato', 'Segoe UI', Roboto, sans-serif;
+}
+#midiPlayer .playerControlsRow {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  height: auto;
+  padding: 0;
+}
+#midiPlayer .midiPlayImage {
+  width: 44px;
+  height: 44px;
+  line-height: 44px;
+  margin: 0;
+  font-size: 17px;
+  color: var(--ml-paper);
+  background: var(--ml-go);
+  box-shadow: 0 4px 14px var(--ml-go-glow);
+  transition:
+    background 0.15s ease,
+    transform 0.15s ease;
+}
+#midiPlayer .midiPlayImage:hover {
+  background: var(--ml-go-hover);
+  transform: scale(1.04);
+}
+#midiPlayer .midiPlayImage.Stopped::before,
+#midiPlayer .midiPlayImage.Paused::before {
+  color: var(--ml-paper);
+  letter-spacing: 0;
+  margin-left: 3px;
+}
+#midiPlayer .midiPlayImage.Playing::before {
+  color: var(--ml-paper);
+}
+#midiPlayer .MIDIPlayTime {
+  width: 84px;
+  margin: 0;
+  padding: 0;
+  color: var(--ml-text);
+  font-size: 28px;
+  font-weight: 600;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+#midiPlayer .tempoAndProgress {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 6px;
+  width: auto;
+  height: auto;
+  flex: 1;
+  min-width: 220px;
+}
+#midiPlayer .tempoRow,
+#midiPlayer .swingRow {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  height: auto;
+}
+#midiPlayer .tempoLabel,
+#midiPlayer .swingLabel {
+  order: 1;
+  width: 56px;
+  text-align: left;
+  color: var(--ml-text-muted);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 1px;
+}
+#midiPlayer .tempoInput,
+#midiPlayer .swingInput {
+  order: 2;
+  margin: 0;
+}
+#midiPlayer .tempoTextField,
+#midiPlayer .swingOutput {
+  order: 3;
+  width: 48px;
+  height: auto;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  color: var(--ml-text);
+  font-family: 'Montserrat', 'Lato', 'Segoe UI', Roboto, sans-serif;
+  font-size: 16px;
+  font-weight: 600;
+  text-align: left;
+}
+#midiPlayer .tempoTextField:focus,
+#midiPlayer .swingOutput:focus {
+  outline: none;
+  color: var(--ml-accent-hover);
+}
+/* sliders: dark track, blue thumb with a white ring */
+#midiPlayer {
+  --player-track: var(--ml-control);
+  --player-track-focus: var(--ml-control-hover);
+  --player-track-before: var(--ml-accent);
+  --player-track-after: var(--ml-control);
+  --player-thumb: var(--ml-accent);
+  --player-thumb-border: var(--ml-paper);
+  --player-thumb-active: var(--ml-accent-hover);
+}
+
+/* ------------------------------------------------------------- main content */
+#RightHandContent {
+  top: 136px;
+  width: min(100%, 1820px);
+  height: calc(100% - 136px);
+  box-sizing: border-box;
+  padding: 24px 24px 40px;
+}
+
+/* sheet music: a white rounded sheet inside a dark card */
+#RightHandContent > .Printable {
+  padding: 16px;
+  margin-bottom: 20px;
+  background: var(--ml-card);
+  border: 1px solid var(--ml-border);
+  border-radius: 22px;
+}
+#sheetMusicDiv {
+  background: var(--ml-paper);
+  border-radius: 16px;
+  overflow: hidden;
+}
+#PermutationOptions.displayed {
+  margin-bottom: 20px;
+  background: var(--ml-card);
+  border: 1px solid var(--ml-border);
+  border-radius: 22px;
+  color: var(--ml-text);
+}
+#PermutationOptions input[type='checkbox'] + label {
+  color: var(--ml-text);
+}
+#PermutationOptions input[type='checkbox']:not(:checked) + label {
+  color: var(--ml-text-muted);
+}
+#PermutationOptions .myCheckbox + label:before {
+  color: var(--ml-go);
+}
+
+/* note grid: dark card, light labels, blue notes */
+#musicalInput {
+  box-sizing: border-box;
+  padding: 22px 20px 18px;
+  margin-bottom: 20px;
+  background: var(--ml-card);
+  border: 1px solid var(--ml-border);
+  border-radius: 22px;
+  color: var(--ml-text);
+}
+.staff-container {
+  background: transparent;
+}
+.line-labels {
+  width: 110px;
+  font-size: 17px;
+  font-weight: 600;
+}
+/* each label is exactly as tall as its note row (row height + 2px border) and centred on its notes */
+.hh-label,
+.snare-label,
+.kick-label,
+#tom1-label,
+#tom4-label {
+  display: block;
+  box-sizing: border-box;
+  margin: 0 0 0 18px;
+  line-height: 26px;
+  text-align: left;
+  color: var(--ml-text);
+}
+.hh-label {
+  height: 44px;
+  padding-top: 16px;
+}
+.snare-label,
+#tom1-label,
+#tom4-label {
+  height: 30px;
+}
+.kick-label {
+  height: 58px;
+}
+.hh-label:hover,
+.snare-label:hover,
+.kick-label:hover,
+#tom1-label:hover,
+#tom4-label:hover,
+.stickings-label:hover {
+  color: var(--ml-accent-hover);
+}
+.stickings-label,
+.stickings-container {
+  background: transparent;
+  color: var(--ml-text-muted);
+}
+/* one bar behind the STICKINGS label and its letters, like the instrument rows below */
+.stickings-container {
+  position: relative;
+}
+.stickings-container::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  top: 0;
+  bottom: 0;
+  left: -110px;
+  right: -8px;
+  border-radius: 14px;
+  background: var(--ml-card-inner);
+  pointer-events: none;
+}
+/* each instrument gets its own rounded bar (behind its label and notes) instead of staff lines */
+.staff-line-1,
+.staff-line-2,
+.staff-line-3,
+.staff-line-4,
+.staff-line-5 {
+  display: none;
+}
+.hi-hat-container,
+.toms-container,
+.snare-container,
+.kick-container {
+  position: relative;
+}
+/* The bar is drawn by each row's ::before, reaching left under the label column (.line-labels is
+ * 110px wide). Rows differ in height, so each bar is placed to centre on that row's note glyphs:
+ * the hi-hat crosses sit ~27px down their row, the snare / tom / kick circles ~13px down theirs. */
+.hi-hat-container::before,
+.toms-container::before,
+.snare-container::before,
+.kick-container::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  left: -110px;
+  right: -8px;
+  height: 40px;
+  border-radius: 14px;
+  background: var(--ml-card-inner);
+  pointer-events: none;
+}
+.hi-hat-container::before {
+  top: 7px;
+}
+.toms-container::before,
+.snare-container::before,
+.kick-container::before {
+  top: -7px;
+}
+/* In Kick / Snare Permutation mode the permutation writes that row's notes, so the editor hides the
+ * row's notes (inline visibility: hidden); hide its label too, leaving no half-shown row to click. */
+.notes-row-container:has(.kick-container[style*='hidden']) .kick-label,
+.notes-row-container:has(.snare-container[style*='hidden']) .snare-label {
+  visibility: hidden;
+}
+/* With the toms shown, five rows share the space: slimmer bars so they don't overlap. */
+.notes-container:has(.toms-container[style*='visible']) .hi-hat-container::before,
+.notes-container:has(.toms-container[style*='visible']) .toms-container::before,
+.notes-container:has(.toms-container[style*='visible']) .snare-container::before,
+.notes-container:has(.toms-container[style*='visible']) .kick-container::before {
+  height: 28px;
+  border-radius: 10px;
+}
+.notes-container:has(.toms-container[style*='visible']) .hi-hat-container::before {
+  top: 13px;
+}
+.notes-container:has(.toms-container[style*='visible']) .toms-container::before,
+.notes-container:has(.toms-container[style*='visible']) .snare-container::before,
+.notes-container:has(.toms-container[style*='visible']) .kick-container::before {
+  top: -1px;
+}
+/* the labels sit on top of the bars (the bars belong to the notes' stacking context) */
+.line-labels > div {
+  position: relative;
+  z-index: 5;
+}
+.snare_circle,
+.kick_circle,
+.tom_circle {
+  background: transparent;
+  border-color: var(--ml-border-strong);
+}
+.hh_cross,
+.sticking_right {
+  color: var(--ml-border-strong);
+}
+/* an off sticking shows only a faint R; the L stays hidden until it is chosen */
+.sticking_left {
+  color: transparent;
+}
+.snare_accent {
+  font-weight: bold;
+}
+/* The kick row keeps room under its circles for the hi-hat foot "x". While a measure has no hi-hat
+ * foot note that room is empty, so trim it: the space under the rows then matches the space above. */
+.notes-row-container:not(:has(.kick_splash[style*='61, 155, 255'])) .kick-container {
+  height: 38px;
+}
+.notes-row-container:not(:has(.kick_splash[style*='61, 155, 255'])) .kick-label {
+  height: 40px;
+}
+.notes-row-container:not(:has(.kick_splash[style*='61, 155, 255']))
+  .background-highlight-container {
+  height: 172px;
+}
+.notes-row-container:not(:has(.kick_splash[style*='61, 155, 255'])) .bg-highlight {
+  height: 174px;
+}
+#addMeasureButton {
+  width: 56px;
+  height: 56px;
+  margin: 64px 0 0 18px;
+  padding: 0;
+  border-radius: 50%;
+  background: var(--ml-go);
+  color: var(--ml-paper);
+  font-size: 24px;
+  line-height: 56px;
+  text-align: center;
+  box-shadow: 0 8px 22px var(--ml-go-glow);
+  transition: background 0.15s ease;
+}
+#addMeasureButton .fa {
+  line-height: 56px;
+}
+#addMeasureButton:hover {
+  background: var(--ml-go-hover);
+  color: var(--ml-paper);
+}
+.closeMeasureButton {
+  color: var(--ml-text-dim);
+}
+/* a measure's remove button gets its own column between measures, beside its Hi-hat row, so the
+   rows don't crowd it (the blank placeholder of a single measure keeps its old size) */
+.closeMeasureButton[title] {
+  width: 44px;
+  margin: 0 4px;
+  padding-top: 15px;
+  text-align: center;
+}
+/* its circle drawn the size of the Snare / Kick note circles (26px: the icon's circle is 6/7 of
+   its font size), level with the middle of the Hi-hat row */
+.closeMeasureButton[title] .fa {
+  display: block;
+  height: 26px;
+  font-size: 30.33px;
+  line-height: 26px;
+}
+.closeMeasureButton:hover {
+  color: var(--ml-text);
+}
+
+/* ------------------------------------------------------ bottom action row */
+#bottomActionRow {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 14px;
+  margin-bottom: 20px;
+}
+.bottomAction {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  height: 48px;
+  margin: 0;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--ml-text);
+  font-family: 'Montserrat', 'Lato', 'Segoe UI', Roboto, sans-serif;
+  font-size: 17px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color 0.15s ease;
+}
+/* edit/view mode sets display:block inline on .edit-block items; keep the content centred */
+.bottomAction[style*='block'] {
+  display: flex !important;
+}
+.bottomAction:hover {
+  color: var(--ml-accent-hover);
+}
+.bottomAction:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px var(--ml-accent-glow);
+}
+.bottomAction .fa {
+  font-size: 18px;
+}
+.bottomTomsIcon .fa {
+  font-size: 9px;
+  margin: 0 1px;
+  vertical-align: middle;
+}
+.bottomActionPrimary {
+  color: var(--ml-go);
+}
+.bottomActionPrimary:hover {
+  color: var(--ml-go-hover);
+}
+/* Toms / Stickings are "on": the menu items carry the state (groove_writer.js adds .ClickToHide) */
+body:has(#showHideTomsButton.ClickToHide) #bottomToms,
+body:has(#stickingsButton.ClickToHide) #bottomStickings {
+  color: var(--ml-accent-hover);
+}
+#downloadContextMenu {
+  position: fixed;
+}
+
+/* ------------------------------------------------- hamburger menu & popups */
+#hamburgerMenu {
+  top: 80px;
+  right: 24px;
+  width: 260px;
+  padding: 6px;
+  box-sizing: border-box;
+  background: var(--ml-card);
+  border: 1px solid var(--ml-border-strong);
+  border-radius: 16px;
+  box-shadow: 0 16px 40px var(--ml-shadow);
+}
+.menuItem {
+  border: 0;
+  border-radius: 10px;
+  padding: 0 14px;
+  min-height: 46px;
+  line-height: 46px;
+  color: var(--ml-text);
+  font-size: 16px;
+  font-weight: 500;
+}
+.menuItem:hover,
+.menuItem:active {
+  background: var(--ml-accent);
+  color: var(--ml-paper);
+}
+.menuIcon {
+  width: 30px;
+  color: var(--ml-text-muted);
+}
+.menuItem:hover .menuIcon {
+  color: var(--ml-paper);
+}
+.menuValue {
+  color: var(--ml-accent-hover);
+  font-weight: 600;
+}
+.menuItem:hover .menuValue {
+  color: var(--ml-paper);
+}
+.menuCascade:after {
+  color: var(--ml-text-dim);
+}
+.menuItem:hover.menuCascade:after {
+  color: var(--ml-paper);
+}
+#permutationAnchor {
+  color: var(--ml-text-dim);
+}
+#permutationAnchor.enabled,
+#permutationAnchor.buttonSelected {
+  color: var(--ml-text);
+}
+#advancedEditAnchor.buttonSelected:after {
+  color: var(--ml-go);
+}
+
+/* the menus the hamburger opens (Edit, Display, Grooves, Share & Export, Help, metronome Options) */
+.noteContextMenu > ul.navMenu,
+div.navMenu {
+  padding: 6px;
+  background: var(--ml-card);
+  color: var(--ml-text);
+  border: 1px solid var(--ml-border-strong);
+  border-radius: 14px;
+  box-shadow: 0 16px 40px var(--ml-shadow);
+  font-family: 'Montserrat', 'Lato', 'Segoe UI', Roboto, sans-serif;
+}
+.noteContextMenu > ul.navMenu li,
+div.navMenu li,
+.noteContextMenu > ul.navMenu li:last-child {
+  min-height: 44px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 10px;
+  line-height: 44px;
+  font-size: 15px;
+}
+.noteContextMenu > ul.navMenu li:hover,
+.navMenu .grooveListLI:hover {
+  background: var(--ml-accent);
+  color: var(--ml-paper);
+}
+.navMenu .grooveListUL {
+  color: var(--ml-text);
+}
+.navMenu .grooveListHeaderLI,
+div.navMenu li.grooveListHeaderLI {
+  min-height: 0;
+  padding: 12px 14px 4px;
+  line-height: 1.4;
+  background: transparent;
+  color: var(--ml-text-muted);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+.noteContextMenu > ul.navMenu li.menuInfo,
+.noteContextMenu > ul.navMenu li.menuInfo:hover {
+  color: var(--ml-text-muted);
+  background: transparent;
+}
+
+/* the note-grid right-click menus */
+.noteContextMenu > ul.list:not(.navMenu) {
+  background: var(--ml-card);
+  color: var(--ml-text);
+  border: 1px solid var(--ml-border-strong);
+  border-radius: 12px;
+  box-shadow: 0 16px 40px var(--ml-shadow);
+  overflow: hidden;
+  font-family: 'Montserrat', 'Lato', 'Segoe UI', Roboto, sans-serif;
+}
+.noteContextMenu > ul.list:not(.navMenu) li {
+  border-color: var(--ml-border);
+}
+.noteContextMenu > ul.list:not(.navMenu) li:hover {
+  background: var(--ml-accent);
+  color: var(--ml-paper);
+}
+
+/* ----------------------------------------- dialogs (Groove Setup, Auto Speed Up) */
+/* cover (and centre the dialog within) the app, not the whole screen */
+.navModal {
+  right: auto;
+  width: min(100%, 1820px);
+}
+/* the total play time readout sits at the app's bottom-right corner */
+#totalPlayTime {
+  right: max(3px, calc(100% - 1820px + 3px));
+}
+.navModalCard {
+  padding: 20px 22px 22px;
+  background: var(--ml-card);
+  border: 1px solid var(--ml-border-strong);
+  border-radius: 18px;
+  box-shadow: 0 24px 60px var(--ml-shadow);
+  color: var(--ml-text);
+  font-family: 'Montserrat', 'Lato', 'Segoe UI', Roboto, sans-serif;
+}
+.navModalTitle {
+  margin-bottom: 16px;
+  font-size: 20px;
+  font-weight: 600;
+  text-align: left;
+}
+.navModalLabel,
+.navModalRowStacked .navModalLabel {
+  color: var(--ml-text-muted);
+  font-size: 14px;
+  font-weight: 500;
+}
+.navModal input[type='text'] {
+  box-sizing: border-box;
+  height: 44px;
+  padding: 0 18px;
+  border: 1.5px solid var(--ml-border-strong);
+  border-radius: 999px;
+  background: var(--ml-card-inner);
+  color: var(--ml-text);
+  font-family: 'Montserrat', 'Lato', 'Segoe UI', Roboto, sans-serif;
+  font-size: 16px;
+}
+.navModal input[type='text']::placeholder {
+  color: var(--ml-text-dim);
+}
+.navModal input[type='text']:focus,
+.navModal select:focus {
+  outline: none;
+  border-color: var(--ml-accent);
+  box-shadow: 0 0 0 3px var(--ml-accent-glow);
+}
+.navModal select,
+#timeSigPopupTimeSigTop,
+#timeSigPopupTimeSigBottom {
+  height: 42px;
+  padding: 0 12px;
+  border: 1.5px solid var(--ml-border-strong);
+  border-radius: 12px;
+  background-color: var(--ml-card-inner);
+  color: var(--ml-text);
+  font-family: 'Montserrat', 'Lato', 'Segoe UI', Roboto, sans-serif;
+  font-size: 16px;
+}
+.navModalDivider {
+  border-color: var(--ml-border);
+}
+.navModalButtons {
+  gap: 10px;
+}
+.navModalDone,
+.navModalCancel {
+  height: 48px;
+  border: 0;
+  border-radius: 999px;
+  font-family: 'Montserrat', 'Lato', 'Segoe UI', Roboto, sans-serif;
+  font-size: 16px;
+  font-weight: 600;
+}
+.navModalDone {
+  background: var(--ml-accent);
+  color: var(--ml-paper);
+  box-shadow: 0 6px 18px var(--ml-accent-glow);
+}
+.navModalDone:hover {
+  background: var(--ml-accent-hover);
+}
+.navModalCancel {
+  background: var(--ml-control);
+  color: var(--ml-text);
+}
+.navModalCancel:hover {
+  background: var(--ml-control-hover);
+}
+
+/* ------------------------------------------------------------ small screens */
+@media screen and (max-width: 900px) {
+  /* no room for the sidebar: the hamburger's Groove setup has the same choices */
+  #divisionSidebar {
+    display: none !important;
+  }
+  /* smaller bars: top bar 60px, player bar 56px */
+  #TopNav {
+    height: 60px;
+  }
+  #midiPlayer {
+    top: 60px;
+    height: 56px;
+  }
+  #RightHandContent {
+    top: 116px;
+    height: calc(100% - 116px);
+  }
+  #hamburgerMenu {
+    top: 68px;
+  }
+  #RightHandContent > .Printable,
+  #musicalInput,
+  #PermutationOptions.displayed {
+    margin-bottom: 12px;
+  }
+  #TopNav {
+    padding: 0 12px;
+    gap: 10px;
+  }
+  #logoIconUpperLeft {
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+  }
+  #logoIconUpperLeft img {
+    height: 26px;
+  }
+  #logoTextUpperLeft img {
+    width: auto;
+    height: 34px;
+  }
+  #metronomeLabel {
+    display: none;
+  }
+  #metronomeContainer {
+    gap: 4px;
+  }
+  #metronomeContainer .metronomeButton {
+    padding: 7px 10px;
+    font-size: 13px;
+    border-radius: 10px;
+  }
+  #metronomeContainer .metronomeButton.Options {
+    padding: 5.5px 12px;
+  }
+  #hamburgerButton {
+    width: 40px;
+    height: 40px;
+  }
+  #midiPlayer {
+    padding: 0 12px;
+  }
+  #midiPlayer .playerControlsRow {
+    gap: 14px;
+  }
+  #midiPlayer .midiPlayImage {
+    width: 38px;
+    height: 38px;
+    line-height: 38px;
+    font-size: 14px;
+  }
+  #midiPlayer .MIDIPlayTime {
+    width: 64px;
+    font-size: 22px;
+  }
+  #midiPlayer .tempoAndProgress {
+    gap: 4px;
+    min-width: 0;
+  }
+  #midiPlayer .tempoLabel,
+  #midiPlayer .swingLabel {
+    width: 44px;
+    font-size: 10px;
+  }
+  #midiPlayer .tempoTextField,
+  #midiPlayer .swingOutput {
+    width: 40px;
+    font-size: 14px;
+  }
+  #RightHandContent {
+    padding: 12px 10px 24px;
+  }
+  #RightHandContent > .Printable {
+    padding: 8px;
+    border-radius: 16px;
+  }
+  #sheetMusicDiv {
+    border-radius: 10px;
+  }
+  #musicalInput {
+    padding: 12px 8px;
+    border-radius: 16px;
+  }
+  #hamburgerMenu {
+    right: 8px;
+  }
+  #bottomActionRow {
+    grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .bottomAction {
+    height: 44px;
+    gap: 8px;
+    font-size: 15px;
+  }
+}
+/* top bar too narrow for the drum kit group with its label: buttons only */
+@media screen and (max-width: 1189px) {
+  #drumKitLabel {
+    display: none;
+  }
+}
+/* no room for the drum kit buttons: choose the kit in the Display menu instead */
+@media screen and (max-width: 1099px) {
+  #drumKitContainer {
+    display: none;
+  }
+}
+@media screen and (max-width: 660px) {
+  #midiPlayer .MIDIPlayTime {
+    display: none;
+  }
+  .line-labels {
+    width: 72px;
+    font-size: 15px;
+  }
+  .stickings-container::before,
+  .hi-hat-container::before,
+  .toms-container::before,
+  .snare-container::before,
+  .kick-container::before {
+    left: -72px;
+  }
+  .hh-label,
+  .snare-label,
+  .kick-label,
+  #tom1-label,
+  #tom4-label {
+    margin-left: 12px;
+  }
+}
+/* phones held upright: everything in the top bar has to fit in ~360px */
+@media screen and (max-width: 480px) {
+  #TopNav {
+    padding: 0 8px;
+    gap: 8px;
+  }
+  #logoIconUpperLeft {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+  }
+  #logoIconUpperLeft img {
+    height: 22px;
+  }
+  #metronomeContainer {
+    gap: 3px;
+  }
+  #metronomeContainer .metronomeButton {
+    padding: 6px 7px;
+    font-size: 12px;
+    border-radius: 8px;
+  }
+  #metronomeContainer .metronomeButton.Options {
+    padding: 4.5px 8px;
+  }
+  #upperRight {
+    gap: 6px;
+  }
+  #hamburgerButton {
+    width: 34px;
+    height: 34px;
+  }
+}
+
+/* the narrowest phones (360px) */
+@media screen and (max-width: 400px) {
+  #TopNav {
+    gap: 6px;
+  }
+  #metronomeContainer {
+    gap: 2px;
+  }
+  #metronomeContainer .metronomeButton {
+    padding: 6px 5px;
+  }
+  #metronomeContainer .metronomeButton.Options {
+    padding: 4.5px 6px;
+  }
+}
+
+/* ------------------------------------------------------------------ printing */
+@media print {
+  body,
+  #GrooveWriter {
+    background: var(--ml-paper);
+  }
+  #RightHandContent {
+    padding: 0;
+    height: auto;
+    left: 0 !important;
+  }
+  #RightHandContent > .Printable {
+    padding: 0;
+    margin: 0;
+    background: transparent;
+    border: 0;
+  }
+}

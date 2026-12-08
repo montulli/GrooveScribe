@@ -458,8 +458,11 @@ export function buildStaffContainerHTML(baseindex, indexStartForNotes, ctx) {
   return newHTML;
 } // end function buildStaffContainerHTML
 
-export function buildPermutationOptionsHTML(permutationType, usingTriplets) {
-  if (permutationType == 'none') return '';
+// The option groups of the permutation-options menu, in display order: checkbox id, sub-option id
+// prefix (each sub-option's checkbox is subid + 1, 2, ...), label, sub-option labels and whether
+// the group starts checked. Empty for 'none'. GrooveWriter also reads it to save the options in links.
+export function permutationOptionTypes(permutationType, usingTriplets) {
+  if (permutationType == 'none') return [];
 
   var optionTypeArray = [
     {
@@ -488,7 +491,7 @@ export function buildPermutationOptionsHTML(permutationType, usingTriplets) {
       subid: 'PermuationOptionsTriples_sub',
       name: 'Triples',
       SubOptions: [],
-      defaultOn: true,
+      defaultOn: false,
     },
   ];
 
@@ -505,7 +508,7 @@ export function buildPermutationOptionsHTML(permutationType, usingTriplets) {
       subid: 'PermuationOptionsUpsDowns_sub',
       name: 'Downbeats/Upbeats',
       SubOptions: ['downs', 'ups'],
-      defaultOn: false,
+      defaultOn: true,
     });
     optionTypeArray.splice(5, 0, {
       id: 'PermuationOptionsQuads',
@@ -523,7 +526,7 @@ export function buildPermutationOptionsHTML(permutationType, usingTriplets) {
         subid: '',
         name: 'Use Accent Grid',
         SubOptions: [],
-        defaultOn: false,
+        defaultOn: true,
       });
       break;
     case 'kick_16ths':
@@ -540,6 +543,14 @@ export function buildPermutationOptionsHTML(permutationType, usingTriplets) {
       console.log('Bad case in buildPermutationOptionsHTML()');
       break;
   }
+
+  return optionTypeArray;
+}
+
+export function buildPermutationOptionsHTML(permutationType, usingTriplets) {
+  if (permutationType == 'none') return '';
+
+  var optionTypeArray = permutationOptionTypes(permutationType, usingTriplets);
 
   var newHTML = '<span id="PermutationOptionsHeader">Permutation Options</span>\n';
 

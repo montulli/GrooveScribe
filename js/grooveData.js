@@ -6,7 +6,7 @@
 // *consumed* by the notation and audio generators (abcNotation / midiFile), so
 // this module is the single place its shape is defined and constructed.
 
-import { constant_DEFAULT_TEMPO } from './constants.js';
+import { constant_DEFAULT_TEMPO, constant_DEFAULT_DRUM_KIT } from './constants.js';
 
 // A fresh 32-slot note lane, every slot a rest. Each note array in a GrooveData
 // is a copy of this (never a shared reference), so mutating one lane or measure
@@ -73,6 +73,10 @@ const EMPTY_NOTE_ARRAY = [
  * @property {number} tempo            Tempo in BPM.
  * @property {boolean} kickStemsUp     Kick note stem direction.
  * @property {number} metronomeFrequency  Metronome click subdivision (0, 4, 8, 16).
+ * @property {string} drumKit         Drum kit sounds: 'standard', 'jazz' or 'rock' (constant_DRUM_KITS).
+ * @property {string} permutation     Permutation practice mode: 'none', 'kick_16ths' or 'snare_16ths'.
+ * @property {string} permutationOptions  The ticked permutation options as a code (permutations.js
+ *                                    encodePermutationOptions); '' means the menu's defaults.
  * @property {(boolean|number)} debugMode  Debug flag inherited from the owning GrooveUtils.
  * @property {boolean} grooveDBAuthoring   GrooveDB authoring mode flag.
  * @property {boolean} viewMode        View (vs. edit) mode flag.
@@ -115,6 +119,9 @@ export function createGrooveData(config = {}) {
     tempo: constant_DEFAULT_TEMPO,
     kickStemsUp: true,
     metronomeFrequency: 0, // 0, 4, 8, 16
+    drumKit: constant_DEFAULT_DRUM_KIT, // 'standard', 'jazz' or 'rock'
+    permutation: 'none', // 'none', 'kick_16ths' or 'snare_16ths'
+    permutationOptions: '', // '' = the default options
     debugMode: config.debugMode ?? false,
     grooveDBAuthoring: config.grooveDBAuthoring ?? false,
     viewMode: config.viewMode ?? true,

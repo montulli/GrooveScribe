@@ -55,6 +55,7 @@ import {
   constant_OUR_MIDI_TOM3_NORMAL,
   constant_OUR_MIDI_TOM4_NORMAL,
 } from './constants.js';
+import { applyDrumKit } from './drumKit.js';
 import {
   getBrowserInfo as _getBrowserInfo,
   is_touch_device as _is_touch_device,
@@ -81,6 +82,8 @@ import {
   calc_notes_per_measure as _calc_notes_per_measure,
   isTripletDivision as _isTripletDivision,
   isTripletDivisionFromNotesPerMeasure as _isTripletDivisionFromNotesPerMeasure,
+  oddTupletSize as _oddTupletSize,
+  fullGridDivision as _fullGridDivision,
   noteGroupingSize as _noteGroupingSize,
   notesPerMeasureInFullSizeArray as _notesPerMeasureInFullSizeArray,
   getNoteScaler as _getNoteScaler,
@@ -298,6 +301,17 @@ function GrooveUtils() {
   // Triplets only support 4/4 and 2/4 time signatures for now
   root.isTripletDivision = function (division) {
     return _isTripletDivision(division);
+  };
+
+  // quintuplets / septuplets: 20 / 28, five / seven 1/16 notes per quarter note, x/4 time only.
+  // The notes per beat: 5, 7, or 0 for every other division.
+  root.oddTupletSize = function (division) {
+    return _oddTupletSize(division);
+  };
+
+  // the division of the full-size grid a subdivision is stored on: 32, 48 (triplets), 20 / 28 (quintuplets / septuplets)
+  root.fullGridDivision = function (division) {
+    return _fullGridDivision(division);
   };
 
   // figure out if it is triplets from the number of notes (implied division)
@@ -549,16 +563,19 @@ function GrooveUtils() {
     return _urlBuild(myGrooveData, url_destination);
   };
 
+  // true for a field being typed into (a text input, a textarea, or editable text such as the
+  // swing amount), where the spacebar types a space rather than playing; sliders don't count
+  function isTypingIn(target) {
+    if (target.isContentEditable) return true;
+    var tag = target.tagName.toUpperCase();
+    return target.type != 'range' && (tag == 'INPUT' || tag == 'TEXTAREA');
+  }
+
   function setupHotKeys() {
     document.onkeydown = function (e) {
       // only accept the event if it not going to an INPUT field
       // otherwise we can't use spacebar in text fields :(
-      if (
-        e.which == 32 &&
-        (e.target.type == 'range' ||
-          (e.target.tagName.toUpperCase() != 'INPUT' &&
-            e.target.tagName.toUpperCase() != 'TEXTAREA'))
-      ) {
+      if (e.which == 32 && !isTypingIn(e.target)) {
         // spacebar
         root.startOrStopMIDI_playback();
         return false;
@@ -1221,6 +1238,7 @@ function GrooveUtils() {
             !root.midiEventCallbacks.loopWillReload(root.midiEventCallbacks.classRoot)
           );
         };
+        applyDrumKit(); // a kit chosen before the player was ready (link or early click) takes effect now
         root.midiEventCallbacks.midiInitialized(root.midiEventCallbacks.classRoot);
       },
     });
@@ -1577,7 +1595,7 @@ function GrooveUtils() {
   };
 
   root.doesDivisionSupportSwing = function (division) {
-    return !(root.isTripletDivision(division) || division == 4);
+    return !(root.isTripletDivision(division) || root.oddTupletSize(division) > 0 || division == 4);
   };
 
   root.setSwingSlider = function (newSetting) {
@@ -1613,6 +1631,9 @@ function GrooveUtils() {
   // used to update the on screen swing display
   // also the onClick handler for the swing slider
   root.swingUpdateText = function (swingAmount) {
+    var swingOutput = document.getElementById('swingOutput' + root.grooveUtilsUniqueIndex);
+    // it can only be typed into while this division can swing
+    if (swingOutput) swingOutput.contentEditable = root.swingIsEnabled ? 'true' : 'false';
     if (root.swingIsEnabled === false) {
       document.getElementById('swingOutput' + root.grooveUtilsUniqueIndex).innerHTML = 'N/A';
     } else {
@@ -1640,6 +1661,36 @@ function GrooveUtils() {
     }
   };
 
+  // the swing amount typed into its label: digits only, 0 to 50 (the slider's range), set on
+  // Enter or when the field loses focus; Escape puts the old amount back
+  function swingTypedEvents(swingOutput) {
+    if (!swingOutput) return;
+    swingOutput.addEventListener('focus', function () {
+      swingOutput.textContent = String(root.getSwing());
+      var range = document.createRange();
+      range.selectNodeContents(swingOutput);
+      var selection = window.getSelection();
+      if (selection) {
+        selection.removeAllRanges();
+        selection.addRange(range);
+      }
+    });
+    swingOutput.addEventListener('keydown', function (event) {
+      if (event.key === 'Enter') {
+        event.preventDefault();
+        swingOutput.blur();
+      } else if (event.key === 'Escape') {
+        swingOutput.textContent = String(root.getSwing());
+        swingOutput.blur();
+      }
+    });
+    swingOutput.addEventListener('blur', function () {
+      var typed = parseInt((swingOutput.textContent || '').replace(/\D/g, ''), 10);
+      if (isNaN(typed)) typed = root.getSwing();
+      root.setSwing(Math.max(0, Math.min(50, typed)));
+    });
+  }
+
   root.setMetronomeFrequencyDisplay = function (newFrequency) {
     var mm = document.getElementById('midiMetronomeMenu' + root.grooveUtilsUniqueIndex);
 
@@ -1660,10 +1711,13 @@ function GrooveUtils() {
     win.focus();
   };
 
+  // the note value the embed's metronome plays when turned on (its Options menu changes it)
+  root.metronomeFrequencyWhenOn = 4;
+
   // turn the metronome on and off
   root.metronomeMiniMenuClick = function () {
     if (root.myGrooveData.metronomeFrequency > 0) root.myGrooveData.metronomeFrequency = 0;
-    else root.myGrooveData.metronomeFrequency = 4;
+    else root.myGrooveData.metronomeFrequency = root.metronomeFrequencyWhenOn;
 
     root.setMetronomeFrequencyDisplay(root.myGrooveData.metronomeFrequency);
     root.midiNoteHasChanged();
@@ -1685,9 +1739,6 @@ function GrooveUtils() {
     var gsLogoLoadFullGSElement = document.getElementById(
       'midiGSLogo' + root.grooveUtilsUniqueIndex
     );
-    var midiExpandImageElement = document.getElementById(
-      'midiExpandImage' + root.grooveUtilsUniqueIndex
-    );
     var midiPlayTime = document.getElementById('MIDIPlayTime' + root.grooveUtilsUniqueIndex);
 
     if (playerControlElement.className.indexOf('small') > -1 || (force && expandElseContract)) {
@@ -1702,8 +1753,6 @@ function GrooveUtils() {
         midiMetronomeMenuElement.className.replace(' small', '') + ' large';
       gsLogoLoadFullGSElement.className =
         gsLogoLoadFullGSElement.className.replace(' small', '') + ' large';
-      midiExpandImageElement.className =
-        midiExpandImageElement.className.replace(' small', '') + ' large';
       midiPlayTime.className = midiPlayTime.className.replace(' small', '') + ' large';
     } else {
       // make small
@@ -1717,8 +1766,6 @@ function GrooveUtils() {
         tempoAndProgressElement.className.replace(' large', '') + ' small';
       gsLogoLoadFullGSElement.className =
         gsLogoLoadFullGSElement.className.replace(' large', '') + ' small';
-      midiExpandImageElement.className =
-        midiExpandImageElement.className.replace(' large', '') + ' small';
       midiPlayTime.className = midiPlayTime.className.replace(' large', '') + ' small';
     }
   };
@@ -1736,20 +1783,34 @@ function GrooveUtils() {
     );
   }
 
+  // "R" and "L" over a pair of swap arrows; colours from css/player.css
+  function reverseStickingsSVG() {
+    return (
+      '<svg viewBox="0 0 40 40" xmlns="http://www.w3.org/2000/svg">' +
+      '<text class="reverseLetters" x="6" y="18">R</text>' +
+      '<text class="reverseLetters" x="24" y="18">L</text>' +
+      '<path class="reverseArrows" d="M8 25 H32 M28 21 L32 25 L28 29"/>' +
+      '<path class="reverseArrows" d="M32 32 H8 M12 28 L8 32 L12 36"/>' +
+      '</svg>'
+    );
+  }
+
+  // the lone "g" logo; its colours come from css/player.css (--player-logo-* in css/theme.css). The
+  // viewBox is cropped to the g's own outline, so the size set in CSS is the size of the g.
   function addInLineGScribeLogoLoneGSVG() {
     return (
-      '<?xml version="1.0"?><svg width="20" heigth="30" viewBox="0 0 60 90" xmlns="http://www.w3.org/2000/svg" xmlns:svg="http://www.w3.org/2000/svg">' +
+      '<?xml version="1.0"?><svg width="19" height="30" viewBox="3.39 3.19 51.74 82.39" xmlns="http://www.w3.org/2000/svg" xmlns:svg="http://www.w3.org/2000/svg">' +
       ' <g>' +
       '  <title>Layer 1</title>' +
       '  <g id="svg_15">' +
-      '   <path fill="#000000" d="m27.467991,47.742001c-12.28299,0 -22.276001,-9.997009 -22.276001,-22.284c0,-12.27402 9.99402,-22.272 ' +
+      '   <path class="gsLogoG" d="m27.467991,47.742001c-12.28299,0 -22.276001,-9.997009 -22.276001,-22.284c0,-12.27402 9.99402,-22.272 ' +
       '22.276001,-22.272c12.278019,0 22.269009,9.99799 22.269009,22.272c-0.001011,12.286991 -9.992001,22.284 -22.269009,22.284zm0,-37.078001c-8.159,0 ' +
       '-14.794981,6.644011 -14.794981,14.79801c0,8.162979 6.63599,14.791981 14.794981,14.791981c8.157009,0 14.803009,-6.629002 14.803009,-14.791981c0,-8.153999 ' +
       '-6.646,-14.79801 -14.803009,-14.79801z" id="svg_16"/>' +
-      '   <path fill="#F7941E" d="m27.467991,33.90799c-4.665991,0 -8.445011,-3.786989 -8.445011,-8.446009c0,-4.653992 3.77902,-8.440981 8.445011,-8.440981c4.64999,0 ' +
+      '   <path class="gsLogoDot" d="m27.467991,33.90799c-4.665991,0 -8.445011,-3.786989 -8.445011,-8.446009c0,-4.653992 3.77902,-8.440981 8.445011,-8.440981c4.64999,0 ' +
       '8.444,3.786989 8.444,8.440981c0.001007,4.659029 -3.792999,8.446009 -8.444,8.446009z" id="svg_17"/>' +
       '   <g id="svg_18">' +
-      '	<path fill="#000000" d="m28.13699,85.571991c-5.79599,0 -24.746,-1.138 -24.746,-15.771004c0,-0.921997 0.125,-1.834976 0.39099,-2.791977l0.09399,-0.292999l9.21902,0l-0.151,0.517967c-0.198,0.701019 ' +
+      '	<path class="gsLogoG" d="m28.13699,85.571991c-5.79599,0 -24.746,-1.138 -24.746,-15.771004c0,-0.921997 0.125,-1.834976 0.39099,-2.791977l0.09399,-0.292999l9.21902,0l-0.151,0.517967c-0.198,0.701019 ' +
       '-0.311,1.417999 -0.311,2.137024c0,6.332001 7.898991,8.583977 15.29199,8.583977c3.610991,0 15.394989,-0.626007 15.394989,-8.687988c0,-4.349014 -3.515987,-6.41901 -11.064968,-6.52301c-6.87302,0 ' +
       '-11.539001,-0.159 -15.027012,-0.983002c-3.431,-0.807007 -4.132019,-1.12698 -6.926999,-2.752987c-3.63602,-2.385014 -5.39401,-5.328003 -5.39401,-8.99802c0,-3.687992 1.854,-6.860981 ' +
       '5.668,-9.716003c0.72501,-0.502987 1.51801,-0.750977 2.37802,-0.750977c1.92099,0 3.824981,1.311977 4.16199,2.865997c0.22501,1.028992 0.48801,0.685001 -0.84,1.881992c-0.85501,0.766968 -3.64001,2.702 ' +
@@ -1757,7 +1818,7 @@ function GrooveUtils() {
       '-24.427,16.415009l-0.00001,0.000031l0,-0.000031l0,0l0,-0.000008z" id="svg_19"/>' +
       '   </g>' +
       '   <g id="svg_20">' +
-      '	<path fill="#000000" d="m46.504002,15.08499c-0.225983,0 -0.423,-0.101009 -4.70599,-2.934999c-2.208023,-1.46399 -4.708023,-3.121 -5.758003,-3.72501l-1.31601,-0.75101l20.405003,0l0,5.715l-8.224003,1.370999c-0.006989,0.01501 ' +
+      '	<path class="gsLogoG" d="m46.504002,15.08499c-0.225983,0 -0.423,-0.101009 -4.70599,-2.934999c-2.208023,-1.46399 -4.708023,-3.121 -5.758003,-3.72501l-1.31601,-0.75101l20.405003,0l0,5.715l-8.224003,1.370999c-0.006989,0.01501 ' +
       '-0.006989,0.03802 -0.01498,0.05801l-0.104,0.263l-0.282009,0.004l-0.000019,0.00001l0.000011,0z" id="svg_21"/>' +
       '   </g>' +
       '  </g>' +
@@ -1791,6 +1852,12 @@ function GrooveUtils() {
         root.grooveUtilsUniqueIndex +
         '">' +
         addInlineMetronomeSVG() +
+        '       </span>' +
+        // shown by GrooveDisplay when the groove has R/L stickings
+        '       <span title="Reverse the sticking (rights become lefts)" class="midiReverseStickings" id="midiReverseStickings' +
+        root.grooveUtilsUniqueIndex +
+        '">' +
+        reverseStickingsSVG() +
         '       </span>';
 
     newHTML +=
@@ -1810,7 +1877,8 @@ function GrooveUtils() {
       '			</div>' +
       '			<div class="swingRow">' +
       '				<span class="swingLabel">SWING</span>' +
-      '				<span for="swingAmount" class="swingOutput" id="swingOutput' +
+      // click and type a swing amount, like the tempo (see swingTypedEvents)
+      '				<span for="swingAmount" class="swingOutput" contenteditable="true" inputmode="numeric" spellcheck="false" title="Click to type a swing amount" id="swingOutput' +
       root.grooveUtilsUniqueIndex +
       '">0% swing</span>' +
       '				<input type=range min=0 max=50 value=0 class="swingInput' +
@@ -1827,10 +1895,7 @@ function GrooveUtils() {
         root.grooveUtilsUniqueIndex +
         '">' +
         addInLineGScribeLogoLoneGSVG() +
-        '       </span>' +
-        '		<span title="Expand/Retract player" class="midiExpandImage" id="midiExpandImage' +
-        root.grooveUtilsUniqueIndex +
-        '"></span>';
+        '       </span>';
 
     newHTML += '</div>';
 
@@ -1859,6 +1924,8 @@ function GrooveUtils() {
       html_element.addEventListener('change', root.tempoUpdateFromTextField, false);
     }
 
+    swingTypedEvents(document.getElementById('swingOutput' + root.grooveUtilsUniqueIndex));
+
     html_element = document.getElementById('swingInput' + root.grooveUtilsUniqueIndex);
     if (html_element) {
       if (isIE10) html_element.addEventListener('click', root.swingUpdateEvent, false);
@@ -1868,11 +1935,6 @@ function GrooveUtils() {
     html_element = document.getElementById('midiRepeatImage' + root.grooveUtilsUniqueIndex);
     if (html_element) {
       html_element.addEventListener('click', root.repeatMIDI_playback, false);
-    }
-
-    html_element = document.getElementById('midiExpandImage' + root.grooveUtilsUniqueIndex);
-    if (html_element) {
-      html_element.addEventListener('click', root.expandOrRetractMIDI_playback, false);
     }
 
     html_element = document.getElementById('midiGSLogo' + root.grooveUtilsUniqueIndex);

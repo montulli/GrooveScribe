@@ -17,7 +17,11 @@ const GROOVE =
   '?TimeSig=4/4&Div=16&Tempo=80&Measures=1' +
   '&H=|xxxxxxxxxxxxxxxx|&S=|----O-------O---|&K=|o---------o-----|';
 
-const GREEN = 'rgb(98, 192, 76)';
+// the modern look (theme.css palette: --brand-blue, --ink-05, --brand-green)
+const ACCENT_BLUE = 'rgb(30, 144, 255)';
+const ACCENT_BLUE_LIGHT = 'rgb(61, 155, 255)'; // --brand-blue-light: bottom-row text while on
+const PAGE_INK = 'rgb(12, 14, 17)';
+const GO_GREEN = 'rgb(31, 166, 122)';
 
 // labels of the top-level menu items that are currently visible
 function visibleMenuLabels(page) {
@@ -39,15 +43,23 @@ function visibleEntries(page, menuId) {
   );
 }
 
+// View mode / Edit mode is the first item of the hamburger menu (choosing it closes the menu)
+async function toggleViewMode(page) {
+  await openMenu(page);
+  await page.click('#viewEditButton');
+}
+
 test.beforeEach(async ({ page }) => {
   await loadGroove(page, grooveUrl(GROOVE));
 });
 
 test.describe('hamburger menu', () => {
-  test('lists the top-level items, and drops Edit in View mode', async ({ page }) => {
+  test('lists the top-level items, and drops Templates and Edit in View mode', async ({ page }) => {
     await openMenu(page);
     expect(await visibleMenuLabels(page)).toEqual([
+      'View mode',
       'Groove setup',
+      'Templates',
       'Edit',
       'Display',
       'Permutations',
@@ -56,10 +68,10 @@ test.describe('hamburger menu', () => {
       'Help',
     ]);
 
-    await page.click('#hamburgerButton'); // close
-    await page.click('#viewEditButton'); // -> View mode
+    await page.click('#viewEditButton'); // -> View mode (closes the menu)
     await openMenu(page);
     expect(await visibleMenuLabels(page)).toEqual([
+      'Edit mode',
       'Groove setup',
       'Display',
       'Permutations',
@@ -128,6 +140,9 @@ test.describe('hamburger menu', () => {
       'Show toms',
       'Show stickings',
       'Show legend',
+      'Standard kit',
+      'Jazz kit',
+      'Rock kit',
       'Reverse stickings R/L',
     ]);
     await page.click('#showHideTomsButton');
@@ -141,6 +156,9 @@ test.describe('hamburger menu', () => {
       'Hide toms',
       'Hide stickings',
       'Hide legend',
+      'Standard kit',
+      'Jazz kit',
+      'Rock kit',
       'Reverse stickings R/L',
     ]);
     const gd = await grooveData(page);
@@ -243,10 +261,11 @@ test.describe('Groove Setup dialog', () => {
 });
 
 test.describe('top bar', () => {
-  test('the View / Edit button names the mode it switches to', async ({ page }) => {
+  test('the View / Edit menu item names the mode it switches to', async ({ page }) => {
     await expect(page.locator('#view-edit-switch')).toHaveText('View mode');
-    await page.click('#viewEditButton');
+    await toggleViewMode(page);
     await expect(page.locator('#view-edit-switch')).toHaveText('Edit mode');
+    await expect(page.locator('#hamburgerMenu')).toBeHidden();
   });
 
   test('the top bar and the player bar touch, with the music right below', async ({ page }) => {
@@ -264,15 +283,13 @@ test.describe('top bar', () => {
     expect(edges.contentTop).toBe(edges.playerBottom);
   });
 
-  test('the metronome row never runs into the View / Edit button, at any width', async ({
-    page,
-  }) => {
+  test('the metronome row never runs into the hamburger button, at any width', async ({ page }) => {
     for (const width of [1280, 800, 700, 661, 660, 600, 521, 480, 390, 360]) {
       await page.setViewportSize({ width, height: 600 });
       const gap = await page.evaluate(() => {
         const options = document.getElementById('metronomeOptionsAnchor').getBoundingClientRect();
-        const pill = document.getElementById('viewEditButton').getBoundingClientRect();
-        return pill.left - options.right;
+        const button = document.getElementById('hamburgerButton').getBoundingClientRect();
+        return button.left - options.right;
       });
       expect(gap, `at ${width}px wide`).toBeGreaterThan(0);
     }
@@ -305,14 +322,16 @@ test.describe('top bar', () => {
     expect(heights[0]).toBe(heights[1]);
   });
 
-  test('the selected metronome interval is green', async ({ page }) => {
-    const color = (id) =>
-      page.evaluate((i) => getComputedStyle(document.getElementById(i)).color, id);
-    expect(await color('metronomeOff')).toBe(GREEN);
+  test('the selected metronome interval is the blue pill', async ({ page }) => {
+    // modern.css: the selected interval is a solid accent-blue pill (--brand-blue in theme.css)
+    const background = (id) =>
+      page.evaluate((i) => getComputedStyle(document.getElementById(i)).backgroundColor, id);
+    // poll: the pills fade between colours (a short CSS transition)
+    await expect.poll(() => background('metronomeOff')).toBe(ACCENT_BLUE);
     await page.click('#metronome8ths');
     await page.mouse.move(5, 400);
-    await expect.poll(() => color('metronome8ths')).toBe(GREEN);
-    expect(await color('metronomeOff')).not.toBe(GREEN);
+    await expect.poll(() => background('metronome8ths')).toBe(ACCENT_BLUE);
+    await expect.poll(() => background('metronomeOff')).not.toBe(ACCENT_BLUE);
   });
 });
 
@@ -514,14 +533,15 @@ test.describe('info pages', () => {
       await page.click('a.open');
       await page.waitForSelector('#svgTarget svg');
       expect(missing, 'stylesheets that failed to load').toEqual([]);
-      // the top bar gradient and the player bar both come from the stylesheets
+      // the top bar, the player bar and the play button all come from the stylesheets
+      // (modern.css over editor/player/nav.css; colours from theme.css)
       const styles = await page.evaluate(() => ({
-        header: getComputedStyle(document.getElementById('TopNav')).backgroundImage,
-        player: getComputedStyle(document.querySelector('.playerControl')).backgroundColor,
+        header: getComputedStyle(document.getElementById('TopNav')).backgroundColor,
+        play: getComputedStyle(document.querySelector('.midiPlayImage')).backgroundColor,
         bpm: getComputedStyle(document.querySelector('.tempoRow')).display,
       }));
-      expect(styles.header).toContain('linear-gradient');
-      expect(styles.player).toBe('rgb(34, 34, 34)');
+      expect(styles.header).toBe(PAGE_INK);
+      expect(styles.play).toBe(GO_GREEN);
       expect(styles.bpm).toBe('flex');
     });
   }
@@ -608,5 +628,675 @@ test.describe('native app screen rotation', () => {
       await page.waitForSelector('#svgTarget svg');
       expect(await page.evaluate(() => window.__orientationCalls)).toEqual([['unlock']]);
     });
+  });
+});
+
+test.describe('bottom action row', () => {
+  test('Toms and Stickings toggle the rows and light up while on', async ({ page }) => {
+    const tomsShown = () =>
+      page.evaluate(() => getComputedStyle(document.getElementById('tom1-container')).visibility);
+    expect(await tomsShown()).toBe('hidden');
+    await page.click('#bottomToms');
+    expect(await tomsShown()).toBe('visible');
+    await expect(page.locator('#showHideTomsButton')).toHaveClass(/ClickToHide/);
+    await expect
+      .poll(() =>
+        page.evaluate(() => getComputedStyle(document.getElementById('bottomToms')).color)
+      )
+      .toBe(ACCENT_BLUE_LIGHT);
+
+    await page.click('#bottomStickings');
+    await expect(page.locator('.stickings-container').first()).toBeVisible();
+    await page.click('#bottomStickings');
+    await expect(page.locator('.stickings-container').first()).toBeHidden();
+  });
+
+  test('Download opens the three download choices, and a click elsewhere closes them', async ({
+    page,
+  }) => {
+    await page.click('#bottomDownload');
+    const menu = page.locator('#downloadContextMenu');
+    await expect(menu).toBeVisible();
+    await expect(menu.locator('li')).toHaveCount(3);
+    await page.waitForTimeout(150); // the click-away handler is armed after 100ms
+    await page.mouse.click(5, 300);
+    await expect(menu).toBeHidden();
+  });
+
+  test('Share opens the share box', async ({ page }) => {
+    await page.click('#bottomShare');
+    await expect(page.locator('#fullURLPopup')).toBeVisible();
+  });
+
+  test('Clear all empties the grid', async ({ page }) => {
+    // kick notes that are on are painted the grid's "on" colour (js/constants.js)
+    const kicksOn = () =>
+      page.evaluate(
+        () =>
+          [...document.querySelectorAll('[id^="kick_circle"]')].filter(
+            (el) => el.style.backgroundColor === 'rgb(61, 155, 255)'
+          ).length
+      );
+    expect(await kicksOn()).toBeGreaterThan(0);
+    await page.click('#bottomClearAll');
+    expect(await kicksOn()).toBe(0);
+  });
+
+  test('Clear all and Toms are edit-only; the rest stay in view mode', async ({ page }) => {
+    await toggleViewMode(page);
+    await expect(page.locator('#bottomClearAll')).toBeHidden();
+    await expect(page.locator('#bottomToms')).toBeHidden();
+    await expect(page.locator('#bottomShare')).toBeVisible();
+    await expect(page.locator('#bottomPrint')).toBeVisible();
+  });
+});
+
+test.describe('time signature + subdivision sidebar', () => {
+  const selected = (page) =>
+    page.evaluate(() =>
+      [...document.querySelectorAll('#divisionSidebar .sideDivision.selected')].map((b) => b.id)
+    );
+
+  test('shows the current subdivision and switches it in one click', async ({ page }) => {
+    await expect(page.locator('#divisionSidebar')).toBeVisible();
+    expect(await selected(page)).toEqual(['sideDivision16']);
+    await page.click('#sideDivision8');
+    await expect(page.locator('#subdivision_8ths')).toHaveClass(/buttonSelected/);
+    await expect.poll(() => selected(page)).toEqual(['sideDivision8']);
+  });
+
+  test('the time signature tile shows the current one and opens Groove Setup', async ({ page }) => {
+    await expect(page.locator('#sideTimeSigValue')).toHaveText('4/4');
+    await page.click('#sideTimeSig');
+    await expect(page.locator('#grooveSetupModal')).toHaveClass(/open/);
+    await page.selectOption('#timeSigPopupTimeSigTop', '6');
+    await page.selectOption('#timeSigPopupTimeSigBottom', '8');
+    await page.click('#grooveSetupModalDone');
+    await expect(page.locator('#sideTimeSigValue')).toHaveText('6/8');
+  });
+
+  test('subdivisions that do not fit the time signature are greyed out and ignore clicks', async ({
+    page,
+  }) => {
+    const dialogs = [];
+    page.on('dialog', (d) => {
+      dialogs.push(d.message());
+      d.dismiss();
+    });
+    await loadGroove(
+      page,
+      grooveUrl('?TimeSig=6/8&Div=8&Measures=1&H=|xxxxxx|&S=|------|&K=|o-----|')
+    );
+    for (const id of ['sideDivision12', 'sideDivision24', 'sideDivision48', 'sideDivision20']) {
+      await expect(page.locator('#' + id)).toHaveClass(/disabled/);
+    }
+    // force: Playwright won't click an aria-disabled button by itself; a user still can
+    await page.click('#sideDivision12', { force: true });
+    expect(await selected(page)).toEqual(['sideDivision8']);
+    expect(dialogs).toEqual([]);
+  });
+
+  test('hidden in view mode and on narrow screens, where the content moves back left', async ({
+    page,
+  }) => {
+    const contentLeft = () =>
+      page.evaluate(() => document.getElementById('RightHandContent').getBoundingClientRect().left);
+    expect(await contentLeft()).toBeGreaterThan(0);
+    await toggleViewMode(page);
+    await expect(page.locator('#divisionSidebar')).toBeHidden();
+    expect(await contentLeft()).toBe(0);
+    await toggleViewMode(page);
+    await page.setViewportSize({ width: 800, height: 600 });
+    await expect(page.locator('#divisionSidebar')).toBeHidden();
+    expect(await contentLeft()).toBe(0);
+  });
+});
+
+test.describe('maximum width', () => {
+  const rightEdges = (page) =>
+    page.evaluate(() =>
+      ['TopNav', 'midiPlayer', 'RightHandContent'].map((id) =>
+        Math.round(document.getElementById(id).getBoundingClientRect().right)
+      )
+    );
+
+  test('on a screen wider than 1820px the app stops at 1820px', async ({ page }) => {
+    await page.setViewportSize({ width: 2400, height: 900 });
+    await expect.poll(() => rightEdges(page)).toEqual([1820, 1820, 1820]);
+    // the hamburger menu still opens under its button
+    await page.click('#hamburgerButton');
+    const [menuRight, buttonRight] = await page.evaluate(() =>
+      ['hamburgerMenu', 'hamburgerButton'].map((id) =>
+        Math.round(document.getElementById(id).getBoundingClientRect().right)
+      )
+    );
+    expect(buttonRight).toBeLessThanOrEqual(1820);
+    expect(Math.abs(menuRight - buttonRight)).toBeLessThan(40);
+  });
+
+  test('narrower screens still use their full width', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await expect.poll(() => rightEdges(page)).toEqual([1440, 1440, 1440]);
+  });
+});
+
+// the subdivision the editor is on, and its notes per measure
+const currentDivision = (page) =>
+  page.evaluate(() => {
+    const gd = window.myGrooveWriter.grooveDataFromClickableUI();
+    return { div: gd.timeDivision, notes: gd.notesPerMeasure };
+  });
+
+test.describe('quintuplets', () => {
+  test('the sidebar Quints button switches to five notes a beat', async ({ page }) => {
+    await page.click('#sideDivision20');
+    await expect.poll(() => currentDivision(page)).toEqual({ div: 20, notes: 20 });
+    await expect(page.locator('#sideDivision20')).toHaveClass(/selected/);
+    // a new grid starts blank; a note off the beat shows its group as a quintuplet, and swing is off
+    await page.click('#hi-hat1');
+    await expect(page.locator('#ABCsource')).toHaveValue(/\(5:4:5/);
+    await expect(page.locator('[id^="swingOutput"]')).toHaveText('N/A');
+    expect(new URL(page.url()).searchParams.get('Div')).toBe('20');
+  });
+
+  test('Groove Setup offers 1/16 quintuplets right after 1/16 notes', async ({ page }) => {
+    const options = await page.locator('#subdivisionSelect option').allTextContents();
+    expect(options.indexOf('1/16 quintuplets')).toBe(options.indexOf('1/16 notes') + 1);
+    await page.click('#hamburgerButton');
+    await page.click('#grooveSetupItem');
+    await page.selectOption('#subdivisionSelect', '20');
+    await page.click('#grooveSetupModalDone');
+    await expect.poll(() => currentDivision(page)).toEqual({ div: 20, notes: 20 });
+  });
+
+  test('permutations explain that they are off with quintuplets', async ({ page }) => {
+    await page.click('#sideDivision20');
+    await expect(page.locator('#permutationAnchor')).not.toHaveClass(/enabled/);
+    await openGroup(page, 'permutationAnchor');
+    await expect(page.locator('#permutationDisabledContextMenu')).toContainText('quintuplets');
+  });
+});
+
+test.describe('septuplets', () => {
+  test('the sidebar Septs button switches to seven notes a beat', async ({ page }) => {
+    await page.click('#sideDivision28');
+    await expect.poll(() => currentDivision(page)).toEqual({ div: 28, notes: 28 });
+    await expect(page.locator('#sideDivision28')).toHaveClass(/selected/);
+    await page.click('#hi-hat1');
+    await expect(page.locator('#ABCsource')).toHaveValue(/\(7:4:7/);
+    await expect(page.locator('[id^="swingOutput"]')).toHaveText('N/A');
+    expect(new URL(page.url()).searchParams.get('Div')).toBe('28');
+  });
+
+  test('the sidebar and Groove Setup list septuplets between 1/16 triplets and 1/32 notes', async ({
+    page,
+  }) => {
+    const sidebar = await page
+      .locator('.sideDivision')
+      .evaluateAll((buttons) => buttons.map((b) => b.dataset.division));
+    expect(sidebar).toEqual(['8', '12', '16', '20', '24', '28', '32', '48']);
+    const options = await page.locator('#subdivisionSelect option').allTextContents();
+    expect(options.indexOf('1/16 septuplets')).toBe(options.indexOf('1/16 triplets') + 1);
+    expect(options.indexOf('1/32 notes')).toBe(options.indexOf('1/16 septuplets') + 1);
+  });
+
+  test('septuplets are x/4 only, and permutations say they are off', async ({ page }) => {
+    await page.click('#sideDivision28');
+    await openGroup(page, 'permutationAnchor');
+    await expect(page.locator('#permutationDisabledContextMenu')).toContainText('septuplets');
+    expect(
+      await page.evaluate(() => window.myGrooveWriter.divisionFitsTimeSignature(28, 6, 8))
+    ).toBe(false);
+    expect(
+      await page.evaluate(() => window.myGrooveWriter.divisionFitsTimeSignature(28, 3, 4))
+    ).toBe(true);
+  });
+});
+
+test.describe('drum kit', () => {
+  // the start of the snare sample the player currently has for each kit (from the soundfont files)
+  const snareSample = (page) =>
+    page.evaluate(() => window.MIDI.Soundfont.gunshot.D2.split(',')[1].slice(0, 40));
+  const kitSample = (page, kit) =>
+    page.evaluate(async (kit) => {
+      const file = kit === 'standard' ? 'gunshot-ogg.js' : 'kits/' + kit + '-ogg.js';
+      const text = await (await fetch('soundfont/' + file)).text();
+      return text.match(/"D2"\s*:\s*"data:audio\/ogg;base64,(.{40})/)[1];
+    }, kit);
+  const startPlayer = async (page) => {
+    await page.click('[id^="midiPlayImage"]');
+    await expect
+      .poll(() =>
+        page.evaluate(() =>
+          Boolean(window.MIDI && window.MIDI.Soundfont && window.MIDI.Soundfont.gunshot)
+        )
+      )
+      .toBe(true);
+    await page.evaluate(() => window.myGrooveWriter.myGrooveUtils.stopMIDI_playback());
+  };
+
+  test('the buttons switch the kit, the sounds, and the link', async ({ page }) => {
+    await page.setViewportSize({ width: 1600, height: 900 });
+    await expect(page.locator('#drumKit_standard')).toHaveClass(/buttonSelected/);
+    await startPlayer(page);
+    for (const kit of ['jazz', 'rock', 'standard']) {
+      await page.click('#drumKit_' + kit);
+      await expect(page.locator('#drumKit_' + kit)).toHaveClass(/buttonSelected/);
+      await expect(page.locator('#drumKitMenu_' + kit)).toHaveClass(/menuChecked/);
+      expect(new URL(page.url()).searchParams.get('Kit')).toBe(kit === 'standard' ? null : kit);
+      const expected = await kitSample(page, kit);
+      await expect.poll(() => snareSample(page)).toBe(expected);
+    }
+  });
+
+  test('a link with &Kit=rock opens with the Rock kit', async ({ page }) => {
+    await loadGroove(page, grooveUrl(GROOVE + '&Kit=rock'));
+    await expect(page.locator('#drumKit_rock')).toHaveClass(/buttonSelected/);
+    await startPlayer(page);
+    const expected = await kitSample(page, 'rock');
+    await expect.poll(() => snareSample(page)).toBe(expected);
+    expect(new URL(page.url()).searchParams.get('Kit')).toBe('rock');
+  });
+
+  test('the new sounds decode in the player (no fallback to the old kit)', async ({ page }) => {
+    await startPlayer(page);
+    await page.click('#drumKit_jazz');
+    const expected = await kitSample(page, 'jazz');
+    await expect.poll(() => snareSample(page)).toBe(expected);
+    const decoded = await page.evaluate(
+      () => new Promise((resolve) => window.MIDI.WebAudio.reloadInstrument('gunshot', resolve))
+    );
+    expect(decoded).toBe(true);
+  });
+
+  test('on narrower screens the kit is chosen in the Display menu', async ({ page }) => {
+    await page.setViewportSize({ width: 1000, height: 800 });
+    await expect(page.locator('#drumKitContainer')).toBeHidden();
+    await openGroup(page, 'displayAnchor');
+    await page.click('#drumKitMenu_jazz');
+    await expect(page.locator('#drumKitMenu_jazz')).toHaveClass(/menuChecked/);
+    expect(new URL(page.url()).searchParams.get('Kit')).toBe('jazz');
+  });
+
+  test('the top bar never overlaps, with the kit buttons, at any width', async ({ page }) => {
+    for (const width of [1820, 1600, 1440, 1280, 1190, 1189, 1100, 1099, 952, 901]) {
+      await page.setViewportSize({ width, height: 700 });
+      const gap = await page.evaluate(() => {
+        const r = (id) => document.getElementById(id).getBoundingClientRect();
+        const kitShown = r('drumKitContainer').width > 0;
+        const lastRight = kitShown ? r('drumKit_rock').right : r('metronomeOptionsAnchor').right;
+        return r('hamburgerButton').left - lastRight;
+      });
+      expect(gap, `at ${width}px wide`).toBeGreaterThan(0);
+    }
+  });
+});
+
+test.describe('the starter groove, then a blank grid', () => {
+  const notes = (page) => {
+    const params = new URL(page.url()).searchParams;
+    return ['H', 'S', 'K'].map((voice) => params.get(voice));
+  };
+  const STARTER = ['|X-x-X-x-X-x-X-x-|', '|----O-------O---|', '|o-------o-------|'];
+  const blank = (n) => {
+    const empty = '|' + '-'.repeat(n) + '|';
+    return [empty, empty, empty];
+  };
+  const openEditor = async (page, query = '') => {
+    await page.goto('/index.html' + query);
+    await page.waitForSelector('#svgTarget svg');
+  };
+
+  test('the editor opened without a groove starts on the starter groove', async ({ page }) => {
+    await openEditor(page);
+    expect(new URL(page.url()).searchParams.get('Div')).toBe('16');
+    expect(notes(page)).toEqual(STARTER);
+  });
+
+  test('other links without notes start blank', async ({ page }) => {
+    await openEditor(page, '?TimeSig=3/4&Div=8');
+    expect(notes(page)).toEqual(blank(6));
+  });
+
+  test('untouched, another subdivision is blank, and 1/16 notes bring the starter back', async ({
+    page,
+  }) => {
+    await openEditor(page);
+    await page.click('#sideDivision12');
+    expect(notes(page)).toEqual(blank(12));
+    await page.click('#sideDivision8');
+    expect(notes(page)).toEqual(blank(8));
+    await page.click('#sideDivision16');
+    expect(notes(page)).toEqual(STARTER);
+  });
+
+  test('once a note changes, the groove carries over as usual', async ({ page }) => {
+    await openEditor(page);
+    await page.click('#snare6'); // add a snare on the "&" of 2
+    await page.click('#sideDivision8');
+    expect(notes(page)).toEqual(['|XxXxXxXx|', '|--OO--O-|', '|o---o---|']);
+    await page.click('#sideDivision12'); // the beats
+    expect(notes(page)).toEqual(['|X--X--X--X--|', '|---O-----O--|', '|o-----o-----|']);
+  });
+
+  test('a note written on a blank subdivision carries over too', async ({ page }) => {
+    await openEditor(page);
+    await page.click('#sideDivision12');
+    await page.click('#snare3'); // beat 2 in 8th triplets
+    await page.click('#sideDivision16');
+    expect(notes(page)).toEqual(blank(16).map((v, i) => (i === 1 ? '|----O-----------|' : v)));
+  });
+
+  test('clearing the starter groove is a change: it does not come back', async ({ page }) => {
+    await openEditor(page);
+    await page.evaluate(() => window.myGrooveWriter.clearAllNotes());
+    await page.click('#sideDivision12');
+    await page.click('#sideDivision16');
+    expect(notes(page)).toEqual(blank(16));
+  });
+
+  test('switching subdivision keeps every note on a place the new one also has', async ({
+    page,
+  }) => {
+    const groove =
+      '?TimeSig=4/4&Div=16&Measures=1' +
+      '&H=|X-x-X-x-X-x-X-xx|&S=|----O-------O-g-|&K=|o-----o-o-------|';
+    for (const [division, expected] of [
+      // 8th notes: the same family, converted as before
+      ['8', ['|XxXxXxXx|', '|--O---Og|', '|o--oo---|']],
+      // 8th triplets, quintuplets, septuplets: the notes on the beats
+      ['12', ['|X--X--X--X--|', '|---O-----O--|', '|o-----o-----|']],
+      ['20', ['|X----X----X----X----|', '|-----O---------O----|', '|o---------o---------|']],
+      [
+        '28',
+        [
+          '|X------X------X------X------|',
+          '|-------O-------------O------|',
+          '|o-------------o-------------|',
+        ],
+      ],
+      // 16th triplets: the notes on the 8th notes
+      [
+        '24',
+        ['|X--x--X--x--X--x--X--x--|', '|------O-----------O--g--|', '|o--------o--o-----------|'],
+      ],
+    ]) {
+      await loadGroove(page, groove);
+      await page.click('#sideDivision' + division);
+      expect(notes(page), 'Div=' + division).toEqual(expected);
+    }
+  });
+
+  test('back from 16th triplets, the notes on the 8th notes carry over, measure by measure', async ({
+    page,
+  }) => {
+    await loadGroove(
+      page,
+      '?TimeSig=4/4&Div=24&Measures=2' +
+        '&H=|x-xx-xx-xx-xx-xx-xx-xx-x|x--x--x--x--x--x--x--x--|' +
+        '&S=|---O-----O-----O-----O--|------------------------|' +
+        '&K=|o-----o-----o-----o-----|o-----------o-----------|'
+    );
+    await page.click('#sideDivision16');
+    expect(notes(page)).toEqual([
+      '|x-x-x-x-x-x-x-x-|x-x-x-x-x-x-x-x-|',
+      '|--O---O---O---O-|----------------|',
+      '|o---o---o---o---|o-------o-------|',
+    ]);
+    await page.evaluate(() => window.myGrooveWriter.undoCommand());
+    expect(new URL(page.url()).searchParams.get('Div')).toBe('24');
+  });
+});
+
+test.describe('the g logo', () => {
+  test('starts GrooveScribe afresh, and Back returns to the groove', async ({ page }) => {
+    const groove = page.url();
+    await page.click('#logoIconUpperLeft');
+    await page.waitForSelector('#svgTarget svg');
+    const params = new URL(page.url()).searchParams;
+    expect([params.get('TimeSig'), params.get('Div'), params.get('Tempo')]).toEqual([
+      '4/4',
+      '16',
+      '80',
+    ]);
+    // on the starter groove
+    expect([params.get('H'), params.get('S'), params.get('K')]).toEqual([
+      '|X-x-X-x-X-x-X-x-|',
+      '|----O-------O---|',
+      '|o-------o-------|',
+    ]);
+    await page.goBack();
+    await page.waitForSelector('#svgTarget svg');
+    expect(page.url()).toBe(groove);
+  });
+});
+
+test.describe('top bar layout', () => {
+  test('METRONOME lines up with the play button, and a 13" laptop shows everything', async ({
+    page,
+  }) => {
+    for (const width of [1820, 1280, 1190, 1000]) {
+      await page.setViewportSize({ width, height: 800 });
+      const left = await page.evaluate(() =>
+        ['#metronomeLabel', '[id^="midiPlayImage"]'].map((s) =>
+          Math.round(document.querySelector(s).getBoundingClientRect().left)
+        )
+      );
+      expect(left[0], `at ${width}px wide`).toBe(left[1]);
+    }
+    await page.setViewportSize({ width: 1280, height: 800 });
+    for (const id of ['#metronomeLabel', '#drumKitLabel', '#drumKit_rock', '#hamburgerButton'])
+      await expect(page.locator(id)).toBeVisible();
+  });
+});
+
+test.describe('permutation mode note grid', () => {
+  test('the row the permutation writes is hidden, label and all', async ({ page }) => {
+    const shown = () =>
+      page.evaluate(() =>
+        ['.kick-label', '.kick', '.snare-label', '.snare'].map(
+          (s) => getComputedStyle(document.querySelector(s)).visibility
+        )
+      );
+    await page.evaluate(() => window.myGrooveWriter.permutationPopupClick('kick_16ths'));
+    expect(await shown()).toEqual(['hidden', 'hidden', 'visible', 'visible']);
+    await page.evaluate(() => window.myGrooveWriter.permutationPopupClick('snare_16ths'));
+    expect(await shown()).toEqual(['visible', 'visible', 'hidden', 'hidden']);
+    await page.evaluate(() => window.myGrooveWriter.permutationPopupClick('none'));
+    expect(await shown()).toEqual(['visible', 'visible', 'visible', 'visible']);
+  });
+});
+
+test.describe('permutations in links', () => {
+  const perm = (page) => {
+    const params = new URL(page.url()).searchParams;
+    return [params.get('Perm'), params.get('PermOpts')];
+  };
+
+  test('the link keeps the permutation and its options, and opening it brings them back', async ({
+    page,
+  }) => {
+    expect(perm(page)).toEqual([null, null]);
+    await page.evaluate(() => window.myGrooveWriter.permutationPopupClick('kick_16ths'));
+    expect(perm(page)).toEqual(['kick', null]); // default options: no PermOpts
+    await page.click('label[for=PermuationOptionsSingles_sub2]');
+    await page.click('label[for=PermuationOptionsQuads]');
+    expect(perm(page)).toEqual(['kick', 'S134.D1234.U12.Q']);
+    const svg = await getSvg(page);
+
+    const shared = page.url();
+    await page.goto('about:blank');
+    await loadGroove(page, shared);
+    await expect(page.locator('#PermutationOptions')).toHaveClass(/displayed/);
+    await expect(page.locator('#PermuationOptionsSingles_sub2')).not.toBeChecked();
+    await expect(page.locator('#PermuationOptionsQuads')).toBeChecked();
+    expect(await getSvg(page)).toBe(svg);
+    expect(page.url()).toBe(shared);
+  });
+
+  test('undo steps back through the options, then out of permutation mode', async ({ page }) => {
+    await page.evaluate(() => window.myGrooveWriter.permutationPopupClick('kick_16ths'));
+    await page.click('label[for=PermuationOptionsSingles_sub2]');
+    await page.click('label[for=PermuationOptionsQuads]');
+    const undo = () => page.evaluate(() => window.myGrooveWriter.undoCommand());
+    await undo();
+    expect(perm(page)).toEqual(['kick', 'S134.D1234.U12']);
+    await expect(page.locator('#PermuationOptionsQuads')).not.toBeChecked();
+    await undo();
+    expect(perm(page)).toEqual(['kick', null]);
+    await expect(page.locator('#PermuationOptionsSingles_sub2')).toBeChecked();
+    await undo();
+    expect(perm(page)).toEqual([null, null]);
+    await expect(page.locator('#PermutationOptions')).not.toHaveClass(/displayed/);
+  });
+});
+
+test.describe('adding measures', () => {
+  test('a fifth measure (and more) is added without a warning popup', async ({ page }) => {
+    const dialogs = [];
+    page.on('dialog', (d) => {
+      dialogs.push(d.message());
+      return d.dismiss();
+    });
+    await page.goto('/index.html');
+    await page.waitForSelector('#svgTarget svg');
+    for (let i = 0; i < 5; i++) await page.click('#addMeasureButton');
+    expect(new URL(page.url()).searchParams.get('Measures')).toBe('6');
+    expect(dialogs).toEqual([]);
+  });
+});
+
+test.describe('templates', () => {
+  const params = (page) => new URL(page.url()).searchParams;
+
+  test('the menu lists 1, 2, 4, 8, 12 and 16 bars', async ({ page }) => {
+    await loadGroove(page, GROOVE);
+    await openGroup(page, 'templatesAnchor');
+    await expect(page.locator('#templatesContextMenu')).toBeVisible();
+    expect(await page.locator('#templatesContextMenu li').allInnerTexts()).toEqual([
+      '1 bar',
+      '2 bars',
+      '4 bars',
+      '8 bars',
+      '12 bars',
+      '16 bars',
+    ]);
+  });
+
+  for (const bars of [1, 2, 4, 8, 12, 16]) {
+    test(`${bars} bars starts a blank groove that long, keeping time signature and subdivision`, async ({
+      page,
+    }) => {
+      // from a 3-bar groove, so 1 and 2 bars really shrink it
+      await loadGroove(
+        page,
+        '?TimeSig=3/4&Div=8&Measures=3&H=|xxxxxx|xxxxxx|xxxxxx|&S=|--O---|--O---|--O---|&K=|o-----|o-----|o-----|'
+      );
+      await chooseFromGroup(
+        page,
+        'templatesAnchor',
+        bars === 1 ? 'template1Bar' : `template${bars}Bars`
+      );
+      await expect(page.locator('#templatesContextMenu')).toBeHidden();
+      await expect(page.locator('#hamburgerMenu')).toBeHidden();
+      const p = params(page);
+      expect(p.get('Measures')).toBe(String(bars));
+      expect(p.get('TimeSig')).toBe('3/4');
+      expect(p.get('Div')).toBe('8');
+      const empty = ('|' + '-'.repeat(6)).repeat(bars) + '|';
+      expect([p.get('H'), p.get('S'), p.get('K')]).toEqual([empty, empty, empty]);
+      await expect(page.locator('.staff-container')).toHaveCount(bars);
+    });
+  }
+
+  test('undo brings back the groove that was there', async ({ page }) => {
+    await loadGroove(page, GROOVE);
+    const before = page.url();
+    await chooseFromGroup(page, 'templatesAnchor', 'template8Bars');
+    expect(params(page).get('Measures')).toBe('8');
+    await page.evaluate(() => window.myGrooveWriter.undoCommand());
+    expect(page.url()).toBe(before);
+    await expect(page.locator('.staff-container')).toHaveCount(1);
+  });
+
+  test('a template turns permutation mode off', async ({ page }) => {
+    await loadGroove(page, GROOVE);
+    await page.evaluate(() => window.myGrooveWriter.permutationPopupClick('kick_16ths'));
+    await chooseFromGroup(page, 'templatesAnchor', 'template4Bars');
+    expect(params(page).get('Perm')).toBeNull();
+    await expect(page.locator('#PermutationOptions')).not.toHaveClass(/displayed/);
+    await expect(page.locator('.kick-container').first()).toBeVisible();
+  });
+});
+
+test.describe('switching subdivision remembers the notes written', () => {
+  const GROOVE16 =
+    '?TimeSig=4/4&Div=16&Measures=1' +
+    '&H=|X-x-X-x-X-x-X-xx|&S=|----O--g----O-g-|&K=|o-----o-o--o----|';
+  const ORIGINAL = ['|X-x-X-x-X-x-X-xx|', '|----O--g----O-g-|', '|o-----o-o--o----|'];
+  const notes = (page) => {
+    const params = new URL(page.url()).searchParams;
+    return ['H', 'S', 'K'].map((voice) => params.get(voice));
+  };
+  const division = async (page, d) => page.click('#sideDivision' + d);
+
+  test('16ths -> 8th triplets -> quintuplets -> septuplets -> 16ths brings the whole groove back', async ({
+    page,
+  }) => {
+    await loadGroove(page, GROOVE16);
+    for (const d of ['12', '20', '28']) await division(page, d);
+    await division(page, '16');
+    expect(notes(page)).toEqual(ORIGINAL);
+    await division(page, '8');
+    await division(page, '32');
+    expect(notes(page)).toEqual([
+      '|X---x---X---x---X---x---X---x-x-|',
+      '|--------O-----g---------O---g---|',
+      '|o-----------o---o-----o---------|',
+    ]);
+  });
+
+  test('changes made in the other subdivision are kept along with the remembered notes', async ({
+    page,
+  }) => {
+    await loadGroove(page, GROOVE16);
+    await division(page, '12');
+    await page.evaluate(() => {
+      window.myGrooveWriter.noteLeftClick(null, 'snare', 6); // add a snare on 3
+      window.myGrooveWriter.noteLeftClick(null, 'kick', 0); // take the kick off 1
+    });
+    await division(page, '16');
+    expect(notes(page)).toEqual([ORIGINAL[0], '|----O--gO---O-g-|', '|------o-o--o----|']);
+  });
+
+  test('undo and redo keep the memory of each step; Clear all forgets it', async ({ page }) => {
+    await loadGroove(page, GROOVE16);
+    await division(page, '12');
+    await division(page, '16');
+    const undo = () => page.evaluate(() => window.myGrooveWriter.undoCommand());
+    await undo(); // back in 8th triplets
+    await undo(); // the 16ths as loaded
+    await page.evaluate(() => window.myGrooveWriter.redoCommand()); // 8th triplets again
+    await division(page, '16');
+    expect(notes(page)).toEqual(ORIGINAL);
+
+    await division(page, '12');
+    await page.evaluate(() => window.myGrooveWriter.clearAllNotes());
+    await division(page, '16');
+    const empty = '|' + '-'.repeat(16) + '|';
+    expect(notes(page)).toEqual([empty, empty, empty]);
+  });
+
+  test('adding or removing a measure keeps the memory of the others', async ({ page }) => {
+    await loadGroove(page, GROOVE16);
+    await division(page, '12');
+    await page.click('#addMeasureButton'); // copies the last measure, memory and all
+    await division(page, '16');
+    expect(notes(page)).toEqual(ORIGINAL.map((voice) => voice + voice.slice(1)));
+
+    await division(page, '12');
+    await page.evaluate(() => window.myGrooveWriter.closeMeasureButtonClick(1));
+    await division(page, '16');
+    expect(notes(page)).toEqual(ORIGINAL);
   });
 });

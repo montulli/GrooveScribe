@@ -458,3 +458,53 @@ export function merge_kick_arrays(primary_kick_array, secondary_kick_array) {
 
   return new_kick_array;
 }
+
+// ---- Permutation options in links (&PermOpts=) ----
+//
+// The ticked permutation options travel as one short code: a letter for each ticked option,
+// followed by the numbers of its ticked sub-options, joined with '.', e.g. "O.S124.D1234.U2.T1234"
+// = Ostinato, Singles on 1 e a, all Doubles, Upbeats only, all Triples. "-" means nothing ticked.
+const PERMUTATION_OPTION_LETTERS = {
+  PermuationOptionsSkipSomeFirstNotes: 'K',
+  PermuationOptionsAccentGrid: 'A',
+  PermuationOptionsOstinato: 'O',
+  PermuationOptionsSingles: 'S',
+  PermuationOptionsDoubles: 'D',
+  PermuationOptionsUpsDowns: 'U',
+  PermuationOptionsTriples: 'T',
+  PermuationOptionsQuads: 'Q',
+};
+
+/**
+ * @param {{id: string, on: boolean, subs: boolean[]}[]} options  Each option's checkbox id and state.
+ * @returns {string}
+ */
+export function encodePermutationOptions(options) {
+  const parts = [];
+  for (const option of options) {
+    const letter = PERMUTATION_OPTION_LETTERS[option.id];
+    if (!letter || !option.on) continue;
+    parts.push(letter + option.subs.map((on, i) => (on ? String(i + 1) : '')).join(''));
+  }
+  return parts.length ? parts.join('.') : '-';
+}
+
+/**
+ * The state a code gives each option: which are ticked and which of their sub-options (1-based).
+ * An option the code leaves out is unticked, with no sub-options.
+ * @param {string} code
+ * @returns {Object<string, {on: boolean, subs: number[]}>}  keyed by checkbox id
+ */
+export function decodePermutationOptions(code) {
+  /** @type {Object<string, {on: boolean, subs: number[]}>} */
+  const state = {};
+  for (const id of Object.keys(PERMUTATION_OPTION_LETTERS)) state[id] = { on: false, subs: [] };
+  for (const part of String(code).split('.')) {
+    const id = Object.keys(PERMUTATION_OPTION_LETTERS).find(
+      (key) => PERMUTATION_OPTION_LETTERS[key] === part.charAt(0)
+    );
+    if (!id) continue;
+    state[id] = { on: true, subs: [...part.slice(1)].map(Number).filter((n) => n >= 1) };
+  }
+  return state;
+}

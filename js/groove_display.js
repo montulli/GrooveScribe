@@ -28,6 +28,9 @@
 // libraries and CSS are still injected at load time (below) so this file remains
 // a drop-in embed: a page only needs <script type="module" src="groove_display.js">.
 import { GrooveUtils } from './groove_utils.js';
+import { constant_ABC_STICK_R, constant_ABC_STICK_L } from './constants.js';
+import { addMetronomeOptionsMenu } from './embedMetronomeOptions.js';
+import { getQueryVariableFromString } from './urlSerialization.js';
 
 // GrooveDisplay class.   The only one in this file.
 // singleton
@@ -294,6 +297,10 @@ if (typeof GrooveDisplay === 'undefined') {
 
       // load the groove from the URL data if it was passed in.
       var GrooveData = myGrooveUtils.getGrooveDataFromUrlString(GrooveDefinition);
+      // the embed's metronome starts on (1/4 notes) unless the link says otherwise:
+      // &MetronomeFreq=8 / 16 picks the note value, &MetronomeFreq=0 starts it off
+      if (getQueryVariableFromString('MetronomeFreq', null, GrooveDefinition) === null)
+        GrooveData.metronomeFrequency = 4;
       // console.log(GrooveData);
 
       var layoutFunction = function () {
@@ -326,19 +333,46 @@ if (typeof GrooveDisplay === 'undefined') {
         //console.log(GrooveData);
 
         myGrooveUtils.AddMidiPlayerToPage(midiPlayerTargetId, GrooveData.notesPerMeasure, true);
-        myGrooveUtils.expandOrRetractMIDI_playback(true, expandPlayer); // make it small
+        // always the full player: it has no expand / collapse button (expandPlayer is ignored)
+        myGrooveUtils.expandOrRetractMIDI_playback(true, true);
         myGrooveUtils.setTempo(GrooveData.tempo);
         myGrooveUtils.setSwing(GrooveData.swingPercent);
         myGrooveUtils.setMetronomeFrequencyDisplay(GrooveData.metronomeFrequency);
         myGrooveUtils.oneTimeInitializeMidi();
+        addMetronomeOptionsMenu(myGrooveUtils, GrooveData);
+        addReverseStickingsButton(myGrooveUtils, GrooveData, layoutFunction);
       }
     };
+
+    // The player's reverse-stickings button, for a groove with R/L stickings: each click swaps
+    // every R and L in the stickings and redraws the music; the button is lit while reversed.
+    function addReverseStickingsButton(myGrooveUtils, GrooveData, layoutFunction) {
+      var button = document.getElementById(
+        'midiReverseStickings' + myGrooveUtils.grooveUtilsUniqueIndex
+      );
+      var stickings = GrooveData.sticking_array || [];
+      var hasRightsOrLefts = stickings.some(function (sticking) {
+        return sticking === constant_ABC_STICK_R || sticking === constant_ABC_STICK_L;
+      });
+      if (!button || !hasRightsOrLefts) return;
+
+      button.classList.add('available');
+      button.addEventListener('click', function () {
+        GrooveData.sticking_array = GrooveData.sticking_array.map(function (sticking) {
+          if (sticking === constant_ABC_STICK_R) return constant_ABC_STICK_L;
+          if (sticking === constant_ABC_STICK_L) return constant_ABC_STICK_R;
+          return sticking;
+        });
+        button.classList.toggle('selected');
+        layoutFunction();
+      });
+    }
 
     // Add a groove to a page
     // URLEncodedGrooveData:  The URL Search data from the Groove Scribe application looks like ?TimeSig=4/4&Div=16&Title=Test...
     // showPlayer:  true/false   true to add the sound player to the page along with the sheet music
     // linkToEditor: true/false  true to add a link back to Groove Scribe on the sheet music
-    // expandPlayer: true/false  true to have the sound player be full width by default.
+    // expandPlayer: no longer used (the player is always full width); kept so old pages still work
     root.AddGrooveDisplayToPage = function (
       URLEncodedGrooveData,
       showPlayer,

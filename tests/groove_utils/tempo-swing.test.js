@@ -335,17 +335,16 @@ describe('GrooveUtils MIDI player HTML & base locations', () => {
       expect(html).toContain('swingOutput' + gu.grooveUtilsUniqueIndex);
     });
 
-    it('omits the expand/metronome/logo controls when expandable is false', () => {
+    it('omits the metronome/logo controls when expandable is false', () => {
       const html = gu.HTMLForMidiPlayer(false);
       expect(html).not.toContain('midiMetronomeMenu');
-      expect(html).not.toContain('midiExpandImage');
       expect(html).not.toContain('midiGSLogo');
     });
 
-    it('includes the expand/metronome/logo controls when expandable is true', () => {
+    it('includes the metronome/logo controls (and no expand button) when expandable is true', () => {
       const html = gu.HTMLForMidiPlayer(true);
       expect(html).toContain('midiMetronomeMenu' + gu.grooveUtilsUniqueIndex);
-      expect(html).toContain('midiExpandImage' + gu.grooveUtilsUniqueIndex);
+      expect(html).not.toContain('midiExpandImage');
       expect(html).toContain('midiGSLogo' + gu.grooveUtilsUniqueIndex);
     });
   });

@@ -102,6 +102,8 @@ export default [
       'js/permutations.js',
       'js/hamburgerMenu.js',
       'js/screenOrientation.js',
+      'js/sidebarNav.js',
+      'js/drumKit.js',
       'js/viewHtml.js',
       'js/gridState.js',
       'js/urlSerialization.js',
@@ -111,6 +113,7 @@ export default [
       'js/groove_writer.js',
       'js/grooves.js',
       'js/groove_display.js',
+      'js/embedMetronomeOptions.js',
       'js/main.js',
     ],
     languageOptions: {
