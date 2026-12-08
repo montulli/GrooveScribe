@@ -651,10 +651,16 @@ body,
 .closeMeasureButton[title] {
   width: 44px;
   margin: 0 4px;
-  padding-top: 24px;
-  font-size: 22px;
-  line-height: 1;
+  padding-top: 15px;
   text-align: center;
+}
+/* its circle drawn the size of the Snare / Kick note circles (26px: the icon's circle is 6/7 of
+   its font size), level with the middle of the Hi-hat row */
+.closeMeasureButton[title] .fa {
+  display: block;
+  height: 26px;
+  font-size: 30.33px;
+  line-height: 26px;
 }
 .closeMeasureButton:hover {
   color: var(--ml-text);
