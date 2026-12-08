@@ -462,6 +462,14 @@ body,
   border-radius: 22px;
   color: var(--ml-text);
 }
+/* the space under the last Kick bar matches the space above the first Hi-hat bar: the kick row runs
+ * 7px below its bar (13px with the toms shown) and the inline-block staff adds 4px under that */
+#measureContainer {
+  margin-bottom: -6px;
+}
+#musicalInput:has(.toms-container[style*='visible']) #measureContainer {
+  margin-bottom: -11px;
+}
 .staff-container {
   background: transparent;
 }
@@ -1049,6 +1057,12 @@ div.navMenu li.grooveListHeaderLI {
   #musicalInput {
     padding: 12px 8px;
     border-radius: 16px;
+  }
+  #measureContainer {
+    margin-bottom: -10px;
+  }
+  #musicalInput:has(.toms-container[style*='visible']) #measureContainer {
+    margin-bottom: -15px;
   }
   #hamburgerMenu {
     right: 8px;
