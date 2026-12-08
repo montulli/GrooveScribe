@@ -932,17 +932,67 @@ test.describe('drum kit', () => {
   });
 });
 
-test.describe('a blank grid to start from', () => {
+test.describe('the starter groove, then a blank grid', () => {
   const notes = (page) => {
     const params = new URL(page.url()).searchParams;
     return ['H', 'S', 'K'].map((voice) => params.get(voice));
   };
-
-  test('the editor opened without a groove starts with no notes', async ({ page }) => {
-    await page.goto('/index.html');
+  const STARTER = ['|X-x-X-x-X-x-X-x-|', '|----O-------O---|', '|o-------o-------|'];
+  const blank = (n) => {
+    const empty = '|' + '-'.repeat(n) + '|';
+    return [empty, empty, empty];
+  };
+  const openEditor = async (page, query = '') => {
+    await page.goto('/index.html' + query);
     await page.waitForSelector('#svgTarget svg');
-    const empty = '|' + '-'.repeat(16) + '|';
-    expect(notes(page)).toEqual([empty, empty, empty]);
+  };
+
+  test('the editor opened without a groove starts on the starter groove', async ({ page }) => {
+    await openEditor(page);
+    expect(new URL(page.url()).searchParams.get('Div')).toBe('16');
+    expect(notes(page)).toEqual(STARTER);
+  });
+
+  test('other links without notes start blank', async ({ page }) => {
+    await openEditor(page, '?TimeSig=3/4&Div=8');
+    expect(notes(page)).toEqual(blank(6));
+  });
+
+  test('untouched, another subdivision is blank, and 1/16 notes bring the starter back', async ({
+    page,
+  }) => {
+    await openEditor(page);
+    await page.click('#sideDivision12');
+    expect(notes(page)).toEqual(blank(12));
+    await page.click('#sideDivision8');
+    expect(notes(page)).toEqual(blank(8));
+    await page.click('#sideDivision16');
+    expect(notes(page)).toEqual(STARTER);
+  });
+
+  test('once a note changes, the groove carries over as usual', async ({ page }) => {
+    await openEditor(page);
+    await page.click('#snare6'); // add a snare on the "&" of 2
+    await page.click('#sideDivision8');
+    expect(notes(page)).toEqual(['|XxXxXxXx|', '|--OO--O-|', '|o---o---|']);
+    await page.click('#sideDivision12'); // the beats
+    expect(notes(page)).toEqual(['|X--X--X--X--|', '|---O-----O--|', '|o-----o-----|']);
+  });
+
+  test('a note written on a blank subdivision carries over too', async ({ page }) => {
+    await openEditor(page);
+    await page.click('#sideDivision12');
+    await page.click('#snare3'); // beat 2 in 8th triplets
+    await page.click('#sideDivision16');
+    expect(notes(page)).toEqual(blank(16).map((v, i) => (i === 1 ? '|----O-----------|' : v)));
+  });
+
+  test('clearing the starter groove is a change: it does not come back', async ({ page }) => {
+    await openEditor(page);
+    await page.evaluate(() => window.myGrooveWriter.clearAllNotes());
+    await page.click('#sideDivision12');
+    await page.click('#sideDivision16');
+    expect(notes(page)).toEqual(blank(16));
   });
 
   test('switching subdivision keeps every note on a place the new one also has', async ({
@@ -1004,13 +1054,17 @@ test.describe('the g logo', () => {
     await page.click('#logoIconUpperLeft');
     await page.waitForSelector('#svgTarget svg');
     const params = new URL(page.url()).searchParams;
-    const empty = '|' + '-'.repeat(16) + '|';
     expect([params.get('TimeSig'), params.get('Div'), params.get('Tempo')]).toEqual([
       '4/4',
       '16',
       '80',
     ]);
-    expect([params.get('H'), params.get('S'), params.get('K')]).toEqual([empty, empty, empty]);
+    // on the starter groove
+    expect([params.get('H'), params.get('S'), params.get('K')]).toEqual([
+      '|X-x-X-x-X-x-X-x-|',
+      '|----O-------O---|',
+      '|o-------o-------|',
+    ]);
     await page.goBack();
     await page.waitForSelector('#svgTarget svg');
     expect(page.url()).toBe(groove);

@@ -163,8 +163,11 @@ Entry/support: `main.js` (index.html bootstrap, wires `window.myGrooveWriter` et
   (`class_note_memory` in groove_writer.js: the notes at 840 places per quarter note, which every division divides).
   So 16ths -> 8th triplets shows the beats, and back to 16ths brings the whole 16th groove back, with any edits
   made meanwhile. Undo/redo keep each step's memory (`class_note_memory_by_url`); adding/removing measures carries
-  it along; loading a groove, Clear all and Templates drop it; it is not saved in links. The editor opened from a
-  link with no notes starts blank (`withBlankGrooveIfNoNotes`). The odd tuplets share
+  it along; loading a groove, Clear all and Templates drop it; it is not saved in links. The bare editor (a link with
+  no notes in 4/4, 1/16 notes, one measure; also the g logo) opens on a **starter groove** (accented 8th hats, snare
+  on 2 and 4, kick on 1 and 3; other links without notes open blank: `withBlankGrooveIfNoNotes`). Until a note
+  changes, another subdivision opens blank and 1/16 notes bring the starter back (`starterGrooveIsUntouched`,
+  `class_starter_groove_state`); after any change (Clear all and Templates count) notes carry over as above. The odd tuplets share
   one ABC writer (`snare_HH_kick_ABC_for_odd_tuplets`: one `(5:4:5` / `(7:4:7` per beat; `%%tuplets 1 0 2` hides
   the brackets on the stickings voice), MIDI steps rounded per beat from the running total (26/25 and 18/19,
   exactly 128 per beat), counts "1 e & a ga" / "1 & a 1 & a ga", one measure per line from 28 notes, and no
