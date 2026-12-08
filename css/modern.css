@@ -276,7 +276,7 @@ body,
 .sideLabel {
   line-height: 1.15;
 }
-@media screen and (min-width: 901px) {
+@media screen and (min-width: 901px) and (min-height: 501px) {
   /* with the sidebar showing, the play button starts at 200px (176px sidebar + 24px padding): line the
    * metronome group up with it (it would start at 204px). Metronome + drum kit then end at ~1102px, so
    * the whole top bar fits from 1190px wide (13" laptops are 1280px and up); narrower screens drop the
@@ -955,11 +955,14 @@ div.navMenu li.grooveListHeaderLI {
 }
 
 /* ------------------------------------------------------------ small screens */
-@media screen and (max-width: 900px) {
-  /* no room for the sidebar: the hamburger's Groove setup has the same choices */
+/* no room for the sidebar on narrow screens, nor on short ones (a phone held sideways is 900px+ wide
+ * but under 500px tall): the hamburger's Groove setup has the same choices */
+@media screen and (max-width: 900px), screen and (max-height: 500px) {
   #divisionSidebar {
     display: none !important;
   }
+}
+@media screen and (max-width: 900px) {
   /* smaller bars: top bar 60px, player bar 56px */
   #TopNav {
     height: 60px;
