@@ -750,6 +750,19 @@ test.describe('time signature + subdivision sidebar', () => {
     await expect(page.locator('#divisionSidebar')).toBeHidden();
     expect(await contentLeft()).toBe(0);
   });
+
+  test('hidden on a phone held sideways (wide but short), shown again on a laptop', async ({
+    page,
+  }) => {
+    const contentLeft = () =>
+      page.evaluate(() => document.getElementById('RightHandContent').getBoundingClientRect().left);
+    await page.setViewportSize({ width: 956, height: 440 }); // iPhone 16 Pro Max, landscape
+    await expect(page.locator('#divisionSidebar')).toBeHidden();
+    expect(await contentLeft()).toBe(0);
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await expect(page.locator('#divisionSidebar')).toBeVisible();
+    expect(await contentLeft()).toBeGreaterThan(0);
+  });
 });
 
 test.describe('maximum width', () => {
