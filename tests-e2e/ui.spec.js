@@ -1115,11 +1115,13 @@ test.describe('adding measures', () => {
 test.describe('templates', () => {
   const params = (page) => new URL(page.url()).searchParams;
 
-  test('the menu lists 4, 8, 12 and 16 bars', async ({ page }) => {
+  test('the menu lists 1, 2, 4, 8, 12 and 16 bars', async ({ page }) => {
     await loadGroove(page, GROOVE);
     await openGroup(page, 'templatesAnchor');
     await expect(page.locator('#templatesContextMenu')).toBeVisible();
     expect(await page.locator('#templatesContextMenu li').allInnerTexts()).toEqual([
+      '1 bar',
+      '2 bars',
       '4 bars',
       '8 bars',
       '12 bars',
@@ -1127,12 +1129,20 @@ test.describe('templates', () => {
     ]);
   });
 
-  for (const bars of [4, 8, 12, 16]) {
+  for (const bars of [1, 2, 4, 8, 12, 16]) {
     test(`${bars} bars starts a blank groove that long, keeping time signature and subdivision`, async ({
       page,
     }) => {
-      await loadGroove(page, '?TimeSig=3/4&Div=8&Measures=1&H=|xxxxxx|&S=|--O---|&K=|o-----|');
-      await chooseFromGroup(page, 'templatesAnchor', `template${bars}Bars`);
+      // from a 3-bar groove, so 1 and 2 bars really shrink it
+      await loadGroove(
+        page,
+        '?TimeSig=3/4&Div=8&Measures=3&H=|xxxxxx|xxxxxx|xxxxxx|&S=|--O---|--O---|--O---|&K=|o-----|o-----|o-----|'
+      );
+      await chooseFromGroup(
+        page,
+        'templatesAnchor',
+        bars === 1 ? 'template1Bar' : `template${bars}Bars`
+      );
       await expect(page.locator('#templatesContextMenu')).toBeHidden();
       await expect(page.locator('#hamburgerMenu')).toBeHidden();
       const p = params(page);
