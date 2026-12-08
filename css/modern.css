@@ -646,6 +646,16 @@ body,
 .closeMeasureButton {
   color: var(--ml-text-dim);
 }
+/* a measure's remove button gets its own column between measures, beside its Hi-hat row, so the
+   rows don't crowd it (the blank placeholder of a single measure keeps its old size) */
+.closeMeasureButton[title] {
+  width: 44px;
+  margin: 0 4px;
+  padding-top: 24px;
+  font-size: 22px;
+  line-height: 1;
+  text-align: center;
+}
 .closeMeasureButton:hover {
   color: var(--ml-text);
 }
