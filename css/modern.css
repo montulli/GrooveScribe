@@ -516,6 +516,16 @@ body,
   background: transparent;
   color: var(--ml-text-muted);
 }
+/* the Stickings label looks like the Hi-Hat / Snare / Kick labels below it */
+.stickings-label {
+  height: 27px; /* same 34px row, text 2px higher: centred on its bar */
+  margin-left: 18px;
+  padding-top: 7px;
+  padding-left: 0;
+  font-size: inherit;
+  text-align: left;
+  color: var(--ml-text);
+}
 /* one bar behind the STICKINGS label and its letters, like the instrument rows below */
 .stickings-container {
   position: relative;
@@ -1108,6 +1118,7 @@ div.navMenu li.grooveListHeaderLI {
   .kick-container::before {
     left: -72px;
   }
+  .stickings-label,
   .hh-label,
   .snare-label,
   .kick-label,

@@ -55,7 +55,7 @@ export function buildStaffContainerHTML(baseindex, indexStartForNotes, ctx) {
 								<div class="line-labels">\
 									<div class="stickings-label" ' +
     labelClickAttrs('stickings', baseindex) +
-    '>STICKINGS</div>\
+    '>Stickings</div>\
 								</div>\
 								<div class="music-line-container">\n\
 									\
@@ -119,7 +119,7 @@ export function buildStaffContainerHTML(baseindex, indexStartForNotes, ctx) {
 								<div class="line-labels">\
 									<div class="hh-label" ' +
     labelClickAttrs('hh', baseindex) +
-    '>Hi-hat</div>\
+    '>Hi-Hat</div>\
 									<div class="tom-label" id="tom1-label" ' +
     labelClickAttrs('tom1', baseindex) +
     '>Tom</div>\
