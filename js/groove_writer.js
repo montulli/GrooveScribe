@@ -349,8 +349,16 @@ function GrooveWriter() {
         break;
       case 'splash':
         document.getElementById('kick_splash' + id).style.color = constant_note_on_color_hex;
-        document.getElementById('kick_circle' + id).style.borderColor =
-          constant_note_hidden_color_rgb;
+        if (hidesHiHatFoot()) {
+          // Stepped Hats hides the foot (modern.css): show the note as an empty kick circle
+          document.getElementById('kick_circle' + id).style.backgroundColor =
+            constant_note_off_color_hex;
+          document.getElementById('kick_circle' + id).style.borderColor =
+            constant_note_border_color_hex;
+        } else {
+          document.getElementById('kick_circle' + id).style.borderColor =
+            constant_note_hidden_color_rgb;
+        }
         if (make_sound) play_single_note_for_note_setting(constant_OUR_MIDI_HIHAT_FOOT);
         break;
       case 'kick_and_splash':
@@ -1111,6 +1119,7 @@ function GrooveWriter() {
         addOrRemoveKeywordFromClassById('PermutationOptions', 'displayed', false);
         break;
     }
+    applySteppedHatsGridLook();
 
     if (!dontRender) updateSheetMusic();
   };
@@ -1261,6 +1270,46 @@ function GrooveWriter() {
     return kick_is_on ? 'normal' : 'off';
   }
 
+  // ---- Stepped Hats: the permutation replaces the hi-hat foot notes, so the grid hides them ----
+  // They stay in the grid (and the link) for when the mode is turned off: the foot "x" is hidden by
+  // #musicalInput.steppedHatsMode in modern.css, a foot-only note is painted as an empty circle, and
+  // turning a kick on or off there keeps its hidden foot.
+  function hidesHiHatFoot() {
+    return class_permutation_type == 'hhfoot_16ths';
+  }
+
+  // Keep a note's hi-hat foot as it is and add or remove the kick on it.
+  function kickStateWithKick(id, kickOn) {
+    var cur_state = get_kick_state(id, 'ABC');
+    var foot_is_on = cur_state == constant_ABC_KI_SandK || cur_state == constant_ABC_KI_Splash;
+    if (kickOn) return foot_is_on ? 'kick_and_splash' : 'normal';
+    return foot_is_on ? 'splash' : 'off';
+  }
+
+  // turn a kick on or off in Stepped Hats mode, keeping the hidden hi-hat foot (sounding only the kick)
+  function setKickKeepingHiddenFoot(id, kickOn, make_sound) {
+    set_kick_state(id, kickStateWithKick(id, kickOn), false);
+    if (kickOn && make_sound) play_single_note_for_note_setting(constant_OUR_MIDI_KICK_NORMAL);
+  }
+
+  function kickIsOn(id) {
+    var cur_state = get_kick_state(id, 'ABC');
+    return cur_state == constant_ABC_KI_SandK || cur_state == constant_ABC_KI_Normal;
+  }
+
+  // show or hide the hi-hat foot notes to match the permutation mode, repainting the kick row
+  function applySteppedHatsGridLook() {
+    var grid = document.getElementById('musicalInput');
+    if (!grid || grid.classList.contains('steppedHatsMode') == hidesHiHatFoot()) return;
+    grid.classList.toggle('steppedHatsMode', hidesHiHatFoot());
+    document.querySelectorAll('.kick_circle').forEach(function (circle) {
+      var id = circle.id.replace('kick_circle', '');
+      var state = get_kick_state(id, 'ABC');
+      if (state == constant_ABC_KI_Splash || state == constant_ABC_KI_SandK)
+        set_kick_state(id, state == constant_ABC_KI_Splash ? 'splash' : 'kick_and_splash', false);
+    });
+  }
+
   root.noteLabelPopupClick = function (instrument, action) {
     var labelInfo = INSTRUMENTS_BY_LABEL[instrument];
     if (!labelInfo) {
@@ -1279,7 +1328,9 @@ function GrooveWriter() {
     // the last boolean in the setFunction should only be true on the first call (plays a sound)
     var startIndex = class_notes_per_measure * (class_measure_for_note_label_click - 1);
     for (var i = startIndex; i - startIndex < class_notes_per_measure; i++) {
-      if (action == 'all_off') {
+      if (instrument == 'kick' && hidesHiHatFoot() && (action == 'all_off' || action == 'all_on')) {
+        setKickKeepingHiddenFoot(i, action == 'all_on', i == startIndex);
+      } else if (action == 'all_off') {
         setFunction(i, 'off', i == startIndex);
       } else if (instrument == 'stickings') {
         switch (action) {
@@ -1370,6 +1421,8 @@ function GrooveWriter() {
       var info = INSTRUMENTS[type];
       if (type == 'sticking') {
         sticking_rotate_state(id);
+      } else if (type == 'kick' && hidesHiHatFoot()) {
+        setKickKeepingHiddenFoot(id, !kickIsOn(id), true);
       } else if (info) {
         info.set(id, info.isOn(id) ? 'off' : info.onState, true);
       } else {
@@ -1402,7 +1455,9 @@ function GrooveWriter() {
 
     if (action) {
       var info = INSTRUMENTS[instrument];
-      if (info) {
+      if (instrument == 'kick' && hidesHiHatFoot()) {
+        setKickKeepingHiddenFoot(id, !event.altKey, true); // Alt turns off, Ctrl turns on
+      } else if (info) {
         info.set(id, action == 'off' ? 'off' : info.onState, true);
       } else {
         console.log('Bad case in noteOnMouseEnter');
