@@ -539,6 +539,16 @@ export function permutationOptionTypes(permutationType, usingTriplets) {
           defaultOn: false,
         });
       break;
+    case 'hhfoot_16ths': // stepped hats: the same options as the kick, worded for the hi-hat foot
+      if (!usingTriplets)
+        optionTypeArray.splice(0, 0, {
+          id: 'PermuationOptionsSkipSomeFirstNotes',
+          subid: '',
+          name: 'Simplify multiple hi-hats',
+          SubOptions: [],
+          defaultOn: false,
+        });
+      break;
     default:
       console.log('Bad case in buildPermutationOptionsHTML()');
       break;

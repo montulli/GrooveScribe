@@ -384,6 +384,15 @@ export function get_snare_accent_with_diddle_permutation_array(section, usingTri
   return snare_array;
 }
 
+// Stepped hats: the kick permutation's patterns, played with the hi-hat foot (splash) instead of
+// the kick. simplify = the "Simplify multiple hi-hats" option (the kick's "minus some" patterns).
+export function get_stepped_hats_permutation_array(section, usingTriplets, simplify) {
+  var pattern = simplify
+    ? get_kick16th_permutation_array_minus_some(section, usingTriplets)
+    : get_kick16th_permutation_array(section, usingTriplets);
+  return pattern.map((note) => (note === false ? false : constant_ABC_KI_Splash));
+}
+
 export function get_numSectionsFor_permutation_array() {
   var numSections = 16;
 
@@ -410,6 +419,14 @@ export function filter_kick_array_for_permutation(old_kick_array) {
   }
 
   return new_kick_array;
+}
+
+// Reduce a kick array to just its kicks, dropping the hi-hat foot notes (which the stepped-hats
+// permutation replaces): a kick & splash keeps its kick. Pure.
+export function filter_kick_array_for_stepped_hats(old_kick_array) {
+  return old_kick_array.map((note) =>
+    note == constant_ABC_KI_Normal || note == constant_ABC_KI_SandK ? constant_ABC_KI_Normal : false
+  );
 }
 
 // merge 2 kick arrays
