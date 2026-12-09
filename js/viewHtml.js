@@ -619,9 +619,9 @@ const NOTE_MENUS = {
   ],
   hh: [
     ['off', 'Off'],
-    ['normal', 'Hi-hat normal'],
-    ['open', 'Hi-hat open'],
-    ['accent', 'Hi-hat accent'],
+    ['normal', 'Hi-Hat normal'],
+    ['open', 'Hi-Hat open'],
+    ['accent', 'Hi-Hat accent'],
     ['crash', 'Crash'],
     ['ride', 'Ride'],
     ['ride_bell', 'Ride Bell'],
@@ -650,8 +650,8 @@ const NOTE_MENUS = {
   kick: [
     ['off', 'Off'],
     ['normal', 'Kick Normal'],
-    ['splash', 'Hi-hat foot'],
-    ['kick_and_splash', 'Kick &amp; Hi-hat foot'],
+    ['splash', 'Hi-Hat foot'],
+    ['kick_and_splash', 'Kick &amp; Hi-Hat foot'],
   ],
 };
 
@@ -665,8 +665,8 @@ const NOTE_LABEL_MENUS = {
     ['cancel', 'cancel'],
   ],
   hh: [
-    ['all_off', 'all Hi-hats <b>Off</b>'],
-    ['all_on', 'all Hi-hats <b>On</b>'],
+    ['all_off', 'all Hi-Hats <b>Off</b>'],
+    ['all_on', 'all Hi-Hats <b>On</b>'],
     ['downbeats', 'downbeats'],
     ['upbeats', 'upbeats'],
     ['mute', 'mute HH sound', 'mute_hh_menu_item'],
