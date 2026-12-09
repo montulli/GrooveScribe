@@ -132,6 +132,7 @@ function GrooveWriter() {
   // private vars in the scope of the class
   var class_app_title = 'Groove Scribe';
   var class_permutation_type = 'none';
+  var class_permutation_options_by_type = {}; // each mode's ticked options (&PermOpts= code) when it was left
   var class_advancedEditIsOn = false;
   var class_measure_for_note_label_click = 0;
   var class_which_index_last_clicked = 0; // which note was last clicked for the context menu
@@ -1071,6 +1072,10 @@ function GrooveWriter() {
   root.permutationPopupClick = function (perm_type, dontRender) {
     if (class_permutation_type == perm_type) return;
 
+    // remember the options of the mode being left, to bring them back if it is chosen again
+    if (class_permutation_type != 'none')
+      class_permutation_options_by_type[permutationOptionsMemoryKey()] =
+        permutationOptionsCodeFromUI();
     class_permutation_type = perm_type;
 
     switch (perm_type) {
@@ -1120,6 +1125,11 @@ function GrooveWriter() {
         break;
     }
     applySteppedHatsGridLook();
+    if (class_permutation_type != 'none')
+      applyPermutationOptionsCode(
+        class_permutation_type,
+        class_permutation_options_by_type[permutationOptionsMemoryKey()]
+      );
 
     if (!dontRender) updateSheetMusic();
   };
@@ -1173,6 +1183,11 @@ function GrooveWriter() {
 
     // start from the defaults, then apply the link's options
     document.getElementById('PermutationOptions').innerHTML = root.HTMLforPermutationOptions();
+    applyPermutationOptionsCode(permutation, optionsCode);
+  }
+
+  // tick the options a code gives ('' leaves the checkboxes as they are)
+  function applyPermutationOptionsCode(permutation, optionsCode) {
     if (!optionsCode) return;
     var state = _perm.decodePermutationOptions(optionsCode);
     _view.permutationOptionTypes(permutation, usingTriplets()).forEach(function (type) {
@@ -1185,6 +1200,17 @@ function GrooveWriter() {
       });
     });
   }
+
+  // "Edit Groove" in the Permutation Options panel: back to normal editing, every row showing.
+  // Choosing the same permutation again brings its ticked options back (permutationPopupClick).
+  // straight and triplet grids offer different options, so each keeps its own
+  function permutationOptionsMemoryKey() {
+    return class_permutation_type + (usingTriplets() ? ':triplets' : '');
+  }
+
+  root.permutationEditGroove = function () {
+    root.permutationPopupClick('none');
+  };
 
   root.muteInstrument = function (instrument, measure, muteElseUnmute) {
     // find unmuteHHButton1  or unmuteSnareButton2
@@ -2749,6 +2775,7 @@ function GrooveWriter() {
     root.myGrooveUtils.hideContextMenu(document.getElementById('templatesContextMenu'));
     class_starter_groove_state = false;
     root.permutationPopupClick('none', true);
+    class_permutation_options_by_type = {};
     class_note_memory = null;
     class_number_of_measures = numberOfMeasures;
     root.expandAuthoringViewWhenNecessary(class_notes_per_measure, class_number_of_measures);
@@ -3883,6 +3910,7 @@ function GrooveWriter() {
   }
 
   root.loadNewGroove = function (encodedURLData) {
+    class_permutation_options_by_type = {}; // a different groove starts with the default options
     set_Default_notes(encodedURLData);
   };
 

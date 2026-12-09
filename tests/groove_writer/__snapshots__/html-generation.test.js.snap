@@ -1,7 +1,7 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
 exports[`HTMLforPermutationOptions > "kick_16ths" permutation type (straight 4/4, default 16th division) > renders the Skip-first-notes, Ostinato, Singles, Doubles, Downbeats/Upbeats, Triples and Quads groups 1`] = `
-"<span id="PermutationOptionsHeader">Permutation Options</span>
+"<div id="PermutationOptionsHeaderRow"><span id="PermutationOptionsHeader">Permutation Options</span><button type="button" id="permutationEditGrooveButton" onclick="myGrooveWriter.permutationEditGroove()"><i class="fa fa-pencil"></i> Edit Groove</button></div>
 <span class="PermutationOptionWrapper"><div class="PermutationOptionGroup" id="PermuationOptionsSkipSomeFirstNotesGroup">
 <div class="PermutationOption">
 <input  type="checkbox" class="myCheckbox" id="PermuationOptionsSkipSomeFirstNotes" onClick="myGrooveWriter.permutationOptionClick(event)"><label for="PermuationOptionsSkipSomeFirstNotes">Simplify multiple kicks</label>

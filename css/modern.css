@@ -447,11 +447,35 @@ body,
   border-radius: 22px;
   color: var(--ml-text);
 }
-#PermutationOptionsHeader {
-  display: block;
+#PermutationOptionsHeaderRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
   margin-bottom: 8px;
+}
+#PermutationOptionsHeader {
   font-size: 20px;
   font-weight: 600;
+}
+/* Edit Groove: back to normal editing (a grey pill like the dialogs' Cancel and the share box's Share) */
+#permutationEditGrooveButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ml-control);
+  color: var(--ml-text);
+  font-family: 'Montserrat', 'Lato', 'Segoe UI', Roboto, sans-serif;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+#permutationEditGrooveButton:hover {
+  background: var(--ml-control-hover);
 }
 #PermutationOptions .PermutationOptionGroup {
   border-bottom: 1px solid var(--ml-border);
