@@ -435,12 +435,68 @@ body,
   border-radius: 16px;
   overflow: hidden;
 }
+/* Permutation Options (Permutations menu): a card like the note grid, titled like the dialogs,
+   with rows split by thin lines and green tick boxes (green, like the play button, for some colour
+   variety next to the blue notes) */
 #PermutationOptions.displayed {
+  box-sizing: border-box;
   margin-bottom: 20px;
+  padding: 20px 22px 12px;
   background: var(--ml-card);
   border: 1px solid var(--ml-border);
   border-radius: 22px;
   color: var(--ml-text);
+}
+#PermutationOptionsHeaderRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  margin-bottom: 8px;
+}
+#PermutationOptionsHeader {
+  font-size: 20px;
+  font-weight: 600;
+}
+/* Edit Groove: back to normal editing (a grey pill like the dialogs' Cancel and the share box's Share) */
+#permutationEditGrooveButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ml-control);
+  color: var(--ml-text);
+  font-family: 'Montserrat', 'Lato', 'Segoe UI', Roboto, sans-serif;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+#permutationEditGrooveButton:hover {
+  background: var(--ml-control-hover);
+}
+#PermutationOptions .PermutationOptionGroup {
+  border-bottom: 1px solid var(--ml-border);
+}
+#PermutationOptions .PermutationOptionGroup:last-child {
+  border-bottom: 0;
+}
+#PermutationOptions .PermutationOption,
+#PermutationOptions .PermutationSubOption {
+  height: auto;
+  padding: 9px 22px 9px 0;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+#PermutationOptions label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 15px;
+  font-weight: 500;
+  cursor: pointer;
 }
 #PermutationOptions input[type='checkbox'] + label {
   color: var(--ml-text);
@@ -449,7 +505,58 @@ body,
   color: var(--ml-text-muted);
 }
 #PermutationOptions .myCheckbox + label:before {
-  color: var(--ml-go);
+  box-sizing: border-box;
+  flex: none;
+  width: 18px;
+  height: 18px;
+  border: 2px solid var(--ml-border-strong);
+  border-radius: 4px;
+  font-size: 11px;
+  line-height: 14px;
+  letter-spacing: 0;
+  text-align: center;
+  content: '';
+}
+#PermutationOptions .myCheckbox:checked + label:before {
+  background: var(--ml-go);
+  border-color: var(--ml-go);
+  color: var(--ml-paper);
+  content: '\f00c';
+}
+/* phones: no room for the table, so each option's 1 e & a (or downs / ups) go on a line under it */
+@media screen and (max-width: 660px) {
+  #PermutationOptions.displayed {
+    padding: 16px 16px 8px;
+  }
+  #PermutationOptionsHeader {
+    font-size: 18px;
+  }
+  #PermutationOptions .PermutationOptionWrapper {
+    display: block;
+  }
+  #PermutationOptions .PermutationOptionGroup {
+    display: flex;
+    flex-wrap: wrap;
+    padding: 9px 0;
+  }
+  #PermutationOptions .PermutationOption {
+    display: block;
+    flex: 1 0 100%;
+    padding: 0;
+  }
+  #PermutationOptions .permutationSubOptionContainer {
+    box-sizing: border-box;
+    display: flex;
+    flex: 1 0 100%;
+    flex-wrap: wrap;
+    gap: 0 20px;
+    padding-left: 26px;
+  }
+  #PermutationOptions .PermutationSubOption {
+    display: block;
+    margin-top: 10px;
+    padding: 0;
+  }
 }
 
 /* note grid: dark card, light labels, blue notes */
@@ -623,6 +730,12 @@ body,
 .sticking_right {
   color: var(--ml-border-strong);
 }
+/* the hi-hat foot "x" under a kick: the same size as the Hi-Hat row's "x", centred under the circle */
+.kick_splash {
+  top: 27px;
+  left: 5px;
+  font-size: 24px;
+}
 /* an off sticking shows only a faint R; the L stays hidden until it is chosen */
 .sticking_left {
   color: transparent;
@@ -631,18 +744,26 @@ body,
   font-weight: bold;
 }
 /* The kick row keeps room under its circles for the hi-hat foot "x". While a measure has no hi-hat
- * foot note that room is empty, so trim it: the space under the rows then matches the space above. */
-.notes-row-container:not(:has(.kick_splash[style*='61, 155, 255'])) .kick-container {
+ * foot note that room is empty, so trim it: the space under the rows then matches the space above.
+ * The Stepped Hats permutation replaces the hi-hat foot notes, so it hides them (they come back when
+ * the mode is turned off; groove_writer.js applySteppedHatsGridLook) and trims the room too. */
+#musicalInput.steppedHatsMode .kick_splash {
+  visibility: hidden;
+}
+.notes-row-container:not(:has(.kick_splash[style*='61, 155, 255'])) .kick-container,
+#musicalInput.steppedHatsMode .kick-container {
   height: 38px;
 }
-.notes-row-container:not(:has(.kick_splash[style*='61, 155, 255'])) .kick-label {
+.notes-row-container:not(:has(.kick_splash[style*='61, 155, 255'])) .kick-label,
+#musicalInput.steppedHatsMode .kick-label {
   height: 40px;
 }
-.notes-row-container:not(:has(.kick_splash[style*='61, 155, 255']))
-  .background-highlight-container {
+.notes-row-container:not(:has(.kick_splash[style*='61, 155, 255'])) .background-highlight-container,
+#musicalInput.steppedHatsMode .background-highlight-container {
   height: 172px;
 }
-.notes-row-container:not(:has(.kick_splash[style*='61, 155, 255'])) .bg-highlight {
+.notes-row-container:not(:has(.kick_splash[style*='61, 155, 255'])) .bg-highlight,
+#musicalInput.steppedHatsMode .bg-highlight {
   height: 174px;
 }
 #addMeasureButton {
@@ -733,12 +854,6 @@ body,
   font-size: 9px;
   margin: 0 1px;
   vertical-align: middle;
-}
-.bottomActionPrimary {
-  color: var(--ml-go);
-}
-.bottomActionPrimary:hover {
-  color: var(--ml-go-hover);
 }
 /* Toms / Stickings are "on": the menu items carry the state (groove_writer.js adds .ClickToHide) */
 body:has(#showHideTomsButton.ClickToHide) #bottomToms,
@@ -854,18 +969,31 @@ div.navMenu li.grooveListHeaderLI {
   background: transparent;
 }
 
-/* the note-grid right-click menus */
+/* the note-grid menus (right-click a note, or click a row label): the same look as the menus above,
+   rows a little shorter so the 11-item Hi-Hat menu fits a phone held sideways (and scrolls if not) */
 .noteContextMenu > ul.list:not(.navMenu) {
+  box-sizing: border-box;
+  width: max-content;
+  min-width: 150px;
+  max-height: calc(100vh - 8px);
+  padding: 6px;
+  overflow-y: auto;
   background: var(--ml-card);
   color: var(--ml-text);
   border: 1px solid var(--ml-border-strong);
-  border-radius: 12px;
+  border-radius: 14px;
   box-shadow: 0 16px 40px var(--ml-shadow);
-  overflow: hidden;
   font-family: 'Montserrat', 'Lato', 'Segoe UI', Roboto, sans-serif;
 }
-.noteContextMenu > ul.list:not(.navMenu) li {
-  border-color: var(--ml-border);
+.noteContextMenu > ul.list:not(.navMenu) li,
+.noteContextMenu > ul.list:not(.navMenu) li:last-child {
+  min-height: 38px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 10px;
+  line-height: 38px;
+  font-size: 15px;
+  white-space: nowrap;
 }
 .noteContextMenu > ul.list:not(.navMenu) li:hover {
   background: var(--ml-accent);
@@ -936,7 +1064,12 @@ div.navMenu li.grooveListHeaderLI {
   font-size: 16px;
 }
 .navModalDivider {
+  margin: 14px 0;
   border-color: var(--ml-border);
+}
+/* Groove Setup ends on the Comment field: space it from the buttons as the dropdown rows used to be */
+.navModalRowStacked + .navModalButtons {
+  margin-top: 18px;
 }
 .navModalButtons {
   gap: 10px;
@@ -964,6 +1097,123 @@ div.navMenu li.grooveListHeaderLI {
 }
 .navModalCancel:hover {
   background: var(--ml-control-hover);
+}
+
+/* Share Your Groove dialog: a close (x) at the top right, the link in a pill field, the Short link /
+ * Embed code choices, and the Share (networks list) and Copy buttons */
+/* the message box (showMessage in groove_writer.js) */
+#messageModalText {
+  margin: -6px 0 20px;
+  color: var(--ml-text-muted);
+  font-size: 15px;
+  line-height: 1.5;
+}
+#fullURLPopupCard {
+  position: relative;
+  overflow: visible; /* the Share button's list of networks opens below the card */
+}
+#fullURLPopupCloseButton {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--ml-text-muted);
+  font-size: 18px;
+  cursor: pointer;
+}
+#fullURLPopupCloseButton:hover {
+  background: var(--ml-control);
+  color: var(--ml-text);
+}
+#fullURLPopupTitle {
+  padding-right: 40px;
+}
+#fullURLPopupSubTitle {
+  margin: -6px 0 16px;
+  color: var(--ml-text-muted);
+  font-size: 14px;
+  line-height: 1.45;
+}
+#fullURLPopupTextField {
+  text-overflow: ellipsis;
+}
+#fullURLPopupCheckboxes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 24px;
+  margin: 14px 4px 20px;
+}
+.fullURLPopupCheckboxLabel {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ml-text);
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+}
+#fullURLPopup .fullURLPopupCheckboxLabel input[type='checkbox'] {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--ml-accent);
+  cursor: pointer;
+}
+#fullURLPopupCopyButton,
+#fullURLPopup share-button {
+  display: flex;
+  flex: 1 1 0;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  box-sizing: border-box;
+  height: 48px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 999px;
+  font-family: 'Montserrat', 'Lato', 'Segoe UI', Roboto, sans-serif;
+  font-size: 16px;
+  font-weight: 600;
+  text-transform: none;
+  cursor: pointer;
+}
+#fullURLPopupCopyButton {
+  background: var(--ml-accent);
+  color: var(--ml-paper);
+  box-shadow: 0 6px 18px var(--ml-accent-glow);
+}
+#fullURLPopupCopyButton:hover {
+  background: var(--ml-accent-hover);
+}
+#fullURLPopup share-button,
+#fullURLPopup share-button:hover {
+  display: flex !important; /* the share-button library sets display: initial inline */
+  background: var(--ml-control);
+  color: var(--ml-text);
+}
+#fullURLPopup share-button:hover {
+  background: var(--ml-control-hover);
+}
+/* the share-button library draws its icon (black) at the left edge: put it beside the label, light */
+#fullURLPopup share-button::before {
+  display: block;
+  position: static;
+  flex: none;
+  width: 16px;
+  height: 16px;
+  background-size: contain;
+  filter: invert(1);
+}
+/* its list of networks (each in the network's own colour) as one rounded strip */
+#fullURLPopup share-button .sb-social ul {
+  overflow: hidden;
+  border-radius: 12px;
+  box-shadow: 0 12px 30px var(--ml-shadow);
 }
 
 /* ------------------------------------------------------------ small screens */

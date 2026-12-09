@@ -65,8 +65,8 @@
   --teal-darker: #1c2b33;
 
   /* greens, reds, warm tints */
-  --green: #62c04c;
-  --green-light: #8fe07a;
+  --green: #24bb8a; /* the logo's green: the same as --brand-green-light */
+  --green-light: #5ccca7;
   --red: #dd4444;
   --red-dark: #990000;
   --cream: #f7f1cf;

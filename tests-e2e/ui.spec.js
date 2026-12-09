@@ -189,10 +189,130 @@ test.describe('hamburger menu', () => {
     await expect(page.locator('#permutationContextMenu')).toBeHidden();
   });
 
-  test('Permutations offers Kick and Snare permutations in 4/4', async ({ page }) => {
+  test('Permutations offers None, Kick Drum, Snare Drum and Stepped Hats in 4/4', async ({
+    page,
+  }) => {
     await openGroup(page, 'permutationAnchor');
     await expect(page.locator('#permutationContextMenu')).toBeVisible();
     await expect(page.locator('#permutationDisabledContextMenu')).toBeHidden();
+    await expect(page.locator('#permutationContextMenu li')).toHaveText([
+      'None',
+      'Kick Drum',
+      'Snare Drum',
+      'Stepped Hats',
+    ]);
+  });
+
+  test('Stepped Hats hides the written hi-hat foot notes in the grid, and keeps them', async ({
+    page,
+  }) => {
+    const K = () => new URL(page.url()).searchParams.get('K');
+    const visibleFeet = () =>
+      page
+        .locator('.kick_splash')
+        .evaluateAll(
+          (els) =>
+            els.filter(
+              (e) =>
+                getComputedStyle(e).visibility !== 'hidden' &&
+                e.style.color.includes('61, 155, 255')
+            ).length
+        );
+    // kick & foot on 1 and 3, and a foot on every other 8th note
+    await loadGroove(
+      page,
+      '/index.html?TimeSig=4/4&Div=16&Measures=1&H=|x-x-x-x-x-x-x-x-|&S=|----o-------o---|&K=|X-x-x-x-X-x-x-x-|'
+    );
+    expect(await visibleFeet()).toBe(8);
+    await openGroup(page, 'permutationAnchor');
+    await page.click('#permutationContextMenu li:has-text("Stepped Hats")');
+    await expect(page.locator('#musicalInput')).toHaveClass(/steppedHatsMode/);
+    expect(await visibleFeet()).toBe(0);
+    expect(K()).toBe('|X-x-x-x-X-x-x-x-|'); // still written, just hidden
+
+    // a click turns only the kick on or off: the hidden foot stays
+    await page.click('#kick_circle2');
+    expect(K()).toBe('|X-X-x-x-X-x-x-x-|');
+    await page.click('#kick_circle0');
+    expect(K()).toBe('|x-X-x-x-X-x-x-x-|');
+    await page.click('#kick_circle2');
+    await page.click('#kick_circle0');
+    expect(K()).toBe('|X-x-x-x-X-x-x-x-|');
+
+    // back to normal editing: the hi-hat foot notes show again
+    await openGroup(page, 'permutationAnchor');
+    await page.click('#permutationContextMenu li:has-text("None")');
+    await expect(page.locator('#musicalInput')).not.toHaveClass(/steppedHatsMode/);
+    expect(await visibleFeet()).toBe(8);
+  });
+
+  test('a hi-hat foot note keeps its empty kick circle, and its "x" matches the Hi-Hat row\'s', async ({
+    page,
+  }) => {
+    // a foot alone on 1, kick & foot on its "&", a kick alone on 2
+    await loadGroove(
+      page,
+      '/index.html?TimeSig=4/4&Div=16&Measures=1&H=|x-x-x-x-x-x-x-x-|&S=|----o-------o---|&K=|x-X-o-----------|'
+    );
+    const look = (n) =>
+      page.evaluate((n) => {
+        const circle = getComputedStyle(document.getElementById('kick_circle' + n));
+        const foot = document.getElementById('kick_splash' + n).getBoundingClientRect();
+        const kick = document.getElementById('kick_circle' + n).getBoundingClientRect();
+        return {
+          border: circle.borderTopColor,
+          fill: circle.backgroundColor,
+          footSize: getComputedStyle(document.getElementById('kick_splash' + n)).fontSize,
+          offCentre: Math.abs(foot.left + foot.width / 2 - (kick.left + kick.width / 2)),
+        };
+      }, n);
+    const empty = await look(1); // no kick, no foot: an empty circle
+    const footOnly = await look(0);
+    expect(footOnly.border).toBe(empty.border); // the circle shows, unfilled
+    expect(footOnly.fill).toBe(empty.fill);
+    expect(footOnly.footSize).toBe(
+      await page.evaluate(() => getComputedStyle(document.getElementById('hh_cross0')).fontSize)
+    );
+    expect(footOnly.offCentre).toBeLessThan(1.5);
+    expect((await look(2)).fill).toBe(ACCENT_BLUE_LIGHT); // kick & foot: a filled circle
+  });
+
+  test('Stepped Hats steps the hi-hat foot and keeps your kicks', async ({ page }) => {
+    // kicks on 1 and 3, and a hi-hat foot on the "&" of 1 that the permutation replaces
+    await loadGroove(
+      page,
+      '/index.html?TimeSig=4/4&Div=16&Measures=1&H=|x-x-x-x-x-x-x-x-|&S=|----o-------o---|&K=|o-x-----o-------|'
+    );
+    await openGroup(page, 'permutationAnchor');
+    await page.click('#permutationContextMenu li:has-text("Stepped Hats")');
+    await expect(page.locator('#PermutationOptions')).toHaveClass(/displayed/);
+    expect(new URL(page.url()).searchParams.get('Perm')).toBe('hhfoot');
+    await expect(page.locator('#PermuationOptionsSkipSomeFirstNotes + label')).toHaveText(
+      'Simplify multiple hi-hats'
+    );
+    await expect(page.locator('.kick-container').first()).toBeVisible();
+    await expect(page.locator('.snare-container').first()).toBeVisible();
+
+    // just Singles on the "1": a hi-hat foot on every beat, kick & foot together on 1 and 3
+    await page.goto(page.url().replace(/&PermOpts=[^&]*/, '') + '&PermOpts=S1');
+    await page.waitForSelector('#svgTarget svg');
+    const abc = await page.inputValue('#ABCsource');
+    const bar = abc
+      .split('% singles on the "1"')[1]
+      .split('\n')
+      .find((line) => line.includes('^g')); // the hands-and-feet voice (not the stickings line)
+    expect(bar.match(/\^d,/g)).toHaveLength(4); // hi-hat foot: the written one on the "&" is replaced
+    expect(bar.match(/F\^d,/g)).toHaveLength(2); // kick & hi-hat foot on 1 and 3
+
+    // every written hi-hat foot is replaced, even in the Ostinato (no permutation notes at all)
+    await page.goto(page.url().replace(/&PermOpts=[^&]*/, '') + '&PermOpts=O');
+    await page.waitForSelector('#svgTarget svg');
+    const ostinato = (await page.inputValue('#ABCsource'))
+      .split('%Just the Ositnato')[1]
+      .split('\n')
+      .find((line) => line.includes('^g'));
+    expect(ostinato).not.toContain('^d,');
+    expect(ostinato.match(/F/g)).toHaveLength(2); // the kicks stay
   });
 });
 
@@ -666,6 +786,47 @@ test.describe('bottom action row', () => {
   test('Share opens the share box', async ({ page }) => {
     await page.click('#bottomShare');
     await expect(page.locator('#fullURLPopup')).toBeVisible();
+  });
+
+  test('the Share button is white like the rest of the row', async ({ page }) => {
+    const color = (id) => page.locator(id).evaluate((el) => getComputedStyle(el).color);
+    expect(await color('#bottomShare')).toBe(await color('#bottomPrint'));
+  });
+
+  test('the share box is a dialog like Groove Setup: centred, Copy, then close (x) or the backdrop', async ({
+    page,
+  }) => {
+    await page.click('#bottomShare');
+    const dialog = page.locator('#fullURLPopup');
+    await expect(dialog).toHaveClass(/open/);
+    const card = await page.locator('#fullURLPopupCard').boundingBox();
+    const viewport = page.viewportSize();
+    expect(Math.abs(card.x + card.width / 2 - viewport.width / 2)).toBeLessThan(2);
+    expect(Math.abs(card.y + card.height / 2 - viewport.height / 2)).toBeLessThan(2);
+    expect(await page.inputValue('#fullURLPopupTextField')).toContain('TimeSig=4/4');
+
+    await page.click('#fullURLPopupCopyButton');
+    await expect(page.locator('#fullURLPopupCopyLabel')).toHaveText('Copied');
+    await expect(dialog).toHaveClass(/open/); // Copy keeps it open
+    await page.click('#embedCodeCheckbox');
+    expect(await page.inputValue('#fullURLPopupTextField')).toMatch(/^<iframe /);
+
+    // Share offers Facebook, Reddit and Email (no Twitter)
+    await page.click('#fullURLPopup share-button');
+    const networks = page.locator('#fullURLPopup .sb-social li.enabled');
+    await expect(networks).toHaveCount(3);
+    expect(await networks.evaluateAll((lis) => lis.map((li) => li.classList[0]))).toEqual([
+      'facebook',
+      'reddit',
+      'email',
+    ]);
+
+    await page.click('#fullURLPopupCloseButton');
+    await expect(dialog).toBeHidden();
+    await page.click('#bottomShare');
+    await expect(dialog).toBeVisible();
+    await page.mouse.click(5, 5); // the backdrop
+    await expect(dialog).toBeHidden();
   });
 
   test('Clear all empties the grid', async ({ page }) => {
@@ -1147,6 +1308,48 @@ test.describe('permutations in links', () => {
     expect(page.url()).toBe(shared);
   });
 
+  test('Edit Groove turns permutations off; choosing the mode again brings its options back', async ({
+    page,
+  }) => {
+    const rowsShown = () =>
+      page.evaluate(() =>
+        ['.kick', '.snare'].map((s) => getComputedStyle(document.querySelector(s)).visibility)
+      );
+    await page.evaluate(() => window.myGrooveWriter.permutationPopupClick('kick_16ths'));
+    await page.click('label[for=PermuationOptionsSingles_sub2]');
+    await page.click('label[for=PermuationOptionsQuads]');
+    expect(perm(page)).toEqual(['kick', 'S134.D1234.U12.Q']);
+
+    // the button sits on the title's line
+    const [title, button] = await Promise.all(
+      ['#PermutationOptionsHeader', '#permutationEditGrooveButton'].map((s) =>
+        page.locator(s).boundingBox()
+      )
+    );
+    expect(Math.abs(title.y + title.height / 2 - (button.y + button.height / 2))).toBeLessThan(3);
+    expect(button.x).toBeGreaterThan(title.x + title.width);
+
+    await page.click('#permutationEditGrooveButton');
+    expect(perm(page)).toEqual([null, null]);
+    await expect(page.locator('#PermutationOptions')).not.toHaveClass(/displayed/);
+    expect(await rowsShown()).toEqual(['visible', 'visible']);
+
+    await page.evaluate(() => window.myGrooveWriter.permutationPopupClick('kick_16ths'));
+    expect(perm(page)).toEqual(['kick', 'S134.D1234.U12.Q']);
+    await expect(page.locator('#PermuationOptionsSingles_sub2')).not.toBeChecked();
+    await expect(page.locator('#PermuationOptionsQuads')).toBeChecked();
+
+    // each mode keeps its own: Snare Drum starts on its defaults
+    await page.evaluate(() => window.myGrooveWriter.permutationPopupClick('snare_16ths'));
+    expect(perm(page)).toEqual(['snare', null]);
+
+    // a different groove starts afresh
+    await page.click('#permutationEditGrooveButton');
+    await page.evaluate(() => window.myGrooveWriter.loadNewGroove(window.location.search));
+    await page.evaluate(() => window.myGrooveWriter.permutationPopupClick('kick_16ths'));
+    expect(perm(page)).toEqual(['kick', null]);
+  });
+
   test('undo steps back through the options, then out of permutation mode', async ({ page }) => {
     await page.evaluate(() => window.myGrooveWriter.permutationPopupClick('kick_16ths'));
     await page.click('label[for=PermuationOptionsSingles_sub2]');
@@ -1161,6 +1364,64 @@ test.describe('permutations in links', () => {
     await undo();
     expect(perm(page)).toEqual([null, null]);
     await expect(page.locator('#PermutationOptions')).not.toHaveClass(/displayed/);
+  });
+});
+
+test.describe('menus and notices', () => {
+  test('Mixed Division explains itself in a GrooveScribe message box, not a browser alert', async ({
+    page,
+  }) => {
+    const dialogs = [];
+    page.on('dialog', (d) => {
+      dialogs.push(d.message());
+      return d.dismiss();
+    });
+    await page.goto('/index.html');
+    await page.waitForSelector('#svgTarget svg');
+    await page.click('#sideDivision48');
+    const box = page.locator('#messageModal');
+    await expect(box).toBeVisible();
+    await expect(page.locator('#messageModalTitle')).toHaveText('Mixed Division');
+    await page.click('#messageModalOK');
+    await expect(box).toBeHidden();
+    expect(dialogs).toEqual([]);
+  });
+
+  test('a note menu sizes to its longest item and stays on screen', async ({ page }) => {
+    await page.setViewportSize({ width: 400, height: 800 });
+    await page.goto('/index.html');
+    await page.waitForSelector('#svgTarget svg');
+    const kicks = page.locator('.kick');
+    await kicks.nth((await kicks.count()) - 1).click({ button: 'right' });
+    const menu = page.locator('#kickContextMenu');
+    await expect(menu).toBeVisible();
+    const items = menu.locator('li');
+    for (let i = 0; i < (await items.count()); i++) {
+      const h = (await items.nth(i).boundingBox()).height;
+      expect(h).toBeLessThan(45); // one line each: "Kick & Hi-Hat foot" does not wrap
+    }
+    const box = await menu.boundingBox();
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width).toBeLessThanOrEqual(400);
+  });
+
+  test('Permutation Options fit a phone screen', async ({ page }) => {
+    await page.setViewportSize({ width: 400, height: 800 });
+    await page.goto('/index.html?Perm=kick');
+    const panel = page.locator('#PermutationOptions.displayed');
+    await expect(panel).toBeVisible();
+    const fits = await panel.evaluate((el) => el.scrollWidth <= el.clientWidth);
+    expect(fits).toBe(true);
+  });
+
+  test('the Hi-Hat note menu fits a phone held sideways', async ({ page }) => {
+    await page.setViewportSize({ width: 956, height: 440 });
+    await page.goto('/index.html');
+    await page.waitForSelector('#svgTarget svg');
+    await page.locator('.hi-hat').first().click({ button: 'right' });
+    const box = await page.locator('#hhContextMenu').boundingBox();
+    expect(box.y).toBeGreaterThanOrEqual(0);
+    expect(box.y + box.height).toBeLessThanOrEqual(440);
   });
 });
 
