@@ -668,6 +668,37 @@ test.describe('bottom action row', () => {
     await expect(page.locator('#fullURLPopup')).toBeVisible();
   });
 
+  test('the Share button is white like the rest of the row', async ({ page }) => {
+    const color = (id) => page.locator(id).evaluate((el) => getComputedStyle(el).color);
+    expect(await color('#bottomShare')).toBe(await color('#bottomPrint'));
+  });
+
+  test('the share box is a dialog like Groove Setup: centred, Copy, then close (x) or the backdrop', async ({
+    page,
+  }) => {
+    await page.click('#bottomShare');
+    const dialog = page.locator('#fullURLPopup');
+    await expect(dialog).toHaveClass(/open/);
+    const card = await page.locator('#fullURLPopupCard').boundingBox();
+    const viewport = page.viewportSize();
+    expect(Math.abs(card.x + card.width / 2 - viewport.width / 2)).toBeLessThan(2);
+    expect(Math.abs(card.y + card.height / 2 - viewport.height / 2)).toBeLessThan(2);
+    expect(await page.inputValue('#fullURLPopupTextField')).toContain('TimeSig=4/4');
+
+    await page.click('#fullURLPopupCopyButton');
+    await expect(page.locator('#fullURLPopupCopyLabel')).toHaveText('Copied');
+    await expect(dialog).toHaveClass(/open/); // Copy keeps it open
+    await page.click('#embedCodeCheckbox');
+    expect(await page.inputValue('#fullURLPopupTextField')).toMatch(/^<iframe /);
+
+    await page.click('#fullURLPopupCloseButton');
+    await expect(dialog).toBeHidden();
+    await page.click('#bottomShare');
+    await expect(dialog).toBeVisible();
+    await page.mouse.click(5, 5); // the backdrop
+    await expect(dialog).toBeHidden();
+  });
+
   test('Clear all empties the grid', async ({ page }) => {
     // kick notes that are on are painted the grid's "on" colour (js/constants.js)
     const kicksOn = () =>

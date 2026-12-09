@@ -734,12 +734,6 @@ body,
   margin: 0 1px;
   vertical-align: middle;
 }
-.bottomActionPrimary {
-  color: var(--ml-go);
-}
-.bottomActionPrimary:hover {
-  color: var(--ml-go-hover);
-}
 /* Toms / Stickings are "on": the menu items carry the state (groove_writer.js adds .ClickToHide) */
 body:has(#showHideTomsButton.ClickToHide) #bottomToms,
 body:has(#stickingsButton.ClickToHide) #bottomStickings {
@@ -964,6 +958,116 @@ div.navMenu li.grooveListHeaderLI {
 }
 .navModalCancel:hover {
   background: var(--ml-control-hover);
+}
+
+/* Share Your Groove dialog: a close (x) at the top right, the link in a pill field, the Short link /
+ * Embed code choices, and the Share (networks list) and Copy buttons */
+#fullURLPopupCard {
+  position: relative;
+  overflow: visible; /* the Share button's list of networks opens below the card */
+}
+#fullURLPopupCloseButton {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--ml-text-muted);
+  font-size: 18px;
+  cursor: pointer;
+}
+#fullURLPopupCloseButton:hover {
+  background: var(--ml-control);
+  color: var(--ml-text);
+}
+#fullURLPopupTitle {
+  padding-right: 40px;
+}
+#fullURLPopupSubTitle {
+  margin: -6px 0 16px;
+  color: var(--ml-text-muted);
+  font-size: 14px;
+  line-height: 1.45;
+}
+#fullURLPopupTextField {
+  text-overflow: ellipsis;
+}
+#fullURLPopupCheckboxes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 24px;
+  margin: 14px 4px 20px;
+}
+.fullURLPopupCheckboxLabel {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ml-text);
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+}
+#fullURLPopup .fullURLPopupCheckboxLabel input[type='checkbox'] {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--ml-accent);
+  cursor: pointer;
+}
+#fullURLPopupCopyButton,
+#fullURLPopup share-button {
+  display: flex;
+  flex: 1 1 0;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  box-sizing: border-box;
+  height: 48px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 999px;
+  font-family: 'Montserrat', 'Lato', 'Segoe UI', Roboto, sans-serif;
+  font-size: 16px;
+  font-weight: 600;
+  text-transform: none;
+  cursor: pointer;
+}
+#fullURLPopupCopyButton {
+  background: var(--ml-accent);
+  color: var(--ml-paper);
+  box-shadow: 0 6px 18px var(--ml-accent-glow);
+}
+#fullURLPopupCopyButton:hover {
+  background: var(--ml-accent-hover);
+}
+#fullURLPopup share-button,
+#fullURLPopup share-button:hover {
+  display: flex !important; /* the share-button library sets display: initial inline */
+  background: var(--ml-control);
+  color: var(--ml-text);
+}
+#fullURLPopup share-button:hover {
+  background: var(--ml-control-hover);
+}
+/* the share-button library draws its icon (black) at the left edge: put it beside the label, light */
+#fullURLPopup share-button::before {
+  display: block;
+  position: static;
+  flex: none;
+  width: 16px;
+  height: 16px;
+  background-size: contain;
+  filter: invert(1);
+}
+/* its list of networks (each in the network's own colour) as one rounded strip */
+#fullURLPopup share-button .sb-social ul {
+  overflow: hidden;
+  border-radius: 12px;
+  box-shadow: 0 12px 30px var(--ml-shadow);
 }
 
 /* ------------------------------------------------------------ small screens */

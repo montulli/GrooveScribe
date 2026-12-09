@@ -3528,7 +3528,7 @@ function GrooveWriter() {
       var textField = document.getElementById('fullURLPopupTextField');
       textField.value = fullURL;
 
-      popup.style.display = 'block';
+      popup.classList.add('open');
 
       // select the URL for copy/paste
       textField.focus();
@@ -3545,7 +3545,7 @@ function GrooveWriter() {
       ui: {
         flyout: 'bottom center', // change the flyout direction of the shares. chose from `top left`, `top center`, `top right`, `bottom left`, `bottom right`, `bottom center`, `middle left`, or `middle right` [Default: `top center`]
         button_font: false, // include the Lato font set from the Google Fonts API. [Default: `true`]
-        buttonText: 'SHARE', // change the text of the button, [Default: `Share`]
+        buttonText: 'Share', // change the text of the button, [Default: `Share`]
         icon_font: false, // include the minified Entypo font set. [Default: `true`]
       },
       networks: {
@@ -3602,6 +3602,8 @@ function GrooveWriter() {
     fillInShortenedURLInFullURLPopup(get_FullURLForPage(), 'fullURLPopupTextField');
   };
 
+  var copyLabelTimer = null; // puts the Copy button's label back after "Copied"
+
   root.copyShareURLToClipboard = function () {
     var copyText = document.getElementById('fullURLPopupTextField');
 
@@ -3610,12 +3612,22 @@ function GrooveWriter() {
     copyText.setSelectionRange(0, 99999);
 
     document.execCommand('copy');
+
+    // say so on the button for a moment
+    var label = document.getElementById('fullURLPopupCopyLabel');
+    if (label) {
+      label.textContent = 'Copied';
+      clearTimeout(copyLabelTimer);
+      copyLabelTimer = setTimeout(function () {
+        label.textContent = 'Copy';
+      }, 1500);
+    }
   };
 
   root.close_FullURLPopup = function () {
     var popup = document.getElementById('fullURLPopup');
 
-    if (popup) popup.style.display = 'none';
+    if (popup) popup.classList.remove('open');
   };
 
   function fillInShortenedURLInFullURLPopup(fullURL, cssIdOfTextFieldToFill) {
