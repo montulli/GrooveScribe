@@ -691,6 +691,16 @@ test.describe('bottom action row', () => {
     await page.click('#embedCodeCheckbox');
     expect(await page.inputValue('#fullURLPopupTextField')).toMatch(/^<iframe /);
 
+    // Share offers Facebook, Reddit and Email (no Twitter)
+    await page.click('#fullURLPopup share-button');
+    const networks = page.locator('#fullURLPopup .sb-social li.enabled');
+    await expect(networks).toHaveCount(3);
+    expect(await networks.evaluateAll((lis) => lis.map((li) => li.classList[0]))).toEqual([
+      'facebook',
+      'reddit',
+      'email',
+    ]);
+
     await page.click('#fullURLPopupCloseButton');
     await expect(dialog).toBeHidden();
     await page.click('#bottomShare');

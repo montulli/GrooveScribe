@@ -3566,11 +3566,7 @@ function GrooveWriter() {
           enabled: false,
         },
         twitter: {
-          before: function () {
-            this.url = encodeURIComponent(document.getElementById('fullURLPopupTextField').value);
-            this.description =
-              'Check out this groove:  ' + document.getElementById('fullURLPopupTextField').value;
-          },
+          enabled: false,
         },
         reddit: {
           before: function () {
