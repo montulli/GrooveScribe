@@ -225,8 +225,18 @@ test.describe('hamburger menu', () => {
       .split('% singles on the "1"')[1]
       .split('\n')
       .find((line) => line.includes('^g')); // the hands-and-feet voice (not the stickings line)
-    expect(bar.match(/\^d,/g)).toHaveLength(4); // hi-hat foot
+    expect(bar.match(/\^d,/g)).toHaveLength(4); // hi-hat foot: the written one on the "&" is replaced
     expect(bar.match(/F\^d,/g)).toHaveLength(2); // kick & hi-hat foot on 1 and 3
+
+    // every written hi-hat foot is replaced, even in the Ostinato (no permutation notes at all)
+    await page.goto(page.url().replace(/&PermOpts=[^&]*/, '') + '&PermOpts=O');
+    await page.waitForSelector('#svgTarget svg');
+    const ostinato = (await page.inputValue('#ABCsource'))
+      .split('%Just the Ositnato')[1]
+      .split('\n')
+      .find((line) => line.includes('^g'));
+    expect(ostinato).not.toContain('^d,');
+    expect(ostinato.match(/F/g)).toHaveLength(2); // the kicks stay
   });
 });
 
