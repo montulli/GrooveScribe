@@ -730,6 +730,12 @@ body,
 .sticking_right {
   color: var(--ml-border-strong);
 }
+/* the hi-hat foot "x" under a kick: the same size as the Hi-Hat row's "x", centred under the circle */
+.kick_splash {
+  top: 27px;
+  left: 5px;
+  font-size: 24px;
+}
 /* an off sticking shows only a faint R; the L stays hidden until it is chosen */
 .sticking_left {
   color: transparent;
