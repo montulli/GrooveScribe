@@ -436,7 +436,8 @@ body,
   overflow: hidden;
 }
 /* Permutation Options (Permutations menu): a card like the note grid, titled like the dialogs,
-   with rows split by thin lines and blue tick boxes like the share box's */
+   with rows split by thin lines and green tick boxes (green, like the play button, for some colour
+   variety next to the blue notes) */
 #PermutationOptions.displayed {
   box-sizing: border-box;
   margin-bottom: 20px;
@@ -493,8 +494,8 @@ body,
   content: '';
 }
 #PermutationOptions .myCheckbox:checked + label:before {
-  background: var(--ml-accent);
-  border-color: var(--ml-accent);
+  background: var(--ml-go);
+  border-color: var(--ml-go);
   color: var(--ml-paper);
   content: '\f00c';
 }
