@@ -1026,7 +1026,12 @@ div.navMenu li.grooveListHeaderLI {
   font-size: 16px;
 }
 .navModalDivider {
+  margin: 14px 0;
   border-color: var(--ml-border);
+}
+/* Groove Setup ends on the Comment field: space it from the buttons as the dropdown rows used to be */
+.navModalRowStacked + .navModalButtons {
+  margin-top: 18px;
 }
 .navModalButtons {
   gap: 10px;
