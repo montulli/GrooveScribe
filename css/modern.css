@@ -516,13 +516,15 @@ body,
   background: transparent;
   color: var(--ml-text-muted);
 }
-/* the Stickings label looks like the Hi-Hat / Snare / Kick labels below it */
+/* the Stickings label looks like the Hi-Hat / Snare / Kick labels below it, at 70% of their size so it
+ * is as wide as "Hi-Hat" under it; the 34px line centres it on its bar */
 .stickings-label {
-  height: 27px; /* same 34px row, text 2px higher: centred on its bar */
+  height: 34px;
   margin-left: 18px;
-  padding-top: 7px;
+  padding-top: 0;
   padding-left: 0;
-  font-size: inherit;
+  font-size: 0.7em;
+  line-height: 34px;
   text-align: left;
   color: var(--ml-text);
 }
