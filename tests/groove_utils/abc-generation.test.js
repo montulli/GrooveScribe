@@ -110,7 +110,7 @@ describe('GrooveUtils ABC notation generation', () => {
           '%%topspace 10px\n' +
           '%%titlefont calibri 20\n' +
           '%%partsfont calibri 16\n' +
-          '%%gchordfont calibri 16\n' +
+          '%%gchordfont serif 16\n' +
           '%%annotationfont calibri 16\n' +
           '%%infofont calibri 16\n' +
           '%%textfont calibri 16\n' +
@@ -321,7 +321,7 @@ describe('GrooveUtils ABC notation generation', () => {
           '%%topspace 10px\n' +
           '%%titlefont calibri 20\n' +
           '%%partsfont calibri 16\n' +
-          '%%gchordfont calibri 16\n' +
+          '%%gchordfont serif 16\n' +
           '%%annotationfont calibri 16\n' +
           '%%infofont calibri 16\n' +
           '%%textfont calibri 16\n' +

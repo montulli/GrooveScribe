@@ -120,8 +120,8 @@ describe('HTMLforStaffContainer', () => {
       expect(html).toContain('class="kick-container"');
 
       // Row labels, each wired to noteLabelClick with this baseindex.
-      expect(html).toContain('>STICKINGS</div>');
-      expect(html).toContain('>Hi-hat</div>');
+      expect(html).toContain('>Stickings</div>');
+      expect(html).toContain('>Hi-Hat</div>');
       expect(html).toContain('id="tom1-label"');
       expect(html).toContain('>Snare</div>');
       expect(html).toContain('id="tom4-label"');

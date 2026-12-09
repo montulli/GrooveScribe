@@ -20,16 +20,16 @@ identical to the Standard kit so the click sounds the same in every kit):
 
 | Note | Sound          | Note | Sound        | Note | Sound              |
 | ---- | -------------- | ---- | ------------ | ---- | ------------------ |
-| A0   | snare ghost    | Gb2  | hi-hat normal | Eb3  | ride              |
+| A0   | snare ghost    | Gb2  | Hi-Hat normal | Eb3  | ride              |
 | Bb0  | snare accent   | G2   | low tom 1    | E3   | stacker            |
-| B1   | kick           | Ab2  | hi-hat foot  | F3   | ride bell          |
-| Db2  | snare cross    | Bb2  | hi-hat open  | E5   | metronome "1"      |
+| B1   | kick           | Ab2  | Hi-Hat foot  | F3   | ride bell          |
+| Db2  | snare cross    | Bb2  | Hi-Hat open  | E5   | metronome "1"      |
 | D2   | snare normal   | C3   | high tom 2   | F5   | metronome click    |
 |      |                | Db3  | crash        | Ab7  | buzz roll          |
 |      |                |      |              | A7   | cow bell           |
 |      |                |      |              | Bb7  | rim click          |
 |      |                |      |              | B7   | flam               |
-|      |                |      |              | C8   | hi-hat accent      |
+|      |                |      |              | C8   | Hi-Hat accent      |
 
 To build a kit from new recordings: record each sound (the originals for the Standard kit are in
 `../NewDrumSamples/WAV (Orig)/`), encode them to OGG and MP3, and put each file's base64 into the

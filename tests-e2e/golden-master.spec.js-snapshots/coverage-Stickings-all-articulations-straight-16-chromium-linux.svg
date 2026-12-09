@@ -3,7 +3,8 @@
 .fill {fill: currentColor}
 .stroke {stroke: currentColor; fill: none; stroke-width: .7}
 .f1_1 {font:italic 14px serif}
-.f2_1 {font:16px calibri}
+.f2_1 {font:16px serif}
+.f3_1 {font:16px calibri}
 </style><defs>
 <path id="pclef" class="stroke" style="stroke-width:1.4" d="m-4 10h5.4v-20h-5.4v20"></path>
 <ellipse id="hd" rx="4.1" ry="2.9" transform="rotate(-20)" class="fill"></ellipse>
@@ -12,13 +13,13 @@
 	<path d="m-4 0l8 -2l-8 -2" style="stroke-width:1.2"></path>
 </g>
 </defs><g transform="scale(0.75)"><g transform="translate(0,78.70)">
-<text class="f2_1" x="43.80" y="-42.56">R</text>
-<text class="f2_1" x="87.47" y="-42.56">L</text>
+<text class="f2_1" x="44.02" y="-42.56">R</text>
+<text class="f2_1" x="87.66" y="-42.56">L</text>
 <text class="f2_1" x="127.04" y="-42.56">R/L</text>
-<text class="f2_1" x="173.61" y="-42.56">R</text>
-<text class="f2_1" x="217.28" y="-42.56">L</text>
+<text class="f2_1" x="173.83" y="-42.56">R</text>
+<text class="f2_1" x="217.47" y="-42.56">L</text>
 <text class="f2_1" x="256.85" y="-42.56">R/L</text>
-<text class="f2_1" x="302.64" y="-42.56">&amp;</text>
+<text class="f2_1" x="302.89" y="-42.56">&amp;</text>
 </g>
 <path class="stroke" d="m736.00 100.04v-24.00"></path>
 <path class="stroke" d="m733.00 100.04v-24.00"></path>
