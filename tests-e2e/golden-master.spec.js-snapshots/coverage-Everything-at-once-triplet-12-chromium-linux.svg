@@ -3,7 +3,8 @@
 .fill {fill: currentColor}
 .stroke {stroke: currentColor; fill: none; stroke-width: .7}
 .f1_1 {font:italic 14px serif}
-.f2_1 {font:16px calibri}
+.f2_1 {font:16px serif}
+.f3_1 {font:16px calibri}
 </style><defs>
 <path id="pclef" class="stroke" style="stroke-width:1.4" d="m-4 10h5.4v-20h-5.4v20"></path>
 <path id="hl" class="stroke" d="m-6 0h12"></path>
@@ -31,10 +32,10 @@
 "<path class="stroke" d="m573.16 -37.36v-3.00l120.55 0.00v3.00"></path>
 <rect fill="white" x="626.83" y="-46.36" width="13.20" height="12"></rect>
 <text style="font:italic 12px serif" x="633.43" y="-36.36" text-anchor="middle">3</text>
-"<text class="f2_1" x="43.80" y="-56.56">R</text>
-<text class="f2_1" x="110.95" y="-56.56">L</text>
+"<text class="f2_1" x="44.02" y="-56.56">R</text>
+<text class="f2_1" x="111.14" y="-56.56">L</text>
 <text class="f2_1" x="174.00" y="-56.56">R/L</text>
-<text class="f2_1" x="234.50" y="-56.56">2</text>
+<text class="f2_1" x="234.66" y="-56.56">2</text>
 </g>
 <path class="stroke" d="m736.00 114.04v-24.00"></path>
 <path class="stroke" d="m733.00 114.04v-24.00"></path>

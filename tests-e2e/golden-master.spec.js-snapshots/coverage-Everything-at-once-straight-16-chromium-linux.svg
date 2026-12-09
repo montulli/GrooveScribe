@@ -3,7 +3,8 @@
 .fill {fill: currentColor}
 .stroke {stroke: currentColor; fill: none; stroke-width: .7}
 .f1_1 {font:italic 14px serif}
-.f2_1 {font:16px calibri}
+.f2_1 {font:16px serif}
+.f3_1 {font:16px calibri}
 </style><defs>
 <path id="pclef" class="stroke" style="stroke-width:1.4" d="m-4 10h5.4v-20h-5.4v20"></path>
 <path id="hl" class="stroke" d="m-6 0h12"></path>
@@ -17,13 +18,13 @@
 <circle id="opend" class="stroke" cx="0" cy="-3" r="2.5"></circle>
 <path id="dplus" class="stroke" style="stroke-width:1.7" d="m0 -0.5v-6m-3 3h6"></path>
 </defs><g transform="scale(0.75)"><g transform="translate(0,94.70)">
-<text class="f2_1" x="43.80" y="-58.56">R</text>
-<text class="f2_1" x="86.31" y="-58.56">L</text>
+<text class="f2_1" x="44.02" y="-58.56">R</text>
+<text class="f2_1" x="86.51" y="-58.56">L</text>
 <text class="f2_1" x="133.91" y="-58.56">R/L</text>
-<text class="f2_1" x="188.50" y="-58.56">R</text>
-<text class="f2_1" x="231.01" y="-58.56">L</text>
+<text class="f2_1" x="188.72" y="-58.56">R</text>
+<text class="f2_1" x="231.21" y="-58.56">L</text>
 <text class="f2_1" x="269.43" y="-58.56">R/L</text>
-<text class="f2_1" x="314.06" y="-58.56">&amp;</text>
+<text class="f2_1" x="314.31" y="-58.56">&amp;</text>
 </g>
 <path class="stroke" d="m736.00 116.04v-24.00"></path>
 <path class="stroke" d="m733.00 116.04v-24.00"></path>

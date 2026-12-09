@@ -35,17 +35,17 @@
   {
    "id": null,
    "onclick": "myGrooveWriter.notePopupClick(\"hh\",\"normal\");",
-   "text": "Hi-hat normal"
+   "text": "Hi-Hat normal"
   },
   {
    "id": null,
    "onclick": "myGrooveWriter.notePopupClick(\"hh\",\"open\");",
-   "text": "Hi-hat open"
+   "text": "Hi-Hat open"
   },
   {
    "id": null,
    "onclick": "myGrooveWriter.notePopupClick(\"hh\",\"accent\");",
-   "text": "Hi-hat accent"
+   "text": "Hi-Hat accent"
   },
   {
    "id": null,
@@ -104,7 +104,7 @@
   {
    "id": null,
    "onclick": "myGrooveWriter.notePopupClick(\"tom4\",\"normal\");",
-   "text": "Tom Normal"
+   "text": "Floor Normal"
   }
  ],
  "snareContextMenu": [
@@ -158,12 +158,12 @@
   {
    "id": null,
    "onclick": "myGrooveWriter.notePopupClick(\"kick\",\"splash\");",
-   "text": "Hi-hat foot"
+   "text": "Hi-Hat foot"
   },
   {
    "id": null,
    "onclick": "myGrooveWriter.notePopupClick(\"kick\",\"kick_and_splash\");",
-   "text": "Kick & Hi-hat foot"
+   "text": "Kick & Hi-Hat foot"
   }
  ],
  "stickingsLabelContextMenu": [
@@ -202,12 +202,12 @@
   {
    "id": null,
    "onclick": "myGrooveWriter.noteLabelPopupClick(\"hh\",\"all_off\");",
-   "text": "all Hi-hats Off"
+   "text": "all Hi-Hats Off"
   },
   {
    "id": null,
    "onclick": "myGrooveWriter.noteLabelPopupClick(\"hh\",\"all_on\");",
-   "text": "all Hi-hats On"
+   "text": "all Hi-Hats On"
   },
   {
    "id": null,
@@ -256,17 +256,17 @@
   {
    "id": null,
    "onclick": "myGrooveWriter.noteLabelPopupClick(\"tom4\",\"all_off\");",
-   "text": "all Toms Off"
+   "text": "all Floor Off"
   },
   {
    "id": null,
    "onclick": "myGrooveWriter.noteLabelPopupClick(\"tom4\",\"all_on\");",
-   "text": "all Toms On"
+   "text": "all Floor On"
   },
   {
    "id": "mute_tom4_menu_item",
    "onclick": "myGrooveWriter.noteLabelPopupClick(\"tom4\",\"mute\");",
-   "text": "mute tom sound"
+   "text": "mute floor sound"
   },
   {
    "id": null,
