@@ -246,6 +246,37 @@ test.describe('hamburger menu', () => {
     expect(await visibleFeet()).toBe(8);
   });
 
+  test('a hi-hat foot note keeps its empty kick circle, and its "x" matches the Hi-Hat row\'s', async ({
+    page,
+  }) => {
+    // a foot alone on 1, kick & foot on its "&", a kick alone on 2
+    await loadGroove(
+      page,
+      '/index.html?TimeSig=4/4&Div=16&Measures=1&H=|x-x-x-x-x-x-x-x-|&S=|----o-------o---|&K=|x-X-o-----------|'
+    );
+    const look = (n) =>
+      page.evaluate((n) => {
+        const circle = getComputedStyle(document.getElementById('kick_circle' + n));
+        const foot = document.getElementById('kick_splash' + n).getBoundingClientRect();
+        const kick = document.getElementById('kick_circle' + n).getBoundingClientRect();
+        return {
+          border: circle.borderTopColor,
+          fill: circle.backgroundColor,
+          footSize: getComputedStyle(document.getElementById('kick_splash' + n)).fontSize,
+          offCentre: Math.abs(foot.left + foot.width / 2 - (kick.left + kick.width / 2)),
+        };
+      }, n);
+    const empty = await look(1); // no kick, no foot: an empty circle
+    const footOnly = await look(0);
+    expect(footOnly.border).toBe(empty.border); // the circle shows, unfilled
+    expect(footOnly.fill).toBe(empty.fill);
+    expect(footOnly.footSize).toBe(
+      await page.evaluate(() => getComputedStyle(document.getElementById('hh_cross0')).fontSize)
+    );
+    expect(footOnly.offCentre).toBeLessThan(1.5);
+    expect((await look(2)).fill).toBe(ACCENT_BLUE_LIGHT); // kick & foot: a filled circle
+  });
+
   test('Stepped Hats steps the hi-hat foot and keeps your kicks', async ({ page }) => {
     // kicks on 1 and 3, and a hi-hat foot on the "&" of 1 that the permutation replaces
     await loadGroove(

@@ -349,22 +349,19 @@ function GrooveWriter() {
         if (make_sound) play_single_note_for_note_setting(constant_OUR_MIDI_KICK_NORMAL);
         break;
       case 'splash':
+        // the hi-hat foot "x" sits under an empty kick circle, so the kick can still be clicked on
         document.getElementById('kick_splash' + id).style.color = constant_note_on_color_hex;
-        if (hidesHiHatFoot()) {
-          // Stepped Hats hides the foot (modern.css): show the note as an empty kick circle
-          document.getElementById('kick_circle' + id).style.backgroundColor =
-            constant_note_off_color_hex;
-          document.getElementById('kick_circle' + id).style.borderColor =
-            constant_note_border_color_hex;
-        } else {
-          document.getElementById('kick_circle' + id).style.borderColor =
-            constant_note_hidden_color_rgb;
-        }
+        document.getElementById('kick_circle' + id).style.backgroundColor =
+          constant_note_off_color_hex;
+        document.getElementById('kick_circle' + id).style.borderColor =
+          constant_note_border_color_hex;
         if (make_sound) play_single_note_for_note_setting(constant_OUR_MIDI_HIHAT_FOOT);
         break;
       case 'kick_and_splash':
         document.getElementById('kick_circle' + id).style.backgroundColor =
           constant_note_on_color_hex;
+        document.getElementById('kick_circle' + id).style.borderColor =
+          constant_note_border_color_hex;
         document.getElementById('kick_splash' + id).style.color = constant_note_on_color_hex;
         if (make_sound) play_single_note_for_note_setting(constant_OUR_MIDI_HIHAT_FOOT);
         if (make_sound) play_single_note_for_note_setting(constant_OUR_MIDI_KICK_NORMAL);
@@ -1323,17 +1320,10 @@ function GrooveWriter() {
     return cur_state == constant_ABC_KI_SandK || cur_state == constant_ABC_KI_Normal;
   }
 
-  // show or hide the hi-hat foot notes to match the permutation mode, repainting the kick row
+  // show or hide the hi-hat foot notes (modern.css hides them in Stepped Hats mode)
   function applySteppedHatsGridLook() {
     var grid = document.getElementById('musicalInput');
-    if (!grid || grid.classList.contains('steppedHatsMode') == hidesHiHatFoot()) return;
-    grid.classList.toggle('steppedHatsMode', hidesHiHatFoot());
-    document.querySelectorAll('.kick_circle').forEach(function (circle) {
-      var id = circle.id.replace('kick_circle', '');
-      var state = get_kick_state(id, 'ABC');
-      if (state == constant_ABC_KI_Splash || state == constant_ABC_KI_SandK)
-        set_kick_state(id, state == constant_ABC_KI_Splash ? 'splash' : 'kick_and_splash', false);
-    });
+    if (grid) grid.classList.toggle('steppedHatsMode', hidesHiHatFoot());
   }
 
   root.noteLabelPopupClick = function (instrument, action) {
