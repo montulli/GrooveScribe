@@ -714,18 +714,26 @@ body,
   font-weight: bold;
 }
 /* The kick row keeps room under its circles for the hi-hat foot "x". While a measure has no hi-hat
- * foot note that room is empty, so trim it: the space under the rows then matches the space above. */
-.notes-row-container:not(:has(.kick_splash[style*='61, 155, 255'])) .kick-container {
+ * foot note that room is empty, so trim it: the space under the rows then matches the space above.
+ * The Stepped Hats permutation replaces the hi-hat foot notes, so it hides them (they come back when
+ * the mode is turned off; groove_writer.js applySteppedHatsGridLook) and trims the room too. */
+#musicalInput.steppedHatsMode .kick_splash {
+  visibility: hidden;
+}
+.notes-row-container:not(:has(.kick_splash[style*='61, 155, 255'])) .kick-container,
+#musicalInput.steppedHatsMode .kick-container {
   height: 38px;
 }
-.notes-row-container:not(:has(.kick_splash[style*='61, 155, 255'])) .kick-label {
+.notes-row-container:not(:has(.kick_splash[style*='61, 155, 255'])) .kick-label,
+#musicalInput.steppedHatsMode .kick-label {
   height: 40px;
 }
-.notes-row-container:not(:has(.kick_splash[style*='61, 155, 255']))
-  .background-highlight-container {
+.notes-row-container:not(:has(.kick_splash[style*='61, 155, 255'])) .background-highlight-container,
+#musicalInput.steppedHatsMode .background-highlight-container {
   height: 172px;
 }
-.notes-row-container:not(:has(.kick_splash[style*='61, 155, 255'])) .bg-highlight {
+.notes-row-container:not(:has(.kick_splash[style*='61, 155, 255'])) .bg-highlight,
+#musicalInput.steppedHatsMode .bg-highlight {
   height: 174px;
 }
 #addMeasureButton {

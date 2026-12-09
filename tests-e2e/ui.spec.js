@@ -201,6 +201,49 @@ test.describe('hamburger menu', () => {
     ]);
   });
 
+  test('Stepped Hats hides the written hi-hat foot notes in the grid, and keeps them', async ({
+    page,
+  }) => {
+    const K = () => new URL(page.url()).searchParams.get('K');
+    const visibleFeet = () =>
+      page
+        .locator('.kick_splash')
+        .evaluateAll(
+          (els) =>
+            els.filter(
+              (e) =>
+                getComputedStyle(e).visibility !== 'hidden' &&
+                e.style.color.includes('61, 155, 255')
+            ).length
+        );
+    // kick & foot on 1 and 3, and a foot on every other 8th note
+    await loadGroove(
+      page,
+      '/index.html?TimeSig=4/4&Div=16&Measures=1&H=|x-x-x-x-x-x-x-x-|&S=|----o-------o---|&K=|X-x-x-x-X-x-x-x-|'
+    );
+    expect(await visibleFeet()).toBe(8);
+    await openGroup(page, 'permutationAnchor');
+    await page.click('#permutationContextMenu li:has-text("Stepped Hats")');
+    await expect(page.locator('#musicalInput')).toHaveClass(/steppedHatsMode/);
+    expect(await visibleFeet()).toBe(0);
+    expect(K()).toBe('|X-x-x-x-X-x-x-x-|'); // still written, just hidden
+
+    // a click turns only the kick on or off: the hidden foot stays
+    await page.click('#kick_circle2');
+    expect(K()).toBe('|X-X-x-x-X-x-x-x-|');
+    await page.click('#kick_circle0');
+    expect(K()).toBe('|x-X-x-x-X-x-x-x-|');
+    await page.click('#kick_circle2');
+    await page.click('#kick_circle0');
+    expect(K()).toBe('|X-x-x-x-X-x-x-x-|');
+
+    // back to normal editing: the hi-hat foot notes show again
+    await openGroup(page, 'permutationAnchor');
+    await page.click('#permutationContextMenu li:has-text("None")');
+    await expect(page.locator('#musicalInput')).not.toHaveClass(/steppedHatsMode/);
+    expect(await visibleFeet()).toBe(8);
+  });
+
   test('Stepped Hats steps the hi-hat foot and keeps your kicks', async ({ page }) => {
     // kicks on 1 and 3, and a hi-hat foot on the "&" of 1 that the permutation replaces
     await loadGroove(
