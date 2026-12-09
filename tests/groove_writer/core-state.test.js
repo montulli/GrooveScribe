@@ -393,10 +393,30 @@ describe('GrooveWriter core state & undo/redo', () => {
       gw.changeDivision(48);
 
       expect(alertSpy).toHaveBeenCalledTimes(1);
-      expect(alertSpy.mock.calls[0][0]).toMatch(/MIXED subdivision/);
+      expect(alertSpy.mock.calls[0][0]).toMatch(/Mixed subdivision/);
       expect(gw.notesPerMeasure()).toBe(48); // the alert is informational only; it does not reject the change
 
       alertSpy.mockRestore();
+    });
+
+    it('on a page with the message box (#messageModal), the notice opens there instead of an alert()', () => {
+      document.body.insertAdjacentHTML(
+        'beforeend',
+        '<div id="messageModal" class="navModal"><div id="messageModalTitle"></div>' +
+          '<div id="messageModalText"></div><button id="messageModalOK"></button></div>'
+      );
+      const alertSpy = vi.spyOn(window, 'alert').mockImplementation(() => {});
+
+      gw.changeDivision(48);
+
+      expect(alertSpy).not.toHaveBeenCalled();
+      expect(document.getElementById('messageModal').classList.contains('open')).toBe(true);
+      expect(document.getElementById('messageModalTitle').textContent).toBe('Mixed Division');
+      expect(document.getElementById('messageModalText').textContent).toMatch(/Mixed subdivision/);
+      expect(gw.notesPerMeasure()).toBe(48);
+
+      alertSpy.mockRestore();
+      document.getElementById('messageModal').remove();
     });
 
     // The source also guards two genuinely-rejecting cases with alert() + early
