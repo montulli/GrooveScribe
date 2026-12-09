@@ -562,7 +562,11 @@ export function buildPermutationOptionsHTML(permutationType, usingTriplets) {
 
   var optionTypeArray = permutationOptionTypes(permutationType, usingTriplets);
 
-  var newHTML = '<span id="PermutationOptionsHeader">Permutation Options</span>\n';
+  // the title, with an Edit Groove button beside it (turns permutations off: GrooveWriter.permutationEditGroove)
+  var newHTML =
+    '<div id="PermutationOptionsHeaderRow"><span id="PermutationOptionsHeader">Permutation Options</span>' +
+    '<button type="button" id="permutationEditGrooveButton" onclick="myGrooveWriter.permutationEditGroove()">' +
+    '<i class="fa fa-pencil"></i> Edit Groove</button></div>\n';
 
   newHTML += '<span class="PermutationOptionWrapper">';
 

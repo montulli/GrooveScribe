@@ -189,15 +189,17 @@ test.describe('hamburger menu', () => {
     await expect(page.locator('#permutationContextMenu')).toBeHidden();
   });
 
-  test('Permutations offers Kick, Snare and Stepped Hats permutations in 4/4', async ({ page }) => {
+  test('Permutations offers None, Kick Drum, Snare Drum and Stepped Hats in 4/4', async ({
+    page,
+  }) => {
     await openGroup(page, 'permutationAnchor');
     await expect(page.locator('#permutationContextMenu')).toBeVisible();
     await expect(page.locator('#permutationDisabledContextMenu')).toBeHidden();
     await expect(page.locator('#permutationContextMenu li')).toHaveText([
       'None',
-      'Kick Permutation',
-      'Snare Permutation',
-      'Stepped Hats Permutation',
+      'Kick Drum',
+      'Snare Drum',
+      'Stepped Hats',
     ]);
   });
 
@@ -1273,6 +1275,48 @@ test.describe('permutations in links', () => {
     await expect(page.locator('#PermuationOptionsQuads')).toBeChecked();
     expect(await getSvg(page)).toBe(svg);
     expect(page.url()).toBe(shared);
+  });
+
+  test('Edit Groove turns permutations off; choosing the mode again brings its options back', async ({
+    page,
+  }) => {
+    const rowsShown = () =>
+      page.evaluate(() =>
+        ['.kick', '.snare'].map((s) => getComputedStyle(document.querySelector(s)).visibility)
+      );
+    await page.evaluate(() => window.myGrooveWriter.permutationPopupClick('kick_16ths'));
+    await page.click('label[for=PermuationOptionsSingles_sub2]');
+    await page.click('label[for=PermuationOptionsQuads]');
+    expect(perm(page)).toEqual(['kick', 'S134.D1234.U12.Q']);
+
+    // the button sits on the title's line
+    const [title, button] = await Promise.all(
+      ['#PermutationOptionsHeader', '#permutationEditGrooveButton'].map((s) =>
+        page.locator(s).boundingBox()
+      )
+    );
+    expect(Math.abs(title.y + title.height / 2 - (button.y + button.height / 2))).toBeLessThan(3);
+    expect(button.x).toBeGreaterThan(title.x + title.width);
+
+    await page.click('#permutationEditGrooveButton');
+    expect(perm(page)).toEqual([null, null]);
+    await expect(page.locator('#PermutationOptions')).not.toHaveClass(/displayed/);
+    expect(await rowsShown()).toEqual(['visible', 'visible']);
+
+    await page.evaluate(() => window.myGrooveWriter.permutationPopupClick('kick_16ths'));
+    expect(perm(page)).toEqual(['kick', 'S134.D1234.U12.Q']);
+    await expect(page.locator('#PermuationOptionsSingles_sub2')).not.toBeChecked();
+    await expect(page.locator('#PermuationOptionsQuads')).toBeChecked();
+
+    // each mode keeps its own: Snare Drum starts on its defaults
+    await page.evaluate(() => window.myGrooveWriter.permutationPopupClick('snare_16ths'));
+    expect(perm(page)).toEqual(['snare', null]);
+
+    // a different groove starts afresh
+    await page.click('#permutationEditGrooveButton');
+    await page.evaluate(() => window.myGrooveWriter.loadNewGroove(window.location.search));
+    await page.evaluate(() => window.myGrooveWriter.permutationPopupClick('kick_16ths'));
+    expect(perm(page)).toEqual(['kick', null]);
   });
 
   test('undo steps back through the options, then out of permutation mode', async ({ page }) => {
