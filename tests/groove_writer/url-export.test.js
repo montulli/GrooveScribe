@@ -490,7 +490,7 @@ describe('GrooveWriter url-export (js/groove_writer.js)', () => {
 
       gw.PNGSaveAs();
 
-      expect(alertSpy).toHaveBeenCalledWith("Sorry, this browser can't export PNG images");
+      expect(alertSpy).toHaveBeenCalledWith("Sorry, this browser can't export PNG images.");
       // Pablo(...) (the SVG-wrapping call) is never reached in this branch.
       expect(PabloFn).not.toHaveBeenCalled();
     });

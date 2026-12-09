@@ -409,6 +409,19 @@
 			</div>
 		</div>
 
+		<!-- Message box: GrooveScribe's notices (what Mixed Division does, a subdivision that does not fit
+		     the time signature, a failed PNG download) in the dialogs' look rather than the browser's alert().
+		     Filled and opened by showMessage() in groove_writer.js; OK or a tap on the backdrop closes it. -->
+		<div id="messageModal" class="navModal" role="alertdialog" aria-labelledby="messageModalTitle" aria-describedby="messageModalText">
+			<div id="messageModalCard" class="navModalCard">
+				<div id="messageModalTitle" class="navModalTitle"></div>
+				<div id="messageModalText"></div>
+				<div class="navModalButtons">
+					<button type="button" id="messageModalOK" class="navModalDone">OK</button>
+				</div>
+			</div>
+		</div>
+
 
 		<!-- Metronome "Auto speed up" settings dialog (opened from the metronome Options menu), hidden by default.
 		     Same look as the other dialogs (.navModal); open/closed via the .open class.

@@ -20,8 +20,8 @@ build step). A groove is encoded in the URL, rendered to sheet music as SVG
 
 | Command                | Expectation                                                                                                                                                                                                                                                                                                                |
 | ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `npm test`             | Vitest unit suite — **833 pass**                                                                                                                                                                                                                                                                                           |
-| `npm run test:e2e`     | Playwright golden-master + UI flows — **201 pass**. Byte-identical SVG+MIDI snapshots; this is the real proof that a refactor changed nothing functional. Finishes in <5 min by design. The `playback.spec.js` timing tests can fail on a busy or audio-less machine (no notes heard); rerun them before blaming a change. |
+| `npm test`             | Vitest unit suite — **834 pass**                                                                                                                                                                                                                                                                                           |
+| `npm run test:e2e`     | Playwright golden-master + UI flows — **207 pass**. Byte-identical SVG+MIDI snapshots; this is the real proof that a refactor changed nothing functional. Finishes in <5 min by design. The `playback.spec.js` timing tests can fail on a busy or audio-less machine (no notes heard); rerun them before blaming a change. |
 | `npm run lint`         | ESLint — **0 errors** (~29 SonarJS _warnings_ are an accepted refactor backlog, not failures)                                                                                                                                                                                                                              |
 | `npm run typecheck`    | `tsc --noEmit` checkJs via JSDoc — ~220 known errors baseline; changes should be typecheck-**neutral**                                                                                                                                                                                                                     |
 | `npm run knip`         | no unused exports/files                                                                                                                                                                                                                                                                                                    |
@@ -150,6 +150,10 @@ Entry/support: `main.js` (index.html bootstrap, wires `window.myGrooveWriter` et
   Load order in `index.html`: theme, editor, player, nav, modern.
   Embeds load theme + player (via `groove_display.js`). `tests/theme.test.js` fails on an unused stylesheet.
   Popup menus opened from the hamburger menu / metronome Options carry the class `navMenu`.
+  Dialogs are `.navModal` (open while they have the class `open`; `hamburgerMenu.js` closes them on Done / Cancel /
+  backdrop): Groove Setup, Auto Speed Up, Share Your Groove (`#fullURLPopup`) and the message box (`#messageModal`).
+  Show a notice with `showMessage(title, text)` in groove_writer.js, not `alert()` (it falls back to `alert()` on a
+  page without the box, as in the unit-test fixtures).
 - **Colours live in `css/theme.css` only.** Our stylesheets contain no colour values: they use the
   variables defined there (a palette, plus role names such as `--page-bg`). Restyle by editing that file.
   Any page that loads our CSS must also link `css/theme.css` (embed pages get it from `groove_display.js`).

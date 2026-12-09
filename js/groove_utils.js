@@ -247,10 +247,16 @@ function GrooveUtils() {
     root.visible_context_menu = contextMenu;
 
     // Check for screen visibility of the bottom of the menu
-    if (contextMenu.offsetTop + contextMenu.clientHeight > document.documentElement.clientHeight) {
+    if (contextMenu.offsetTop + contextMenu.offsetHeight > document.documentElement.clientHeight) {
       // the menu has gone off the bottom of the screen
       contextMenu.style.top =
-        document.documentElement.clientHeight - contextMenu.clientHeight + 'px';
+        document.documentElement.clientHeight - contextMenu.offsetHeight + 'px';
+    }
+    // ... or off its right edge (a menu sized to its longest item can be wider than its caller allowed for)
+    var menuRect = contextMenu.getBoundingClientRect();
+    var screenWidth = document.documentElement.clientWidth;
+    if (menuRect.width && menuRect.right > screenWidth - 4) {
+      contextMenu.style.left = Math.max(4, screenWidth - 4 - menuRect.width) + 'px';
     }
 
     armDocumentClickToCloseContextMenu();
