@@ -128,7 +128,7 @@ export function buildStaffContainerHTML(baseindex, indexStartForNotes, ctx) {
     '>Snare</div>\
 									<div class="tom-label" id="tom4-label" ' +
     labelClickAttrs('tom4', baseindex) +
-    '>Tom</div>\
+    '>Floor</div>\
 									<div class="kick-label" ' +
     labelClickAttrs('kick', baseindex) +
     '>Kick</div>\
@@ -636,7 +636,7 @@ const NOTE_MENUS = {
   ],
   tom4: [
     ['off', 'Off'],
-    ['normal', 'Tom Normal'],
+    ['normal', 'Floor Normal'],
   ],
   snare: [
     ['off', 'Off'],
@@ -679,9 +679,9 @@ const NOTE_LABEL_MENUS = {
     ['cancel', 'cancel'],
   ],
   tom4: [
-    ['all_off', 'all Toms <b>Off</b>'],
-    ['all_on', 'all Toms <b>On</b>'],
-    ['mute', 'mute tom sound', 'mute_tom4_menu_item'],
+    ['all_off', 'all Floor <b>Off</b>'],
+    ['all_on', 'all Floor <b>On</b>'],
+    ['mute', 'mute floor sound', 'mute_tom4_menu_item'],
     ['cancel', 'cancel'],
   ],
   snare: [

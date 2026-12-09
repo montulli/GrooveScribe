@@ -104,7 +104,7 @@
   {
    "id": null,
    "onclick": "myGrooveWriter.notePopupClick(\"tom4\",\"normal\");",
-   "text": "Tom Normal"
+   "text": "Floor Normal"
   }
  ],
  "snareContextMenu": [
@@ -256,17 +256,17 @@
   {
    "id": null,
    "onclick": "myGrooveWriter.noteLabelPopupClick(\"tom4\",\"all_off\");",
-   "text": "all Toms Off"
+   "text": "all Floor Off"
   },
   {
    "id": null,
    "onclick": "myGrooveWriter.noteLabelPopupClick(\"tom4\",\"all_on\");",
-   "text": "all Toms On"
+   "text": "all Floor On"
   },
   {
    "id": "mute_tom4_menu_item",
    "onclick": "myGrooveWriter.noteLabelPopupClick(\"tom4\",\"mute\");",
-   "text": "mute tom sound"
+   "text": "mute floor sound"
   },
   {
    "id": null,
