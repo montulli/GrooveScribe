@@ -2498,7 +2498,10 @@ function GrooveWriter() {
 
       myPablo.download(imageType, filename, function (result) {
         if (result.error) {
-          alert('An error occurred when trying to convert the sheet music to a PNG file.');
+          showMessage(
+            'Download PNG images',
+            'An error occurred when trying to convert the sheet music to a PNG file.'
+          );
         }
       });
     }
@@ -2509,7 +2512,7 @@ function GrooveWriter() {
       if (acceptable) {
         downloadImages('png');
       } else {
-        alert("Sorry, this browser can't export PNG images");
+        showMessage('Download PNG images', "Sorry, this browser can't export PNG images.");
       }
     });
   };
@@ -3928,6 +3931,20 @@ function GrooveWriter() {
   // eg  16th to 8ths or   32nds to 8th note triplets
   // need to re-layout the html notes, change any globals and then reinitialize
   var have_shown_mixed_division_message = false;
+
+  // A notice in GrooveScribe's own message box (#messageModal in index.html, styled like the other
+  // dialogs), or the browser's alert() on a page without one.
+  function showMessage(title, text) {
+    var modal = document.getElementById('messageModal');
+    if (!modal) {
+      window.alert(text);
+      return;
+    }
+    document.getElementById('messageModalTitle').textContent = title;
+    document.getElementById('messageModalText').textContent = text;
+    modal.classList.add('open');
+    document.getElementById('messageModalOK').focus();
+  }
   // Places per measure of the note memory: 840 per quarter note, which every subdivision's places
   // divide (8 for 32nds, 12 for the triplet grid, 5 for quintuplets, 7 for septuplets).
   function noteMemoryPlacesPerMeasure() {
@@ -4065,8 +4082,9 @@ function GrooveWriter() {
   root.changeDivision = function (newDivision) {
     if (newDivision == 48 && !have_shown_mixed_division_message) {
       have_shown_mixed_division_message = true;
-      alert(
-        'The MIXED subdivision allows you to create a combination of triplets and non-triplet notes in one measure.  Set every 3rd note for 16ths and every 6th note for 8th notes'
+      showMessage(
+        'Mixed Division',
+        'The Mixed subdivision lets you combine triplets and non-triplet notes in one measure. Set every 3rd note for 16ths and every 6th note for 8th notes.'
       );
     }
 
@@ -4075,37 +4093,40 @@ function GrooveWriter() {
 
     // check for incompatible odd time signature division   9/8 and 1/4notes for instance or 9/16 and 1/8notes
     if (((newDivision * class_num_beats_per_measure) / class_note_value_per_measure) % 1 != 0) {
-      alert(
+      showMessage(
+        'Subdivision not available',
         '1/' +
           newDivision +
           ' notes are disabled in ' +
           class_num_beats_per_measure +
           '/' +
           class_note_value_per_measure +
-          ' time.  This combination would result in a half note.'
+          ' time. This combination would result in a half note.'
       );
       return;
     }
     if (isNewDivisionTriplets && class_note_value_per_measure != 4) {
-      alert(
+      showMessage(
+        'Subdivision not available',
         'Triplets are disabled in ' +
           class_num_beats_per_measure +
           '/' +
           class_note_value_per_measure +
-          ' time.  Use x/4 time for triplets.'
+          ' time. Use x/4 time for triplets.'
       );
       return;
     }
 
     if (newDivisionTupletSize && class_note_value_per_measure != 4) {
       var tupletName = newDivisionTupletSize == 5 ? 'Quintuplets' : 'Septuplets';
-      alert(
+      showMessage(
+        'Subdivision not available',
         tupletName +
           ' are disabled in ' +
           class_num_beats_per_measure +
           '/' +
           class_note_value_per_measure +
-          ' time.  Use x/4 time for ' +
+          ' time. Use x/4 time for ' +
           tupletName.toLowerCase() +
           '.'
       );

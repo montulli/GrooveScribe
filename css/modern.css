@@ -435,12 +435,43 @@ body,
   border-radius: 16px;
   overflow: hidden;
 }
+/* Permutation Options (Permutations menu): a card like the note grid, titled like the dialogs,
+   with rows split by thin lines and blue tick boxes like the share box's */
 #PermutationOptions.displayed {
+  box-sizing: border-box;
   margin-bottom: 20px;
+  padding: 20px 22px 12px;
   background: var(--ml-card);
   border: 1px solid var(--ml-border);
   border-radius: 22px;
   color: var(--ml-text);
+}
+#PermutationOptionsHeader {
+  display: block;
+  margin-bottom: 8px;
+  font-size: 20px;
+  font-weight: 600;
+}
+#PermutationOptions .PermutationOptionGroup {
+  border-bottom: 1px solid var(--ml-border);
+}
+#PermutationOptions .PermutationOptionGroup:last-child {
+  border-bottom: 0;
+}
+#PermutationOptions .PermutationOption,
+#PermutationOptions .PermutationSubOption {
+  height: auto;
+  padding: 9px 22px 9px 0;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+#PermutationOptions label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 15px;
+  font-weight: 500;
+  cursor: pointer;
 }
 #PermutationOptions input[type='checkbox'] + label {
   color: var(--ml-text);
@@ -449,7 +480,58 @@ body,
   color: var(--ml-text-muted);
 }
 #PermutationOptions .myCheckbox + label:before {
-  color: var(--ml-go);
+  box-sizing: border-box;
+  flex: none;
+  width: 18px;
+  height: 18px;
+  border: 2px solid var(--ml-border-strong);
+  border-radius: 4px;
+  font-size: 11px;
+  line-height: 14px;
+  letter-spacing: 0;
+  text-align: center;
+  content: '';
+}
+#PermutationOptions .myCheckbox:checked + label:before {
+  background: var(--ml-accent);
+  border-color: var(--ml-accent);
+  color: var(--ml-paper);
+  content: '\f00c';
+}
+/* phones: no room for the table, so each option's 1 e & a (or downs / ups) go on a line under it */
+@media screen and (max-width: 660px) {
+  #PermutationOptions.displayed {
+    padding: 16px 16px 8px;
+  }
+  #PermutationOptionsHeader {
+    font-size: 18px;
+  }
+  #PermutationOptions .PermutationOptionWrapper {
+    display: block;
+  }
+  #PermutationOptions .PermutationOptionGroup {
+    display: flex;
+    flex-wrap: wrap;
+    padding: 9px 0;
+  }
+  #PermutationOptions .PermutationOption {
+    display: block;
+    flex: 1 0 100%;
+    padding: 0;
+  }
+  #PermutationOptions .permutationSubOptionContainer {
+    box-sizing: border-box;
+    display: flex;
+    flex: 1 0 100%;
+    flex-wrap: wrap;
+    gap: 0 20px;
+    padding-left: 26px;
+  }
+  #PermutationOptions .PermutationSubOption {
+    display: block;
+    margin-top: 10px;
+    padding: 0;
+  }
 }
 
 /* note grid: dark card, light labels, blue notes */
@@ -848,18 +930,31 @@ div.navMenu li.grooveListHeaderLI {
   background: transparent;
 }
 
-/* the note-grid right-click menus */
+/* the note-grid menus (right-click a note, or click a row label): the same look as the menus above,
+   rows a little shorter so the 11-item Hi-Hat menu fits a phone held sideways (and scrolls if not) */
 .noteContextMenu > ul.list:not(.navMenu) {
+  box-sizing: border-box;
+  width: max-content;
+  min-width: 150px;
+  max-height: calc(100vh - 8px);
+  padding: 6px;
+  overflow-y: auto;
   background: var(--ml-card);
   color: var(--ml-text);
   border: 1px solid var(--ml-border-strong);
-  border-radius: 12px;
+  border-radius: 14px;
   box-shadow: 0 16px 40px var(--ml-shadow);
-  overflow: hidden;
   font-family: 'Montserrat', 'Lato', 'Segoe UI', Roboto, sans-serif;
 }
-.noteContextMenu > ul.list:not(.navMenu) li {
-  border-color: var(--ml-border);
+.noteContextMenu > ul.list:not(.navMenu) li,
+.noteContextMenu > ul.list:not(.navMenu) li:last-child {
+  min-height: 38px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 10px;
+  line-height: 38px;
+  font-size: 15px;
+  white-space: nowrap;
 }
 .noteContextMenu > ul.list:not(.navMenu) li:hover {
   background: var(--ml-accent);
@@ -962,6 +1057,13 @@ div.navMenu li.grooveListHeaderLI {
 
 /* Share Your Groove dialog: a close (x) at the top right, the link in a pill field, the Short link /
  * Embed code choices, and the Share (networks list) and Copy buttons */
+/* the message box (showMessage in groove_writer.js) */
+#messageModalText {
+  margin: -6px 0 20px;
+  color: var(--ml-text-muted);
+  font-size: 15px;
+  line-height: 1.5;
+}
 #fullURLPopupCard {
   position: relative;
   overflow: visible; /* the Share button's list of networks opens below the card */

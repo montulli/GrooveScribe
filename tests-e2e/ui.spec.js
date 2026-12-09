@@ -1195,6 +1195,64 @@ test.describe('permutations in links', () => {
   });
 });
 
+test.describe('menus and notices', () => {
+  test('Mixed Division explains itself in a GrooveScribe message box, not a browser alert', async ({
+    page,
+  }) => {
+    const dialogs = [];
+    page.on('dialog', (d) => {
+      dialogs.push(d.message());
+      return d.dismiss();
+    });
+    await page.goto('/index.html');
+    await page.waitForSelector('#svgTarget svg');
+    await page.click('#sideDivision48');
+    const box = page.locator('#messageModal');
+    await expect(box).toBeVisible();
+    await expect(page.locator('#messageModalTitle')).toHaveText('Mixed Division');
+    await page.click('#messageModalOK');
+    await expect(box).toBeHidden();
+    expect(dialogs).toEqual([]);
+  });
+
+  test('a note menu sizes to its longest item and stays on screen', async ({ page }) => {
+    await page.setViewportSize({ width: 400, height: 800 });
+    await page.goto('/index.html');
+    await page.waitForSelector('#svgTarget svg');
+    const kicks = page.locator('.kick');
+    await kicks.nth((await kicks.count()) - 1).click({ button: 'right' });
+    const menu = page.locator('#kickContextMenu');
+    await expect(menu).toBeVisible();
+    const items = menu.locator('li');
+    for (let i = 0; i < (await items.count()); i++) {
+      const h = (await items.nth(i).boundingBox()).height;
+      expect(h).toBeLessThan(45); // one line each: "Kick & Hi-Hat foot" does not wrap
+    }
+    const box = await menu.boundingBox();
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width).toBeLessThanOrEqual(400);
+  });
+
+  test('Permutation Options fit a phone screen', async ({ page }) => {
+    await page.setViewportSize({ width: 400, height: 800 });
+    await page.goto('/index.html?Perm=kick');
+    const panel = page.locator('#PermutationOptions.displayed');
+    await expect(panel).toBeVisible();
+    const fits = await panel.evaluate((el) => el.scrollWidth <= el.clientWidth);
+    expect(fits).toBe(true);
+  });
+
+  test('the Hi-Hat note menu fits a phone held sideways', async ({ page }) => {
+    await page.setViewportSize({ width: 956, height: 440 });
+    await page.goto('/index.html');
+    await page.waitForSelector('#svgTarget svg');
+    await page.locator('.hi-hat').first().click({ button: 'right' });
+    const box = await page.locator('#hhContextMenu').boundingBox();
+    expect(box.y).toBeGreaterThanOrEqual(0);
+    expect(box.y + box.height).toBeLessThanOrEqual(440);
+  });
+});
+
 test.describe('adding measures', () => {
   test('a fifth measure (and more) is added without a warning popup', async ({ page }) => {
     const dialogs = [];
