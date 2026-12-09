@@ -18,15 +18,15 @@ build step). A groove is encoded in the URL, rendered to sheet music as SVG
 
 ### Verify loop (run after every change; all must stay green)
 
-| Command                | Expectation                                                                                                                                                                             |
-| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `npm test`             | Vitest unit suite — **765 pass**                                                                                                                                                        |
-| `npm run test:e2e`     | Playwright golden-master + UI flows — **131 pass**. Byte-identical SVG+MIDI snapshots; this is the real proof that a refactor changed nothing functional. Finishes in <5 min by design. |
-| `npm run lint`         | ESLint — **0 errors** (~30 SonarJS _warnings_ are an accepted refactor backlog, not failures)                                                                                           |
-| `npm run typecheck`    | `tsc --noEmit` checkJs via JSDoc — ~233 known errors baseline; changes should be typecheck-**neutral**                                                                                  |
-| `npm run knip`         | no unused exports/files                                                                                                                                                                 |
-| `npm run format:check` | Prettier clean (`npm run format` to fix)                                                                                                                                                |
-| `npm run check`        | lint + typecheck + format:check + test in one shot                                                                                                                                      |
+| Command                | Expectation                                                                                                                                                                                                                                                                                                                |
+| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `npm test`             | Vitest unit suite — **833 pass**                                                                                                                                                                                                                                                                                           |
+| `npm run test:e2e`     | Playwright golden-master + UI flows — **201 pass**. Byte-identical SVG+MIDI snapshots; this is the real proof that a refactor changed nothing functional. Finishes in <5 min by design. The `playback.spec.js` timing tests can fail on a busy or audio-less machine (no notes heard); rerun them before blaming a change. |
+| `npm run lint`         | ESLint — **0 errors** (~29 SonarJS _warnings_ are an accepted refactor backlog, not failures)                                                                                                                                                                                                                              |
+| `npm run typecheck`    | `tsc --noEmit` checkJs via JSDoc — ~220 known errors baseline; changes should be typecheck-**neutral**                                                                                                                                                                                                                     |
+| `npm run knip`         | no unused exports/files                                                                                                                                                                                                                                                                                                    |
+| `npm run format:check` | Prettier clean (`npm run format` to fix)                                                                                                                                                                                                                                                                                   |
+| `npm run check`        | lint + typecheck + format:check + test in one shot                                                                                                                                                                                                                                                                         |
 
 Standing rule for all refactoring here: **nothing functional may change** —
 prove it with the golden-master E2E, not by eyeballing.
@@ -178,6 +178,9 @@ Entry/support: `main.js` (index.html bootstrap, wires `window.myGrooveWriter` et
   the rounded running total (11, 10, 11, ...; 26, 25, 26, 25, 26; 18, 19, 18, 18, 19, 18, 18), which keeps
   every beat exactly 128 ticks. `tests/groove_utils/triplet-midi-timing.test.js`
   and `tests/groove_utils/quintuplets.test.js` (quintuplets and septuplets) decode the MIDI to check it.
+- **Link previews** (`index.html` head): Open Graph / Twitter tags point at `images/GrooveScribe_share.png`
+  (1200x630) by its absolute live URL, `https://montulli.github.io/GrooveScribe/images/GrooveScribe_share.png`,
+  since link scrapers need an absolute address and don't run JavaScript. Update it if the site moves.
 - Vendored globals (don't redefine): `Midi`, `MIDI`, `Abc`, `Share`, `ShareButton`, `Pablo`.
 
 ## Refactor status (strangler-fig, ES-module migration)
@@ -185,7 +188,7 @@ Entry/support: `main.js` (index.html bootstrap, wires `window.myGrooveWriter` et
 Steps 1–3 complete: native ESM (no build); pure core extracted; `grooveData` contract
 formalized. **Step 4 (decomposing GrooveWriter) is paused** with the high-value cuts done —
 `permutations.js`, `viewHtml.js`, and the full `gridState.js` read layer are extracted, taking
-`groove_writer.js` from ~5,800 → ~3,870 lines. The remainder is mostly irreducible
+`groove_writer.js` from ~5,800 → ~3,870 lines (~4,200 now, after later features). The remainder is mostly irreducible
 controller/event-handler/DOM-write glue. If resumed, candidate cuts: the UI→grooveData
 **bridge** (`grooveDataFromClickableUI` / `createMidiUrlFromClickableUI` — top-of-graph, needs a
 ctx-bag) or the note **setters** (`set_*_state`, the DOM-**write** counterpart to `gridState`).
