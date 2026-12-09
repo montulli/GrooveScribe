@@ -189,10 +189,44 @@ test.describe('hamburger menu', () => {
     await expect(page.locator('#permutationContextMenu')).toBeHidden();
   });
 
-  test('Permutations offers Kick and Snare permutations in 4/4', async ({ page }) => {
+  test('Permutations offers Kick, Snare and Stepped Hats permutations in 4/4', async ({ page }) => {
     await openGroup(page, 'permutationAnchor');
     await expect(page.locator('#permutationContextMenu')).toBeVisible();
     await expect(page.locator('#permutationDisabledContextMenu')).toBeHidden();
+    await expect(page.locator('#permutationContextMenu li')).toHaveText([
+      'None',
+      'Kick Permutation',
+      'Snare Permutation',
+      'Stepped Hats Permutation',
+    ]);
+  });
+
+  test('Stepped Hats steps the hi-hat foot and keeps your kicks', async ({ page }) => {
+    // kicks on 1 and 3, and a hi-hat foot on the "&" of 1 that the permutation replaces
+    await loadGroove(
+      page,
+      '/index.html?TimeSig=4/4&Div=16&Measures=1&H=|x-x-x-x-x-x-x-x-|&S=|----o-------o---|&K=|o-x-----o-------|'
+    );
+    await openGroup(page, 'permutationAnchor');
+    await page.click('#permutationContextMenu li:has-text("Stepped Hats")');
+    await expect(page.locator('#PermutationOptions')).toHaveClass(/displayed/);
+    expect(new URL(page.url()).searchParams.get('Perm')).toBe('hhfoot');
+    await expect(page.locator('#PermuationOptionsSkipSomeFirstNotes + label')).toHaveText(
+      'Simplify multiple hi-hats'
+    );
+    await expect(page.locator('.kick-container').first()).toBeVisible();
+    await expect(page.locator('.snare-container').first()).toBeVisible();
+
+    // just Singles on the "1": a hi-hat foot on every beat, kick & foot together on 1 and 3
+    await page.goto(page.url().replace(/&PermOpts=[^&]*/, '') + '&PermOpts=S1');
+    await page.waitForSelector('#svgTarget svg');
+    const abc = await page.inputValue('#ABCsource');
+    const bar = abc
+      .split('% singles on the "1"')[1]
+      .split('\n')
+      .find((line) => line.includes('^g')); // the hands-and-feet voice (not the stickings line)
+    expect(bar.match(/\^d,/g)).toHaveLength(4); // hi-hat foot
+    expect(bar.match(/F\^d,/g)).toHaveLength(2); // kick & hi-hat foot on 1 and 3
   });
 });
 

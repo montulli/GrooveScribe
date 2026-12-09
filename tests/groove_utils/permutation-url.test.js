@@ -4,7 +4,7 @@ import { createGrooveData } from '../../js/grooveData.js';
 import { encodePermutationOptions, decodePermutationOptions } from '../../js/permutations.js';
 import { permutationOptionTypes } from '../../js/viewHtml.js';
 
-// Permutation mode travels in links as &Perm=kick / &Perm=snare, and the ticked options as
+// Permutation mode travels in links as &Perm=kick / &Perm=snare / &Perm=hhfoot, and the ticked options as
 // &PermOpts= when they differ from the menu's defaults. Links without permutations are unchanged.
 describe('permutations in links', () => {
   let gu;
@@ -26,6 +26,7 @@ describe('permutations in links', () => {
 
   it('reads Perm= and PermOpts=, ignoring unknown or malformed values', () => {
     expect(parse(GROOVE + '&Perm=kick').permutation).toBe('kick_16ths');
+    expect(parse(GROOVE + '&Perm=hhfoot').permutation).toBe('hhfoot_16ths');
     expect(parse(GROOVE + '&perm=SNARE').permutation).toBe('snare_16ths');
     expect(parse(GROOVE + '&Perm=toString').permutation).toBe('none');
     expect(parse(GROOVE + '&Perm=kick&PermOpts=O.S134.Q').permutationOptions).toBe('O.S134.Q');
@@ -41,6 +42,9 @@ describe('permutations in links', () => {
     const again = parse(url.slice(url.indexOf('?')));
     expect([again.permutation, again.permutationOptions]).toEqual(['snare_16ths', 'A.S1.T24']);
     expect(write(parse(GROOVE + '&Perm=kick'))).toContain('&Perm=kick&');
+    expect(write(parse(GROOVE + '&Perm=hhfoot&PermOpts=K.S13'))).toContain(
+      '&Perm=hhfoot&PermOpts=K.S13'
+    );
     expect(write(data, 'display')).not.toMatch(/Perm/);
   });
 

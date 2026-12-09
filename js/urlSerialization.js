@@ -217,9 +217,9 @@ export function getGrooveDataFromUrlString(encodedURLData, config = {}) {
 }
 
 // the permutation modes as they are named in links
-var PERMUTATION_URL_NAMES = { kick: 'kick_16ths', snare: 'snare_16ths' };
+var PERMUTATION_URL_NAMES = { kick: 'kick_16ths', snare: 'snare_16ths', hhfoot: 'hhfoot_16ths' };
 
-// permutation mode: &Perm=kick / &Perm=snare, with &PermOpts= when the options differ from the
+// permutation mode: &Perm=kick / &Perm=snare / &Perm=hhfoot (stepped hats), with &PermOpts= when the options differ from the
 // defaults (see encodePermutationOptions in permutations.js)
 function readPermutationFromUrl(myGrooveData, encodedURLData) {
   var permutation = String(

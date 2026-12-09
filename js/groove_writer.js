@@ -1088,6 +1088,17 @@ function GrooveWriter() {
         document.getElementById('PermutationOptions').className += ' displayed';
         break;
 
+      case 'hhfoot_16ths': // stepped hats: the hi-hat foot lives on the kick row, whose kicks stay
+        showHideCSS_ClassVisibility('.kick-container', true, true); // show it
+        showHideCSS_ClassVisibility('.snare-container', true, true); // show it
+        while (class_number_of_measures > 1) {
+          root.closeMeasureButtonClick(2);
+        }
+        selectButton(document.getElementById('permutationAnchor'));
+        document.getElementById('PermutationOptions').innerHTML = root.HTMLforPermutationOptions();
+        document.getElementById('PermutationOptions').className += ' displayed';
+        break;
+
       case 'none':
       /* falls through */
       default:
@@ -1417,6 +1428,20 @@ function GrooveWriter() {
   function get_kick16th_permutation_array_minus_some(section) {
     return _perm.get_kick16th_permutation_array_minus_some(section, usingTriplets());
   }
+  // The kick row for permutation section `section`. The kick permutation steps the kick and keeps the
+  // user's hi-hat foot notes; the stepped hats permutation steps the hi-hat foot and keeps their kicks.
+  function permutationKickArray(section, userKickArray) {
+    var simplify = Boolean(checkboxById('PermuationOptionsSkipSomeFirstNotes')?.checked);
+    if (class_permutation_type == 'hhfoot_16ths')
+      return _perm.merge_kick_arrays(
+        _perm.get_stepped_hats_permutation_array(section, usingTriplets(), simplify),
+        _perm.filter_kick_array_for_stepped_hats(userKickArray)
+      );
+    var kicks = simplify
+      ? get_kick16th_permutation_array_minus_some(section)
+      : get_kick16th_permutation_array(section);
+    return _perm.merge_kick_arrays(kicks, _perm.filter_kick_array_for_permutation(userKickArray));
+  }
   function get_snare_permutation_array(section) {
     return _perm.get_snare_permutation_array(section, usingTriplets());
   }
@@ -1704,23 +1729,13 @@ function GrooveWriter() {
     // all of the permutations use just the first measure
     switch (class_permutation_type) {
       case 'kick_16ths':
+      case 'hhfoot_16ths': // stepped hats
         var numSections = get_numSectionsFor_permutation_array();
 
-        // compute sections with different kick patterns
+        // compute sections with different kick (or hi-hat foot) patterns
         for (i = 0; i < numSections; i++) {
           if (shouldDisplayPermutationForSection(i)) {
-            var new_kick_array;
-
-            if (
-              document.getElementById('PermuationOptionsSkipSomeFirstNotes') &&
-              document.getElementById('PermuationOptionsSkipSomeFirstNotes').checked
-            )
-              new_kick_array = get_kick16th_permutation_array_minus_some(i);
-            else new_kick_array = get_kick16th_permutation_array(i);
-
-            // grab hi-hat foots from existing kick array and merge it in.
-            Kick_Array = _perm.filter_kick_array_for_permutation(Kick_Array);
-            new_kick_array = _perm.merge_kick_arrays(new_kick_array, Kick_Array);
+            var new_kick_array = permutationKickArray(i, Kick_Array);
 
             root.myGrooveUtils.MIDI_from_HH_Snare_Kick_Arrays(
               midiTrack,
@@ -2215,6 +2230,7 @@ function GrooveWriter() {
 
     switch (class_permutation_type) {
       case 'kick_16ths': // use the hh & snare from the user
+      case 'hhfoot_16ths': // stepped hats: the same, stepping the hi-hat foot instead of the kick
         numSections = get_numSectionsFor_permutation_array();
 
         fullABC = root.myGrooveUtils.get_top_ABC_BoilerPlate(
@@ -2231,21 +2247,10 @@ function GrooveWriter() {
         );
         root.myGrooveUtils.note_mapping_array = [];
 
-        // compute sections with different kick patterns
+        // compute sections with different kick (or hi-hat foot) patterns
         for (i = 0; i < numSections; i++) {
           if (shouldDisplayPermutationForSection(i)) {
-            var new_kick_array;
-
-            if (
-              document.getElementById('PermuationOptionsSkipSomeFirstNotes') &&
-              document.getElementById('PermuationOptionsSkipSomeFirstNotes').checked
-            )
-              new_kick_array = get_kick16th_permutation_array_minus_some(i);
-            else new_kick_array = get_kick16th_permutation_array(i);
-
-            // grab hi-hat foots from existing kick array and merge it in.
-            Kick_Array = _perm.filter_kick_array_for_permutation(Kick_Array);
-            new_kick_array = _perm.merge_kick_arrays(new_kick_array, Kick_Array);
+            var new_kick_array = permutationKickArray(i, Kick_Array);
 
             flags = _perm.get_permutation_display_flags(i, shouldDisplayPermutationForSection);
             post_abc = get_permutation_post_ABC(i, flags.isLast);
