@@ -18,15 +18,15 @@ build step). A groove is encoded in the URL, rendered to sheet music as SVG
 
 ### Verify loop (run after every change; all must stay green)
 
-| Command                | Expectation                                                                                                                                                                             |
-| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `npm test`             | Vitest unit suite — **765 pass**                                                                                                                                                        |
-| `npm run test:e2e`     | Playwright golden-master + UI flows — **131 pass**. Byte-identical SVG+MIDI snapshots; this is the real proof that a refactor changed nothing functional. Finishes in <5 min by design. |
-| `npm run lint`         | ESLint — **0 errors** (~30 SonarJS _warnings_ are an accepted refactor backlog, not failures)                                                                                           |
-| `npm run typecheck`    | `tsc --noEmit` checkJs via JSDoc — ~233 known errors baseline; changes should be typecheck-**neutral**                                                                                  |
-| `npm run knip`         | no unused exports/files                                                                                                                                                                 |
-| `npm run format:check` | Prettier clean (`npm run format` to fix)                                                                                                                                                |
-| `npm run check`        | lint + typecheck + format:check + test in one shot                                                                                                                                      |
+| Command                | Expectation                                                                                                                                                                                                                                                                                                                |
+| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `npm test`             | Vitest unit suite — **838 pass**                                                                                                                                                                                                                                                                                           |
+| `npm run test:e2e`     | Playwright golden-master + UI flows — **211 pass**. Byte-identical SVG+MIDI snapshots; this is the real proof that a refactor changed nothing functional. Finishes in <5 min by design. The `playback.spec.js` timing tests can fail on a busy or audio-less machine (no notes heard); rerun them before blaming a change. |
+| `npm run lint`         | ESLint — **0 errors** (~29 SonarJS _warnings_ are an accepted refactor backlog, not failures)                                                                                                                                                                                                                              |
+| `npm run typecheck`    | `tsc --noEmit` checkJs via JSDoc — ~220 known errors baseline; changes should be typecheck-**neutral**                                                                                                                                                                                                                     |
+| `npm run knip`         | no unused exports/files                                                                                                                                                                                                                                                                                                    |
+| `npm run format:check` | Prettier clean (`npm run format` to fix)                                                                                                                                                                                                                                                                                   |
+| `npm run check`        | lint + typecheck + format:check + test in one shot                                                                                                                                                                                                                                                                         |
 
 Standing rule for all refactoring here: **nothing functional may change** —
 prove it with the golden-master E2E, not by eyeballing.
@@ -83,9 +83,14 @@ Pure / low-coupling core (extracted from the two big files, imported back):
 - `browserInfo.js` — user-agent / touch / phone probes (`is_mobile_phone` decides the Advanced Edit default).
 - `permutations.js` — pure permutation-mode note-array generators (+ kick-array merge/filter), and the
   `&PermOpts=` code for the ticked permutation options (`encodePermutationOptions` / `decodePermutationOptions`).
-  Links carry the permutation mode as `&Perm=kick|snare` (`grooveData.permutation`), plus `&PermOpts=` only when the
+  Links carry the permutation mode as `&Perm=kick|snare|hhfoot` (`grooveData.permutation`; `hhfoot` = Stepped Hats, the kick's
+  patterns on the hi-hat foot, keeping the user's kicks: `get_stepped_hats_permutation_array`; while it is on, the grid
+  hides the user's own hi-hat foot notes but keeps them: `applySteppedHatsGridLook`), plus `&PermOpts=` only when the
   options differ from the menu's defaults; both are left out of embed (`display`) links. The editor applies them
-  on page load and undo/redo, not when a groove is picked from the library.
+  on page load and undo/redo, not when a groove is picked from the library. The options panel's **Edit Groove** button
+  (`permutationEditGroove`) turns the mode off; each mode's ticked options are remembered
+  (`class_permutation_options_by_type`, per straight/triplet grid) and come back when it is chosen again, until a
+  different groove or a template is loaded.
 - `viewHtml.js` — pure HTML string builders (staff container, permutation-options menu, the note/row-label context menus that `main.js` fills into `#noteMenusSlot`).
 - `hamburgerMenu.js` — the top-bar hamburger menu and its dialogs (Groove Setup, Auto Speed Up): open/close,
   staged Done/Cancel, and mirroring GrooveWriter state into the dropdowns. Markup lives in `index.html`,
@@ -150,6 +155,10 @@ Entry/support: `main.js` (index.html bootstrap, wires `window.myGrooveWriter` et
   Load order in `index.html`: theme, editor, player, nav, modern.
   Embeds load theme + player (via `groove_display.js`). `tests/theme.test.js` fails on an unused stylesheet.
   Popup menus opened from the hamburger menu / metronome Options carry the class `navMenu`.
+  Dialogs are `.navModal` (open while they have the class `open`; `hamburgerMenu.js` closes them on Done / Cancel /
+  backdrop): Groove Setup, Auto Speed Up, Share Your Groove (`#fullURLPopup`) and the message box (`#messageModal`).
+  Show a notice with `showMessage(title, text)` in groove_writer.js, not `alert()` (it falls back to `alert()` on a
+  page without the box, as in the unit-test fixtures).
 - **Colours live in `css/theme.css` only.** Our stylesheets contain no colour values: they use the
   variables defined there (a palette, plus role names such as `--page-bg`). Restyle by editing that file.
   Any page that loads our CSS must also link `css/theme.css` (embed pages get it from `groove_display.js`).
@@ -178,6 +187,9 @@ Entry/support: `main.js` (index.html bootstrap, wires `window.myGrooveWriter` et
   the rounded running total (11, 10, 11, ...; 26, 25, 26, 25, 26; 18, 19, 18, 18, 19, 18, 18), which keeps
   every beat exactly 128 ticks. `tests/groove_utils/triplet-midi-timing.test.js`
   and `tests/groove_utils/quintuplets.test.js` (quintuplets and septuplets) decode the MIDI to check it.
+- **Link previews** (`index.html` head): Open Graph / Twitter tags point at `images/GrooveScribe_share.png`
+  (1200x630) by its absolute live URL, `https://montulli.github.io/GrooveScribe/images/GrooveScribe_share.png`,
+  since link scrapers need an absolute address and don't run JavaScript. Update it if the site moves.
 - Vendored globals (don't redefine): `Midi`, `MIDI`, `Abc`, `Share`, `ShareButton`, `Pablo`.
 
 ## Refactor status (strangler-fig, ES-module migration)
@@ -185,7 +197,7 @@ Entry/support: `main.js` (index.html bootstrap, wires `window.myGrooveWriter` et
 Steps 1–3 complete: native ESM (no build); pure core extracted; `grooveData` contract
 formalized. **Step 4 (decomposing GrooveWriter) is paused** with the high-value cuts done —
 `permutations.js`, `viewHtml.js`, and the full `gridState.js` read layer are extracted, taking
-`groove_writer.js` from ~5,800 → ~3,870 lines. The remainder is mostly irreducible
+`groove_writer.js` from ~5,800 → ~3,870 lines (~4,200 now, after later features). The remainder is mostly irreducible
 controller/event-handler/DOM-write glue. If resumed, candidate cuts: the UI→grooveData
 **bridge** (`grooveDataFromClickableUI` / `createMidiUrlFromClickableUI` — top-of-graph, needs a
 ctx-bag) or the note **setters** (`set_*_state`, the DOM-**write** counterpart to `gridState`).

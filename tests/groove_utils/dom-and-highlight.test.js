@@ -71,12 +71,12 @@ describe('GrooveUtils context menu handling', () => {
 
     it('repositions the menu when it would overflow the bottom of the (jsdom) viewport', () => {
       // jsdom leaves document.documentElement.clientHeight at 0, so any menu
-      // with offsetTop + clientHeight > 0 is considered "off the bottom" and
-      // gets repositioned to clientHeight - menuClientHeight (here, -200px).
+      // with offsetTop + offsetHeight > 0 is considered "off the bottom" and
+      // gets repositioned to clientHeight - the menu's offsetHeight (here, -200px).
       document.body.innerHTML = '<div id="menuC" style="display:none;"></div>';
       const menu = document.getElementById('menuC');
       Object.defineProperty(menu, 'offsetTop', { value: 700, configurable: true });
-      Object.defineProperty(menu, 'clientHeight', { value: 200, configurable: true });
+      Object.defineProperty(menu, 'offsetHeight', { value: 200, configurable: true });
 
       gu.showContextMenu(menu);
 

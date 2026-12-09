@@ -132,6 +132,7 @@ function GrooveWriter() {
   // private vars in the scope of the class
   var class_app_title = 'Groove Scribe';
   var class_permutation_type = 'none';
+  var class_permutation_options_by_type = {}; // each mode's ticked options (&PermOpts= code) when it was left
   var class_advancedEditIsOn = false;
   var class_measure_for_note_label_click = 0;
   var class_which_index_last_clicked = 0; // which note was last clicked for the context menu
@@ -348,14 +349,19 @@ function GrooveWriter() {
         if (make_sound) play_single_note_for_note_setting(constant_OUR_MIDI_KICK_NORMAL);
         break;
       case 'splash':
+        // the hi-hat foot "x" sits under an empty kick circle, so the kick can still be clicked on
         document.getElementById('kick_splash' + id).style.color = constant_note_on_color_hex;
+        document.getElementById('kick_circle' + id).style.backgroundColor =
+          constant_note_off_color_hex;
         document.getElementById('kick_circle' + id).style.borderColor =
-          constant_note_hidden_color_rgb;
+          constant_note_border_color_hex;
         if (make_sound) play_single_note_for_note_setting(constant_OUR_MIDI_HIHAT_FOOT);
         break;
       case 'kick_and_splash':
         document.getElementById('kick_circle' + id).style.backgroundColor =
           constant_note_on_color_hex;
+        document.getElementById('kick_circle' + id).style.borderColor =
+          constant_note_border_color_hex;
         document.getElementById('kick_splash' + id).style.color = constant_note_on_color_hex;
         if (make_sound) play_single_note_for_note_setting(constant_OUR_MIDI_HIHAT_FOOT);
         if (make_sound) play_single_note_for_note_setting(constant_OUR_MIDI_KICK_NORMAL);
@@ -1063,6 +1069,10 @@ function GrooveWriter() {
   root.permutationPopupClick = function (perm_type, dontRender) {
     if (class_permutation_type == perm_type) return;
 
+    // remember the options of the mode being left, to bring them back if it is chosen again
+    if (class_permutation_type != 'none')
+      class_permutation_options_by_type[permutationOptionsMemoryKey()] =
+        permutationOptionsCodeFromUI();
     class_permutation_type = perm_type;
 
     switch (perm_type) {
@@ -1088,6 +1098,17 @@ function GrooveWriter() {
         document.getElementById('PermutationOptions').className += ' displayed';
         break;
 
+      case 'hhfoot_16ths': // stepped hats: the hi-hat foot lives on the kick row, whose kicks stay
+        showHideCSS_ClassVisibility('.kick-container', true, true); // show it
+        showHideCSS_ClassVisibility('.snare-container', true, true); // show it
+        while (class_number_of_measures > 1) {
+          root.closeMeasureButtonClick(2);
+        }
+        selectButton(document.getElementById('permutationAnchor'));
+        document.getElementById('PermutationOptions').innerHTML = root.HTMLforPermutationOptions();
+        document.getElementById('PermutationOptions').className += ' displayed';
+        break;
+
       case 'none':
       /* falls through */
       default:
@@ -1100,6 +1121,12 @@ function GrooveWriter() {
         addOrRemoveKeywordFromClassById('PermutationOptions', 'displayed', false);
         break;
     }
+    applySteppedHatsGridLook();
+    if (class_permutation_type != 'none')
+      applyPermutationOptionsCode(
+        class_permutation_type,
+        class_permutation_options_by_type[permutationOptionsMemoryKey()]
+      );
 
     if (!dontRender) updateSheetMusic();
   };
@@ -1153,6 +1180,11 @@ function GrooveWriter() {
 
     // start from the defaults, then apply the link's options
     document.getElementById('PermutationOptions').innerHTML = root.HTMLforPermutationOptions();
+    applyPermutationOptionsCode(permutation, optionsCode);
+  }
+
+  // tick the options a code gives ('' leaves the checkboxes as they are)
+  function applyPermutationOptionsCode(permutation, optionsCode) {
     if (!optionsCode) return;
     var state = _perm.decodePermutationOptions(optionsCode);
     _view.permutationOptionTypes(permutation, usingTriplets()).forEach(function (type) {
@@ -1165,6 +1197,17 @@ function GrooveWriter() {
       });
     });
   }
+
+  // "Edit Groove" in the Permutation Options panel: back to normal editing, every row showing.
+  // Choosing the same permutation again brings its ticked options back (permutationPopupClick).
+  // straight and triplet grids offer different options, so each keeps its own
+  function permutationOptionsMemoryKey() {
+    return class_permutation_type + (usingTriplets() ? ':triplets' : '');
+  }
+
+  root.permutationEditGroove = function () {
+    root.permutationPopupClick('none');
+  };
 
   root.muteInstrument = function (instrument, measure, muteElseUnmute) {
     // find unmuteHHButton1  or unmuteSnareButton2
@@ -1250,6 +1293,39 @@ function GrooveWriter() {
     return kick_is_on ? 'normal' : 'off';
   }
 
+  // ---- Stepped Hats: the permutation replaces the hi-hat foot notes, so the grid hides them ----
+  // They stay in the grid (and the link) for when the mode is turned off: the foot "x" is hidden by
+  // #musicalInput.steppedHatsMode in modern.css, a foot-only note is painted as an empty circle, and
+  // turning a kick on or off there keeps its hidden foot.
+  function hidesHiHatFoot() {
+    return class_permutation_type == 'hhfoot_16ths';
+  }
+
+  // Keep a note's hi-hat foot as it is and add or remove the kick on it.
+  function kickStateWithKick(id, kickOn) {
+    var cur_state = get_kick_state(id, 'ABC');
+    var foot_is_on = cur_state == constant_ABC_KI_SandK || cur_state == constant_ABC_KI_Splash;
+    if (kickOn) return foot_is_on ? 'kick_and_splash' : 'normal';
+    return foot_is_on ? 'splash' : 'off';
+  }
+
+  // turn a kick on or off in Stepped Hats mode, keeping the hidden hi-hat foot (sounding only the kick)
+  function setKickKeepingHiddenFoot(id, kickOn, make_sound) {
+    set_kick_state(id, kickStateWithKick(id, kickOn), false);
+    if (kickOn && make_sound) play_single_note_for_note_setting(constant_OUR_MIDI_KICK_NORMAL);
+  }
+
+  function kickIsOn(id) {
+    var cur_state = get_kick_state(id, 'ABC');
+    return cur_state == constant_ABC_KI_SandK || cur_state == constant_ABC_KI_Normal;
+  }
+
+  // show or hide the hi-hat foot notes (modern.css hides them in Stepped Hats mode)
+  function applySteppedHatsGridLook() {
+    var grid = document.getElementById('musicalInput');
+    if (grid) grid.classList.toggle('steppedHatsMode', hidesHiHatFoot());
+  }
+
   root.noteLabelPopupClick = function (instrument, action) {
     var labelInfo = INSTRUMENTS_BY_LABEL[instrument];
     if (!labelInfo) {
@@ -1268,7 +1344,9 @@ function GrooveWriter() {
     // the last boolean in the setFunction should only be true on the first call (plays a sound)
     var startIndex = class_notes_per_measure * (class_measure_for_note_label_click - 1);
     for (var i = startIndex; i - startIndex < class_notes_per_measure; i++) {
-      if (action == 'all_off') {
+      if (instrument == 'kick' && hidesHiHatFoot() && (action == 'all_off' || action == 'all_on')) {
+        setKickKeepingHiddenFoot(i, action == 'all_on', i == startIndex);
+      } else if (action == 'all_off') {
         setFunction(i, 'off', i == startIndex);
       } else if (instrument == 'stickings') {
         switch (action) {
@@ -1359,6 +1437,8 @@ function GrooveWriter() {
       var info = INSTRUMENTS[type];
       if (type == 'sticking') {
         sticking_rotate_state(id);
+      } else if (type == 'kick' && hidesHiHatFoot()) {
+        setKickKeepingHiddenFoot(id, !kickIsOn(id), true);
       } else if (info) {
         info.set(id, info.isOn(id) ? 'off' : info.onState, true);
       } else {
@@ -1391,7 +1471,9 @@ function GrooveWriter() {
 
     if (action) {
       var info = INSTRUMENTS[instrument];
-      if (info) {
+      if (instrument == 'kick' && hidesHiHatFoot()) {
+        setKickKeepingHiddenFoot(id, !event.altKey, true); // Alt turns off, Ctrl turns on
+      } else if (info) {
         info.set(id, action == 'off' ? 'off' : info.onState, true);
       } else {
         console.log('Bad case in noteOnMouseEnter');
@@ -1416,6 +1498,20 @@ function GrooveWriter() {
   }
   function get_kick16th_permutation_array_minus_some(section) {
     return _perm.get_kick16th_permutation_array_minus_some(section, usingTriplets());
+  }
+  // The kick row for permutation section `section`. The kick permutation steps the kick and keeps the
+  // user's hi-hat foot notes; the stepped hats permutation steps the hi-hat foot and keeps their kicks.
+  function permutationKickArray(section, userKickArray) {
+    var simplify = Boolean(checkboxById('PermuationOptionsSkipSomeFirstNotes')?.checked);
+    if (class_permutation_type == 'hhfoot_16ths')
+      return _perm.merge_kick_arrays(
+        _perm.get_stepped_hats_permutation_array(section, usingTriplets(), simplify),
+        _perm.filter_kick_array_for_stepped_hats(userKickArray)
+      );
+    var kicks = simplify
+      ? get_kick16th_permutation_array_minus_some(section)
+      : get_kick16th_permutation_array(section);
+    return _perm.merge_kick_arrays(kicks, _perm.filter_kick_array_for_permutation(userKickArray));
   }
   function get_snare_permutation_array(section) {
     return _perm.get_snare_permutation_array(section, usingTriplets());
@@ -1704,23 +1800,13 @@ function GrooveWriter() {
     // all of the permutations use just the first measure
     switch (class_permutation_type) {
       case 'kick_16ths':
+      case 'hhfoot_16ths': // stepped hats
         var numSections = get_numSectionsFor_permutation_array();
 
-        // compute sections with different kick patterns
+        // compute sections with different kick (or hi-hat foot) patterns
         for (i = 0; i < numSections; i++) {
           if (shouldDisplayPermutationForSection(i)) {
-            var new_kick_array;
-
-            if (
-              document.getElementById('PermuationOptionsSkipSomeFirstNotes') &&
-              document.getElementById('PermuationOptionsSkipSomeFirstNotes').checked
-            )
-              new_kick_array = get_kick16th_permutation_array_minus_some(i);
-            else new_kick_array = get_kick16th_permutation_array(i);
-
-            // grab hi-hat foots from existing kick array and merge it in.
-            Kick_Array = _perm.filter_kick_array_for_permutation(Kick_Array);
-            new_kick_array = _perm.merge_kick_arrays(new_kick_array, Kick_Array);
+            var new_kick_array = permutationKickArray(i, Kick_Array);
 
             root.myGrooveUtils.MIDI_from_HH_Snare_Kick_Arrays(
               midiTrack,
@@ -2215,6 +2301,7 @@ function GrooveWriter() {
 
     switch (class_permutation_type) {
       case 'kick_16ths': // use the hh & snare from the user
+      case 'hhfoot_16ths': // stepped hats: the same, stepping the hi-hat foot instead of the kick
         numSections = get_numSectionsFor_permutation_array();
 
         fullABC = root.myGrooveUtils.get_top_ABC_BoilerPlate(
@@ -2231,21 +2318,10 @@ function GrooveWriter() {
         );
         root.myGrooveUtils.note_mapping_array = [];
 
-        // compute sections with different kick patterns
+        // compute sections with different kick (or hi-hat foot) patterns
         for (i = 0; i < numSections; i++) {
           if (shouldDisplayPermutationForSection(i)) {
-            var new_kick_array;
-
-            if (
-              document.getElementById('PermuationOptionsSkipSomeFirstNotes') &&
-              document.getElementById('PermuationOptionsSkipSomeFirstNotes').checked
-            )
-              new_kick_array = get_kick16th_permutation_array_minus_some(i);
-            else new_kick_array = get_kick16th_permutation_array(i);
-
-            // grab hi-hat foots from existing kick array and merge it in.
-            Kick_Array = _perm.filter_kick_array_for_permutation(Kick_Array);
-            new_kick_array = _perm.merge_kick_arrays(new_kick_array, Kick_Array);
+            var new_kick_array = permutationKickArray(i, Kick_Array);
 
             flags = _perm.get_permutation_display_flags(i, shouldDisplayPermutationForSection);
             post_abc = get_permutation_post_ABC(i, flags.isLast);
@@ -2498,7 +2574,10 @@ function GrooveWriter() {
 
       myPablo.download(imageType, filename, function (result) {
         if (result.error) {
-          alert('An error occurred when trying to convert the sheet music to a PNG file.');
+          showMessage(
+            'Download PNG images',
+            'An error occurred when trying to convert the sheet music to a PNG file.'
+          );
         }
       });
     }
@@ -2509,7 +2588,7 @@ function GrooveWriter() {
       if (acceptable) {
         downloadImages('png');
       } else {
-        alert("Sorry, this browser can't export PNG images");
+        showMessage('Download PNG images', "Sorry, this browser can't export PNG images.");
       }
     });
   };
@@ -2686,6 +2765,7 @@ function GrooveWriter() {
     root.myGrooveUtils.hideContextMenu(document.getElementById('templatesContextMenu'));
     class_starter_groove_state = false;
     root.permutationPopupClick('none', true);
+    class_permutation_options_by_type = {};
     class_note_memory = null;
     class_number_of_measures = numberOfMeasures;
     root.expandAuthoringViewWhenNecessary(class_notes_per_measure, class_number_of_measures);
@@ -3528,7 +3608,7 @@ function GrooveWriter() {
       var textField = document.getElementById('fullURLPopupTextField');
       textField.value = fullURL;
 
-      popup.style.display = 'block';
+      popup.classList.add('open');
 
       // select the URL for copy/paste
       textField.focus();
@@ -3545,7 +3625,7 @@ function GrooveWriter() {
       ui: {
         flyout: 'bottom center', // change the flyout direction of the shares. chose from `top left`, `top center`, `top right`, `bottom left`, `bottom right`, `bottom center`, `middle left`, or `middle right` [Default: `top center`]
         button_font: false, // include the Lato font set from the Google Fonts API. [Default: `true`]
-        buttonText: 'SHARE', // change the text of the button, [Default: `Share`]
+        buttonText: 'Share', // change the text of the button, [Default: `Share`]
         icon_font: false, // include the minified Entypo font set. [Default: `true`]
       },
       networks: {
@@ -3563,11 +3643,7 @@ function GrooveWriter() {
           enabled: false,
         },
         twitter: {
-          before: function () {
-            this.url = encodeURIComponent(document.getElementById('fullURLPopupTextField').value);
-            this.description =
-              'Check out this groove:  ' + document.getElementById('fullURLPopupTextField').value;
-          },
+          enabled: false,
         },
         reddit: {
           before: function () {
@@ -3602,6 +3678,8 @@ function GrooveWriter() {
     fillInShortenedURLInFullURLPopup(get_FullURLForPage(), 'fullURLPopupTextField');
   };
 
+  var copyLabelTimer = null; // puts the Copy button's label back after "Copied"
+
   root.copyShareURLToClipboard = function () {
     var copyText = document.getElementById('fullURLPopupTextField');
 
@@ -3610,12 +3688,22 @@ function GrooveWriter() {
     copyText.setSelectionRange(0, 99999);
 
     document.execCommand('copy');
+
+    // say so on the button for a moment
+    var label = document.getElementById('fullURLPopupCopyLabel');
+    if (label) {
+      label.textContent = 'Copied';
+      clearTimeout(copyLabelTimer);
+      copyLabelTimer = setTimeout(function () {
+        label.textContent = 'Copy';
+      }, 1500);
+    }
   };
 
   root.close_FullURLPopup = function () {
     var popup = document.getElementById('fullURLPopup');
 
-    if (popup) popup.style.display = 'none';
+    if (popup) popup.classList.remove('open');
   };
 
   function fillInShortenedURLInFullURLPopup(fullURL, cssIdOfTextFieldToFill) {
@@ -3812,6 +3900,7 @@ function GrooveWriter() {
   }
 
   root.loadNewGroove = function (encodedURLData) {
+    class_permutation_options_by_type = {}; // a different groove starts with the default options
     set_Default_notes(encodedURLData);
   };
 
@@ -3916,6 +4005,20 @@ function GrooveWriter() {
   // eg  16th to 8ths or   32nds to 8th note triplets
   // need to re-layout the html notes, change any globals and then reinitialize
   var have_shown_mixed_division_message = false;
+
+  // A notice in GrooveScribe's own message box (#messageModal in index.html, styled like the other
+  // dialogs), or the browser's alert() on a page without one.
+  function showMessage(title, text) {
+    var modal = document.getElementById('messageModal');
+    if (!modal) {
+      window.alert(text);
+      return;
+    }
+    document.getElementById('messageModalTitle').textContent = title;
+    document.getElementById('messageModalText').textContent = text;
+    modal.classList.add('open');
+    document.getElementById('messageModalOK').focus();
+  }
   // Places per measure of the note memory: 840 per quarter note, which every subdivision's places
   // divide (8 for 32nds, 12 for the triplet grid, 5 for quintuplets, 7 for septuplets).
   function noteMemoryPlacesPerMeasure() {
@@ -4053,8 +4156,9 @@ function GrooveWriter() {
   root.changeDivision = function (newDivision) {
     if (newDivision == 48 && !have_shown_mixed_division_message) {
       have_shown_mixed_division_message = true;
-      alert(
-        'The MIXED subdivision allows you to create a combination of triplets and non-triplet notes in one measure.  Set every 3rd note for 16ths and every 6th note for 8th notes'
+      showMessage(
+        'Mixed Division',
+        'The Mixed subdivision lets you combine triplets and non-triplet notes in one measure. Set every 3rd note for 16ths and every 6th note for 8th notes.'
       );
     }
 
@@ -4063,37 +4167,40 @@ function GrooveWriter() {
 
     // check for incompatible odd time signature division   9/8 and 1/4notes for instance or 9/16 and 1/8notes
     if (((newDivision * class_num_beats_per_measure) / class_note_value_per_measure) % 1 != 0) {
-      alert(
+      showMessage(
+        'Subdivision not available',
         '1/' +
           newDivision +
           ' notes are disabled in ' +
           class_num_beats_per_measure +
           '/' +
           class_note_value_per_measure +
-          ' time.  This combination would result in a half note.'
+          ' time. This combination would result in a half note.'
       );
       return;
     }
     if (isNewDivisionTriplets && class_note_value_per_measure != 4) {
-      alert(
+      showMessage(
+        'Subdivision not available',
         'Triplets are disabled in ' +
           class_num_beats_per_measure +
           '/' +
           class_note_value_per_measure +
-          ' time.  Use x/4 time for triplets.'
+          ' time. Use x/4 time for triplets.'
       );
       return;
     }
 
     if (newDivisionTupletSize && class_note_value_per_measure != 4) {
       var tupletName = newDivisionTupletSize == 5 ? 'Quintuplets' : 'Septuplets';
-      alert(
+      showMessage(
+        'Subdivision not available',
         tupletName +
           ' are disabled in ' +
           class_num_beats_per_measure +
           '/' +
           class_note_value_per_measure +
-          ' time.  Use x/4 time for ' +
+          ' time. Use x/4 time for ' +
           tupletName.toLowerCase() +
           '.'
       );

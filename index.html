@@ -164,7 +164,7 @@
 					<button type="button" class="bottomAction grooveDB_hidden" id="bottomStickings" onclick="myGrooveWriter.stickingsShowHideToggle();"><i class="fa fa-expand"></i><span>Stickings</span></button>
 					<button type="button" class="bottomAction grooveDB_hidden" id="bottomDownload" onclick="gsBottomRow.openDownloadMenu(event);"><i class="fa fa-download"></i><span>Download</span></button>
 					<button type="button" class="bottomAction grooveDB_hidden" id="bottomPrint" onclick="myGrooveWriter.printMusic();"><i class="fa fa-print"></i><span>Print</span></button>
-					<button type="button" class="bottomAction bottomActionPrimary grooveDB_hidden" id="bottomShare" onclick="myGrooveWriter.show_FullURLPopup();"><i class="fa fa-share"></i><span>Share</span></button>
+					<button type="button" class="bottomAction grooveDB_hidden" id="bottomShare" onclick="myGrooveWriter.show_FullURLPopup();"><i class="fa fa-share"></i><span>Share</span></button>
 				</div>
 
 
@@ -248,9 +248,10 @@
 		<div id="noteMenusSlot"></div>
 		<div class="noteContextMenu">
 			<ul id="permutationContextMenu" class="list navMenu">
-				<li onclick='myGrooveWriter.permutationPopupClick("none");'><b>None</b></li>
-				<li onclick='myGrooveWriter.permutationPopupClick("kick_16ths");'><b>Kick</b> Permutation</li>
-				<li onclick='myGrooveWriter.permutationPopupClick("snare_16ths");'><b>Snare</b> Permutation</li>
+				<li onclick='myGrooveWriter.permutationPopupClick("none");'>None</li>
+				<li onclick='myGrooveWriter.permutationPopupClick("kick_16ths");'>Kick Drum</li>
+				<li onclick='myGrooveWriter.permutationPopupClick("snare_16ths");'>Snare Drum</li>
+				<li onclick='myGrooveWriter.permutationPopupClick("hhfoot_16ths");'>Stepped Hats</li>
 			</ul>
 		</div>
 		<div class="noteContextMenu">
@@ -327,19 +328,6 @@
 		<div id="grooveSetupModal" class="navModal navModalStrict">
 			<div id="grooveSetupModalCard" class="navModalCard">
 				<div id="grooveSetupModalTitle" class="navModalTitle">Groove Setup</div>
-				<div class="navModalRow navModalRowStacked">
-					<label class="navModalLabel" for="tuneTitle">Title</label>
-					<span class="navModalInputWrap"><input class="sheetMusicInputField" id="tuneTitle" type="text"><button type="button" class="navModalClear" aria-label="Clear title"><i class="fa fa-times-circle"></i></button></span>
-				</div>
-				<div class="navModalRow navModalRowStacked">
-					<label class="navModalLabel" for="tuneAuthor">Author</label>
-					<span class="navModalInputWrap"><input class="sheetMusicInputField" id="tuneAuthor" type="text"><button type="button" class="navModalClear" aria-label="Clear author"><i class="fa fa-times-circle"></i></button></span>
-				</div>
-				<div class="navModalRow navModalRowStacked">
-					<label class="navModalLabel" for="tuneComments">Comment</label>
-					<span class="navModalInputWrap"><input class="sheetMusicInputField" id="tuneComments" type="text"><button type="button" class="navModalClear" aria-label="Clear comment"><i class="fa fa-times-circle"></i></button></span>
-				</div>
-				<div class="navModalDivider"></div>
 				<div class="navModalRow">
 					<label class="navModalLabel" for="timeSigPopupTimeSigTop">Time Signature</label>
 					<span class="navModalControl">
@@ -382,6 +370,19 @@
 					</select>
 					</span>
 				</div>
+				<div class="navModalDivider"></div>
+				<div class="navModalRow navModalRowStacked">
+					<label class="navModalLabel" for="tuneTitle">Title</label>
+					<span class="navModalInputWrap"><input class="sheetMusicInputField" id="tuneTitle" type="text"><button type="button" class="navModalClear" aria-label="Clear title"><i class="fa fa-times-circle"></i></button></span>
+				</div>
+				<div class="navModalRow navModalRowStacked">
+					<label class="navModalLabel" for="tuneAuthor">Author</label>
+					<span class="navModalInputWrap"><input class="sheetMusicInputField" id="tuneAuthor" type="text"><button type="button" class="navModalClear" aria-label="Clear author"><i class="fa fa-times-circle"></i></button></span>
+				</div>
+				<div class="navModalRow navModalRowStacked">
+					<label class="navModalLabel" for="tuneComments">Comment</label>
+					<span class="navModalInputWrap"><input class="sheetMusicInputField" id="tuneComments" type="text"><button type="button" class="navModalClear" aria-label="Clear comment"><i class="fa fa-times-circle"></i></button></span>
+				</div>
 				<div class="navModalButtons">
 					<button type="button" id="grooveSetupModalCancel" class="navModalCancel">Cancel</button>
 					<button type="button" id="grooveSetupModalDone" class="navModalDone">Done</button>
@@ -389,22 +390,36 @@
 			</div>
 		</div>
 
-		<!-- this is used by the share/save button, and is hidden by default -->
-		<div id="fullURLPopup">
-			<span id="fullURLPopupCloseButton" onclick="myGrooveWriter.close_FullURLPopup();"><i class="fa fa-lg fa-times-circle"></i></span>
-			<div id="fullURLPopupTitle">Share Your Groove</div>
-			<div id="fullURLPopupSubTitle">Use this URL to share or save this groove</div>
-			<div id="fullURLPopupSubSubTitle">(You can also bookmark this page)</div>
-			<div id="fullURLPopupCheckboxes">
-				<span><label  id="shortURLLabel" class="fullURLPopupCheckboxLabel"><input type="checkbox" id="shortenerCheckbox" onchange="myGrooveWriter.shortenerCheckboxChanged();">Short URL</label></span>
-				<span><label id="embedCodeLabel" class="fullURLPopupCheckboxLabel"><input type="checkbox" id="embedCodeCheckbox" onchange="myGrooveWriter.embedCodeCheckboxChanged();">Embed Code</label></span>
+		<!-- "Share Your Groove" dialog (the Share button and Share & Export > Share link), hidden by default.
+		     Same look as the other dialogs (.navModal), open while it has the .open class; tapping the backdrop
+		     or the close (x) button closes it; Copy and Share keep it open. -->
+		<div id="fullURLPopup" class="navModal">
+			<div id="fullURLPopupCard" class="navModalCard">
+				<button type="button" id="fullURLPopupCloseButton" aria-label="Close" onclick="myGrooveWriter.close_FullURLPopup();"><i class="fa fa-times"></i></button>
+				<div id="fullURLPopupTitle" class="navModalTitle">Share Your Groove</div>
+				<div id="fullURLPopupSubTitle">Copy this link to share or save your groove. You can also bookmark this page.</div>
+				<div id="fullURLPopupTextFieldContainer"><input type="text" id="fullURLPopupTextField" aria-label="Link to this groove"></div>
+				<div id="fullURLPopupCheckboxes">
+					<label id="shortURLLabel" class="fullURLPopupCheckboxLabel"><input type="checkbox" id="shortenerCheckbox" onchange="myGrooveWriter.shortenerCheckboxChanged();">Short link</label>
+					<label id="embedCodeLabel" class="fullURLPopupCheckboxLabel"><input type="checkbox" id="embedCodeCheckbox" onchange="myGrooveWriter.embedCodeCheckboxChanged();">Embed code</label>
+				</div>
+				<div id="shareButtonContainer" class="navModalButtons">
+					<share-button id="shareButton"></share-button>
+					<button type="button" id="fullURLPopupCopyButton" onclick="myGrooveWriter.copyShareURLToClipboard();"><i class="fa fa-copy"></i> <span id="fullURLPopupCopyLabel">Copy</span></button>
+				</div>
 			</div>
-			<div id="fullURLPopupTextFieldContainer"><input type="text" id="fullURLPopupTextField"></div>
-			<br>
-			<div id="shareButtonContainer">
-				<button id="fullURLPopupCopyButton" onclick="myGrooveWriter.copyShareURLToClipboard();">&nbsp;<i class="fa fa-copy"></i> &nbsp;COPY&nbsp;</button>
-				&nbsp; &nbsp; &nbsp;
-				<share-button id="shareButton"></share-button>
+		</div>
+
+		<!-- Message box: GrooveScribe's notices (what Mixed Division does, a subdivision that does not fit
+		     the time signature, a failed PNG download) in the dialogs' look rather than the browser's alert().
+		     Filled and opened by showMessage() in groove_writer.js; OK or a tap on the backdrop closes it. -->
+		<div id="messageModal" class="navModal" role="alertdialog" aria-labelledby="messageModalTitle" aria-describedby="messageModalText">
+			<div id="messageModalCard" class="navModalCard">
+				<div id="messageModalTitle" class="navModalTitle"></div>
+				<div id="messageModalText"></div>
+				<div class="navModalButtons">
+					<button type="button" id="messageModalOK" class="navModalDone">OK</button>
+				</div>
 			</div>
 		</div>
 
