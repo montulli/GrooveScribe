@@ -526,7 +526,7 @@ body,
   text-align: left;
   color: var(--ml-text);
 }
-/* one bar behind the STICKINGS label and its letters, like the instrument rows below */
+/* one bar behind the Stickings label and its letters, like the instrument rows below */
 .stickings-container {
   position: relative;
 }
