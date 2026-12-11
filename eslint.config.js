@@ -111,6 +111,7 @@ export default [
       'js/grooves.js',
       'js/groove_display.js',
       'js/main.js',
+      'js/pwa.js',
     ],
     languageOptions: {
       sourceType: 'module',
@@ -147,6 +148,16 @@ export default [
       // / legacyLoader.js), and fixtures use http:// URLs as inert test data.
       'sonarjs/code-eval': 'off',
       'sonarjs/no-clear-text-protocols': 'off',
+    },
+  },
+
+  // Service worker (classic worker script at the app root).
+  {
+    files: ['service-worker.js'],
+    languageOptions: {
+      ecmaVersion: 2022,
+      sourceType: 'script',
+      globals: { ...globals.serviceworker },
     },
   },
 

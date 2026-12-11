@@ -1,0 +1,50 @@
+name: Deploy to GitHub Pages
+
+# Publishes the web app (the installable PWA) to GitHub Pages on every push to
+# main. The site is the same runtime bundle the Capacitor build uses (www/,
+# assembled by scripts/build-www.mjs), so tests, node_modules and dev config are
+# never published.
+#
+# One-time setup by a repo admin: Settings → Pages → Build and deployment →
+# Source: "GitHub Actions".
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# Never cancel a deploy that is already running; queue the next one instead.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      # build-www.mjs only uses Node built-ins, so no npm install is needed.
+      - name: Assemble web bundle
+        run: node scripts/build-www.mjs
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: www
+
+      - id: deployment
+        uses: actions/deploy-pages@v4

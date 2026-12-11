@@ -12,13 +12,15 @@ build step). A groove is encoded in the URL, rendered to sheet music as SVG
   (CORS on the `*-ogg.js` files).
 - No compile/bundle: source in `js/` is loaded directly as native ES modules
   (`<script type="module">`). Editing a file = refresh the page.
+- **Branches:** `main` is the default branch (there is no `master`); branch off
+  `main` and target it with PRs. This repo is a fork of `montulli/GrooveScribe`.
 
 ### Verify loop (run after every change; all must stay green)
 
 | Command                | Expectation                                                                                                                                                                 |
 | ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `npm test`             | Vitest unit suite — **697 pass**                                                                                                                                            |
-| `npm run test:e2e`     | Playwright golden-master — **71 pass**. Byte-identical SVG+MIDI snapshots; this is the real proof that a refactor changed nothing functional. Finishes in <5 min by design. |
+| `npm test`             | Vitest unit suite — **718 pass** (one test expects the checkout dir to be named `GrooveScribe/` and fails in other dir names)                                               |
+| `npm run test:e2e`     | Playwright golden-master — **74 pass**. Byte-identical SVG+MIDI snapshots; this is the real proof that a refactor changed nothing functional. Finishes in <5 min by design. |
 | `npm run lint`         | ESLint — **0 errors** (~82 SonarJS _warnings_ are an accepted refactor backlog, not failures)                                                                               |
 | `npm run typecheck`    | `tsc --noEmit` checkJs via JSDoc — ~296 known errors baseline; changes should be typecheck-**neutral**                                                                      |
 | `npm run knip`         | no unused exports/files                                                                                                                                                     |
@@ -72,14 +74,31 @@ Pure / low-coupling core (extracted from the two big files, imported back):
   Reads the ambient global `document`; caller state injected via ctx/callbacks.
 
 Entry/support: `main.js` (index.html bootstrap, wires `window.myGrooveWriter` etc.),
-`grooves.js` (built-in groove library).
+`grooves.js` (built-in groove library), `pwa.js` (registers the service worker).
+
+### PWA ("Groove Studio")
+
+Installable + offline: `manifest.webmanifest`, `service-worker.js` (app root), icons in
+`images/icons/`. Deployed to GitHub Pages by `.github/workflows/pages.yml` (bundle =
+`scripts/build-www.mjs` output, served under `/<repo>/` — keep every URL relative).
+
+- **Loading a new file at startup** (script, stylesheet, module, image): add it to
+  `PRECACHE_URLS` in `service-worker.js` and bump `CACHE_VERSION`, or the app breaks
+  offline. `tests/pwa/precache.test.js` checks the list against `index.html` and the
+  `main.js` import graph.
+- App code is served network-first (online = always latest deploy), static assets
+  cache-first. Only same-origin requests are handled.
+- Playwright blocks service workers suite-wide (`serviceWorkers: 'block'`) so the golden
+  master is unaffected; `tests-e2e/pwa.spec.js` opts in and tests offline for real.
 
 ### Tests
 
 - `tests/` — Vitest (jsdom). Subdirs per subject (`groove_utils/`, `groove_writer/`,
   `groove_display/`). Legacy source is loaded via `tests/helpers/` shims. See `tests/README.md`.
 - `tests-e2e/` — Playwright (Chromium). `golden-master.spec.js` snapshots SVG+MIDI for a
-  groove corpus; `fixtures.js` blocks non-localhost requests for hermetic runs.
+  groove corpus; `fixtures.js` blocks non-localhost requests for hermetic runs. Snapshots
+  are committed for Linux (CI) only; on macOS, generate local `*-darwin.*` baselines from
+  unchanged code with `--update-snapshots`, compare, and don't commit them.
 
 ## Conventions & gotchas
 

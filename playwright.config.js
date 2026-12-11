@@ -24,6 +24,9 @@ export default defineConfig({
     headless: true,
     screenshot: 'only-on-failure',
     trace: 'retain-on-failure',
+    // Keep the service worker out of the suite so it cannot cache or reroute
+    // requests between tests. tests-e2e/pwa.spec.js opts back in.
+    serviceWorkers: 'block',
   },
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
   webServer: {
