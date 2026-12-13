@@ -12,7 +12,10 @@ so a kit can be filled in a few sounds at a time. See soundfont/kits/README.md.
 import array, base64, math, os, re, subprocess, sys, tempfile
 
 GAIN_DB = {'jazz': -8.0}  # the whole kit: about the Standard kit's loudness, with no peak over full scale
-EXTRA_DB = {'jazz': {'Snare Accent': 5.0}}  # the jazz accent was recorded at the normal stroke's level
+EXTRA_DB = {'jazz': {
+    'Snare Accent': 5.0,  # the jazz accent was recorded at the normal stroke's level
+    'Kick': 8.0,  # Mike: as loud as the snare accent (the same peak level)
+}}
 NOTES = {  # recording -> soundfont note (the notes GrooveScribe plays; the metronome is never replaced)
     'Kick': 'B1', 'Snare Normal': 'D2', 'Snare Accent': 'Bb0', 'Snare Ghost': 'A0',
     'Snare Cross Stick': 'Db2', 'Snare Buzz': 'Ab7', 'Snare Flam': 'B7',
