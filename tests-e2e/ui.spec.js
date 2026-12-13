@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { test, expect } from './fixtures.js';
 import { grooveUrl } from './corpus.js';
 import {
@@ -924,6 +925,25 @@ test.describe('time signature + subdivision sidebar', () => {
     await expect(page.locator('#divisionSidebar')).toBeVisible();
     expect(await contentLeft()).toBeGreaterThan(0);
   });
+
+  test('slim from 901 to 1239px wide (fraction over label), full from 1240px', async ({ page }) => {
+    const layout = () =>
+      page.evaluate(() => ({
+        width: document.getElementById('divisionSidebar').offsetWidth,
+        contentLeft: document.getElementById('RightHandContent').getBoundingClientRect().left,
+        stacked: getComputedStyle(document.getElementById('sideDivision16')).flexDirection,
+      }));
+    for (const width of [1000, 1168, 1239]) {
+      await page.setViewportSize({ width, height: 800 });
+      expect(await layout(), `at ${width}px wide`).toEqual({
+        width: 96,
+        contentLeft: 96,
+        stacked: 'column',
+      });
+    }
+    await page.setViewportSize({ width: 1240, height: 800 });
+    expect(await layout()).toEqual({ width: 176, contentLeft: 176, stacked: 'row' });
+  });
 });
 
 test.describe('maximum width', () => {
@@ -1437,6 +1457,89 @@ test.describe('adding measures', () => {
     for (let i = 0; i < 5; i++) await page.click('#addMeasureButton');
     expect(new URL(page.url()).searchParams.get('Measures')).toBe('6');
     expect(dialogs).toEqual([]);
+  });
+});
+
+test.describe('measures that do not fit side by side', () => {
+  const TWO =
+    '?TimeSig=4/4&Div=16&Tempo=80&Measures=2' +
+    '&H=|x-x-x-x-x-x-x-x-|x-x-x-x-x-x-x-x-|&S=|----O-------O---|----O-------O---|' +
+    '&K=|o-------o-------|o-------o-------|';
+
+  test('wrap one under another, lined up note for note, with no sideways scrolling', async ({
+    page,
+  }) => {
+    for (const width of [1168, 1280, 1920]) {
+      await page.setViewportSize({ width, height: 800 });
+      await loadGroove(page, grooveUrl(TWO));
+      const grid = await page.evaluate(() => {
+        const input = document.getElementById('musicalInput');
+        const firstNote = (n) =>
+          document.querySelector(`#staff-container${n} .hi-hat`).getBoundingClientRect();
+        const box = (n) => document.getElementById(`staff-container${n}`).getBoundingClientRect();
+        return {
+          scrolls: input.scrollWidth > input.clientWidth,
+          below: box(2).top >= box(1).bottom,
+          sameLeft: Math.round(firstNote(1).left) === Math.round(firstNote(2).left),
+          sameWidth: Math.round(box(1).width) === Math.round(box(2).width),
+        };
+      });
+      expect(grid, `at ${width}px wide`).toEqual({
+        scrolls: false,
+        below: true,
+        sameLeft: true,
+        sameWidth: true,
+      });
+    }
+  });
+});
+
+test.describe("inside another site's frame", () => {
+  // tests-e2e/embed-host.html: a lesson page with the editor in an 800px frame and the script from
+  // EMBEDDING.md, served from 127.0.0.1, another site than the editor's localhost
+  const openLessonPage = async (page) => {
+    await page.setViewportSize({ width: 1200, height: 900 });
+    await page.goto('http://127.0.0.1:8000/tests-e2e/embed-host.html' + GROOVE);
+    const editor = await (await page.$('#groovescribe')).contentFrame();
+    await editor.waitForSelector('#svgTarget svg', { timeout: 15000 });
+    return editor;
+  };
+  const frameHeight = (page) =>
+    page.evaluate(() => document.getElementById('groovescribe').getBoundingClientRect().height);
+
+  test('the lesson page uses the script exactly as EMBEDDING.md gives it', () => {
+    const script = (file) =>
+      readFileSync(file, 'utf8').match(/<script>\s*\(function[\s\S]*?<\/script>/)[0];
+    const lines = (text) => text.split('\n').map((line) => line.trim());
+    expect(lines(script(new URL('./embed-host.html', import.meta.url)))).toEqual(
+      lines(script(new URL('../EMBEDDING.md', import.meta.url)))
+    );
+  });
+
+  test('the frame grows for permutations and shrinks back, never below 800px', async ({ page }) => {
+    const editor = await openLessonPage(page);
+    await page.waitForTimeout(500);
+    expect(await frameHeight(page)).toBe(800); // one measure: shorter than the frame
+    await editor.evaluate(() => window.myGrooveWriter.permutationPopupClick('kick_16ths'));
+    await expect.poll(() => frameHeight(page)).toBeGreaterThan(1200);
+    await editor.evaluate(() => window.myGrooveWriter.permutationPopupClick('none'));
+    await expect.poll(() => frameHeight(page)).toBe(800);
+  });
+
+  test('a dialog opens in the part of the frame that is on screen', async ({ page }) => {
+    const editor = await openLessonPage(page);
+    await editor.evaluate(() => window.myGrooveWriter.permutationPopupClick('kick_16ths'));
+    await expect.poll(() => frameHeight(page)).toBeGreaterThan(1200);
+    await page.evaluate(() => window.scrollTo(0, 700)); // the frame's lower part is on screen
+    await page.waitForTimeout(300);
+    await editor.evaluate(() => window.myGrooveWriter.show_FullURLPopup());
+    await expect(editor.locator('#fullURLPopup')).toHaveClass(/open/);
+    const card = await editor.evaluate(() =>
+      document.querySelector('#fullURLPopup .navModalCard').getBoundingClientRect().toJSON()
+    );
+    // frame coordinates: the screen shows 700px to 1600px of the frame
+    expect(card.top).toBeGreaterThanOrEqual(700);
+    expect(card.bottom).toBeLessThanOrEqual(1600);
   });
 });
 
