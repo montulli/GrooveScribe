@@ -7,7 +7,7 @@ GrooveScribe plays one of three drum kits, chosen with the DRUM KIT buttons in t
 | -------- | --------------------------------------- | ---------------------------------------------- |
 | Standard | `../gunshot-ogg.js`, `../gunshot-mp3.js` | Mike's Gretsch USA Custom (the original kit)   |
 | Jazz     | `jazz-ogg.js`, `jazz-mp3.js`            | Mike's jazz kit (`../NewDrumSamples/Jazz WAV/`); the stacker is still a placeholder |
-| Rock     | `rock-ogg.js`, `rock-mp3.js`            | **Placeholder:** Standard pitched down 3 semitones |
+| Rock     | `rock-ogg.js`, `rock-mp3.js`            | Mike's rock kit (`../NewDrumSamples/Rock WAV/`); the stacker and cowbell are still placeholders |
 
 The player loads the OGG file where the browser supports it and the MP3 file otherwise (Safari),
 so each kit needs both.
@@ -43,6 +43,6 @@ python3 soundfont/NewDrumSamples/build_kit.py <kit> "soundfont/NewDrumSamples/<K
 
 It trims each sound to start right at its hit, folds it to mono at the same loudness, sets the kit's
 level (`GAIN_DB` in the script, so switching kits doesn't jump in volume, plus `EXTRA_DB` for a single
-sound), fades out a sound that was cut off while ringing, and writes it into its note of `<kit>-ogg.js`
+sound, with `LIMIT_DB` holding a boosted sound's peaks under full scale), fades out a sound that was cut off while ringing, and writes it into its note of `<kit>-ogg.js`
 and `<kit>-mp3.js`. A sound without a recording keeps what it had, so a kit can be filled in a few
 sounds at a time. The Standard kit's original recordings are in `../NewDrumSamples/WAV (Orig)/`.
