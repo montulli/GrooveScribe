@@ -43,6 +43,6 @@ python3 soundfont/NewDrumSamples/build_kit.py <kit> "soundfont/NewDrumSamples/<K
 
 It trims each sound to start right at its hit, folds it to mono at the same loudness, sets the kit's
 level (`GAIN_DB` in the script, so switching kits doesn't jump in volume, plus `EXTRA_DB` for a single
-sound, with `LIMIT_DB` holding a boosted sound's peaks under full scale), fades out a sound that was cut off while ringing, and writes it into its note of `<kit>-ogg.js`
+sound), fades out a sound that was cut off while ringing, and writes it into its note of `<kit>-ogg.js`
 and `<kit>-mp3.js`. A sound without a recording keeps what it had, so a kit can be filled in a few
 sounds at a time. The Standard kit's original recordings are in `../NewDrumSamples/WAV (Orig)/`.
