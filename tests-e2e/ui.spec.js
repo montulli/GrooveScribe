@@ -650,6 +650,64 @@ test.describe('phones', () => {
   });
 });
 
+test.describe('phones held sideways', () => {
+  test.use({ hasTouch: true, isMobile: true });
+
+  // the space between the grey card's edge and its content: the row bars (drawn by each row's ::before)
+  // on three sides and the add-measure button on the right
+  const margins = (page) =>
+    page.evaluate(() => {
+      const card = document.getElementById('musicalInput');
+      const c = card.getBoundingClientRect();
+      const zoom =
+        parseFloat(getComputedStyle(document.getElementById('measureContainer')).zoom) || 1;
+      const bar = (sel) => {
+        const e = document.querySelector(sel);
+        const r = e.getBoundingClientRect();
+        const cs = getComputedStyle(e, '::before');
+        const top = r.top + zoom * parseFloat(cs.top);
+        return {
+          left: r.left + zoom * parseFloat(cs.left),
+          top,
+          bottom: top + zoom * parseFloat(cs.height),
+        };
+      };
+      const add = document.getElementById('addMeasureButton').getBoundingClientRect();
+      return {
+        left: bar('.hi-hat-container').left - c.left,
+        right: c.right - add.right,
+        top: bar('.hi-hat-container').top - c.top,
+        bottom: c.bottom - bar('.kick-container').bottom,
+        scrollsSideways: card.scrollWidth > card.clientWidth,
+      };
+    });
+
+  for (const [width, height] of [
+    [852, 393], // iPhone 16
+    [740, 360], // the measure scaled to 90%
+    [667, 375], // iPhone SE: scaled to 80%
+  ]) {
+    test(`at ${width} x ${height} the rows and the add button sit in the middle of the grey card, toms or not`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height });
+      await loadGroove(page, grooveUrl(GROOVE));
+      for (const toms of [false, true]) {
+        if (toms) await page.click('#bottomToms');
+        const m = await margins(page);
+        expect(m.scrollsSideways, `toms ${toms}`).toBe(false);
+        expect(Math.abs(m.left - m.right), `left ${m.left} / right ${m.right}`).toBeLessThanOrEqual(
+          2
+        );
+        expect(Math.abs(m.top - m.bottom), `top ${m.top} / bottom ${m.bottom}`).toBeLessThanOrEqual(
+          2
+        );
+        expect(m.left).toBeGreaterThanOrEqual(0);
+      }
+    });
+  }
+});
+
 test.describe('desktop', () => {
   test('there is no Advanced Edit item without touch', async ({ page }) => {
     await expect(page.locator('#advancedEditAnchor')).toHaveCount(0);

@@ -21,7 +21,7 @@ build step). A groove is encoded in the URL, rendered to sheet music as SVG
 | Command                | Expectation                                                                                                                                                                                                                                                                                                                |
 | ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `npm test`             | Vitest unit suite — **838 pass**                                                                                                                                                                                                                                                                                           |
-| `npm run test:e2e`     | Playwright golden-master + UI flows — **217 pass**. Byte-identical SVG+MIDI snapshots; this is the real proof that a refactor changed nothing functional. Finishes in <5 min by design. The `playback.spec.js` timing tests can fail on a busy or audio-less machine (no notes heard); rerun them before blaming a change. |
+| `npm run test:e2e`     | Playwright golden-master + UI flows — **220 pass**. Byte-identical SVG+MIDI snapshots; this is the real proof that a refactor changed nothing functional. Finishes in <5 min by design. The `playback.spec.js` timing tests can fail on a busy or audio-less machine (no notes heard); rerun them before blaming a change. |
 | `npm run lint`         | ESLint — **0 errors** (~29 SonarJS _warnings_ are an accepted refactor backlog, not failures)                                                                                                                                                                                                                              |
 | `npm run typecheck`    | `tsc --noEmit` checkJs via JSDoc — ~220 known errors baseline; changes should be typecheck-**neutral**                                                                                                                                                                                                                     |
 | `npm run knip`         | no unused exports/files                                                                                                                                                                                                                                                                                                    |
@@ -204,8 +204,10 @@ Entry/support: `main.js` (index.html bootstrap, wires `window.myGrooveWriter` et
   and Kick sit together with the five-row layout's slim bars and a 3-row column highlight, and the gaps
   between sections are tighter. Across, a 1/16-note measure and its add-measure button fit from ~830px wide
   (no sideways scrolling): an 80px label column, notes 3px closer (`.bg-highlight` 32px to match), 12px gaps
-  between beats, and smaller remove / add measure buttons. The practice counter (`#totalPlayTime`) is hidden.
-  `ui.spec.js` ("phones") checks it all fits at 852x393.
+  between beats, and smaller remove / add measure buttons; the rows and the add button sit in the middle of the
+  grey card (13px above and below, equal sides). Smaller phones held sideways (under 820px wide, 500px tall or
+  less) scale `#measureContainer` with CSS `zoom` in steps (0.95 ... 0.75) so the measure still fits, centred.
+  The practice counter (`#totalPlayTime`) is hidden. `ui.spec.js` ("phones", "phones held sideways") checks it.
 - **Link previews** (`index.html` head): Open Graph / Twitter tags point at `images/GrooveScribe_share.png`
   (1200x630) by its absolute live URL, `https://montulli.github.io/GrooveScribe/images/GrooveScribe_share.png`,
   since link scrapers need an absolute address and don't run JavaScript. Update it if the site moves.
