@@ -1353,6 +1353,86 @@ div.navMenu li.grooveListHeaderLI {
     font-size: 15px;
   }
 }
+/* Mobile mode (where the sidebar hides): the notation and the note grid get as much of the screen as
+ * possible, so on a phone held sideways both fit without scrolling. */
+@media screen and (max-width: 900px), screen and (max-height: 500px) {
+  /* the sheet music loses most of the blank margin abc2svg leaves above its first line (~4% of its
+   * width) and below its last (~2.5%); percentages follow its width, so every screen keeps the same */
+  #RightHandContent .svgTarget svg:first-of-type {
+    margin-top: -2.5%;
+  }
+  #RightHandContent .svgTarget svg:last-of-type {
+    margin-bottom: -1.2%;
+  }
+  /* hidden toms take no room, so Hi-Hat, Snare and Kick sit close together, with the slimmer bars the
+   * grid uses for five rows */
+  .toms-container:not([style*='visible']),
+  #tom1-label:not([style*='visible']),
+  #tom4-label:not([style*='visible']) {
+    display: none;
+  }
+  .hi-hat-container::before,
+  .toms-container::before,
+  .snare-container::before,
+  .kick-container::before {
+    height: 28px;
+    border-radius: 10px;
+  }
+  .hi-hat-container::before {
+    top: 2px;
+    height: 39px;
+  }
+  .toms-container::before,
+  .snare-container::before,
+  .kick-container::before {
+    top: -1px;
+  }
+  /* the space under the Kick bar matches the space above the Hi-Hat bar (13px) */
+  #measureContainer {
+    margin-bottom: -45px;
+  }
+  #musicalInput:has(.toms-container[style*='visible']) #measureContainer {
+    margin-bottom: -43px;
+  }
+  /* the playing column's highlight spans the three rows (60px less than with the toms' two rows) */
+  .notes-row-container:not(:has(.toms-container[style*='visible']))
+    .background-highlight-container {
+    height: 130px;
+  }
+  .notes-row-container:not(:has(.toms-container[style*='visible'])) .bg-highlight {
+    height: 132px;
+  }
+  .notes-row-container:not(:has(.toms-container[style*='visible'])):not(
+      :has(.kick_splash[style*='61, 155, 255'])
+    )
+    .background-highlight-container,
+  #musicalInput.steppedHatsMode
+    .notes-row-container:not(:has(.toms-container[style*='visible']))
+    .background-highlight-container {
+    height: 112px;
+  }
+  .notes-row-container:not(:has(.toms-container[style*='visible'])):not(
+      :has(.kick_splash[style*='61, 155, 255'])
+    )
+    .bg-highlight,
+  #musicalInput.steppedHatsMode
+    .notes-row-container:not(:has(.toms-container[style*='visible']))
+    .bg-highlight {
+    height: 114px;
+  }
+  /* tighter spacing between the player bar, the sheet music card and the note grid */
+  #RightHandContent {
+    padding-top: 8px;
+  }
+  #RightHandContent > .Printable {
+    padding: 6px;
+    margin-bottom: 8px;
+  }
+  #musicalInput {
+    padding-top: 10px;
+    padding-bottom: 12px;
+  }
+}
 /* top bar too narrow for the drum kit group with its label: buttons only */
 @media screen and (max-width: 1189px) {
   #drumKitLabel {

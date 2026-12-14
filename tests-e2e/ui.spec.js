@@ -614,6 +614,33 @@ test.describe('phones', () => {
     expect(card.left).toBeGreaterThanOrEqual(0);
     expect(card.right).toBeLessThanOrEqual(390);
   });
+
+  test('held sideways, the sheet music and the Hi-Hat / Snare / Kick rows all fit on screen', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 852, height: 393 }); // iPhone 16, landscape
+    await loadGroove(page, grooveUrl(GROOVE));
+    const layout = () =>
+      page.evaluate(() => {
+        const box = (sel) => document.querySelector(sel).getBoundingClientRect();
+        const rows = ['.hi-hat-container', '.snare-container', '.kick-container'].map(box);
+        return {
+          sheetBottom: box('#RightHandContent > .Printable').bottom,
+          gridBottom: box('#musicalInput').bottom,
+          // hidden toms take no room: the rows follow one another directly
+          rowsTouch: rows[0].bottom === rows[1].top && rows[1].bottom === rows[2].top,
+          highlightReachesKick: Math.abs(box('#bg-highlight0').bottom - rows[2].bottom) <= 2,
+        };
+      });
+    const shown = await layout();
+    expect(shown.gridBottom).toBeLessThanOrEqual(393);
+    expect(shown.sheetBottom).toBeLessThan(shown.gridBottom);
+    expect(shown.rowsTouch).toBe(true);
+    expect(shown.highlightReachesKick).toBe(true);
+    // with the toms shown, their rows come back between them
+    await page.click('#bottomToms');
+    expect((await layout()).rowsTouch).toBe(false);
+  });
 });
 
 test.describe('desktop', () => {
