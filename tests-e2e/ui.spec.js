@@ -926,14 +926,16 @@ test.describe('time signature + subdivision sidebar', () => {
     expect(await contentLeft()).toBeGreaterThan(0);
   });
 
-  test('slim from 901 to 1239px wide (fraction over label), full from 1240px', async ({ page }) => {
+  test('slim (each choice its fraction over a small label) at every width it shows', async ({
+    page,
+  }) => {
     const layout = () =>
       page.evaluate(() => ({
         width: document.getElementById('divisionSidebar').offsetWidth,
         contentLeft: document.getElementById('RightHandContent').getBoundingClientRect().left,
         stacked: getComputedStyle(document.getElementById('sideDivision16')).flexDirection,
       }));
-    for (const width of [1000, 1168, 1239]) {
+    for (const width of [1000, 1168, 1280, 1920]) {
       await page.setViewportSize({ width, height: 800 });
       expect(await layout(), `at ${width}px wide`).toEqual({
         width: 96,
@@ -941,8 +943,6 @@ test.describe('time signature + subdivision sidebar', () => {
         stacked: 'column',
       });
     }
-    await page.setViewportSize({ width: 1240, height: 800 });
-    expect(await layout()).toEqual({ width: 176, contentLeft: 176, stacked: 'row' });
   });
 });
 

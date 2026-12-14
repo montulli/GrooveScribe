@@ -57,8 +57,8 @@ body,
   padding: 0;
   margin-right: 10px;
 }
-/* 92px wide puts the right edge of GROOVE / SCRIBE exactly on the sidebar's right edge (176px):
- * the wordmark starts at 84px (16px bar padding + 48px "g" tile + 18px gap + 2px). */
+/* 92px wide: the wordmark starts at 84px (16px bar padding + 48px "g" tile + 18px gap + 2px) and ends at
+ * 176px, ahead of the metronome group, which lines up with the play button at 200px. */
 #logoTextUpperLeft img {
   display: block;
   width: 92px;
@@ -183,37 +183,41 @@ body,
 
 /* ------------------------------------- time signature + subdivision sidebar */
 /* Shown on wide screens in edit mode (js/sidebarNav.js; .edit-block sets display:block inline). The
- * player bar and the content move right by its width while it is showing. */
+ * player bar and the content move right by its width while it is showing. It is slim (96px): each choice
+ * is its fraction over a small label, which leaves the notation as much room as possible (a whole measure
+ * of the note grid, with its add-measure button, fits from 1126px wide). */
 #divisionSidebar {
   position: fixed;
   top: 72px;
   bottom: 0;
   left: 0;
   z-index: 997;
-  width: 176px;
+  width: 96px;
   box-sizing: border-box;
-  padding: 20px 14px;
+  padding: 16px 8px;
   overflow-y: auto;
   background: var(--ml-card-inner);
   border-right: 1px solid var(--ml-border);
 }
 #divisionSidebar button {
   display: flex;
+  flex-direction: column;
   align-items: center;
+  justify-content: center;
   width: 100%;
-  margin: 0 0 4px;
-  padding: 0 16px;
+  margin: 0 0 6px;
+  padding: 0 4px;
   border: 0;
   border-radius: 14px;
   background: transparent;
   color: var(--ml-text);
   font-family: 'Montserrat', 'Lato', 'Segoe UI', Roboto, sans-serif;
-  text-align: left;
+  text-align: center;
   cursor: pointer;
   transition: background 0.15s ease;
 }
 #divisionSidebar .sideDivision {
-  height: 48px;
+  height: 54px;
   font-size: 16px;
   font-weight: 500;
 }
@@ -239,7 +243,6 @@ body,
 }
 .sideFraction {
   display: inline-block;
-  min-width: 52px;
   font-weight: 700;
   letter-spacing: -0.5px;
 }
@@ -249,10 +252,16 @@ body,
   line-height: 1;
   vertical-align: baseline;
 }
+/* "Time / signature" and "Mixed / division" are stacked on two lines to keep the sidebar narrow */
+.sideLabel {
+  margin-top: 2px;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.15;
+}
 /* the time signature tile: big 4/4 in a glowing blue frame */
 #divisionSidebar #sideTimeSig {
-  height: 64px;
-  padding: 0 12px;
+  height: 74px;
   margin-bottom: 16px;
   border: 2px solid var(--ml-accent);
   border-radius: 18px;
@@ -263,22 +272,11 @@ body,
   background: var(--ml-control);
 }
 #sideTimeSig .sideFraction {
-  min-width: 0;
-  margin-right: 10px;
-  font-size: 22px;
-  letter-spacing: -0.5px;
-}
-#sideTimeSig .sideLabel {
-  font-size: 14px;
-  font-weight: 500;
-}
-/* "Time / signature" and "Mixed / division" are stacked on two lines to keep the sidebar narrow */
-.sideLabel {
-  line-height: 1.15;
+  font-size: 16px;
 }
 @media screen and (min-width: 901px) and (min-height: 501px) {
-  /* with the sidebar showing, the play button starts at 200px (176px sidebar + 24px padding): line the
-   * metronome group up with it (it would start at 204px). Metronome + drum kit then end at ~1102px, so
+  /* with the sidebar showing, the play button starts at 200px (96px sidebar + 104px padding), in line
+   * with the metronome group (it would start at 204px). Metronome + drum kit then end at ~1102px, so
    * the whole top bar fits from 1190px wide (13" laptops are 1280px and up); narrower screens drop the
    * kit label, then the whole kit group (it is also in the Display menu). */
   body:has(#divisionSidebar[style*='block']) #metronomeContainer {
@@ -286,52 +284,9 @@ body,
   }
   body:has(#divisionSidebar[style*='block']) #midiPlayer,
   body:has(#divisionSidebar[style*='block']) #RightHandContent {
-    left: 176px;
-    width: calc(min(100%, 1820px) - 176px);
-  }
-}
-/* up to 1239px wide the sidebar is slim (96px): each choice is its fraction over a small label, which
- * leaves the note grid room for a whole measure (with the add-measure button) from 1126px wide */
-@media screen and (min-width: 901px) and (max-width: 1239px) and (min-height: 501px) {
-  #divisionSidebar {
-    width: 96px;
-    padding: 16px 8px;
-  }
-  #divisionSidebar button {
-    flex-direction: column;
-    justify-content: center;
-    padding: 0 4px;
-    text-align: center;
-  }
-  #divisionSidebar .sideDivision {
-    height: 54px;
-    margin-bottom: 6px;
-  }
-  #divisionSidebar .sideFraction {
-    min-width: 0;
-    font-size: 16px;
-  }
-  #divisionSidebar .sideLabel {
-    margin-top: 2px;
-    font-size: 11px;
-    font-weight: 500;
-  }
-  #divisionSidebar #sideTimeSig {
-    height: 74px;
-    padding: 0 4px;
-  }
-  #sideTimeSig .sideFraction {
-    margin-right: 0;
-  }
-  #sideTimeSig .sideLabel {
-    font-size: 11px;
-  }
-  body:has(#divisionSidebar[style*='block']) #midiPlayer,
-  body:has(#divisionSidebar[style*='block']) #RightHandContent {
     left: 96px;
     width: calc(min(100%, 1820px) - 96px);
   }
-  /* the play button stays at 200px, in line with METRONOME in the top bar */
   body:has(#divisionSidebar[style*='block']) #midiPlayer {
     padding-left: 104px;
   }
