@@ -1792,11 +1792,9 @@ function GrooveUtils() {
   // "R" and "L" over a pair of swap arrows; colours from css/player.css
   function reverseStickingsSVG() {
     return (
-      '<svg viewBox="0 0 40 40" xmlns="http://www.w3.org/2000/svg">' +
-      '<text class="reverseLetters" x="6" y="18">R</text>' +
-      '<text class="reverseLetters" x="24" y="18">L</text>' +
-      '<path class="reverseArrows" d="M8 25 H32 M28 21 L32 25 L28 29"/>' +
-      '<path class="reverseArrows" d="M32 32 H8 M12 28 L8 32 L12 36"/>' +
+      '<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">' +
+      '<path class="reverseArrows" d="M4 8h15.5M16.5 5l3 3-3 3"/>' +
+      '<path class="reverseArrows" d="M20 16H4.5M7.5 13l-3 3 3 3"/>' +
       '</svg>'
     );
   }

@@ -304,3 +304,68 @@ test.describe('metronome options menu', () => {
     expect(errors, errors.join('\n')).toEqual([]);
   });
 });
+
+test.describe('the compact player', () => {
+  const WITH_STICKINGS =
+    '?TimeSig=4/4&Div=16&Title=Rock%20Groove&Tempo=90&Measures=1' +
+    '&H=|x-x-x-x-x-x-x-x-|&S=|----O-------O---|&K=|o-------o-o-----|&Stickings=|R-R-R-R-R-R-R-R-|';
+  const layout = (page) =>
+    page.evaluate(() => {
+      const box = (sel) => document.querySelector(sel).getBoundingClientRect();
+      const time = document.querySelector('.MIDIPlayTime');
+      return {
+        barHeight: Math.round(box('.playerControlsRow').height),
+        barBottom: box('.playerControl').bottom,
+        bpmAndSwingOneRow:
+          Math.round(box('.tempoInput').top) === Math.round(box('.swingInput').top),
+        sliderWidths: [box('.tempoInput').width, box('.swingInput').width],
+        timeShown: getComputedStyle(time).display !== 'none',
+        scrollsSideways: document.scrollingElement.scrollWidth > window.innerWidth,
+      };
+    });
+
+  // the Share box's embed code puts the player in a frame 240px tall
+  for (const [width, oneRow, timeShown] of [
+    [1600, true, true],
+    [1200, true, true],
+    [900, true, true],
+    [700, false, true],
+    [390, false, false],
+  ]) {
+    test(`at ${width}px wide it fits a 240px frame, sliders ${oneRow ? 'on one row' : 'stacked'}`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 240 });
+      await page.goto('/GrooveEmbed.html' + WITH_STICKINGS);
+      await page.waitForSelector('svg', { timeout: 15000 });
+      const l = await layout(page);
+      expect(l.barHeight).toBe(52);
+      expect(l.barBottom).toBeLessThanOrEqual(240); // the music never pushes the player out of view
+      expect(l.bpmAndSwingOneRow).toBe(oneRow);
+      expect(l.timeShown).toBe(timeShown);
+      expect(l.scrollsSideways).toBe(false);
+      for (const w of l.sliderWidths) expect(w).toBeGreaterThan(100);
+    });
+  }
+
+  test('the reverse-stickings button is a swap icon (two arrows), grey off and green on', async ({
+    page,
+  }) => {
+    await page.goto('/GrooveEmbed.html' + WITH_STICKINGS);
+    await page.waitForSelector('svg', { timeout: 15000 });
+    const button = page.locator('.midiReverseStickings');
+    const icon = () =>
+      button.evaluate((b) => ({
+        arrows: b.querySelectorAll('svg path.reverseArrows').length,
+        letters: b.querySelectorAll('svg text').length,
+        stroke: getComputedStyle(b.querySelector('path')).stroke,
+      }));
+    const off = await icon();
+    expect(off).toMatchObject({ arrows: 2, letters: 0 });
+    await button.click();
+    const on = await icon();
+    expect(on.stroke).not.toBe(off.stroke);
+    await button.click();
+    expect((await icon()).stroke).toBe(off.stroke);
+  });
+});

@@ -116,6 +116,11 @@ if (typeof GrooveDisplay === 'undefined') {
 
     // stylesheet
     root.loadjscssfile('https://fonts.googleapis.com/css?family=Lato:400,700,300', 'css');
+    // the player's font, as in the editor
+    root.loadjscssfile(
+      'https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=swap',
+      'css'
+    );
     root.loadjscssfile('../font-awesome/4.7.0/css/font-awesome.min.css', 'css');
     root.loadjscssfile('../css/theme.css', 'css'); // the colours every stylesheet uses
     root.loadjscssfile('../css/player.css', 'css');
