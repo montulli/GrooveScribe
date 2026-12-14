@@ -57,8 +57,8 @@ body,
   padding: 0;
   margin-right: 10px;
 }
-/* 92px wide puts the right edge of GROOVE / SCRIBE exactly on the sidebar's right edge (176px):
- * the wordmark starts at 84px (16px bar padding + 48px "g" tile + 18px gap + 2px). */
+/* 92px wide: the wordmark starts at 84px (16px bar padding + 48px "g" tile + 18px gap + 2px) and ends at
+ * 176px, ahead of the metronome group, which lines up with the play button at 200px. */
 #logoTextUpperLeft img {
   display: block;
   width: 92px;
@@ -183,37 +183,41 @@ body,
 
 /* ------------------------------------- time signature + subdivision sidebar */
 /* Shown on wide screens in edit mode (js/sidebarNav.js; .edit-block sets display:block inline). The
- * player bar and the content move right by its width while it is showing. */
+ * player bar and the content move right by its width while it is showing. It is slim (96px): each choice
+ * is its fraction over a small label, which leaves the notation as much room as possible (a whole measure
+ * of the note grid, with its add-measure button, fits from 1126px wide). */
 #divisionSidebar {
   position: fixed;
   top: 72px;
   bottom: 0;
   left: 0;
   z-index: 997;
-  width: 176px;
+  width: 96px;
   box-sizing: border-box;
-  padding: 20px 14px;
+  padding: 16px 8px;
   overflow-y: auto;
   background: var(--ml-card-inner);
   border-right: 1px solid var(--ml-border);
 }
 #divisionSidebar button {
   display: flex;
+  flex-direction: column;
   align-items: center;
+  justify-content: center;
   width: 100%;
   margin: 0 0 4px;
-  padding: 0 16px;
+  padding: 0 4px;
   border: 0;
   border-radius: 14px;
   background: transparent;
   color: var(--ml-text);
   font-family: 'Montserrat', 'Lato', 'Segoe UI', Roboto, sans-serif;
-  text-align: left;
+  text-align: center;
   cursor: pointer;
   transition: background 0.15s ease;
 }
 #divisionSidebar .sideDivision {
-  height: 48px;
+  height: 54px;
   font-size: 16px;
   font-weight: 500;
 }
@@ -239,7 +243,6 @@ body,
 }
 .sideFraction {
   display: inline-block;
-  min-width: 52px;
   font-weight: 700;
   letter-spacing: -0.5px;
 }
@@ -249,10 +252,18 @@ body,
   line-height: 1;
   vertical-align: baseline;
 }
-/* the time signature tile: big 4/4 in a glowing blue frame */
+/* "Mixed / Division" is stacked on two lines to keep the sidebar narrow */
+.sideLabel {
+  margin-top: 2px;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.15;
+}
+/* the time signature tile: "4/4 Time" on one line in a glowing blue frame */
 #divisionSidebar #sideTimeSig {
-  height: 64px;
-  padding: 0 12px;
+  flex-direction: row;
+  gap: 6px;
+  height: 44px;
   margin-bottom: 16px;
   border: 2px solid var(--ml-accent);
   border-radius: 18px;
@@ -263,22 +274,15 @@ body,
   background: var(--ml-control);
 }
 #sideTimeSig .sideFraction {
-  min-width: 0;
-  margin-right: 10px;
-  font-size: 22px;
-  letter-spacing: -0.5px;
+  font-size: 16px;
 }
 #sideTimeSig .sideLabel {
-  font-size: 14px;
-  font-weight: 500;
-}
-/* "Time / signature" and "Mixed / division" are stacked on two lines to keep the sidebar narrow */
-.sideLabel {
-  line-height: 1.15;
+  margin-top: 1px;
+  font-size: 12px;
 }
 @media screen and (min-width: 901px) and (min-height: 501px) {
-  /* with the sidebar showing, the play button starts at 200px (176px sidebar + 24px padding): line the
-   * metronome group up with it (it would start at 204px). Metronome + drum kit then end at ~1102px, so
+  /* with the sidebar showing, the play button starts at 200px (96px sidebar + 104px padding), in line
+   * with the metronome group (it would start at 204px). Metronome + drum kit then end at ~1102px, so
    * the whole top bar fits from 1190px wide (13" laptops are 1280px and up); narrower screens drop the
    * kit label, then the whole kit group (it is also in the Display menu). */
   body:has(#divisionSidebar[style*='block']) #metronomeContainer {
@@ -286,52 +290,9 @@ body,
   }
   body:has(#divisionSidebar[style*='block']) #midiPlayer,
   body:has(#divisionSidebar[style*='block']) #RightHandContent {
-    left: 176px;
-    width: calc(min(100%, 1820px) - 176px);
-  }
-}
-/* up to 1239px wide the sidebar is slim (96px): each choice is its fraction over a small label, which
- * leaves the note grid room for a whole measure (with the add-measure button) from 1126px wide */
-@media screen and (min-width: 901px) and (max-width: 1239px) and (min-height: 501px) {
-  #divisionSidebar {
-    width: 96px;
-    padding: 16px 8px;
-  }
-  #divisionSidebar button {
-    flex-direction: column;
-    justify-content: center;
-    padding: 0 4px;
-    text-align: center;
-  }
-  #divisionSidebar .sideDivision {
-    height: 54px;
-    margin-bottom: 6px;
-  }
-  #divisionSidebar .sideFraction {
-    min-width: 0;
-    font-size: 16px;
-  }
-  #divisionSidebar .sideLabel {
-    margin-top: 2px;
-    font-size: 11px;
-    font-weight: 500;
-  }
-  #divisionSidebar #sideTimeSig {
-    height: 74px;
-    padding: 0 4px;
-  }
-  #sideTimeSig .sideFraction {
-    margin-right: 0;
-  }
-  #sideTimeSig .sideLabel {
-    font-size: 11px;
-  }
-  body:has(#divisionSidebar[style*='block']) #midiPlayer,
-  body:has(#divisionSidebar[style*='block']) #RightHandContent {
     left: 96px;
     width: calc(min(100%, 1820px) - 96px);
   }
-  /* the play button stays at 200px, in line with METRONOME in the top bar */
   body:has(#divisionSidebar[style*='block']) #midiPlayer {
     padding-left: 104px;
   }
@@ -1396,6 +1357,255 @@ div.navMenu li.grooveListHeaderLI {
     height: 44px;
     gap: 8px;
     font-size: 15px;
+  }
+}
+/* Mobile mode (where the sidebar hides): the notation and the note grid get as much of the screen as
+ * possible, so on a phone held sideways both fit without scrolling. */
+@media screen and (max-width: 900px), screen and (max-height: 500px) {
+  /* the sheet music loses most of the blank margin abc2svg leaves above its first line (~4% of its
+   * width) and below its last (~2.5%); percentages follow its width, so every screen keeps the same */
+  #RightHandContent .svgTarget svg:first-of-type {
+    margin-top: -2.5%;
+  }
+  #RightHandContent .svgTarget svg:last-of-type {
+    margin-bottom: -1.2%;
+  }
+  /* hidden toms take no room, so Hi-Hat, Snare and Kick sit close together, with the slimmer bars the
+   * grid uses for five rows */
+  .toms-container:not([style*='visible']),
+  #tom1-label:not([style*='visible']),
+  #tom4-label:not([style*='visible']) {
+    display: none;
+  }
+  .hi-hat-container::before,
+  .toms-container::before,
+  .snare-container::before,
+  .kick-container::before {
+    height: 28px;
+    border-radius: 10px;
+  }
+  .hi-hat-container::before {
+    top: 2px;
+    height: 39px;
+  }
+  .toms-container::before,
+  .snare-container::before,
+  .kick-container::before {
+    top: -1px;
+  }
+  /* the rows and the add-measure button sit in the middle of the grey card: the space under the Kick
+   * bar matches the space above the Hi-Hat bar (13px), with or without the toms, and each measure is
+   * centred across (no -3px right margin from editor.css pulling it off centre) */
+  #measureContainer,
+  #musicalInput:has(.toms-container[style*='visible']) #measureContainer {
+    margin-bottom: -43px;
+  }
+  .staff-container {
+    margin-right: 0;
+  }
+  /* the playing column's highlight spans the three rows (60px less than with the toms' two rows) */
+  .notes-row-container:not(:has(.toms-container[style*='visible']))
+    .background-highlight-container {
+    height: 130px;
+  }
+  .notes-row-container:not(:has(.toms-container[style*='visible'])) .bg-highlight {
+    height: 132px;
+  }
+  .notes-row-container:not(:has(.toms-container[style*='visible'])):not(
+      :has(.kick_splash[style*='61, 155, 255'])
+    )
+    .background-highlight-container,
+  #musicalInput.steppedHatsMode
+    .notes-row-container:not(:has(.toms-container[style*='visible']))
+    .background-highlight-container {
+    height: 112px;
+  }
+  .notes-row-container:not(:has(.toms-container[style*='visible'])):not(
+      :has(.kick_splash[style*='61, 155, 255'])
+    )
+    .bg-highlight,
+  #musicalInput.steppedHatsMode
+    .notes-row-container:not(:has(.toms-container[style*='visible']))
+    .bg-highlight {
+    height: 114px;
+  }
+  /* the practice counter (Total Play Time, notes, repetitions) would sit over the note grid */
+  #totalPlayTime {
+    display: none;
+  }
+  /* tighter spacing between the player bar, the sheet music card and the note grid */
+  #RightHandContent {
+    padding-top: 8px;
+  }
+  #RightHandContent > .Printable {
+    padding: 6px;
+    margin-bottom: 8px;
+  }
+  #musicalInput {
+    padding-top: 10px;
+    padding-bottom: 12px;
+  }
+  /* a measure of 1/16 notes and its round add-measure button fit across a phone held sideways (from
+   * ~830px): a narrower label column, notes 3px closer (the playing column's highlight too), smaller
+   * gaps between beats, and smaller remove / add measure buttons */
+  .line-labels {
+    width: 80px;
+    font-size: 15px;
+  }
+  .stickings-container::before,
+  .hi-hat-container::before,
+  .toms-container::before,
+  .snare-container::before,
+  .kick-container::before {
+    left: -80px;
+  }
+  .stickings-label,
+  .hh-label,
+  .snare-label,
+  .kick-label,
+  #tom1-label,
+  #tom4-label {
+    margin-left: 12px;
+  }
+  .sticking,
+  .hi-hat,
+  .tom,
+  .snare,
+  .kick {
+    margin-right: 0;
+    margin-left: 1px;
+  }
+  .bg-highlight {
+    width: 32px;
+  }
+  .space_between_note_groups {
+    width: 12px;
+  }
+  .closeMeasureButton[title] {
+    width: 32px;
+    margin: 0 2px;
+  }
+  #addMeasureButton {
+    width: 44px;
+    height: 44px;
+    margin: 36px 0 0 8px;
+    font-size: 20px;
+    line-height: 44px;
+  }
+  #addMeasureButton .fa {
+    line-height: 44px;
+  }
+  /* with the toms' two rows back, it stays level with the middle of the rows */
+  #musicalInput:has(.toms-container[style*='visible']) #addMeasureButton {
+    margin-top: 66px;
+  }
+  .staff-container:not(:has(#addMeasureButton))::after {
+    width: 52px;
+  }
+}
+/* Smaller phones held sideways: the grid's side padding shrinks, then the measure (rows, labels and
+ * buttons) scales down a step at a time, so it still fits across, centred, with no sideways scrolling. A
+ * 1/16-note measure is 781px wide; each step fits from (781 x zoom + 30)px. */
+@media screen and (max-width: 819px) and (max-height: 500px) {
+  #musicalInput {
+    padding-right: 4px;
+    padding-left: 4px;
+  }
+}
+@media screen and (max-width: 810px) and (max-height: 500px) {
+  #measureContainer {
+    zoom: 0.95;
+  }
+}
+@media screen and (max-width: 771px) and (max-height: 500px) {
+  #measureContainer {
+    zoom: 0.9;
+  }
+}
+@media screen and (max-width: 732px) and (max-height: 500px) {
+  #measureContainer {
+    zoom: 0.85;
+  }
+}
+@media screen and (max-width: 693px) and (max-height: 500px) {
+  #measureContainer {
+    zoom: 0.8;
+  }
+}
+@media screen and (max-width: 654px) and (max-height: 500px) {
+  #measureContainer {
+    zoom: 0.75;
+  }
+}
+/* Phones held sideways: slimmer bars (top bar 48px, player bar 44px instead of 60px + 56px) leave the
+ * music more of the short screen; BPM and Swing share one row. */
+@media screen and (max-height: 500px) {
+  #TopNav {
+    height: 48px;
+    padding: 0 12px;
+    gap: 10px;
+  }
+  #logoIconUpperLeft {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+  }
+  #logoIconUpperLeft img {
+    height: 22px;
+  }
+  #logoTextUpperLeft img {
+    width: auto;
+    height: 28px;
+  }
+  #metronomeContainer {
+    gap: 4px;
+  }
+  #metronomeContainer .metronomeButton {
+    padding: 5px 9px;
+    font-size: 13px;
+    border-radius: 9px;
+  }
+  #metronomeContainer .metronomeButton.Options {
+    padding: 3.5px 10px;
+  }
+  #hamburgerButton {
+    width: 34px;
+    height: 34px;
+  }
+  #hamburgerMenu {
+    top: 56px;
+  }
+  #midiPlayer {
+    top: 48px;
+    height: 44px;
+    padding: 0 12px;
+  }
+  #midiPlayer .playerControlsRow {
+    gap: 12px;
+  }
+  #midiPlayer .midiPlayImage {
+    width: 32px;
+    height: 32px;
+    line-height: 32px;
+    font-size: 12px;
+  }
+  #midiPlayer .MIDIPlayTime {
+    width: 56px;
+    font-size: 19px;
+  }
+  #midiPlayer .tempoAndProgress {
+    flex-direction: row;
+    align-items: center;
+    gap: 24px;
+  }
+  #midiPlayer .tempoRow,
+  #midiPlayer .swingRow {
+    flex: 1;
+    min-width: 0;
+  }
+  #RightHandContent {
+    top: 92px;
+    height: calc(100% - 92px);
   }
 }
 /* top bar too narrow for the drum kit group with its label: buttons only */

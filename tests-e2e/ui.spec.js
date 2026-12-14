@@ -614,6 +614,124 @@ test.describe('phones', () => {
     expect(card.left).toBeGreaterThanOrEqual(0);
     expect(card.right).toBeLessThanOrEqual(390);
   });
+
+  test('held sideways, the sheet music, the Hi-Hat / Snare / Kick rows and the add button all fit on screen', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 852, height: 393 }); // iPhone 16, landscape
+    await loadGroove(page, grooveUrl(GROOVE));
+    const layout = () =>
+      page.evaluate(() => {
+        const box = (sel) => document.querySelector(sel).getBoundingClientRect();
+        const rows = ['.hi-hat-container', '.snare-container', '.kick-container'].map(box);
+        const grid = document.getElementById('musicalInput');
+        return {
+          sheetBottom: box('#RightHandContent > .Printable').bottom,
+          gridBottom: box('#musicalInput').bottom,
+          // hidden toms take no room: the rows follow one another directly
+          rowsTouch: rows[0].bottom === rows[1].top && rows[1].bottom === rows[2].top,
+          highlightReachesKick: Math.abs(box('#bg-highlight0').bottom - rows[2].bottom) <= 2,
+          // the measure and its round add-measure button fit across: no sideways scrolling
+          scrollsSideways: grid.scrollWidth > grid.clientWidth,
+          addButtonInside: box('#addMeasureButton').right <= box('#musicalInput').right,
+        };
+      });
+    const shown = await layout();
+    expect(shown.gridBottom).toBeLessThanOrEqual(393);
+    expect(shown.sheetBottom).toBeLessThan(shown.gridBottom);
+    expect(shown.rowsTouch).toBe(true);
+    expect(shown.highlightReachesKick).toBe(true);
+    expect(shown.scrollsSideways).toBe(false);
+    expect(shown.addButtonInside).toBe(true);
+    await expect(page.locator('#totalPlayTime')).toBeHidden(); // the practice counter
+    // with the toms shown, their rows come back between them
+    await page.click('#bottomToms');
+    expect((await layout()).rowsTouch).toBe(false);
+  });
+});
+
+test.describe('phones held sideways', () => {
+  test.use({ hasTouch: true, isMobile: true });
+
+  // the space between the grey card's edge and its content: the row bars (drawn by each row's ::before)
+  // on three sides and the add-measure button on the right
+  const margins = (page) =>
+    page.evaluate(() => {
+      const card = document.getElementById('musicalInput');
+      const c = card.getBoundingClientRect();
+      const zoom =
+        parseFloat(getComputedStyle(document.getElementById('measureContainer')).zoom) || 1;
+      const bar = (sel) => {
+        const e = document.querySelector(sel);
+        const r = e.getBoundingClientRect();
+        const cs = getComputedStyle(e, '::before');
+        const top = r.top + zoom * parseFloat(cs.top);
+        return {
+          left: r.left + zoom * parseFloat(cs.left),
+          top,
+          bottom: top + zoom * parseFloat(cs.height),
+        };
+      };
+      const add = document.getElementById('addMeasureButton').getBoundingClientRect();
+      return {
+        left: bar('.hi-hat-container').left - c.left,
+        right: c.right - add.right,
+        top: bar('.hi-hat-container').top - c.top,
+        bottom: c.bottom - bar('.kick-container').bottom,
+        scrollsSideways: card.scrollWidth > card.clientWidth,
+      };
+    });
+
+  test('slimmer bars: a 48px top bar and a 44px player bar with BPM and Swing on one row', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 852, height: 393 });
+    await loadGroove(page, grooveUrl(GROOVE));
+    const bars = await page.evaluate(() => {
+      const box = (sel) => document.querySelector(sel).getBoundingClientRect();
+      return {
+        top: box('#TopNav').height,
+        player: box('#midiPlayer').height,
+        playerTop: box('#midiPlayer').top,
+        contentTop: Math.round(box('#RightHandContent').top),
+        oneRow: box('#midiPlayer .tempoRow').top === box('#midiPlayer .swingRow').top,
+      };
+    });
+    const { contentTop, ...barSizes } = bars;
+    expect(barSizes).toEqual({ top: 48, player: 44, playerTop: 48, oneRow: true });
+    expect(Math.abs(contentTop - 92)).toBeLessThanOrEqual(1); // the content starts under both bars
+    await page.click('#hamburgerButton');
+    const menu = await page.evaluate(() =>
+      document.getElementById('hamburgerMenu').getBoundingClientRect().toJSON()
+    );
+    expect(menu.top).toBeGreaterThanOrEqual(48);
+    expect(menu.bottom).toBeLessThanOrEqual(393);
+  });
+
+  for (const [width, height] of [
+    [852, 393], // iPhone 16
+    [740, 360], // the measure scaled to 90%
+    [667, 375], // iPhone SE: scaled to 80%
+  ]) {
+    test(`at ${width} x ${height} the rows and the add button sit in the middle of the grey card, toms or not`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height });
+      await loadGroove(page, grooveUrl(GROOVE));
+      for (const toms of [false, true]) {
+        if (toms) await page.click('#bottomToms');
+        const m = await margins(page);
+        expect(m.scrollsSideways, `toms ${toms}`).toBe(false);
+        expect(Math.abs(m.left - m.right), `left ${m.left} / right ${m.right}`).toBeLessThanOrEqual(
+          2
+        );
+        expect(Math.abs(m.top - m.bottom), `top ${m.top} / bottom ${m.bottom}`).toBeLessThanOrEqual(
+          2
+        );
+        expect(m.left).toBeGreaterThanOrEqual(0);
+      }
+    });
+  }
 });
 
 test.describe('desktop', () => {
@@ -926,14 +1044,16 @@ test.describe('time signature + subdivision sidebar', () => {
     expect(await contentLeft()).toBeGreaterThan(0);
   });
 
-  test('slim from 901 to 1239px wide (fraction over label), full from 1240px', async ({ page }) => {
+  test('slim (each choice its fraction over a small label) at every width it shows', async ({
+    page,
+  }) => {
     const layout = () =>
       page.evaluate(() => ({
         width: document.getElementById('divisionSidebar').offsetWidth,
         contentLeft: document.getElementById('RightHandContent').getBoundingClientRect().left,
         stacked: getComputedStyle(document.getElementById('sideDivision16')).flexDirection,
       }));
-    for (const width of [1000, 1168, 1239]) {
+    for (const width of [1000, 1168, 1280, 1920]) {
       await page.setViewportSize({ width, height: 800 });
       expect(await layout(), `at ${width}px wide`).toEqual({
         width: 96,
@@ -941,8 +1061,6 @@ test.describe('time signature + subdivision sidebar', () => {
         stacked: 'column',
       });
     }
-    await page.setViewportSize({ width: 1240, height: 800 });
-    expect(await layout()).toEqual({ width: 176, contentLeft: 176, stacked: 'row' });
   });
 });
 

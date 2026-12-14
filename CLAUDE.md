@@ -21,7 +21,7 @@ build step). A groove is encoded in the URL, rendered to sheet music as SVG
 | Command                | Expectation                                                                                                                                                                                                                                                                                                                |
 | ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `npm test`             | Vitest unit suite — **838 pass**                                                                                                                                                                                                                                                                                           |
-| `npm run test:e2e`     | Playwright golden-master + UI flows — **216 pass**. Byte-identical SVG+MIDI snapshots; this is the real proof that a refactor changed nothing functional. Finishes in <5 min by design. The `playback.spec.js` timing tests can fail on a busy or audio-less machine (no notes heard); rerun them before blaming a change. |
+| `npm run test:e2e`     | Playwright golden-master + UI flows — **221 pass**. Byte-identical SVG+MIDI snapshots; this is the real proof that a refactor changed nothing functional. Finishes in <5 min by design. The `playback.spec.js` timing tests can fail on a busy or audio-less machine (no notes heard); rerun them before blaming a change. |
 | `npm run lint`         | ESLint — **0 errors** (~29 SonarJS _warnings_ are an accepted refactor backlog, not failures)                                                                                                                                                                                                                              |
 | `npm run typecheck`    | `tsc --noEmit` checkJs via JSDoc — ~220 known errors baseline; changes should be typecheck-**neutral**                                                                                                                                                                                                                     |
 | `npm run knip`         | no unused exports/files                                                                                                                                                                                                                                                                                                    |
@@ -96,8 +96,8 @@ Pure / low-coupling core (extracted from the two big files, imported back):
   staged Done/Cancel, and mirroring GrooveWriter state into the dropdowns. Markup lives in `index.html`,
   styling in `css/nav.css`. Its Templates submenu (edit mode) calls `GrooveWriter.startBlankGroove(n)`: a blank
   groove of 1 / 2 / 4 / 8 / 12 / 16 measures keeping the time signature and subdivision (permutation mode off; undoable).
-- `sidebarNav.js` — the time signature + subdivision sidebar (`#divisionSidebar`, edit mode; hidden at 900px wide or 500px tall and below,
-  slim (96px: fraction over a small label) from 901 to 1239px wide, 176px from 1240px; all CSS in `modern.css`):
+- `sidebarNav.js` — the time signature + subdivision sidebar (`#divisionSidebar`, edit mode; hidden at 900px wide or 500px tall and below;
+  slim, 96px, each choice its fraction over a small label, so the notation gets the room; all CSS in `modern.css`):
   its buttons call `changeDivision`; it keeps no state, mirroring the `buttonSelected` / `disabled` classes
   groove_writer.js keeps on the `<option id="subdivision_*">` elements and `#timeSigLabel`. Its time
   signature tile opens Groove Setup (wired in `hamburgerMenu.js`).
@@ -197,6 +197,19 @@ Entry/support: `main.js` (index.html bootstrap, wires `window.myGrooveWriter` et
   `white-space: normal`; each `.staff-container` is nowrap). Every measure reserves the add-measure button's width
   (`modern.css`, `.staff-container:not(:has(#addMeasureButton))::after`), so wrapped measures line up note for note,
   and each has a 26px gap under it that `#measureContainer`'s negative bottom margin takes back after the last one.
+- **Mobile mode** (where the sidebar hides: 900px wide or 500px tall and below; `modern.css`, "Mobile mode")
+  makes the notation and the note grid fit a phone held sideways (an iPhone 16 is 852x393): the sheet music's
+  blank top / bottom margins are trimmed (negative % margins on the first / last `#svgTarget svg`), hidden tom
+  rows and labels are `display: none` (elsewhere they keep their room, `visibility: hidden`), so Hi-Hat, Snare
+  and Kick sit together with the five-row layout's slim bars and a 3-row column highlight, and the gaps
+  between sections are tighter. Across, a 1/16-note measure and its add-measure button fit from ~830px wide
+  (no sideways scrolling): an 80px label column, notes 3px closer (`.bg-highlight` 32px to match), 12px gaps
+  between beats, and smaller remove / add measure buttons; the rows and the add button sit in the middle of the
+  grey card (13px above and below, equal sides). Smaller phones held sideways (under 820px wide, 500px tall or
+  less) scale `#measureContainer` with CSS `zoom` in steps (0.95 ... 0.75) so the measure still fits, centred.
+  The practice counter (`#totalPlayTime`) is hidden. Phones held sideways (500px tall or less) also get slimmer
+  bars: a 48px top bar and a 44px player bar with BPM and Swing on one row (content from 92px, not 116px).
+  `ui.spec.js` ("phones", "phones held sideways") checks it.
 - **Link previews** (`index.html` head): Open Graph / Twitter tags point at `images/GrooveScribe_share.png`
   (1200x630) by its absolute live URL, `https://montulli.github.io/GrooveScribe/images/GrooveScribe_share.png`,
   since link scrapers need an absolute address and don't run JavaScript. Update it if the site moves.
