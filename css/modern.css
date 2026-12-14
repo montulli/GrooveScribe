@@ -290,6 +290,52 @@ body,
     width: calc(min(100%, 1820px) - 176px);
   }
 }
+/* up to 1239px wide the sidebar is slim (96px): each choice is its fraction over a small label, which
+ * leaves the note grid room for a whole measure (with the add-measure button) from 1126px wide */
+@media screen and (min-width: 901px) and (max-width: 1239px) and (min-height: 501px) {
+  #divisionSidebar {
+    width: 96px;
+    padding: 16px 8px;
+  }
+  #divisionSidebar button {
+    flex-direction: column;
+    justify-content: center;
+    padding: 0 4px;
+    text-align: center;
+  }
+  #divisionSidebar .sideDivision {
+    height: 54px;
+    margin-bottom: 6px;
+  }
+  #divisionSidebar .sideFraction {
+    min-width: 0;
+    font-size: 16px;
+  }
+  #divisionSidebar .sideLabel {
+    margin-top: 2px;
+    font-size: 11px;
+    font-weight: 500;
+  }
+  #divisionSidebar #sideTimeSig {
+    height: 74px;
+    padding: 0 4px;
+  }
+  #sideTimeSig .sideFraction {
+    margin-right: 0;
+  }
+  #sideTimeSig .sideLabel {
+    font-size: 11px;
+  }
+  body:has(#divisionSidebar[style*='block']) #midiPlayer,
+  body:has(#divisionSidebar[style*='block']) #RightHandContent {
+    left: 96px;
+    width: calc(min(100%, 1820px) - 96px);
+  }
+  /* the play button stays at 200px, in line with METRONOME in the top bar */
+  body:has(#divisionSidebar[style*='block']) #midiPlayer {
+    padding-left: 104px;
+  }
+}
 
 /* --------------------------------------------------------------- player bar */
 #midiPlayer {
@@ -570,15 +616,24 @@ body,
   color: var(--ml-text);
 }
 /* the space under the last Kick bar matches the space above the first Hi-hat bar: the kick row runs
- * 7px below its bar (13px with the toms shown) and the inline-block staff adds 4px under that */
+ * 7px below its bar (13px with the toms shown), the inline-block staff adds 4px under that, and each
+ * measure has a 26px gap under it (the gap between measures that wrap one under another) */
 #measureContainer {
-  margin-bottom: -6px;
+  margin-bottom: -32px;
 }
 #musicalInput:has(.toms-container[style*='visible']) #measureContainer {
-  margin-bottom: -11px;
+  margin-bottom: -37px;
 }
 .staff-container {
+  margin-bottom: 26px;
   background: transparent;
+}
+/* every measure is as wide as the last one, which carries the round add-measure button (18px gap + 56px),
+ * so measures that wrap one under another line up note for note */
+.staff-container:not(:has(#addMeasureButton))::after {
+  content: '';
+  display: inline-block;
+  width: 74px;
 }
 .line-labels {
   width: 110px;
@@ -1324,10 +1379,10 @@ div.navMenu li.grooveListHeaderLI {
     border-radius: 16px;
   }
   #measureContainer {
-    margin-bottom: -10px;
+    margin-bottom: -36px;
   }
   #musicalInput:has(.toms-container[style*='visible']) #measureContainer {
-    margin-bottom: -15px;
+    margin-bottom: -41px;
   }
   #hamburgerMenu {
     right: 8px;
