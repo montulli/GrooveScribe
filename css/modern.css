@@ -205,7 +205,7 @@ body,
   align-items: center;
   justify-content: center;
   width: 100%;
-  margin: 0 0 6px;
+  margin: 0 0 4px;
   padding: 0 4px;
   border: 0;
   border-radius: 14px;
@@ -252,16 +252,18 @@ body,
   line-height: 1;
   vertical-align: baseline;
 }
-/* "Time / signature" and "Mixed / division" are stacked on two lines to keep the sidebar narrow */
+/* "Mixed / Division" is stacked on two lines to keep the sidebar narrow */
 .sideLabel {
   margin-top: 2px;
   font-size: 11px;
   font-weight: 500;
   line-height: 1.15;
 }
-/* the time signature tile: big 4/4 in a glowing blue frame */
+/* the time signature tile: "4/4 Time" on one line in a glowing blue frame */
 #divisionSidebar #sideTimeSig {
-  height: 74px;
+  flex-direction: row;
+  gap: 6px;
+  height: 44px;
   margin-bottom: 16px;
   border: 2px solid var(--ml-accent);
   border-radius: 18px;
@@ -273,6 +275,10 @@ body,
 }
 #sideTimeSig .sideFraction {
   font-size: 16px;
+}
+#sideTimeSig .sideLabel {
+  margin-top: 1px;
+  font-size: 12px;
 }
 @media screen and (min-width: 901px) and (min-height: 501px) {
   /* with the sidebar showing, the play button starts at 200px (96px sidebar + 104px padding), in line
