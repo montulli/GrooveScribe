@@ -643,6 +643,7 @@ test.describe('phones', () => {
     expect(shown.highlightReachesKick).toBe(true);
     expect(shown.scrollsSideways).toBe(false);
     expect(shown.addButtonInside).toBe(true);
+    await expect(page.locator('#totalPlayTime')).toBeHidden(); // the practice counter
     // with the toms shown, their rows come back between them
     await page.click('#bottomToms');
     expect((await layout()).rowsTouch).toBe(false);

@@ -1420,6 +1420,10 @@ div.navMenu li.grooveListHeaderLI {
     .bg-highlight {
     height: 114px;
   }
+  /* the practice counter (Total Play Time, notes, repetitions) would sit over the note grid */
+  #totalPlayTime {
+    display: none;
+  }
   /* tighter spacing between the player bar, the sheet music card and the note grid */
   #RightHandContent {
     padding-top: 8px;
