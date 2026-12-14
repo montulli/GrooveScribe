@@ -1531,6 +1531,77 @@ div.navMenu li.grooveListHeaderLI {
     zoom: 0.75;
   }
 }
+/* Phones held sideways: slimmer bars (top bar 48px, player bar 44px instead of 60px + 56px) leave the
+ * music more of the short screen; BPM and Swing share one row. */
+@media screen and (max-height: 500px) {
+  #TopNav {
+    height: 48px;
+    padding: 0 12px;
+    gap: 10px;
+  }
+  #logoIconUpperLeft {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+  }
+  #logoIconUpperLeft img {
+    height: 22px;
+  }
+  #logoTextUpperLeft img {
+    width: auto;
+    height: 28px;
+  }
+  #metronomeContainer {
+    gap: 4px;
+  }
+  #metronomeContainer .metronomeButton {
+    padding: 5px 9px;
+    font-size: 13px;
+    border-radius: 9px;
+  }
+  #metronomeContainer .metronomeButton.Options {
+    padding: 3.5px 10px;
+  }
+  #hamburgerButton {
+    width: 34px;
+    height: 34px;
+  }
+  #hamburgerMenu {
+    top: 56px;
+  }
+  #midiPlayer {
+    top: 48px;
+    height: 44px;
+    padding: 0 12px;
+  }
+  #midiPlayer .playerControlsRow {
+    gap: 12px;
+  }
+  #midiPlayer .midiPlayImage {
+    width: 32px;
+    height: 32px;
+    line-height: 32px;
+    font-size: 12px;
+  }
+  #midiPlayer .MIDIPlayTime {
+    width: 56px;
+    font-size: 19px;
+  }
+  #midiPlayer .tempoAndProgress {
+    flex-direction: row;
+    align-items: center;
+    gap: 24px;
+  }
+  #midiPlayer .tempoRow,
+  #midiPlayer .swingRow {
+    flex: 1;
+    min-width: 0;
+  }
+  #RightHandContent {
+    top: 92px;
+    height: calc(100% - 92px);
+  }
+}
 /* top bar too narrow for the drum kit group with its label: buttons only */
 @media screen and (max-width: 1189px) {
   #drumKitLabel {

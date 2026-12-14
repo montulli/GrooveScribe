@@ -682,6 +682,32 @@ test.describe('phones held sideways', () => {
       };
     });
 
+  test('slimmer bars: a 48px top bar and a 44px player bar with BPM and Swing on one row', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 852, height: 393 });
+    await loadGroove(page, grooveUrl(GROOVE));
+    const bars = await page.evaluate(() => {
+      const box = (sel) => document.querySelector(sel).getBoundingClientRect();
+      return {
+        top: box('#TopNav').height,
+        player: box('#midiPlayer').height,
+        playerTop: box('#midiPlayer').top,
+        contentTop: Math.round(box('#RightHandContent').top),
+        oneRow: box('#midiPlayer .tempoRow').top === box('#midiPlayer .swingRow').top,
+      };
+    });
+    const { contentTop, ...barSizes } = bars;
+    expect(barSizes).toEqual({ top: 48, player: 44, playerTop: 48, oneRow: true });
+    expect(Math.abs(contentTop - 92)).toBeLessThanOrEqual(1); // the content starts under both bars
+    await page.click('#hamburgerButton');
+    const menu = await page.evaluate(() =>
+      document.getElementById('hamburgerMenu').getBoundingClientRect().toJSON()
+    );
+    expect(menu.top).toBeGreaterThanOrEqual(48);
+    expect(menu.bottom).toBeLessThanOrEqual(393);
+  });
+
   for (const [width, height] of [
     [852, 393], // iPhone 16
     [740, 360], // the measure scaled to 90%
