@@ -575,9 +575,13 @@ input[type='range']:active::-webkit-slider-thumb {
 
 /* ---- the embed player (GrooveDisplay pages): the editor's look, compact ----
  * The editor's player bar style (Montserrat, its green play button, small spaced-out BPM / SWING
- * labels, blue sliders) in a shorter bar, with BPM and Swing side by side on one row. Narrower
- * than 760px they stack again; under 540px (with the labels gone) the time is left out and the controls sit closer, so the
+ * labels, blue sliders) in a shorter bar, with BPM and Swing side by side on one row. The bar is as wide as
+ * the music (js/groove_display.js), so its layout follows its own width: narrower than 760px BPM and Swing
+ * stack again; under 540px the labels and the time are left out and the controls sit closer, so the
  * sliders keep their room. */
+.GrooveDisplay .nonPrintable > div {
+  container-type: inline-size;
+}
 .GrooveDisplay .playerControl.large {
   box-sizing: border-box;
   padding: 0;
@@ -687,15 +691,17 @@ input[type='range']:active::-webkit-slider-thumb {
   font-weight: 600;
   text-align: left;
 }
-@media (max-width: 759px) {
+@container (max-width: 759px) {
   .GrooveDisplay .tempoAndProgress.large {
     flex-direction: column;
     align-items: stretch;
     gap: 4px;
   }
 }
-@media (max-width: 539px) {
-  .GrooveDisplay .MIDIPlayTime.large {
+@container (max-width: 539px) {
+  .GrooveDisplay .MIDIPlayTime.large,
+  .GrooveDisplay .tempoLabel,
+  .GrooveDisplay .swingLabel {
     display: none;
   }
   .GrooveDisplay .playerControlsRow.large {

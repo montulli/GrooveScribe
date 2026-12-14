@@ -313,9 +313,20 @@ test.describe('the compact player', () => {
     page.evaluate(() => {
       const box = (sel) => document.querySelector(sel).getBoundingClientRect();
       const time = document.querySelector('.MIDIPlayTime');
+      // how far the drawn music reaches (its staff lines)
+      let left = Infinity;
+      let right = -Infinity;
+      document.querySelectorAll('.svgTarget svg path').forEach((drawn) => {
+        const r = drawn.getBoundingClientRect();
+        if (!r.width && !r.height) return;
+        left = Math.min(left, r.left);
+        right = Math.max(right, r.right);
+      });
+      const bar = box('.playerControl');
       return {
         barHeight: Math.round(box('.playerControlsRow').height),
-        barBottom: box('.playerControl').bottom,
+        barBottom: bar.bottom,
+        barMatchesMusic: Math.abs(bar.left - left) <= 1 && Math.abs(bar.right - right) <= 1,
         bpmAndSwingOneRow:
           Math.round(box('.tempoInput').top) === Math.round(box('.swingInput').top),
         sliderWidths: [box('.tempoInput').width, box('.swingInput').width],
@@ -324,23 +335,25 @@ test.describe('the compact player', () => {
       };
     });
 
-  // the Share box's embed code puts the player in a frame 240px tall
-  for (const [width, oneRow, timeShown] of [
-    [1600, true, true],
-    [1200, true, true],
-    [900, true, true],
-    [700, false, true],
-    [390, false, false],
+  // the Share box's embed code puts the player in a frame 240px tall: there the music is at most ~600px
+  // wide (its height is capped), so the bar is too and BPM and Swing stack; a taller page draws the music
+  // (and the bar) wider, with BPM and Swing on one row
+  for (const [width, height, oneRow, timeShown] of [
+    [1600, 240, false, true],
+    [900, 240, false, true],
+    [390, 240, false, false],
+    [1400, 900, true, true],
   ]) {
-    test(`at ${width}px wide it fits a 240px frame, sliders ${oneRow ? 'on one row' : 'stacked'}`, async ({
+    test(`at ${width} x ${height} the bar spans the music, sliders ${oneRow ? 'on one row' : 'stacked'}`, async ({
       page,
     }) => {
-      await page.setViewportSize({ width, height: 240 });
+      await page.setViewportSize({ width, height });
       await page.goto('/GrooveEmbed.html' + WITH_STICKINGS);
       await page.waitForSelector('svg', { timeout: 15000 });
+      await expect.poll(async () => (await layout(page)).barMatchesMusic).toBe(true);
       const l = await layout(page);
       expect(l.barHeight).toBe(52);
-      expect(l.barBottom).toBeLessThanOrEqual(240); // the music never pushes the player out of view
+      expect(l.barBottom).toBeLessThanOrEqual(height); // the music never pushes the player out of view
       expect(l.bpmAndSwingOneRow).toBe(oneRow);
       expect(l.timeShown).toBe(timeShown);
       expect(l.scrollsSideways).toBe(false);

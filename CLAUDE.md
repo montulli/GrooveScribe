@@ -21,7 +21,7 @@ build step). A groove is encoded in the URL, rendered to sheet music as SVG
 | Command                | Expectation                                                                                                                                                                                                                                                                                                                |
 | ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `npm test`             | Vitest unit suite — **838 pass**                                                                                                                                                                                                                                                                                           |
-| `npm run test:e2e`     | Playwright golden-master + UI flows — **227 pass**. Byte-identical SVG+MIDI snapshots; this is the real proof that a refactor changed nothing functional. Finishes in <5 min by design. The `playback.spec.js` timing tests can fail on a busy or audio-less machine (no notes heard); rerun them before blaming a change. |
+| `npm run test:e2e`     | Playwright golden-master + UI flows — **226 pass**. Byte-identical SVG+MIDI snapshots; this is the real proof that a refactor changed nothing functional. Finishes in <5 min by design. The `playback.spec.js` timing tests can fail on a busy or audio-less machine (no notes heard); rerun them before blaming a change. |
 | `npm run lint`         | ESLint — **0 errors** (~29 SonarJS _warnings_ are an accepted refactor backlog, not failures)                                                                                                                                                                                                                              |
 | `npm run typecheck`    | `tsc --noEmit` checkJs via JSDoc — ~220 known errors baseline; changes should be typecheck-**neutral**                                                                                                                                                                                                                     |
 | `npm run knip`         | no unused exports/files                                                                                                                                                                                                                                                                                                    |
@@ -111,9 +111,11 @@ Pure / low-coupling core (extracted from the two big files, imported back):
   metronome icon's on/off then uses it via `GrooveUtils.metronomeFrequencyWhenOn`) and Auto Speed Up (+BPM every N
   minutes while looping, through the `loopWillReload` / `notePlaying` callbacks; pure math in `autoSpeedUpIncrease`).
   The embed player has the editor's look in a compact 52px bar (`player.css`, ".GrooveDisplay"): Montserrat (loaded by
-  `groove_display.js`), BPM and Swing on one row from 760px wide (stacked below; under 540px no time, closer
-  controls), a "swap" icon (two arrows) for reverse stickings, and the music capped at `100vh - 96px` tall so the
-  whole player shows in the Share box's 240px embed frame at any width (`embed.spec.js`, "the compact player").
+  `groove_display.js`), exactly as wide as the drawn music (`matchPlayerToMusic` measures the staff after each render
+  and resize; never under 330px), its layout following its own width by container queries (BPM and Swing on one row
+  from 760px, stacked below; under 540px no labels or time, closer controls), a "swap" icon (two arrows) for reverse
+  stickings, and the music capped at `100vh - 96px` tall so the whole player shows in the Share box's 240px embed
+  frame at any width (`embed.spec.js`, "the compact player").
 - `embedFrame.js` — the editor inside another site's `<iframe>` (only then): posts `{type: 'groovescribe:height'}` to the
   page around it when the editor's height changes (measured from the content, so the frame can shrink back), and
   takes `{type: 'groovescribe:viewport', top, height}` back to put dialogs (`.navModal`) in the part of the frame on
