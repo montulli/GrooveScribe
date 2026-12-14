@@ -1432,6 +1432,63 @@ div.navMenu li.grooveListHeaderLI {
     padding-top: 10px;
     padding-bottom: 12px;
   }
+  /* a measure of 1/16 notes and its round add-measure button fit across a phone held sideways (from
+   * ~830px): a narrower label column, notes 3px closer (the playing column's highlight too), smaller
+   * gaps between beats, and smaller remove / add measure buttons */
+  .line-labels {
+    width: 80px;
+    font-size: 15px;
+  }
+  .stickings-container::before,
+  .hi-hat-container::before,
+  .toms-container::before,
+  .snare-container::before,
+  .kick-container::before {
+    left: -80px;
+  }
+  .stickings-label,
+  .hh-label,
+  .snare-label,
+  .kick-label,
+  #tom1-label,
+  #tom4-label {
+    margin-left: 12px;
+  }
+  .sticking,
+  .hi-hat,
+  .tom,
+  .snare,
+  .kick {
+    margin-right: 0;
+    margin-left: 1px;
+  }
+  .bg-highlight {
+    width: 32px;
+  }
+  .space_between_note_groups {
+    width: 12px;
+  }
+  .closeMeasureButton[title] {
+    width: 32px;
+    margin: 0 2px;
+  }
+  #addMeasureButton {
+    width: 44px;
+    height: 44px;
+    margin: 36px 0 0 8px;
+    font-size: 20px;
+    line-height: 44px;
+  }
+  #addMeasureButton .fa {
+    line-height: 44px;
+  }
+  /* with the toms' two rows back, it stays level with the middle of the rows */
+  #musicalInput:has(.toms-container[style*='visible']) #addMeasureButton {
+    margin-top: 66px;
+  }
+  .staff-container:not(:has(#addMeasureButton))::after {
+    width: 52px;
+  }
 }
 /* top bar too narrow for the drum kit group with its label: buttons only */
 @media screen and (max-width: 1189px) {

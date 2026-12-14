@@ -202,7 +202,9 @@ Entry/support: `main.js` (index.html bootstrap, wires `window.myGrooveWriter` et
   blank top / bottom margins are trimmed (negative % margins on the first / last `#svgTarget svg`), hidden tom
   rows and labels are `display: none` (elsewhere they keep their room, `visibility: hidden`), so Hi-Hat, Snare
   and Kick sit together with the five-row layout's slim bars and a 3-row column highlight, and the gaps
-  between sections are tighter. `ui.spec.js` ("phones") checks it all fits at 852x393.
+  between sections are tighter. Across, a 1/16-note measure and its add-measure button fit from ~830px wide
+  (no sideways scrolling): an 80px label column, notes 3px closer (`.bg-highlight` 32px to match), 12px gaps
+  between beats, and smaller remove / add measure buttons. `ui.spec.js` ("phones") checks it all fits at 852x393.
 - **Link previews** (`index.html` head): Open Graph / Twitter tags point at `images/GrooveScribe_share.png`
   (1200x630) by its absolute live URL, `https://montulli.github.io/GrooveScribe/images/GrooveScribe_share.png`,
   since link scrapers need an absolute address and don't run JavaScript. Update it if the site moves.
