@@ -1,0 +1,53 @@
+<!doctype html>
+<!-- A stand-in for a teacher's lesson page with the editor in a frame, using the script from EMBEDDING.md
+     (tests-e2e/ui.spec.js checks the two copies match). Open it at http://127.0.0.1:8000/tests-e2e/embed-host.html
+     so the frame (localhost) is another site; the query string is passed on to the editor. -->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Lesson page with GrooveScribe</title>
+  </head>
+  <body style="margin: 0">
+    <iframe
+      id="groovescribe"
+      title="GrooveScribe"
+      style="display: block; width: 1168px; height: 800px; border: 0"
+    ></iframe>
+    <div style="height: 600px"></div>
+    <script>
+      document.getElementById('groovescribe').src =
+        'http://localhost:8000/index.html' + window.location.search;
+    </script>
+    <script>
+      (function () {
+        var frame = document.getElementById('groovescribe');
+        var MIN_HEIGHT = 800; // the frame's usual height
+
+        // which part of the frame is on screen, so GrooveScribe shows its dialogs there
+        function tellVisibleArea() {
+          var r = frame.getBoundingClientRect();
+          var top = Math.max(0, -r.top);
+          var bottom = Math.min(r.height, window.innerHeight - r.top);
+          frame.contentWindow.postMessage(
+            { type: 'groovescribe:viewport', top: top, height: Math.max(0, bottom - top) },
+            '*'
+          );
+        }
+
+        // GrooveScribe tells us its height whenever it changes
+        window.addEventListener('message', function (e) {
+          if (e.source !== frame.contentWindow || !e.data || e.data.type !== 'groovescribe:height')
+            return;
+          frame.style.height = Math.max(MIN_HEIGHT, e.data.height) + 'px';
+          tellVisibleArea();
+        });
+        window.addEventListener('scroll', tellVisibleArea, { passive: true });
+        window.addEventListener('resize', tellVisibleArea);
+        frame.addEventListener('load', function () {
+          frame.contentWindow.postMessage({ type: 'groovescribe:getHeight' }, '*');
+          tellVisibleArea();
+        });
+      })();
+    </script>
+  </body>
+</html>

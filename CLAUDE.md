@@ -21,7 +21,7 @@ build step). A groove is encoded in the URL, rendered to sheet music as SVG
 | Command                | Expectation                                                                                                                                                                                                                                                                                                                |
 | ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `npm test`             | Vitest unit suite — **838 pass**                                                                                                                                                                                                                                                                                           |
-| `npm run test:e2e`     | Playwright golden-master + UI flows — **211 pass**. Byte-identical SVG+MIDI snapshots; this is the real proof that a refactor changed nothing functional. Finishes in <5 min by design. The `playback.spec.js` timing tests can fail on a busy or audio-less machine (no notes heard); rerun them before blaming a change. |
+| `npm run test:e2e`     | Playwright golden-master + UI flows — **216 pass**. Byte-identical SVG+MIDI snapshots; this is the real proof that a refactor changed nothing functional. Finishes in <5 min by design. The `playback.spec.js` timing tests can fail on a busy or audio-less machine (no notes heard); rerun them before blaming a change. |
 | `npm run lint`         | ESLint — **0 errors** (~29 SonarJS _warnings_ are an accepted refactor backlog, not failures)                                                                                                                                                                                                                              |
 | `npm run typecheck`    | `tsc --noEmit` checkJs via JSDoc — ~220 known errors baseline; changes should be typecheck-**neutral**                                                                                                                                                                                                                     |
 | `npm run knip`         | no unused exports/files                                                                                                                                                                                                                                                                                                    |
@@ -96,7 +96,8 @@ Pure / low-coupling core (extracted from the two big files, imported back):
   staged Done/Cancel, and mirroring GrooveWriter state into the dropdowns. Markup lives in `index.html`,
   styling in `css/nav.css`. Its Templates submenu (edit mode) calls `GrooveWriter.startBlankGroove(n)`: a blank
   groove of 1 / 2 / 4 / 8 / 12 / 16 measures keeping the time signature and subdivision (permutation mode off; undoable).
-- `sidebarNav.js` — the time signature + subdivision sidebar (`#divisionSidebar`, edit mode; hidden at 900px wide or 500px tall and below):
+- `sidebarNav.js` — the time signature + subdivision sidebar (`#divisionSidebar`, edit mode; hidden at 900px wide or 500px tall and below,
+  slim (96px: fraction over a small label) from 901 to 1239px wide, 176px from 1240px; all CSS in `modern.css`):
   its buttons call `changeDivision`; it keeps no state, mirroring the `buttonSelected` / `disabled` classes
   groove_writer.js keeps on the `<option id="subdivision_*">` elements and `#timeSigLabel`. Its time
   signature tile opens Groove Setup (wired in `hamburgerMenu.js`).
@@ -109,6 +110,11 @@ Pure / low-coupling core (extracted from the two big files, imported back):
   `&MetronomeFreq=`, where `0` starts it off): a menu to pick the click's note value (1/4, 1/8, 1/16; picking one turns the metronome on, and the
   metronome icon's on/off then uses it via `GrooveUtils.metronomeFrequencyWhenOn`) and Auto Speed Up (+BPM every N
   minutes while looping, through the `loopWillReload` / `notePlaying` callbacks; pure math in `autoSpeedUpIncrease`).
+- `embedFrame.js` — the editor inside another site's `<iframe>` (only then): posts `{type: 'groovescribe:height'}` to the
+  page around it when the editor's height changes (measured from the content, so the frame can shrink back), and
+  takes `{type: 'groovescribe:viewport', top, height}` back to put dialogs (`.navModal`) in the part of the frame on
+  screen. The page's script is in `EMBEDDING.md`; `tests-e2e/embed-host.html` is a lesson page using it (the e2e
+  test checks the two copies of the script match).
 - `gridState.js` — the DOM grid **read** layer: per-cell state (`is_*_on`/`get_*_state`)
   and whole-measure array readers (`get32NoteArrayFromClickableUI`, `muteArrayFromClickableUI`).
   Reads the ambient global `document`; caller state injected via ctx/callbacks.
@@ -187,6 +193,10 @@ Entry/support: `main.js` (index.html bootstrap, wires `window.myGrooveWriter` et
   the rounded running total (11, 10, 11, ...; 26, 25, 26, 25, 26; 18, 19, 18, 18, 19, 18, 18), which keeps
   every beat exactly 128 ticks. `tests/groove_utils/triplet-midi-timing.test.js`
   and `tests/groove_utils/quintuplets.test.js` (quintuplets and septuplets) decode the MIDI to check it.
+- **Measures that don't fit side by side wrap** one under another in the note grid (`#musicalInput` is
+  `white-space: normal`; each `.staff-container` is nowrap). Every measure reserves the add-measure button's width
+  (`modern.css`, `.staff-container:not(:has(#addMeasureButton))::after`), so wrapped measures line up note for note,
+  and each has a 26px gap under it that `#measureContainer`'s negative bottom margin takes back after the last one.
 - **Link previews** (`index.html` head): Open Graph / Twitter tags point at `images/GrooveScribe_share.png`
   (1200x630) by its absolute live URL, `https://montulli.github.io/GrooveScribe/images/GrooveScribe_share.png`,
   since link scrapers need an absolute address and don't run JavaScript. Update it if the site moves.

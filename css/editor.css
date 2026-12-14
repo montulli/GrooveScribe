@@ -106,15 +106,9 @@ body {
   overflow-y: hidden;
   border-bottom: 1px solid var(--gray-67);
   text-align: center;
-  white-space: nowrap;
-}
-@media only screen and (orientation: portrait) {
-  #musicalInput {
-    white-space: normal;
-    /* wrap down on portait mode displays,
-			 *	don't wrap in landscape mode
-			 */
-  }
+  /* measures that don't fit side by side wrap down, one under another (each measure stays on one line:
+     .staff-container is nowrap) */
+  white-space: normal;
 }
 #musicalInput.expanded {
   max-width: 5000px !important;

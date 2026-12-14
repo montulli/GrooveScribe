@@ -14,6 +14,7 @@ import { buildNoteMenusHTML } from './viewHtml.js';
 import { initHamburgerMenu } from './hamburgerMenu.js';
 import { initScreenOrientation } from './screenOrientation.js';
 import { initSidebarNav } from './sidebarNav.js';
+import { initEmbedFrame } from './embedFrame.js';
 
 // Inline HTML handlers (onclick="myGrooveWriter.…") and other consumers still
 // reference these as globals, so expose them on window.
@@ -89,6 +90,7 @@ fillContainer('grooveListWrapper', grooves.getGroovesAsHTML());
 initHamburgerMenu();
 initScreenOrientation();
 initSidebarNav();
+initEmbedFrame();
 
 // Bottom action row: its Download button opens a small menu of the three download formats just above
 // the button (the hamburger's menus open beside their menu item instead). Shown through GrooveUtils'
