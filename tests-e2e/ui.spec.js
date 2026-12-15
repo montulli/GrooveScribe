@@ -483,7 +483,7 @@ test.describe('metronome options', () => {
     await page.click('#metronomeOptionsAnchor');
     await page.waitForTimeout(150); // popups only start closing on a click 100ms after they open
     await page.locator('#metronomeVolumeSlider').fill('60');
-    await page.locator('#metronomeVolumeSlider').click(); // a click on the slider leaves the menu up
+    await page.click('#metronomeOptionsContextMenuVolume label'); // a click there leaves the menu up
     await expect(page.locator('#metronomeOptionsContextMenu')).toBeVisible();
     const slider = await page.inputValue('#metronomeVolumeSlider');
     await expect(page.locator('#metronomeVolumeOutput')).toHaveText(slider + '%');
