@@ -46,6 +46,9 @@ export const constant_OUR_MIDI_VELOCITY_ACCENT = 120;
 export const constant_OUR_MIDI_VELOCITY_GHOST = 50;
 export const constant_OUR_MIDI_METRONOME_1 = 76;
 export const constant_OUR_MIDI_METRONOME_NORMAL = 77;
+// Gap Click's silent bars: a metronome note no drum kit has a sound for (the kits cover 21-108), so the
+// player plays nothing but still reports it, and the editor lights up the beats as if it clicked
+export const constant_OUR_MIDI_METRONOME_SILENT = 120;
 export const constant_OUR_MIDI_HIHAT_NORMAL = 42;
 export const constant_OUR_MIDI_HIHAT_OPEN = 46;
 export const constant_OUR_MIDI_HIHAT_ACCENT = 108;

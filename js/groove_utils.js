@@ -32,6 +32,7 @@ import {
   constant_DEFAULT_TEMPO,
   constant_OUR_MIDI_METRONOME_1,
   constant_OUR_MIDI_METRONOME_NORMAL,
+  constant_OUR_MIDI_METRONOME_SILENT,
   constant_OUR_MIDI_HIHAT_NORMAL,
   constant_OUR_MIDI_HIHAT_OPEN,
   constant_OUR_MIDI_HIHAT_ACCENT,
@@ -1435,7 +1436,8 @@ function GrooveUtils() {
     if (data.message == 144) {
       if (
         data.note == constant_OUR_MIDI_METRONOME_1 ||
-        data.note == constant_OUR_MIDI_METRONOME_NORMAL
+        data.note == constant_OUR_MIDI_METRONOME_NORMAL ||
+        data.note == constant_OUR_MIDI_METRONOME_SILENT // Gap Click: heard as nothing, shown as a click
       ) {
         note_type = 'metronome';
       } else if (

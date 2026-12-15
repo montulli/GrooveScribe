@@ -44,6 +44,7 @@ import {
   constant_OUR_MIDI_KICK_NORMAL,
   constant_OUR_MIDI_METRONOME_1,
   constant_OUR_MIDI_METRONOME_NORMAL,
+  constant_OUR_MIDI_METRONOME_SILENT,
   constant_OUR_MIDI_SNARE_ACCENT,
   constant_OUR_MIDI_SNARE_BUZZ,
   constant_OUR_MIDI_SNARE_DRAG,
@@ -131,10 +132,13 @@ export function MIDI_from_HH_Snare_Kick_Arrays(
     midiTrack.addNoteOff(midi_channel, 60, 1); // add a blank note for spacing
   }
 
-  // Each call writes one bar. Count them in the track, for Gap Click: every other bar has no click.
+  // Each call writes one bar. Count them in the track, for Gap Click: every other bar has no click you
+  // can hear. Its clicks become silent notes, so the beats still light up as the groove plays; a
+  // downloaded MIDI file (general_MIDI) leaves them out, as another player would sound them.
   var barIndex = midiTrack.gsBarCount || 0;
   midiTrack.gsBarCount = barIndex + 1;
-  if (gu.isMetronomeGapBar && gu.isMetronomeGapBar(barIndex)) metronome_frequency = 0;
+  var silentClicks = Boolean(gu.isMetronomeGapBar && gu.isMetronomeGapBar(barIndex));
+  if (silentClicks && midi_output_type == 'general_MIDI') metronome_frequency = 0;
 
   // 5 for quintuplets, 7 for septuplets, 0 otherwise
   var tupletSize = oddTupletSizeFromNotesPerMeasure(num_notes, timeSigTop, timeSigBottom);
@@ -276,7 +280,12 @@ export function MIDI_from_HH_Snare_Kick_Arrays(
       if (metronome_note !== false) {
         //if(prev_metronome_note != false)
         //	midiTrack.addNoteOff(midi_channel, prev_metronome_note, 0);
-        midiTrack.addNoteOn(midi_channel, metronome_note, delay_for_next_note, metronome_velocity);
+        midiTrack.addNoteOn(
+          midi_channel,
+          silentClicks ? constant_OUR_MIDI_METRONOME_SILENT : metronome_note,
+          delay_for_next_note,
+          metronome_velocity
+        );
         delay_for_next_note = 0; // zero the delay
         //prev_metronome_note = metronome_note;
       }

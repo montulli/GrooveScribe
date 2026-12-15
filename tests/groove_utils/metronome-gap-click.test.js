@@ -3,6 +3,7 @@ import { newGrooveUtils, installMidiGlobal } from '../helpers/legacyLoader.js';
 import {
   constant_OUR_MIDI_METRONOME_1,
   constant_OUR_MIDI_METRONOME_NORMAL,
+  constant_OUR_MIDI_METRONOME_SILENT,
 } from '../../js/constants.js';
 
 // Gap Click: the metronome clicks for one bar, then is silent for one bar, on and on -- across loop
@@ -51,16 +52,21 @@ function noteOns(midiUrl) {
 
 const isClick = (n) =>
   n.note === constant_OUR_MIDI_METRONOME_1 || n.note === constant_OUR_MIDI_METRONOME_NORMAL;
+// a silent bar's clicks: a note no kit has a sound for, so the beats still light up
+const isSilentClick = (n) => n.note === constant_OUR_MIDI_METRONOME_SILENT;
 
 // clicks and drum notes per bar, counted from the first note of the file (the file's first note comes
 // a tick late, after the blank note the player needs, so allow a few ticks at each bar line)
 function perBar(midiUrl, bars) {
   const notes = noteOns(midiUrl);
   const start = Math.min(...notes.map((n) => n.tick));
-  const counts = Array.from({ length: bars }, () => ({ clicks: 0, drums: 0 }));
+  const counts = Array.from({ length: bars }, () => ({ clicks: 0, silent: 0, drums: 0 }));
   for (const n of notes) {
     const bar = Math.floor((n.tick - start + 8) / 512);
-    counts[bar][isClick(n) ? 'clicks' : 'drums']++;
+    let kind = 'drums';
+    if (isClick(n)) kind = 'clicks';
+    else if (isSilentClick(n)) kind = 'silent';
+    counts[bar][kind]++;
   }
   return counts;
 }
@@ -77,30 +83,38 @@ describe('Gap Click', () => {
     await installMidiGlobal();
     gu = await newGrooveUtils();
   });
-  const build = (measures) =>
-    gu.create_MIDIURLFromGrooveData(gu.getGrooveDataFromUrlString(groove(measures)));
+  const build = (measures, type) =>
+    gu.create_MIDIURLFromGrooveData(gu.getGrooveDataFromUrlString(groove(measures)), type);
   it('is off by default: every bar clicks, one pass in the file', () => {
     expect(gu.getMetronomeGapClick()).toBe(false);
     expect(perBar(build(2), 2)).toEqual([
-      { clicks: 4, drums: 13 },
-      { clicks: 4, drums: 13 },
+      { clicks: 4, silent: 0, drums: 13 },
+      { clicks: 4, silent: 0, drums: 13 },
     ]);
-    expect(perBar(build(1), 1)).toEqual([{ clicks: 4, drums: 13 }]);
+    expect(perBar(build(1), 1)).toEqual([{ clicks: 4, silent: 0, drums: 13 }]);
   });
 
-  it('on, a 2-bar groove: bar 1 clicks, bar 2 is silent, and the drums are unchanged', () => {
+  it('a downloaded MIDI file leaves the silent clicks out (another player would sound them)', () => {
+    gu.setMetronomeGapClick(true);
+    expect(perBar(build(2, 'general_MIDI'), 2)).toEqual([
+      { clicks: 4, silent: 0, drums: 13 },
+      { clicks: 0, silent: 0, drums: 13 },
+    ]);
+  });
+
+  it('on, a 2-bar groove: bar 1 clicks, bar 2 is silent (the beats still marked), drums unchanged', () => {
     gu.setMetronomeGapClick(true);
     expect(perBar(build(2), 2)).toEqual([
-      { clicks: 4, drums: 13 },
-      { clicks: 0, drums: 13 },
+      { clicks: 4, silent: 0, drums: 13 },
+      { clicks: 0, silent: 4, drums: 13 },
     ]);
   });
 
   it('on, a 1-bar groove: the file holds two passes, clicking then silent, so it loops as it is', () => {
     gu.setMetronomeGapClick(true);
     expect(perBar(build(1), 2)).toEqual([
-      { clicks: 4, drums: 13 },
-      { clicks: 0, drums: 13 },
+      { clicks: 4, silent: 0, drums: 13 },
+      { clicks: 0, silent: 4, drums: 13 },
     ]);
   });
 
