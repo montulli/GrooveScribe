@@ -608,20 +608,48 @@ test.describe('phones', () => {
       'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1',
   });
 
-  test('Advanced Edit starts on and shows a check in the Edit menu', async ({ page }) => {
+  test('Advanced Edit is in the Edit menu, and starts off', async ({ page }) => {
     await page.reload();
     await page.waitForSelector('#svgTarget svg');
     await openGroup(page, 'editAnchor');
     await expect(page.locator('#advancedEditAnchor')).toBeVisible();
-    await expect(page.locator('#advancedEditAnchor')).toHaveClass(/buttonSelected/);
+    await expect(page.locator('#advancedEditAnchor')).not.toHaveClass(/buttonSelected/);
   });
 
-  test('Advanced Edit can be switched off', async ({ page }) => {
-    await page.reload();
-    await page.waitForSelector('#svgTarget svg');
-    await chooseFromGroup(page, 'editAnchor', 'advancedEditAnchor');
+  test('Advanced Edit can be switched on: then a tap opens the menu', async ({ page }) => {
+    await loadGroove(page, GROOVE);
     await openGroup(page, 'editAnchor');
-    await expect(page.locator('#advancedEditAnchor')).not.toHaveClass(/buttonSelected/);
+    // popups only start closing on a tap 100ms after they open; a person is never that quick
+    await page.waitForTimeout(150);
+    await page.click('#advancedEditAnchor');
+    await expect(page.locator('#advancedEditAnchor')).toHaveClass(/buttonSelected/);
+    await expect(page.locator('#editContextMenu')).toBeHidden();
+    await page.tap('#snare1');
+    await expect(page.locator('#snareContextMenu')).toBeVisible();
+  });
+
+  test('a tap adds a note at once; a double tap opens its menu instead', async ({ page }) => {
+    await loadGroove(page, GROOVE); // snare on 2 and 4 only
+    const snare = () => new URL(page.url()).searchParams.get('S');
+    const before = snare();
+
+    await page.tap('#snare1');
+    expect(snare()).not.toBe(before); // added straight away
+    await expect(page.locator('#snareContextMenu')).toBeHidden();
+
+    await page.waitForTimeout(600); // a second tap later on: a plain tap, takes it off again
+    await page.tap('#snare1');
+    expect(snare()).toBe(before);
+    await expect(page.locator('#snareContextMenu')).toBeHidden();
+
+    await page.waitForTimeout(600);
+    await page.tap('#snare1');
+    await page.tap('#snare1'); // double tap: the note is as it was, and its menu is open
+    expect(snare()).toBe(before);
+    await expect(page.locator('#snareContextMenu')).toBeVisible();
+    // choosing a sound from it sets the note
+    await page.locator('#snareContextMenu li', { hasText: 'Ghost' }).first().click();
+    expect(snare()?.charAt(2)).toBe('g');
   });
 
   test('the page does not scroll sideways', async ({ page }) => {

@@ -575,6 +575,8 @@ html {
 /* note grid: dark card, light labels, blue notes */
 #musicalInput {
   box-sizing: border-box;
+  /* a double tap on a note opens its menu of sounds (groove_writer.js), so it must not zoom the page */
+  touch-action: manipulation;
   padding: 22px 20px 18px;
   margin-bottom: 20px;
   background: var(--ml-card);

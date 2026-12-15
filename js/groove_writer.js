@@ -1442,25 +1442,75 @@ function GrooveWriter() {
     return false;
   };
 
+  // Phones and tablets: a tap turns a note on or off at once, as a click does on a computer. A second
+  // tap on the same note within DOUBLE_TAP_MS takes the first one back and opens the note's menu of
+  // sounds (a right-click on a computer). The grid's state is its painted styles, so the note is put back
+  // by restoring the styles of its cell, and the undo step the first tap made is dropped.
+  var DOUBLE_TAP_MS = 400;
+  var class_last_note_tap = null;
+
+  function noteCellStyles(cell) {
+    return [cell].concat(Array.from(cell.querySelectorAll('*'))).map(function (el) {
+      return { el: el, css: el.style.cssText };
+    });
+  }
+
+  // true (and the menu opened) if this tap is the second of a double tap on the same note
+  function handledAsDoubleTap(event, type, id) {
+    var last = class_last_note_tap;
+    class_last_note_tap = null;
+    if (
+      !last ||
+      last.type !== type ||
+      last.id !== id ||
+      Date.now() - last.time > DOUBLE_TAP_MS ||
+      !root.myGrooveUtils.is_touch_device()
+    )
+      return false;
+    last.styles.forEach(function (saved) {
+      saved.el.style.cssText = saved.css;
+    });
+    if (class_undo_stack.length > 1 && class_undo_stack[class_undo_stack.length - 1] === last.url)
+      class_undo_stack.pop();
+    updateSheetMusic();
+    root.noteRightClick(event, type, id);
+    return true;
+  }
+
+  // a plain click or tap: turn the note on or off (a sticking steps R, L, both, off)
+  function toggleNoteFromClick(type, id) {
+    var info = INSTRUMENTS[type];
+    if (type == 'sticking') {
+      sticking_rotate_state(id);
+    } else if (type == 'kick' && hidesHiHatFoot()) {
+      setKickKeepingHiddenFoot(id, !kickIsOn(id), true);
+    } else if (info) {
+      info.set(id, info.isOn(id) ? 'off' : info.onState, true);
+    } else {
+      console.log('Bad case in noteLeftClick: ' + type);
+    }
+    updateSheetMusic();
+  }
+
   root.noteLeftClick = function (event, type, id) {
     // use a popup if advanced edit is on
     if (class_advancedEditIsOn === true) {
       root.noteRightClick(event, type, id);
-    } else {
-      // this is a non advanced edit left click
-      var info = INSTRUMENTS[type];
-      if (type == 'sticking') {
-        sticking_rotate_state(id);
-      } else if (type == 'kick' && hidesHiHatFoot()) {
-        setKickKeepingHiddenFoot(id, !kickIsOn(id), true);
-      } else if (info) {
-        info.set(id, info.isOn(id) ? 'off' : info.onState, true);
-      } else {
-        console.log('Bad case in noteLeftClick: ' + type);
-      }
-
-      updateSheetMusic();
+      return;
     }
+    if (handledAsDoubleTap(event, type, id)) return;
+    // this is a non advanced edit left click; remember the cell as it was, for a double tap
+    var cell = event && event.currentTarget;
+    var stylesBefore = cell && cell.querySelectorAll ? noteCellStyles(cell) : null;
+    toggleNoteFromClick(type, id);
+    if (stylesBefore)
+      class_last_note_tap = {
+        type: type,
+        id: id,
+        time: Date.now(),
+        styles: stylesBefore,
+        url: class_undo_stack[class_undo_stack.length - 1],
+      };
   };
 
   root.notePopupClick = function (type, new_setting) {
@@ -3116,12 +3166,6 @@ function GrooveWriter() {
       setTimeout(function () {
         window.scrollTo(0, 1);
       }, 1000);
-    }
-
-    // On a phone, start with Advanced Edit on (tap a note for its menu, rather than a plain tap
-    // toggling it)
-    if (root.myGrooveUtils.is_mobile_phone() && !class_advancedEditIsOn) {
-      root.toggleAdvancedEdit();
     }
 
     // get updates when the tempo changes
