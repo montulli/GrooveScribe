@@ -473,7 +473,7 @@ test.describe('metronome options', () => {
       'Count it in',
       'Gap click',
       'Offset click',
-      'Click volume 100%',
+      'Volume 100%',
     ]);
   });
 
