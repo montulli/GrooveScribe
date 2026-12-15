@@ -470,7 +470,7 @@ test.describe('metronome options', () => {
     expect(await entries(page)).toEqual([
       'Metronome only',
       'Auto speed up',
-      'Count it in',
+      'Count in',
       'Gap click',
       'Offset click',
       'Volume 100%',
@@ -558,7 +558,7 @@ test.describe('metronome options', () => {
     await expect(page.locator('#metronome4ths')).toHaveClass(/buttonSelected/);
   });
 
-  test('Count it in toggles without errors', async ({ page }) => {
+  test('Count in toggles without errors', async ({ page }) => {
     const errors = [];
     page.on('pageerror', (e) => errors.push(e.message));
     await page.click('#metronomeOptionsAnchor');
