@@ -1,7 +1,7 @@
 # Drum kits
 
 GrooveScribe plays one of three drum kits, chosen with the DRUM KIT buttons in the top bar
-(or Display → kit in the menu) and saved in shared links as `&Kit=jazz` / `&Kit=rock`:
+(or Drum kit in the hamburger menu) and saved in shared links as `&Kit=jazz` / `&Kit=rock`:
 
 | Kit      | Files                                   | Sounds                                         |
 | -------- | --------------------------------------- | ---------------------------------------------- |

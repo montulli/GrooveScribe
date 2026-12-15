@@ -63,6 +63,7 @@ test.describe('hamburger menu', () => {
       'Templates',
       'Edit',
       'Display',
+      'Drum kit',
       'Permutations',
       'Grooves',
       'Share & Export',
@@ -75,6 +76,7 @@ test.describe('hamburger menu', () => {
       'Edit mode',
       'Groove setup',
       'Display',
+      'Drum kit',
       'Permutations',
       'Grooves',
       'Share & Export',
@@ -130,6 +132,14 @@ test.describe('hamburger menu', () => {
     ]);
   });
 
+  test('Drum kit lists the three kits, with a check mark on the one playing', async ({ page }) => {
+    await openGroup(page, 'drumKitAnchor');
+    await expect(page.locator('#drumKitContextMenu')).toBeVisible();
+    await expect(page.locator('#hamburgerMenu')).toBeVisible();
+    expect(await visibleEntries(page, 'drumKitContextMenu')).toEqual(['Standard', 'Jazz', 'Rock']);
+    await expect(page.locator('#drumKitMenu_standard')).toHaveClass(/menuChecked/);
+  });
+
   test('Help lists Help and About (undo and redo moved to Edit)', async ({ page }) => {
     await openGroup(page, 'helpAnchor');
     expect(await visibleEntries(page, 'helpContextMenu')).toEqual(['Help', 'About']);
@@ -141,9 +151,6 @@ test.describe('hamburger menu', () => {
       'Show toms',
       'Show stickings',
       'Show legend',
-      'Standard kit',
-      'Jazz kit',
-      'Rock kit',
       'Reverse stickings R/L',
     ]);
     await page.click('#showHideTomsButton');
@@ -157,9 +164,6 @@ test.describe('hamburger menu', () => {
       'Hide toms',
       'Hide stickings',
       'Hide legend',
-      'Standard kit',
-      'Jazz kit',
-      'Rock kit',
       'Reverse stickings R/L',
     ]);
     const gd = await grooveData(page);
@@ -1241,10 +1245,10 @@ test.describe('drum kit', () => {
     expect(decoded).toBe(true);
   });
 
-  test('on narrower screens the kit is chosen in the Display menu', async ({ page }) => {
+  test('on narrower screens the kit is chosen in the Drum kit menu', async ({ page }) => {
     await page.setViewportSize({ width: 1000, height: 800 });
     await expect(page.locator('#drumKitContainer')).toBeHidden();
-    await openGroup(page, 'displayAnchor');
+    await openGroup(page, 'drumKitAnchor');
     await page.click('#drumKitMenu_jazz');
     await expect(page.locator('#drumKitMenu_jazz')).toHaveClass(/menuChecked/);
     expect(new URL(page.url()).searchParams.get('Kit')).toBe('jazz');

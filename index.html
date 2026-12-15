@@ -121,6 +121,7 @@
 				<span class="menuItem menuCascade edit-block" id="templatesAnchor" onclick="myGrooveWriter.menuGroupClick('templatesContextMenu', 'templatesAnchor');"><span class="menuIcon"><i class="fa fa-clone"></i></span><span class="menuLabel">Templates</span></span>
 				<span class="menuItem menuCascade edit-block" id="editAnchor" onclick="myGrooveWriter.menuGroupClick('editContextMenu', 'editAnchor');"><span class="menuIcon"><i class="fa fa-pencil"></i></span><span class="menuLabel">Edit</span></span>
 				<span class="menuItem menuCascade" id="displayAnchor" onclick="myGrooveWriter.menuGroupClick('displayContextMenu', 'displayAnchor');"><span class="menuIcon"><i class="fa fa-eye"></i></span><span class="menuLabel">Display</span></span>
+				<span class="menuItem menuCascade" id="drumKitAnchor" onclick="myGrooveWriter.menuGroupClick('drumKitContextMenu', 'drumKitAnchor');"><span class="menuIcon"><i class="fa fa-volume-up"></i></span><span class="menuLabel">Drum kit</span></span>
 				<span class="menuItem menuCascade grooveDB_hidden" id="permutationAnchor" onclick="myGrooveWriter.permutationAnchorClick(event);"><span class="menuIcon"><i class="fa fa-random"></i></span><span class="menuLabel">Permutations</span></span>
 				<span class="menuItem menuCascade" id="groovesAnchor" onclick="myGrooveWriter.groovesAnchorClick(event);"><span class="menuIcon"><i class="fa fa-music"></i></span><span class="menuLabel">Grooves</span></span>
 				<span class="menuItem menuCascade grooveDB_hidden" id="shareExportAnchor" onclick="myGrooveWriter.menuGroupClick('shareExportContextMenu', 'shareExportAnchor');"><span class="menuIcon"><i class="fa fa-share-alt"></i></span><span class="menuLabel">Share &amp; Export</span></span>
@@ -293,10 +294,14 @@
 				<li id="legendButton" onclick="myGrooveWriter.toggleLegend();"><input type="checkbox" id="showLegend" hidden><span class="stateShowLabel">Show legend</span><span class="stateHideLabel">Hide legend</span></li>
 				<!-- native apps only (js/screenOrientation.js): lock to landscape / allow rotation -->
 				<li class="nativeOnly" id="screenRotationButton"><span class="stateShowLabel">Allow rotation</span><span class="stateHideLabel">Lock to landscape</span></li>
-				<li class="drumKitMenuItem menuChecked" id="drumKitMenu_standard" onclick="myGrooveWriter.setDrumKit('standard');">Standard kit</li>
-				<li class="drumKitMenuItem" id="drumKitMenu_jazz" onclick="myGrooveWriter.setDrumKit('jazz');">Jazz kit</li>
-				<li class="drumKitMenuItem" id="drumKitMenu_rock" onclick="myGrooveWriter.setDrumKit('rock');">Rock kit</li>
 				<li class="grooveDB_hidden" id="reverseStickingsButton" onclick="myGrooveWriter.stickingsReverseRL();">Reverse stickings R/L</li>
+			</ul>
+		</div>
+		<div class="noteContextMenu">
+			<ul id="drumKitContextMenu" class="list navMenu">
+				<li class="drumKitMenuItem menuChecked" id="drumKitMenu_standard" onclick="myGrooveWriter.setDrumKit('standard');">Standard</li>
+				<li class="drumKitMenuItem" id="drumKitMenu_jazz" onclick="myGrooveWriter.setDrumKit('jazz');">Jazz</li>
+				<li class="drumKitMenuItem" id="drumKitMenu_rock" onclick="myGrooveWriter.setDrumKit('rock');">Rock</li>
 			</ul>
 		</div>
 		<div class="noteContextMenu">

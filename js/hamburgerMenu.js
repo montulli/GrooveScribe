@@ -97,6 +97,7 @@ const CASCADING_ITEM_IDS = [
   'templatesAnchor',
   'editAnchor',
   'displayAnchor',
+  'drumKitAnchor',
   'permutationAnchor',
   'groovesAnchor',
   'shareExportAnchor',

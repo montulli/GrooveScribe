@@ -790,7 +790,7 @@ function GrooveWriter() {
   };
 
   // Drum kit (Standard / Jazz / Rock): switch the player's sounds (js/drumKit.js), mark the chosen kit's
-  // top-bar button and Display-menu item, and keep it in the URL (&Kit=) unless told not to.
+  // top-bar button and Drum kit menu item, and keep it in the URL (&Kit=) unless told not to.
   root.setDrumKit = function (kit, dontUpdateURL) {
     var chosen = _setDrumKit(kit);
     constant_DRUM_KITS.forEach(function (name) {

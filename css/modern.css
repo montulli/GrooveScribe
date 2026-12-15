@@ -159,7 +159,7 @@ html {
   color: var(--ml-paper);
   box-shadow: 0 6px 18px var(--ml-accent-glow);
 }
-/* the kits in the Display menu: a check mark on the one playing, the others lined up with it */
+/* the kits in the Drum kit menu: a check mark on the one playing, the others lined up with it */
 .drumKitMenuItem:before {
   font-family: FontAwesome;
   content: '\00a0';
