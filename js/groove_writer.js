@@ -2795,6 +2795,10 @@ function GrooveWriter() {
     class_permutation_options_by_type = {};
     class_note_memory = null;
     class_number_of_measures = numberOfMeasures;
+    // a new groove: the old one's title and comment go (a tester's report); the author is kept (that is
+    // usually the person writing), as are the tempo, swing, drum kit and metronome
+    /** @type {HTMLInputElement} */ (document.getElementById('tuneTitle')).value = '';
+    /** @type {HTMLInputElement} */ (document.getElementById('tuneComments')).value = '';
     root.expandAuthoringViewWhenNecessary(class_notes_per_measure, class_number_of_measures);
     var empty = root.myGrooveUtils.GetEmptyGroove(
       class_notes_per_measure,

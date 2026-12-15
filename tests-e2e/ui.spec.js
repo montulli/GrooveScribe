@@ -1754,6 +1754,31 @@ test.describe('templates', () => {
     });
   }
 
+  test("a template drops the old groove's title and comment, and keeps the author", async ({
+    page,
+  }) => {
+    // a tester picked Half Time Shuffle from Grooves, then a template: it was still called that
+    await loadGroove(
+      page,
+      GROOVE + '&Title=Half%20Time%20Shuffle&Author=Mike&Comments=Play%20it%20slowly'
+    );
+    await chooseFromGroup(page, 'templatesAnchor', 'template2Bars');
+    const p = params(page);
+    expect([p.get('Title'), p.get('Comments'), p.get('Author'), p.get('Tempo')]).toEqual([
+      null,
+      null,
+      'Mike',
+      '80', // the tempo stays
+    ]);
+    expect(await page.inputValue('#tuneTitle')).toBe('');
+    expect(await page.inputValue('#tuneComments')).toBe('');
+    expect(await getSvg(page)).not.toContain('Half Time Shuffle');
+    // and undo brings the name back with the notes
+    await page.evaluate(() => window.myGrooveWriter.undoCommand());
+    expect(params(page).get('Title')).toBe('Half Time Shuffle');
+    expect(await page.inputValue('#tuneTitle')).toBe('Half Time Shuffle');
+  });
+
   test('undo brings back the groove that was there', async ({ page }) => {
     await loadGroove(page, GROOVE);
     const before = page.url();
