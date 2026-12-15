@@ -210,8 +210,9 @@ button {
   bottom: calc(100% + 6px);
   left: -10px;
   z-index: 20;
+  box-sizing: border-box; /* placeMenu's max-height is the whole menu, padding and border included */
   min-width: 180px;
-  padding: 6px 0;
+  padding: 4px 0;
   border: 1px solid var(--player-menu-border);
   border-radius: 10px;
   background: var(--player-menu-bg);
@@ -230,21 +231,33 @@ button {
   overflow-y: auto;
 }
 .metronomeOptionsHeading {
-  padding: 4px 14px 8px;
+  padding: 3px 14px 6px;
   color: var(--player-menu-heading);
   font-size: 11px;
   font-weight: bold;
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
+/* compact, so that the whole menu fits above the player in the Share box's 240px embed frame */
 .metronomeOptionsItem {
   position: relative;
-  padding: 8px 14px 8px 34px;
+  padding: 6px 14px 6px 34px;
   cursor: pointer;
   white-space: nowrap;
 }
 .metronomeOptionsItem:hover {
   background: var(--player-menu-hover);
+}
+/* Gap Click and Auto Speed Up side by side, so the menu is no taller than it was with one of them */
+.metronomeOptionsToggles {
+  display: flex;
+}
+.metronomeOptionsToggles .metronomeOptionsItem {
+  flex: 1 1 auto;
+  padding-left: 30px;
+}
+.metronomeOptionsToggles .metronomeOptionsItem.checked::before {
+  left: 11px;
 }
 .metronomeFrequencyRow {
   display: flex;
@@ -253,7 +266,7 @@ button {
 }
 .metronomeFrequency {
   flex: 1;
-  padding: 7px 0;
+  padding: 6px 0;
   border: 1px solid var(--player-menu-border);
   border-radius: 7px;
   text-align: center;
@@ -275,7 +288,7 @@ button {
   font-weight: bold;
 }
 .metronomeOptionsDivider {
-  margin: 6px 0;
+  margin: 4px 0;
   border-top: 1px solid var(--player-menu-border);
 }
 /* Auto Speed Up's amount and interval, shown while it is on */

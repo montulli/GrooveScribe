@@ -1,6 +1,7 @@
 // The embed player's metronome Options button (GrooveDisplay): a small menu beside the metronome
-// icon to pick what the click plays (1/4, 1/8 or 1/16 notes) and to turn on Auto Speed Up, which
-// raises the tempo by an amount every few minutes while the groove loops (as in the editor).
+// icon to pick what the click plays (1/4, 1/8 or 1/16 notes), to turn on Gap Click (a bar of click,
+// then a bar without, as in the editor), and to turn on Auto Speed Up, which raises the tempo by an
+// amount every few minutes while the groove loops (as in the editor).
 // The metronome icon itself stays the on/off switch; it turns back on at the note value picked here.
 
 var FREQUENCIES = [
@@ -26,7 +27,7 @@ function optionsIconSVG() {
 }
 
 function menuHTML(idx) {
-  var html = '<div class="metronomeOptionsHeading">Metronome clicks</div>';
+  var html = '<div class="metronomeOptionsHeading">Metronome rate</div>';
   html += '<div class="metronomeFrequencyRow">';
   FREQUENCIES.forEach(function (item) {
     html +=
@@ -39,7 +40,10 @@ function menuHTML(idx) {
   html += '</div>';
   html +=
     '<div class="metronomeOptionsDivider"></div>' +
+    '<div class="metronomeOptionsToggles">' +
+    '<div class="metronomeOptionsItem" role="menuitemcheckbox" data-gap-click="1">Gap Click</div>' +
     '<div class="metronomeOptionsItem" role="menuitemcheckbox" data-speed-up="1">Auto Speed Up</div>' +
+    '</div>' +
     '<div class="metronomeSpeedUpSettings">' +
     '<label for="speedUpBpm' +
     idx +
@@ -131,8 +135,12 @@ export function addMetronomeOptionsMenu(myGrooveUtils, GrooveData) {
     speedUpItem.classList.toggle('checked', speedUpOn);
     speedUpItem.setAttribute('aria-checked', String(speedUpOn));
     menu.classList.toggle('speedUpOn', speedUpOn);
+    var gapClickOn = myGrooveUtils.getMetronomeGapClick();
+    var gapClickItem = menu.querySelector('[data-gap-click]');
+    gapClickItem.classList.toggle('checked', gapClickOn);
+    gapClickItem.setAttribute('aria-checked', String(gapClickOn));
     // lit like the editor's Options button while something in it is on
-    button.classList.toggle('selected', speedUpOn);
+    button.classList.toggle('selected', speedUpOn || gapClickOn);
   }
 
   // open upward over the music if it fits, else downward; if neither fits (a short embed), use
@@ -181,7 +189,7 @@ export function addMetronomeOptionsMenu(myGrooveUtils, GrooveData) {
 
   menu.addEventListener('click', function (event) {
     var item = /** @type {HTMLElement} */ (event.target).closest(
-      '[data-frequency], [data-speed-up]'
+      '[data-frequency], [data-gap-click], [data-speed-up]'
     );
     if (!item) return;
     if (item.hasAttribute('data-frequency')) {
@@ -193,6 +201,16 @@ export function addMetronomeOptionsMenu(myGrooveUtils, GrooveData) {
       myGrooveUtils.midiNoteHasChanged();
       refresh();
       closeMenu();
+    } else if (item.hasAttribute('data-gap-click')) {
+      // a bar of click, then a bar without; turning it on also turns the metronome on
+      var gapClickOn = !myGrooveUtils.getMetronomeGapClick();
+      myGrooveUtils.setMetronomeGapClick(gapClickOn);
+      if (gapClickOn && !GrooveData.metronomeFrequency) {
+        GrooveData.metronomeFrequency = myGrooveUtils.metronomeFrequencyWhenOn || 4;
+        myGrooveUtils.setMetronomeFrequencyDisplay(GrooveData.metronomeFrequency);
+      }
+      myGrooveUtils.midiNoteHasChanged();
+      refresh();
     } else {
       speedUpOn = !speedUpOn;
       // count from the next press of Play (or from now, if it is playing)

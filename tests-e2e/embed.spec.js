@@ -240,6 +240,22 @@ test.describe('metronome options menu', () => {
     expect(errors, errors.join('\n')).toEqual([]);
   });
 
+  test('Gap Click checks itself and turns the metronome on', async ({ page }) => {
+    await openExpanded(page, GROOVE + '&MetronomeFreq=0');
+    await expect(metronome(page)).not.toHaveClass(/selected/);
+    await options(page).click();
+    const gapClick = page.locator('[data-gap-click]');
+    await expect(gapClick).toHaveText('Gap Click');
+    await gapClick.click();
+    await expect(gapClick).toHaveClass(/checked/);
+    await expect(metronome(page)).toHaveClass(/selected/);
+    await expect(options(page)).toHaveClass(/selected/);
+    await gapClick.click(); // and off again; the metronome stays on
+    await expect(gapClick).not.toHaveClass(/checked/);
+    await expect(options(page)).not.toHaveClass(/selected/);
+    await expect(metronome(page)).toHaveClass(/selected/);
+  });
+
   test('the metronome starts on, at 1/4 notes', async ({ page }) => {
     await openExpanded(page);
     await expect(metronome(page)).toHaveClass(/selected/);

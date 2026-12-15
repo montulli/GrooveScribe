@@ -469,8 +469,34 @@ test.describe('metronome options', () => {
       'Metronome only',
       'Auto speed up',
       'Count it in',
+      'Gap click',
       'Offset click',
     ]);
+  });
+
+  test('Gap click checks itself, starts the metronome, and silences every other bar', async ({
+    page,
+  }) => {
+    await page.click('#metronomeOptionsAnchor');
+    await page.click('#metronomeOptionsContextMenuGapClick');
+    await expect(page.locator('#metronomeOptionsContextMenuGapClick')).toHaveClass(/menuChecked/);
+    await expect(page.locator('#metronome4ths')).toHaveClass(/buttonSelected/);
+    await expect(page.locator('#metronomeOptionsAnchor')).toHaveClass(/selected/);
+    const gap = await page.evaluate(() => {
+      const gu = window.myGrooveWriter.myGrooveUtils;
+      return {
+        on: gu.getMetronomeGapClick(),
+        bars: [0, 1, 2, 3].map((b) => gu.isMetronomeGapBar(b)),
+      };
+    });
+    expect(gap).toEqual({ on: true, bars: [false, true, false, true] });
+
+    await page.click('#metronomeOptionsAnchor');
+    await page.click('#metronomeOptionsContextMenuGapClick'); // and off again
+    await expect(page.locator('#metronomeOptionsContextMenuGapClick')).not.toHaveClass(
+      /menuChecked/
+    );
+    await expect(page.locator('#metronomeOptionsAnchor')).not.toHaveClass(/selected/);
   });
 
   test('Offset click cascades: the parent stays up, a second click closes only the submenu', async ({

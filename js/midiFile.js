@@ -131,6 +131,11 @@ export function MIDI_from_HH_Snare_Kick_Arrays(
     midiTrack.addNoteOff(midi_channel, 60, 1); // add a blank note for spacing
   }
 
+  // Each call writes one bar. Count them in the track, for Gap Click: every other bar has no click.
+  var barIndex = midiTrack.gsBarCount || 0;
+  midiTrack.gsBarCount = barIndex + 1;
+  if (gu.isMetronomeGapBar && gu.isMetronomeGapBar(barIndex)) metronome_frequency = 0;
+
   // 5 for quintuplets, 7 for septuplets, 0 otherwise
   var tupletSize = oddTupletSizeFromNotesPerMeasure(num_notes, timeSigTop, timeSigBottom);
   var isTriplets =
@@ -538,39 +543,51 @@ export function create_MIDIURLFromGrooveData(gu, myGrooveData, MIDI_type) {
   // the midi functions expect just one measure at a time to work correctly
   // call once for each measure
   var measure_notes = FullNoteHHArray.length / myGrooveData.numberOfMeasures;
-  for (var measureIndex = 0; measureIndex < myGrooveData.numberOfMeasures; measureIndex++) {
-    var FullNoteTomsArray = [];
-    for (var i = 0; i < constant_NUMBER_OF_TOMS; i++) {
-      var orig_measure_notes = myGrooveData.notesPerMeasure;
-      FullNoteTomsArray[i] = scaleNoteArrayToFullSize(
-        myGrooveData.toms_array[i].slice(
-          orig_measure_notes * measureIndex,
-          orig_measure_notes * (measureIndex + 1)
-        ),
-        1,
-        myGrooveData.notesPerMeasure,
+  var passes = 1;
+  for (var pass = 1; pass <= passes; pass++) {
+    for (var measureIndex = 0; measureIndex < myGrooveData.numberOfMeasures; measureIndex++) {
+      var FullNoteTomsArray = [];
+      for (var i = 0; i < constant_NUMBER_OF_TOMS; i++) {
+        var orig_measure_notes = myGrooveData.notesPerMeasure;
+        FullNoteTomsArray[i] = scaleNoteArrayToFullSize(
+          myGrooveData.toms_array[i].slice(
+            orig_measure_notes * measureIndex,
+            orig_measure_notes * (measureIndex + 1)
+          ),
+          1,
+          myGrooveData.notesPerMeasure,
+          myGrooveData.numBeats,
+          myGrooveData.noteValue
+        );
+      }
+
+      gu.MIDI_from_HH_Snare_Kick_Arrays(
+        midiTrack,
+        FullNoteHHArray.slice(measure_notes * measureIndex, measure_notes * (measureIndex + 1)),
+        FullNoteSnareArray.slice(measure_notes * measureIndex, measure_notes * (measureIndex + 1)),
+        FullNoteKickArray.slice(measure_notes * measureIndex, measure_notes * (measureIndex + 1)),
+        FullNoteTomsArray,
+        MIDI_type,
+        myGrooveData.metronomeFrequency,
+        measure_notes,
+        myGrooveData.timeDivision,
+        swing_percentage,
         myGrooveData.numBeats,
         myGrooveData.noteValue
       );
     }
-
-    gu.MIDI_from_HH_Snare_Kick_Arrays(
-      midiTrack,
-      FullNoteHHArray.slice(measure_notes * measureIndex, measure_notes * (measureIndex + 1)),
-      FullNoteSnareArray.slice(measure_notes * measureIndex, measure_notes * (measureIndex + 1)),
-      FullNoteKickArray.slice(measure_notes * measureIndex, measure_notes * (measureIndex + 1)),
-      FullNoteTomsArray,
-      MIDI_type,
-      myGrooveData.metronomeFrequency,
-      measure_notes,
-      myGrooveData.timeDivision,
-      swing_percentage,
-      myGrooveData.numBeats,
-      myGrooveData.noteValue
-    );
+    // Gap Click with an odd number of measures: write them all again, so the file holds the clicking
+    // and the silent halves of the pattern and loops without being rebuilt
+    if (
+      pass === 1 &&
+      gu.metronomeGapClickNeedsSecondPass &&
+      gu.metronomeGapClickNeedsSecondPass(midiTrack)
+    )
+      passes = 2;
   }
 
   var midi_url = 'data:audio/midi;base64,' + btoa(midiFile.toBytes());
+  if (gu.noteMidiFileBuilt) gu.noteMidiFileBuilt(midi_url, passes);
 
   return midi_url;
 }

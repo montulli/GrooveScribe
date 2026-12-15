@@ -900,6 +900,7 @@ function GrooveWriter() {
   root.metronomeOptionsMenuSetSelectedState = function () {
     if (
       root.myGrooveUtils.getMetronomeSolo() ||
+      root.myGrooveUtils.getMetronomeGapClick() ||
       class_metronome_auto_speed_up_active ||
       class_metronome_count_in_active ||
       root.myGrooveUtils.getMetronomeOffsetClickStart() != '1'
@@ -924,6 +925,19 @@ function GrooveWriter() {
           root.myGrooveUtils.setMetronomeSolo(false);
           addOrRemoveKeywordFromClassById('metronomeOptionsContextMenuSolo', 'menuChecked', false);
         }
+        root.myGrooveUtils.midiNoteHasChanged(); // if playing need to refresh
+        break;
+
+      case 'GapClick':
+        // one bar of click, one bar without: turns the metronome on (1/4 notes) if it is off
+        var gapClickOn = !root.myGrooveUtils.getMetronomeGapClick();
+        root.myGrooveUtils.setMetronomeGapClick(gapClickOn);
+        addOrRemoveKeywordFromClassById(
+          'metronomeOptionsContextMenuGapClick',
+          'menuChecked',
+          gapClickOn
+        );
+        if (gapClickOn && root.getMetronomeFrequency() === 0) root.setMetronomeFrequency(4);
         root.myGrooveUtils.midiNoteHasChanged(); // if playing need to refresh
         break;
 
@@ -1759,7 +1773,8 @@ function GrooveWriter() {
     );
   }
 
-  function createMidiUrlFromClickableUI(MIDI_type) {
+  // write one pass of the groove (every measure, or every permutation section) into midiTrack
+  function writeMidiPassFromClickableUI(midiTrack, MIDI_type) {
     var Sticking_Array = get_empty_note_array_in_32nds();
     var HH_Array = get_empty_note_array_in_32nds();
     var Snare_Array = get_empty_note_array_in_32nds();
@@ -1787,13 +1802,6 @@ function GrooveWriter() {
       0
     );
     muteArrayFromClickableUI(Sticking_Array, HH_Array, Snare_Array, Kick_Array, Toms_Array, 0);
-
-    var midiFile = new Midi.File();
-    var midiTrack = new Midi.Track();
-    midiFile.addTrack(midiTrack);
-
-    midiTrack.setTempo(root.myGrooveUtils.getTempo());
-    midiTrack.setInstrument(0, 0x13);
 
     var swing_percentage = root.myGrooveUtils.getSwing() / 100;
 
@@ -1933,8 +1941,27 @@ function GrooveWriter() {
         }
         break;
     }
+  }
+
+  function createMidiUrlFromClickableUI(MIDI_type) {
+    var midiFile = new Midi.File();
+    var midiTrack = new Midi.Track();
+    midiFile.addTrack(midiTrack);
+
+    midiTrack.setTempo(root.myGrooveUtils.getTempo());
+    midiTrack.setInstrument(0, 0x13);
+
+    writeMidiPassFromClickableUI(midiTrack, MIDI_type);
+    // Gap Click with an odd number of bars: a second pass in the same file, which then holds the clicking
+    // and the silent halves of the pattern and loops without being rebuilt
+    var passes = 1;
+    if (root.myGrooveUtils.metronomeGapClickNeedsSecondPass(midiTrack)) {
+      writeMidiPassFromClickableUI(midiTrack, MIDI_type);
+      passes = 2;
+    }
 
     var midi_url = 'data:audio/midi;base64,' + btoa(midiFile.toBytes());
+    root.myGrooveUtils.noteMidiFileBuilt(midi_url, passes);
 
     return midi_url;
   }

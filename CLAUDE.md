@@ -20,8 +20,8 @@ build step). A groove is encoded in the URL, rendered to sheet music as SVG
 
 | Command                | Expectation                                                                                                                                                                                                                                                                                                                |
 | ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `npm test`             | Vitest unit suite — **839 pass**                                                                                                                                                                                                                                                                                           |
-| `npm run test:e2e`     | Playwright golden-master + UI flows — **228 pass**. Byte-identical SVG+MIDI snapshots; this is the real proof that a refactor changed nothing functional. Finishes in <5 min by design. The `playback.spec.js` timing tests can fail on a busy or audio-less machine (no notes heard); rerun them before blaming a change. |
+| `npm test`             | Vitest unit suite — **844 pass**                                                                                                                                                                                                                                                                                           |
+| `npm run test:e2e`     | Playwright golden-master + UI flows — **230 pass**. Byte-identical SVG+MIDI snapshots; this is the real proof that a refactor changed nothing functional. Finishes in <5 min by design. The `playback.spec.js` timing tests can fail on a busy or audio-less machine (no notes heard); rerun them before blaming a change. |
 | `npm run lint`         | ESLint — **0 errors** (~29 SonarJS _warnings_ are an accepted refactor backlog, not failures)                                                                                                                                                                                                                              |
 | `npm run typecheck`    | `tsc --noEmit` checkJs via JSDoc — ~220 known errors baseline; changes should be typecheck-**neutral**                                                                                                                                                                                                                     |
 | `npm run knip`         | no unused exports/files                                                                                                                                                                                                                                                                                                    |
@@ -108,7 +108,7 @@ Pure / low-coupling core (extracted from the two big files, imported back):
 - `embedMetronomeOptions.js` — the embed player's metronome Options button (added by GrooveDisplay; the embed player
   is always the full one, no expand/collapse button, and its metronome starts on at 1/4 notes unless the link has
   `&MetronomeFreq=`, where `0` starts it off): a menu to pick the click's note value (1/4, 1/8, 1/16; picking one turns the metronome on, and the
-  metronome icon's on/off then uses it via `GrooveUtils.metronomeFrequencyWhenOn`) and Auto Speed Up (+BPM every N
+  metronome icon's on/off then uses it via `GrooveUtils.metronomeFrequencyWhenOn`), Gap Click (see "Gap Click" below) and Auto Speed Up (+BPM every N
   minutes while looping, through the `loopWillReload` / `notePlaying` callbacks; pure math in `autoSpeedUpIncrease`).
   The embed player has the editor's look in a compact 52px bar (`player.css`, ".GrooveDisplay"): Montserrat (loaded by
   `groove_display.js`), exactly as wide as the drawn music (`matchPlayerToMusic` measures the staff after each render
@@ -199,6 +199,14 @@ Entry/support: `main.js` (index.html bootstrap, wires `window.myGrooveWriter` et
   the rounded running total (11, 10, 11, ...; 26, 25, 26, 25, 26; 18, 19, 18, 18, 19, 18, 18), which keeps
   every beat exactly 128 ticks. `tests/groove_utils/triplet-midi-timing.test.js`
   and `tests/groove_utils/quintuplets.test.js` (quintuplets and septuplets) decode the MIDI to check it.
+- **Gap Click** (metronome Options, editor and embed player): one bar of click, one bar without, across loop
+  passes. `MIDI_from_HH_Snare_Kick_Arrays` writes one bar per call and counts them on the track (`gsBarCount`);
+  `GrooveUtils.isMetronomeGapBar` drops the click on every other bar of the file. A groove with an odd number of
+  bars (or permutation sections) is written into the file twice (`metronomeGapClickNeedsSecondPass`, in both MIDI
+  builders), so the file holds both halves and loops as it is: rebuilding the MIDI every pass made the bar lines
+  land up to ~20ms late. `GrooveUtils.midiFilePasses` (from `noteMidiFileBuilt`, picked up by `loadMIDIFromURL`)
+  folds the player's percent-complete back to one pass for the highlights, and counts repeats per pass.
+  `tests/groove_utils/metronome-gap-click.test.js` decodes the MIDI to check it. Not saved in links.
 - **Measures that don't fit side by side wrap** one under another in the note grid (`#musicalInput` is
   `white-space: normal`; each `.staff-container` is nowrap). Every measure reserves the add-measure button's width
   (`modern.css`, `.staff-container:not(:has(#addMeasureButton))::after`), so wrapped measures line up note for note,

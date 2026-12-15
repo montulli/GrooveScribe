@@ -159,6 +159,14 @@ function GrooveUtils() {
   root.metronomeOffsetClickStart = '1';
   // start with last in the rotation so the next rotation brings it to '1'
   root.metronomeOffsetClickStartRotation = 0;
+  // Gap Click: the metronome clicks for a bar, then is silent for a bar, on and on across loop passes.
+  // Every other bar of the MIDI file has no click (MIDI_from_HH_Snare_Kick_Arrays writes one bar and
+  // counts them in the track). A groove with an odd number of bars is written into the file twice, so
+  // the file holds both halves of the pattern and loops as it is, never rebuilt between passes (that
+  // would make the bar lines land late); midiFilePasses then tells the player the file is two passes.
+  root.metronomeGapClick = false;
+  root.midiFilePasses = 1; // passes of the groove in the MIDI file being played
+  var lastBuiltMidiFile = { url: '', passes: 1 };
 
   root.isLegendVisable = false;
 
@@ -385,6 +393,30 @@ function GrooveUtils() {
     } else {
       return root.metronomeOffsetClickStart;
     }
+  };
+
+  root.getMetronomeGapClick = function () {
+    return root.metronomeGapClick;
+  };
+
+  root.setMetronomeGapClick = function (trueElseFalse) {
+    root.metronomeGapClick = trueElseFalse;
+  };
+
+  // true if the click is silent in this bar of the MIDI file (barIndex counts from 0 in the file)
+  root.isMetronomeGapBar = function (barIndex) {
+    return root.metronomeGapClick && barIndex % 2 === 1;
+  };
+
+  // after one pass of the groove is written into midiTrack: true if Gap Click needs a second pass in
+  // the same file (an odd number of bars), so that the file ends on a silent bar
+  root.metronomeGapClickNeedsSecondPass = function (midiTrack) {
+    return root.metronomeGapClick && (midiTrack.gsBarCount || 0) % 2 === 1;
+  };
+
+  // the MIDI builders say how many passes of the groove a file holds; loadMIDIFromURL picks it up
+  root.noteMidiFileBuilt = function (midiURL, passes) {
+    lastBuiltMidiFile = { url: midiURL, passes: passes };
   };
 
   root.resetMetronomeOptionsOffsetClickStartRotation = function (value) {
@@ -1117,6 +1149,7 @@ function GrooveUtils() {
   };
 
   root.loadMIDIFromURL = function (midiURL) {
+    root.midiFilePasses = midiURL === lastBuiltMidiFile.url ? lastBuiltMidiFile.passes : 1;
     MIDI.Player.timeWarp = 1; // speed the song is played back
     MIDI.Player.BPM = root.getTempo();
     midiLoaderCallback(); // registers our listener; it returns nothing
@@ -1346,6 +1379,8 @@ function GrooveUtils() {
   // do events.   (Double chaining)
   function ourMIDICallback(data) {
     var percentComplete = data.now / data.end;
+    // a file holding two passes of the groove (Gap Click): the place within the pass being played
+    if (root.midiFilePasses > 1) percentComplete = (percentComplete * root.midiFilePasses) % 1;
     root.midiEventCallbacks.percentProgress(
       root.midiEventCallbacks.classRoot,
       percentComplete * 100
@@ -1367,7 +1402,7 @@ function GrooveUtils() {
       root.midiEventCallbacks.notePlaying(root.midiEventCallbacks.classRoot, 'complete', 1);
 
       if (root.shouldMIDIRepeat) {
-        global_total_midi_repeats++;
+        global_total_midi_repeats += root.midiFilePasses; // a Gap Click file can hold two passes
 
         // regenerate the MIDI if the data needs refreshing or the OffsetClick is rotating every time
         // advanceMetronomeOptionsOffsetClickStartRotation will return false if not rotating
