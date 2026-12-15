@@ -28,6 +28,12 @@ body,
   font-family: 'Montserrat', 'Lato', 'Segoe UI', Roboto, sans-serif;
   -webkit-font-smoothing: antialiased;
 }
+/* No tap highlight. Chrome on Android flashed a see-through blue box over the whole page on every
+ * tap of a note or menu item (a tester's video), which looked like flicker; iOS Safari draws a small
+ * gray one. Taps show their effect straight away, so the flash adds nothing. Inherited by everything. */
+html {
+  -webkit-tap-highlight-color: transparent;
+}
 #GrooveWriter .fullWidthEle {
   max-width: none;
 }

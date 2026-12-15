@@ -708,6 +708,26 @@ test.describe('phones held sideways', () => {
     expect(menu.bottom).toBeLessThanOrEqual(393);
   });
 
+  // Chrome on Android flashed a see-through blue box over the whole page on every tap (a tester's
+  // video of a Galaxy S24+); the editor turns the tap highlight off. Headless Chromium draws no tap
+  // highlight, so check that everything tappable (notes, stickings, row labels, menu items, buttons)
+  // has a transparent one.
+  test('tapping shows no tap highlight', async ({ page }) => {
+    await page.setViewportSize({ width: 750, height: 354 }); // a Galaxy S24+ held sideways
+    await loadGroove(page, grooveUrl(GROOVE));
+    const highlighted = await page.evaluate(() => {
+      const tappable = document.querySelectorAll('[onclick], button, a, li, .note_part, input');
+      const out = [];
+      for (const e of tappable) {
+        const c = getComputedStyle(e).webkitTapHighlightColor;
+        if (c !== 'rgba(0, 0, 0, 0)') out.push(`${e.tagName.toLowerCase()}#${e.id} ${c}`);
+      }
+      return { count: tappable.length, highlighted: out.slice(0, 5) };
+    });
+    expect(highlighted.count).toBeGreaterThan(100);
+    expect(highlighted.highlighted).toEqual([]);
+  });
+
   for (const [width, height] of [
     [852, 393], // iPhone 16
     [740, 360], // the measure scaled to 90%
