@@ -194,7 +194,7 @@ test.describe('hamburger menu', () => {
     await expect(page.locator('#permutationContextMenu')).toBeHidden();
   });
 
-  test('Permutations offers None, Kick Drum, Snare Drum and Stepped Hats in 4/4', async ({
+  test('Permutations offers None, Kick Drum, Snare Drum and Hi-Hat Foot in 4/4', async ({
     page,
   }) => {
     await openGroup(page, 'permutationAnchor');
@@ -204,11 +204,11 @@ test.describe('hamburger menu', () => {
       'None',
       'Kick Drum',
       'Snare Drum',
-      'Stepped Hats',
+      'Hi-Hat Foot',
     ]);
   });
 
-  test('Stepped Hats hides the written hi-hat foot notes in the grid, and keeps them', async ({
+  test('Hi-Hat Foot (stepped hats) hides the written hi-hat foot notes in the grid, and keeps them', async ({
     page,
   }) => {
     const K = () => new URL(page.url()).searchParams.get('K');
@@ -230,7 +230,7 @@ test.describe('hamburger menu', () => {
     );
     expect(await visibleFeet()).toBe(8);
     await openGroup(page, 'permutationAnchor');
-    await page.click('#permutationContextMenu li:has-text("Stepped Hats")');
+    await page.click('#permutationContextMenu li:has-text("Hi-Hat Foot")');
     await expect(page.locator('#musicalInput')).toHaveClass(/steppedHatsMode/);
     expect(await visibleFeet()).toBe(0);
     expect(K()).toBe('|X-x-x-x-X-x-x-x-|'); // still written, just hidden
@@ -282,14 +282,16 @@ test.describe('hamburger menu', () => {
     expect((await look(2)).fill).toBe(ACCENT_BLUE_LIGHT); // kick & foot: a filled circle
   });
 
-  test('Stepped Hats steps the hi-hat foot and keeps your kicks', async ({ page }) => {
+  test('Hi-Hat Foot (stepped hats) steps the hi-hat foot and keeps your kicks', async ({
+    page,
+  }) => {
     // kicks on 1 and 3, and a hi-hat foot on the "&" of 1 that the permutation replaces
     await loadGroove(
       page,
       '/index.html?TimeSig=4/4&Div=16&Measures=1&H=|x-x-x-x-x-x-x-x-|&S=|----o-------o---|&K=|o-x-----o-------|'
     );
     await openGroup(page, 'permutationAnchor');
-    await page.click('#permutationContextMenu li:has-text("Stepped Hats")');
+    await page.click('#permutationContextMenu li:has-text("Hi-Hat Foot")');
     await expect(page.locator('#PermutationOptions')).toHaveClass(/displayed/);
     expect(new URL(page.url()).searchParams.get('Perm')).toBe('hhfoot');
     await expect(page.locator('#PermuationOptionsSkipSomeFirstNotes + label')).toHaveText(
