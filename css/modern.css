@@ -211,7 +211,7 @@ html {
   align-items: center;
   justify-content: center;
   width: 100%;
-  margin: 0 0 4px;
+  margin: 0 0 3.5px;
   padding: 0 4px;
   border: 0;
   border-radius: 14px;
@@ -222,8 +222,9 @@ html {
   cursor: pointer;
   transition: background 0.15s ease;
 }
+/* compact, so that "Division" (under Mix) is no lower than the Clear all row's trash can */
 #divisionSidebar .sideDivision {
-  height: 54px;
+  height: 53px;
   font-size: 16px;
   font-weight: 500;
 }
