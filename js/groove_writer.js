@@ -922,7 +922,22 @@ function GrooveWriter() {
     root.metronomeOptionsMenuSetSelectedState();
   };
 
+  // Metronome only, Count in and Gap click: the menu stays up for a moment after one is chosen, so the
+  // check mark can be seen coming on (or going off), then closes. (Their clicks stop at the item, so the
+  // page's close-on-click doesn't shut the menu at once; another choice meanwhile restarts the wait.)
+  var METRONOME_OPTIONS_CLOSE_DELAY_MS = 500;
+  var class_metronome_options_close_timer = null;
+  function closeMetronomeOptionsSoon() {
+    window.clearTimeout(class_metronome_options_close_timer);
+    class_metronome_options_close_timer = window.setTimeout(function () {
+      var menu = document.getElementById('metronomeOptionsContextMenu');
+      if (menu && menu.style.display === 'block') root.myGrooveUtils.hideContextMenu(menu);
+    }, METRONOME_OPTIONS_CLOSE_DELAY_MS);
+  }
+
   root.metronomeOptionsMenuPopupClick = function (option_type) {
+    if (option_type === 'Solo' || option_type === 'CountIn' || option_type === 'GapClick')
+      closeMetronomeOptionsSoon();
     switch (option_type) {
       case 'Solo':
         var current = root.myGrooveUtils.getMetronomeSolo();

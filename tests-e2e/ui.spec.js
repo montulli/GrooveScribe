@@ -517,6 +517,7 @@ test.describe('metronome options', () => {
     });
     expect(gap).toEqual({ on: true, bars: [false, true, false, true] });
 
+    await expect(page.locator('#metronomeOptionsContextMenu')).toBeHidden();
     await page.click('#metronomeOptionsAnchor');
     await page.click('#metronomeOptionsContextMenuGapClick'); // and off again
     await expect(page.locator('#metronomeOptionsContextMenuGapClick')).not.toHaveClass(
@@ -558,6 +559,18 @@ test.describe('metronome options', () => {
     await expect(page.locator('#metronome4ths')).toHaveClass(/buttonSelected/);
   });
 
+  test('choosing Count in leaves the menu up a moment, to show its check mark, then closes it', async ({
+    page,
+  }) => {
+    await page.click('#metronomeOptionsAnchor');
+    await page.waitForTimeout(150);
+    await page.click('#metronomeOptionsContextMenuCountIn');
+    await page.waitForTimeout(200);
+    await expect(page.locator('#metronomeOptionsContextMenu')).toBeVisible();
+    await expect(page.locator('#metronomeOptionsContextMenuCountIn')).toHaveClass(/menuChecked/);
+    await expect(page.locator('#metronomeOptionsContextMenu')).toBeHidden({ timeout: 1500 });
+  });
+
   test('Count in toggles without errors', async ({ page }) => {
     const errors = [];
     page.on('pageerror', (e) => errors.push(e.message));
@@ -566,6 +579,7 @@ test.describe('metronome options', () => {
     await expect(page.locator('#metronomeOptionsContextMenuCountIn')).toHaveClass(/menuChecked/);
     await expect(page.locator('#metronomeOptionsAnchor')).toHaveClass(/selected/);
 
+    await expect(page.locator('#metronomeOptionsContextMenu')).toBeHidden();
     await page.click('#metronomeOptionsAnchor');
     await page.click('#metronomeOptionsContextMenuCountIn');
     await expect(page.locator('#metronomeOptionsContextMenuCountIn')).not.toHaveClass(
