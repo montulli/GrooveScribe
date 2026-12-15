@@ -256,6 +256,22 @@ test.describe('metronome options menu', () => {
     await expect(metronome(page)).toHaveClass(/selected/);
   });
 
+  test('Click volume sets the click apart from the drums and lights the Options button', async ({
+    page,
+  }) => {
+    await openExpanded(page);
+    await options(page).click();
+    const slider = page.locator('.metronomeVolume');
+    await expect(page.locator('.metronomeVolumeOutput')).toHaveText('100%');
+    await slider.fill('150');
+    await expect(page.locator('.metronomeVolumeOutput')).toHaveText('150%');
+    await expect(page.locator('.metronomeOptionsMenu')).toBeVisible();
+    await expect(options(page)).toHaveClass(/selected/);
+    expect(
+      await page.evaluate(() => [window.MIDI.noteVolume[76], window.MIDI.noteVolume[38]])
+    ).toEqual([1.5, undefined]);
+  });
+
   test('the metronome starts on, at 1/4 notes', async ({ page }) => {
     await openExpanded(page);
     await expect(metronome(page)).toHaveClass(/selected/);

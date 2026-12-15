@@ -973,6 +973,34 @@ div.navMenu li,
   background: var(--ml-accent);
   color: var(--ml-paper);
 }
+/* the metronome Options menu's Click volume: a slider, not a choice, so no highlight; a line above it */
+.noteContextMenu > ul.navMenu li.metronomeVolumeItem {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 4px;
+  border-top: 1px solid var(--ml-border);
+  border-radius: 0 0 10px 10px;
+  cursor: default;
+  white-space: nowrap;
+}
+.noteContextMenu > ul.navMenu li.metronomeVolumeItem:hover {
+  background: transparent;
+  color: var(--ml-text);
+}
+.metronomeVolumeItem input[type='range'] {
+  flex: 1 1 0;
+  min-width: 0;
+  accent-color: var(--ml-accent);
+  cursor: pointer;
+}
+.metronomeVolumeItem output {
+  flex: none;
+  min-width: 42px;
+  color: var(--ml-text-muted);
+  font-size: 13px;
+  text-align: right;
+}
 .navMenu .grooveListUL {
   color: var(--ml-text);
 }

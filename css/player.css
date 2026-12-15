@@ -291,6 +291,25 @@ button {
   margin: 4px 0;
   border-top: 1px solid var(--player-menu-border);
 }
+/* Click volume: the metronome louder or softer than the drums */
+.metronomeVolumeRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 14px 5px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.metronomeVolumeRow input {
+  flex: 1;
+  min-width: 70px;
+  margin: 0;
+  accent-color: var(--player-menu-check);
+}
+.metronomeVolumeRow output {
+  min-width: 38px;
+  text-align: right;
+}
 /* Auto Speed Up's amount and interval, shown while it is on */
 .metronomeSpeedUpSettings {
   display: none;

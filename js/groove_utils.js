@@ -166,6 +166,9 @@ function GrooveUtils() {
   // the file holds both halves of the pattern and loops as it is, never rebuilt between passes (that
   // would make the bar lines land late); midiFilePasses then tells the player the file is two passes.
   root.metronomeGapClick = false;
+  // Click volume, in % (0 to 200; 100 as recorded): scales the metronome's sounds only, at once, through
+  // the MIDI.noteVolume patch in MIDI.js/js/MIDI/Plugin.js (the MIDI file is not changed)
+  root.metronomeVolume = 100;
   root.midiFilePasses = 1; // passes of the groove in the MIDI file being played
   var lastBuiltMidiFile = { url: '', passes: 1 };
 
@@ -398,6 +401,18 @@ function GrooveUtils() {
 
   root.getMetronomeGapClick = function () {
     return root.metronomeGapClick;
+  };
+
+  root.getMetronomeVolume = function () {
+    return root.metronomeVolume;
+  };
+
+  root.setMetronomeVolume = function (percent) {
+    root.metronomeVolume = Math.max(0, Math.min(200, Number(percent) || 0));
+    if (typeof MIDI === 'undefined') return;
+    MIDI.noteVolume = MIDI.noteVolume || {};
+    MIDI.noteVolume[constant_OUR_MIDI_METRONOME_1] = root.metronomeVolume / 100;
+    MIDI.noteVolume[constant_OUR_MIDI_METRONOME_NORMAL] = root.metronomeVolume / 100;
   };
 
   root.setMetronomeGapClick = function (trueElseFalse) {

@@ -901,6 +901,7 @@ function GrooveWriter() {
     if (
       root.myGrooveUtils.getMetronomeSolo() ||
       root.myGrooveUtils.getMetronomeGapClick() ||
+      root.myGrooveUtils.getMetronomeVolume() != 100 ||
       class_metronome_auto_speed_up_active ||
       class_metronome_count_in_active ||
       root.myGrooveUtils.getMetronomeOffsetClickStart() != '1'
@@ -911,6 +912,14 @@ function GrooveWriter() {
       // inactive
       addOrRemoveKeywordFromClassById('metronomeOptionsAnchor', 'selected', false);
     }
+  };
+
+  // the Options menu's Click volume slider: the click louder or softer than the drums, at once
+  root.setMetronomeVolume = function (percent) {
+    root.myGrooveUtils.setMetronomeVolume(percent);
+    var output = document.getElementById('metronomeVolumeOutput');
+    if (output) output.textContent = root.myGrooveUtils.getMetronomeVolume() + '%';
+    root.metronomeOptionsMenuSetSelectedState();
   };
 
   root.metronomeOptionsMenuPopupClick = function (option_type) {

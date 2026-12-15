@@ -1,5 +1,5 @@
 // The embed player's metronome Options button (GrooveDisplay): a small menu beside the metronome
-// icon to pick what the click plays (1/4, 1/8 or 1/16 notes), to turn on Gap Click (a bar of click,
+// icon to pick what the click plays (1/4, 1/8 or 1/16 notes), its volume apart from the drums, to turn on Gap Click (a bar of click,
 // then a bar without, as in the editor), and to turn on Auto Speed Up, which raises the tempo by an
 // amount every few minutes while the groove loops (as in the editor).
 // The metronome icon itself stays the on/off switch; it turns back on at the note value picked here.
@@ -44,6 +44,12 @@ function menuHTML(idx) {
     '<div class="metronomeOptionsItem" role="menuitemcheckbox" data-gap-click="1">Gap Click</div>' +
     '<div class="metronomeOptionsItem" role="menuitemcheckbox" data-speed-up="1">Auto Speed Up</div>' +
     '</div>' +
+    '<div class="metronomeVolumeRow"><label for="metronomeVolume' +
+    idx +
+    '">Click volume</label>' +
+    '<input type="range" min="0" max="200" step="5" value="100" class="metronomeVolume" id="metronomeVolume' +
+    idx +
+    '"><output class="metronomeVolumeOutput">100%</output></div>' +
     '<div class="metronomeSpeedUpSettings">' +
     '<label for="speedUpBpm' +
     idx +
@@ -140,7 +146,10 @@ export function addMetronomeOptionsMenu(myGrooveUtils, GrooveData) {
     gapClickItem.classList.toggle('checked', gapClickOn);
     gapClickItem.setAttribute('aria-checked', String(gapClickOn));
     // lit like the editor's Options button while something in it is on
-    button.classList.toggle('selected', speedUpOn || gapClickOn);
+    button.classList.toggle(
+      'selected',
+      speedUpOn || gapClickOn || myGrooveUtils.getMetronomeVolume() != 100
+    );
   }
 
   // open upward over the music if it fits, else downward; if neither fits (a short embed), use
@@ -225,6 +234,14 @@ export function addMetronomeOptionsMenu(myGrooveUtils, GrooveData) {
     menu.querySelector('.speedUpMinutesOutput').textContent = minutesInput.value;
   }
   bpmInput.addEventListener('input', syncOutputs);
+  // Click volume: the click louder or softer than the drums, at once
+  var volumeInput = /** @type {HTMLInputElement} */ (menu.querySelector('.metronomeVolume'));
+  volumeInput.addEventListener('input', function () {
+    myGrooveUtils.setMetronomeVolume(volumeInput.value);
+    menu.querySelector('.metronomeVolumeOutput').textContent =
+      myGrooveUtils.getMetronomeVolume() + '%';
+    refresh();
+  });
   minutesInput.addEventListener('input', syncOutputs);
 
   // the metronome icon's on/off click keeps the menu's ticks in step

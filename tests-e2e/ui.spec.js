@@ -473,7 +473,31 @@ test.describe('metronome options', () => {
       'Count it in',
       'Gap click',
       'Offset click',
+      'Click volume 100%',
     ]);
+  });
+
+  test('Click volume changes only the click, at once, and keeps the menu open', async ({
+    page,
+  }) => {
+    await page.click('#metronomeOptionsAnchor');
+    await page.waitForTimeout(150); // popups only start closing on a click 100ms after they open
+    await page.locator('#metronomeVolumeSlider').fill('60');
+    await page.locator('#metronomeVolumeSlider').click(); // a click on the slider leaves the menu up
+    await expect(page.locator('#metronomeOptionsContextMenu')).toBeVisible();
+    const slider = await page.inputValue('#metronomeVolumeSlider');
+    await expect(page.locator('#metronomeVolumeOutput')).toHaveText(slider + '%');
+    await expect(page.locator('#metronomeOptionsAnchor')).toHaveClass(/selected/);
+    const scales = await page.evaluate(() => ({
+      volume: window.myGrooveWriter.myGrooveUtils.getMetronomeVolume(),
+      clicks: [window.MIDI.noteVolume[76], window.MIDI.noteVolume[77]],
+      drums: [38, 35, 42].map((n) => window.MIDI.noteVolume[n]), // snare, kick, hi-hat: untouched
+    }));
+    expect(scales).toEqual({
+      volume: Number(slider),
+      clicks: [Number(slider) / 100, Number(slider) / 100],
+      drums: [undefined, undefined, undefined],
+    });
   });
 
   test('Gap click checks itself, starts the metronome, and silences every other bar', async ({
