@@ -547,6 +547,12 @@ test.describe('metronome options', () => {
     // not close them); a person is never that quick, so wait it out
     await page.waitForTimeout(150);
     await page.click('#metronomeOptionsOffsetClickContextMenuOnTheE');
+    // both stay up a moment, to show the check mark, then close
+    await page.waitForTimeout(200);
+    await expect(page.locator('#metronomeOptionsOffsetClickContextMenu')).toBeVisible();
+    await expect(page.locator('#metronomeOptionsOffsetClickContextMenuOnTheE')).toHaveClass(
+      /menuChecked/
+    );
     await expect(page.locator('#metronomeOptionsContextMenu')).toBeHidden();
     await expect(page.locator('#metronomeOptionsOffsetClickContextMenu')).toBeHidden();
     await expect(page.locator('#metronomeOptionsAnchor')).toHaveClass(/selected/);

@@ -922,16 +922,17 @@ function GrooveWriter() {
     root.metronomeOptionsMenuSetSelectedState();
   };
 
-  // Metronome only, Count in and Gap click: the menu stays up for a moment after one is chosen, so the
-  // check mark can be seen coming on (or going off), then closes. (Their clicks stop at the item, so the
-  // page's close-on-click doesn't shut the menu at once; another choice meanwhile restarts the wait.)
+  // Metronome only, Count in, Gap click and the Offset click choices: the menu (and the Offset click
+  // submenu) stays up for a moment after one is chosen, so the check mark can be seen coming on (or going
+  // off), then closes. (Their clicks stop at the item, so the page's close-on-click doesn't shut the menu
+  // at once; another choice meanwhile restarts the wait.)
   var METRONOME_OPTIONS_CLOSE_DELAY_MS = 500;
   var class_metronome_options_close_timer = null;
   function closeMetronomeOptionsSoon() {
     window.clearTimeout(class_metronome_options_close_timer);
     class_metronome_options_close_timer = window.setTimeout(function () {
-      var menu = document.getElementById('metronomeOptionsContextMenu');
-      if (menu && menu.style.display === 'block') root.myGrooveUtils.hideContextMenu(menu);
+      var shown = /** @type {HTMLElement | false} */ (root.myGrooveUtils.visible_context_menu);
+      if (shown && /^metronomeOptions/.test(shown.id)) root.myGrooveUtils.hideContextMenu(shown);
     }, METRONOME_OPTIONS_CLOSE_DELAY_MS);
   }
 
@@ -1058,7 +1059,9 @@ function GrooveWriter() {
     root.metronomeOptionsMenuSetSelectedState();
   };
 
-  root.metronomeOptionsMenuOffsetClickPopupClick = function (option_type) {
+  // notFromMenu: a reset by the editor, not a choice in the menu (no closing of whatever menu is open)
+  root.metronomeOptionsMenuOffsetClickPopupClick = function (option_type, notFromMenu) {
+    if (!notFromMenu) closeMetronomeOptionsSoon();
     root.myGrooveUtils.setMetronomeOffsetClickStart(option_type);
 
     // clear other and select
@@ -1090,7 +1093,7 @@ function GrooveWriter() {
 
   root.resetMetronomeOptionsMenuOffsetClick = function () {
     // call with the default option
-    root.metronomeOptionsMenuOffsetClickPopupClick('1');
+    root.metronomeOptionsMenuOffsetClickPopupClick('1', true);
   };
 
   function setupPermutationMenu() {
