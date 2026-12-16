@@ -500,7 +500,7 @@ test.describe('metronome options', () => {
     });
   });
 
-  test('Gap click: its submenu offers Off, 1+1, 2+2, 3+1, and 1+1 silences every other bar', async ({
+  test('Gap click: its submenu offers Off, 1+1, 3+1, 2+2, and 1+1 silences every other bar', async ({
     page,
   }) => {
     await page.click('#metronomeOptionsAnchor');
@@ -508,8 +508,8 @@ test.describe('metronome options', () => {
     expect(await visibleEntries(page, 'metronomeOptionsGapClickContextMenu')).toEqual([
       'Off',
       '1 + 1 1 bar on, 1 off',
-      '2 + 2 2 bars on, 2 off',
       '3 + 1 3 bars on, 1 off',
+      '2 + 2 2 bars on, 2 off',
     ]);
     await expect(page.locator('#metronomeOptionsContextMenu')).toBeVisible(); // stays up beside it
     await page.waitForTimeout(150);
