@@ -121,6 +121,7 @@
 				<span class="menuItem menuCascade edit-block" id="templatesAnchor" onclick="myGrooveWriter.menuGroupClick('templatesContextMenu', 'templatesAnchor');"><span class="menuIcon"><i class="fa fa-clone"></i></span><span class="menuLabel">Templates</span></span>
 				<span class="menuItem menuCascade edit-block" id="editAnchor" onclick="myGrooveWriter.menuGroupClick('editContextMenu', 'editAnchor');"><span class="menuIcon"><i class="fa fa-pencil"></i></span><span class="menuLabel">Edit</span></span>
 				<span class="menuItem menuCascade" id="displayAnchor" onclick="myGrooveWriter.menuGroupClick('displayContextMenu', 'displayAnchor');"><span class="menuIcon"><i class="fa fa-eye"></i></span><span class="menuLabel">Display</span></span>
+				<span class="menuItem menuCascade" id="drumKitAnchor" onclick="myGrooveWriter.menuGroupClick('drumKitContextMenu', 'drumKitAnchor');"><span class="menuIcon"><i class="fa fa-volume-up"></i></span><span class="menuLabel">Drum kit</span></span>
 				<span class="menuItem menuCascade grooveDB_hidden" id="permutationAnchor" onclick="myGrooveWriter.permutationAnchorClick(event);"><span class="menuIcon"><i class="fa fa-random"></i></span><span class="menuLabel">Permutations</span></span>
 				<span class="menuItem menuCascade" id="groovesAnchor" onclick="myGrooveWriter.groovesAnchorClick(event);"><span class="menuIcon"><i class="fa fa-music"></i></span><span class="menuLabel">Grooves</span></span>
 				<span class="menuItem menuCascade grooveDB_hidden" id="shareExportAnchor" onclick="myGrooveWriter.menuGroupClick('shareExportContextMenu', 'shareExportAnchor');"><span class="menuIcon"><i class="fa fa-share-alt"></i></span><span class="menuLabel">Share &amp; Export</span></span>
@@ -218,10 +219,13 @@
 		<!-- context menu that will pop up over notes in advaced edit mode or right click -->
 		<div class="noteContextMenu">
 			<ul id="metronomeOptionsContextMenu" class="list navMenu">
-				<li class="metronomeOptionsContextMenuItem" id="metronomeOptionsContextMenuSolo"      onclick='myGrooveWriter.metronomeOptionsMenuPopupClick("Solo");'  title="Just hear the metronome." >Metronome only</li>
+				<li class="metronomeOptionsContextMenuItem" id="metronomeOptionsContextMenuSolo"      onclick='event.stopPropagation(); myGrooveWriter.metronomeOptionsMenuPopupClick("Solo");'  title="Just hear the metronome." >Metronome only</li>
 				<li class="metronomeOptionsContextMenuItem" id="metronomeOptionsContextMenuSpeedUp"   onclick='myGrooveWriter.metronomeOptionsMenuPopupClick("SpeedUp");' title="Increase the tempo automatically" >Auto speed up</li>
-				<li class="metronomeOptionsContextMenuItem" id="metronomeOptionsContextMenuCountIn"   onclick='myGrooveWriter.metronomeOptionsMenuPopupClick("CountIn");' title="One measure of metronome count in at the start" >Count it in</li>
+				<li class="metronomeOptionsContextMenuItem" id="metronomeOptionsContextMenuCountIn"   onclick='event.stopPropagation(); myGrooveWriter.metronomeOptionsMenuPopupClick("CountIn");' title="One measure of metronome count in at the start" >Count in</li>
+				<li class="metronomeOptionsContextMenuItem" id="metronomeOptionsContextMenuGapClick"  onclick='event.stopPropagation(); myGrooveWriter.metronomeOptionsMenuPopupClick("GapClick");' title="One bar of metronome, then one bar without">Gap click</li>
 				<li class="metronomeOptionsContextMenuItem menuCascade" id="metronomeOptionsContextMenuOffTheOne" onclick='myGrooveWriter.metronomeOptionsMenuPopupClick("OffTheOne");' title="Click on the e, &, or a">Offset click</li>
+				<!-- a slider: clicks on it must not close the menu -->
+				<li class="metronomeVolumeItem" id="metronomeOptionsContextMenuVolume" onclick="event.stopPropagation();" title="How loud the click is, apart from the drums"><label for="metronomeVolumeSlider">Volume</label><input type="range" id="metronomeVolumeSlider" min="0" max="200" step="5" value="100" oninput="myGrooveWriter.setMetronomeVolume(this.value);"><output id="metronomeVolumeOutput" for="metronomeVolumeSlider">100%</output></li>
 				<!--
 				<li id="metronomeOptionsContextMenuDropper"   onclick='myGrooveWriter.metronomeOptionsMenuPopupClick("Dropper")'  >Beat Dropper</li>
 				-->
@@ -229,19 +233,19 @@
 		</div>
 		<div class="noteContextMenu">
 			<ul id="metronomeOptionsOffsetClickContextMenu" class="list navMenu">
-				<li class="metronomeOptionsOffsetClickContextMenuItem menuChecked" id="metronomeOptionsOffsetClickContextMenuOnThe1"   onclick='myGrooveWriter.metronomeOptionsMenuOffsetClickPopupClick("1");'>Start on "<b>1</b>"</li>
-				<li class="metronomeOptionsOffsetClickContextMenuItem" id="metronomeOptionsOffsetClickContextMenuOnTheE"   onclick='myGrooveWriter.metronomeOptionsMenuOffsetClickPopupClick("E");'>Start on "<b>E</b>"</li>
-				<li class="metronomeOptionsOffsetClickContextMenuItem" id="metronomeOptionsOffsetClickContextMenuOnTheAND" onclick='myGrooveWriter.metronomeOptionsMenuOffsetClickPopupClick("AND");'>Start on "<b>&amp;</b>"</li>
-				<li class="metronomeOptionsOffsetClickContextMenuItem" id="metronomeOptionsOffsetClickContextMenuOnTheA"   onclick='myGrooveWriter.metronomeOptionsMenuOffsetClickPopupClick("A");'>Start on "<b>A</b>"</li>
-				<li class="metronomeOptionsOffsetClickContextMenuItem" id="metronomeOptionsOffsetClickContextMenuOnTheROTATE"  onclick='myGrooveWriter.metronomeOptionsMenuOffsetClickPopupClick("ROTATE");'>Rotate through</li>
+				<li class="metronomeOptionsOffsetClickContextMenuItem menuChecked" id="metronomeOptionsOffsetClickContextMenuOnThe1"   onclick='event.stopPropagation(); myGrooveWriter.metronomeOptionsMenuOffsetClickPopupClick("1");'>Start on "<b>1</b>"</li>
+				<li class="metronomeOptionsOffsetClickContextMenuItem" id="metronomeOptionsOffsetClickContextMenuOnTheE"   onclick='event.stopPropagation(); myGrooveWriter.metronomeOptionsMenuOffsetClickPopupClick("E");'>Start on "<b>E</b>"</li>
+				<li class="metronomeOptionsOffsetClickContextMenuItem" id="metronomeOptionsOffsetClickContextMenuOnTheAND" onclick='event.stopPropagation(); myGrooveWriter.metronomeOptionsMenuOffsetClickPopupClick("AND");'>Start on "<b>&amp;</b>"</li>
+				<li class="metronomeOptionsOffsetClickContextMenuItem" id="metronomeOptionsOffsetClickContextMenuOnTheA"   onclick='event.stopPropagation(); myGrooveWriter.metronomeOptionsMenuOffsetClickPopupClick("A");'>Start on "<b>A</b>"</li>
+				<li class="metronomeOptionsOffsetClickContextMenuItem" id="metronomeOptionsOffsetClickContextMenuOnTheROTATE"  onclick='event.stopPropagation(); myGrooveWriter.metronomeOptionsMenuOffsetClickPopupClick("ROTATE");'>Rotate through</li>
 			</ul>
 		</div>
 		<div class="noteContextMenu">
 			<ul id="metronomeOptionsOffsetClickForTripletsContextMenu" class="list navMenu">
-				<li class="metronomeOptionsOffsetClickContextMenuItem menuChecked" id="metronomeOptionsOffsetClickContextMenuOnThe1Triplet"  onclick='myGrooveWriter.metronomeOptionsMenuOffsetClickPopupClick("1");'>Start on "<b>1</b>"</li>
-				<li class="metronomeOptionsOffsetClickContextMenuItem" id="metronomeOptionsOffsetClickContextMenuOnTheTI" onclick='myGrooveWriter.metronomeOptionsMenuOffsetClickPopupClick("TI");'>Start on "<b>&amp;</b>"</li>
-				<li class="metronomeOptionsOffsetClickContextMenuItem" id="metronomeOptionsOffsetClickContextMenuOnTheTA" onclick='myGrooveWriter.metronomeOptionsMenuOffsetClickPopupClick("TA");'>Start on "<b>A</b>"</li>
-				<li class="metronomeOptionsOffsetClickContextMenuItem" id="metronomeOptionsOffsetClickContextMenuOnTheROTATE"   onclick='myGrooveWriter.metronomeOptionsMenuOffsetClickPopupClick("ROTATE");'>Rotate through</li>
+				<li class="metronomeOptionsOffsetClickContextMenuItem menuChecked" id="metronomeOptionsOffsetClickContextMenuOnThe1Triplet"  onclick='event.stopPropagation(); myGrooveWriter.metronomeOptionsMenuOffsetClickPopupClick("1");'>Start on "<b>1</b>"</li>
+				<li class="metronomeOptionsOffsetClickContextMenuItem" id="metronomeOptionsOffsetClickContextMenuOnTheTI" onclick='event.stopPropagation(); myGrooveWriter.metronomeOptionsMenuOffsetClickPopupClick("TI");'>Start on "<b>&amp;</b>"</li>
+				<li class="metronomeOptionsOffsetClickContextMenuItem" id="metronomeOptionsOffsetClickContextMenuOnTheTA" onclick='event.stopPropagation(); myGrooveWriter.metronomeOptionsMenuOffsetClickPopupClick("TA");'>Start on "<b>A</b>"</li>
+				<li class="metronomeOptionsOffsetClickContextMenuItem" id="metronomeOptionsOffsetClickContextMenuOnTheROTATE"   onclick='event.stopPropagation(); myGrooveWriter.metronomeOptionsMenuOffsetClickPopupClick("ROTATE");'>Rotate through</li>
 			</ul>
 		</div>
 		<!-- note and row-label context menus (generated by buildNoteMenusHTML in js/viewHtml.js) -->
@@ -251,7 +255,7 @@
 				<li onclick='myGrooveWriter.permutationPopupClick("none");'>None</li>
 				<li onclick='myGrooveWriter.permutationPopupClick("kick_16ths");'>Kick Drum</li>
 				<li onclick='myGrooveWriter.permutationPopupClick("snare_16ths");'>Snare Drum</li>
-				<li onclick='myGrooveWriter.permutationPopupClick("hhfoot_16ths");'>Stepped Hats</li>
+				<li onclick='myGrooveWriter.permutationPopupClick("hhfoot_16ths");'>Hi-Hat Foot</li>
 			</ul>
 		</div>
 		<div class="noteContextMenu">
@@ -293,10 +297,14 @@
 				<li id="legendButton" onclick="myGrooveWriter.toggleLegend();"><input type="checkbox" id="showLegend" hidden><span class="stateShowLabel">Show legend</span><span class="stateHideLabel">Hide legend</span></li>
 				<!-- native apps only (js/screenOrientation.js): lock to landscape / allow rotation -->
 				<li class="nativeOnly" id="screenRotationButton"><span class="stateShowLabel">Allow rotation</span><span class="stateHideLabel">Lock to landscape</span></li>
-				<li class="drumKitMenuItem menuChecked" id="drumKitMenu_standard" onclick="myGrooveWriter.setDrumKit('standard');">Standard kit</li>
-				<li class="drumKitMenuItem" id="drumKitMenu_jazz" onclick="myGrooveWriter.setDrumKit('jazz');">Jazz kit</li>
-				<li class="drumKitMenuItem" id="drumKitMenu_rock" onclick="myGrooveWriter.setDrumKit('rock');">Rock kit</li>
 				<li class="grooveDB_hidden" id="reverseStickingsButton" onclick="myGrooveWriter.stickingsReverseRL();">Reverse stickings R/L</li>
+			</ul>
+		</div>
+		<div class="noteContextMenu">
+			<ul id="drumKitContextMenu" class="list navMenu">
+				<li class="drumKitMenuItem menuChecked" id="drumKitMenu_standard" onclick="myGrooveWriter.setDrumKit('standard');">Standard</li>
+				<li class="drumKitMenuItem" id="drumKitMenu_jazz" onclick="myGrooveWriter.setDrumKit('jazz');">Jazz</li>
+				<li class="drumKitMenuItem" id="drumKitMenu_rock" onclick="myGrooveWriter.setDrumKit('rock');">Rock</li>
 			</ul>
 		</div>
 		<div class="noteContextMenu">

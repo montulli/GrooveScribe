@@ -32,6 +32,7 @@ import {
   constant_DEFAULT_TEMPO,
   constant_OUR_MIDI_METRONOME_1,
   constant_OUR_MIDI_METRONOME_NORMAL,
+  constant_OUR_MIDI_METRONOME_SILENT,
   constant_OUR_MIDI_HIHAT_NORMAL,
   constant_OUR_MIDI_HIHAT_OPEN,
   constant_OUR_MIDI_HIHAT_ACCENT,
@@ -159,6 +160,17 @@ function GrooveUtils() {
   root.metronomeOffsetClickStart = '1';
   // start with last in the rotation so the next rotation brings it to '1'
   root.metronomeOffsetClickStartRotation = 0;
+  // Gap Click: the metronome clicks for a bar, then is silent for a bar, on and on across loop passes.
+  // Every other bar of the MIDI file has no click (MIDI_from_HH_Snare_Kick_Arrays writes one bar and
+  // counts them in the track). A groove with an odd number of bars is written into the file twice, so
+  // the file holds both halves of the pattern and loops as it is, never rebuilt between passes (that
+  // would make the bar lines land late); midiFilePasses then tells the player the file is two passes.
+  root.metronomeGapClick = false;
+  // Click volume, in % (0 to 200; 100 as recorded): scales the metronome's sounds only, at once, through
+  // the MIDI.noteVolume patch in MIDI.js/js/MIDI/Plugin.js (the MIDI file is not changed)
+  root.metronomeVolume = 100;
+  root.midiFilePasses = 1; // passes of the groove in the MIDI file being played
+  var lastBuiltMidiFile = { url: '', passes: 1 };
 
   root.isLegendVisable = false;
 
@@ -385,6 +397,42 @@ function GrooveUtils() {
     } else {
       return root.metronomeOffsetClickStart;
     }
+  };
+
+  root.getMetronomeGapClick = function () {
+    return root.metronomeGapClick;
+  };
+
+  root.getMetronomeVolume = function () {
+    return root.metronomeVolume;
+  };
+
+  root.setMetronomeVolume = function (percent) {
+    root.metronomeVolume = Math.max(0, Math.min(200, Number(percent) || 0));
+    if (typeof MIDI === 'undefined') return;
+    MIDI.noteVolume = MIDI.noteVolume || {};
+    MIDI.noteVolume[constant_OUR_MIDI_METRONOME_1] = root.metronomeVolume / 100;
+    MIDI.noteVolume[constant_OUR_MIDI_METRONOME_NORMAL] = root.metronomeVolume / 100;
+  };
+
+  root.setMetronomeGapClick = function (trueElseFalse) {
+    root.metronomeGapClick = trueElseFalse;
+  };
+
+  // true if the click is silent in this bar of the MIDI file (barIndex counts from 0 in the file)
+  root.isMetronomeGapBar = function (barIndex) {
+    return root.metronomeGapClick && barIndex % 2 === 1;
+  };
+
+  // after one pass of the groove is written into midiTrack: true if Gap Click needs a second pass in
+  // the same file (an odd number of bars), so that the file ends on a silent bar
+  root.metronomeGapClickNeedsSecondPass = function (midiTrack) {
+    return root.metronomeGapClick && (midiTrack.gsBarCount || 0) % 2 === 1;
+  };
+
+  // the MIDI builders say how many passes of the groove a file holds; loadMIDIFromURL picks it up
+  root.noteMidiFileBuilt = function (midiURL, passes) {
+    lastBuiltMidiFile = { url: midiURL, passes: passes };
   };
 
   root.resetMetronomeOptionsOffsetClickStartRotation = function (value) {
@@ -1117,6 +1165,7 @@ function GrooveUtils() {
   };
 
   root.loadMIDIFromURL = function (midiURL) {
+    root.midiFilePasses = midiURL === lastBuiltMidiFile.url ? lastBuiltMidiFile.passes : 1;
     MIDI.Player.timeWarp = 1; // speed the song is played back
     MIDI.Player.BPM = root.getTempo();
     midiLoaderCallback(); // registers our listener; it returns nothing
@@ -1346,6 +1395,8 @@ function GrooveUtils() {
   // do events.   (Double chaining)
   function ourMIDICallback(data) {
     var percentComplete = data.now / data.end;
+    // a file holding two passes of the groove (Gap Click): the place within the pass being played
+    if (root.midiFilePasses > 1) percentComplete = (percentComplete * root.midiFilePasses) % 1;
     root.midiEventCallbacks.percentProgress(
       root.midiEventCallbacks.classRoot,
       percentComplete * 100
@@ -1367,7 +1418,7 @@ function GrooveUtils() {
       root.midiEventCallbacks.notePlaying(root.midiEventCallbacks.classRoot, 'complete', 1);
 
       if (root.shouldMIDIRepeat) {
-        global_total_midi_repeats++;
+        global_total_midi_repeats += root.midiFilePasses; // a Gap Click file can hold two passes
 
         // regenerate the MIDI if the data needs refreshing or the OffsetClick is rotating every time
         // advanceMetronomeOptionsOffsetClickStartRotation will return false if not rotating
@@ -1400,7 +1451,8 @@ function GrooveUtils() {
     if (data.message == 144) {
       if (
         data.note == constant_OUR_MIDI_METRONOME_1 ||
-        data.note == constant_OUR_MIDI_METRONOME_NORMAL
+        data.note == constant_OUR_MIDI_METRONOME_NORMAL ||
+        data.note == constant_OUR_MIDI_METRONOME_SILENT // Gap Click: heard as nothing, shown as a click
       ) {
         note_type = 'metronome';
       } else if (
@@ -1792,11 +1844,9 @@ function GrooveUtils() {
   // "R" and "L" over a pair of swap arrows; colours from css/player.css
   function reverseStickingsSVG() {
     return (
-      '<svg viewBox="0 0 40 40" xmlns="http://www.w3.org/2000/svg">' +
-      '<text class="reverseLetters" x="6" y="18">R</text>' +
-      '<text class="reverseLetters" x="24" y="18">L</text>' +
-      '<path class="reverseArrows" d="M8 25 H32 M28 21 L32 25 L28 29"/>' +
-      '<path class="reverseArrows" d="M32 32 H8 M12 28 L8 32 L12 36"/>' +
+      '<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">' +
+      '<path class="reverseArrows" d="M4 8h15.5M16.5 5l3 3-3 3"/>' +
+      '<path class="reverseArrows" d="M20 16H4.5M7.5 13l-3 3 3 3"/>' +
       '</svg>'
     );
   }

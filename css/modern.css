@@ -28,6 +28,12 @@ body,
   font-family: 'Montserrat', 'Lato', 'Segoe UI', Roboto, sans-serif;
   -webkit-font-smoothing: antialiased;
 }
+/* No tap highlight. Chrome on Android flashed a see-through blue box over the whole page on every
+ * tap of a note or menu item (a tester's video), which looked like flicker; iOS Safari draws a small
+ * gray one. Taps show their effect straight away, so the flash adds nothing. Inherited by everything. */
+html {
+  -webkit-tap-highlight-color: transparent;
+}
 #GrooveWriter .fullWidthEle {
   max-width: none;
 }
@@ -153,7 +159,7 @@ body,
   color: var(--ml-paper);
   box-shadow: 0 6px 18px var(--ml-accent-glow);
 }
-/* the kits in the Display menu: a check mark on the one playing, the others lined up with it */
+/* the kits in the Drum kit menu: a check mark on the one playing, the others lined up with it */
 .drumKitMenuItem:before {
   font-family: FontAwesome;
   content: '\00a0';
@@ -205,7 +211,7 @@ body,
   align-items: center;
   justify-content: center;
   width: 100%;
-  margin: 0 0 4px;
+  margin: 0 0 3.5px;
   padding: 0 4px;
   border: 0;
   border-radius: 14px;
@@ -216,8 +222,9 @@ body,
   cursor: pointer;
   transition: background 0.15s ease;
 }
+/* compact, so that "Division" (under Mix) is no lower than the Clear all row's trash can */
 #divisionSidebar .sideDivision {
-  height: 54px;
+  height: 53px;
   font-size: 16px;
   font-weight: 500;
 }
@@ -569,6 +576,8 @@ body,
 /* note grid: dark card, light labels, blue notes */
 #musicalInput {
   box-sizing: border-box;
+  /* a double tap on a note opens its menu of sounds (groove_writer.js), so it must not zoom the page */
+  touch-action: manipulation;
   padding: 22px 20px 18px;
   margin-bottom: 20px;
   background: var(--ml-card);
@@ -963,6 +972,46 @@ div.navMenu li,
 .navMenu .grooveListLI:hover {
   background: var(--ml-accent);
   color: var(--ml-paper);
+}
+/* the metronome Options menus: the check mark on an option that is on is the app's green (white on the
+   highlighted row, where green on blue would be hard to see) */
+#metronomeOptionsContextMenu .menuChecked:before,
+#metronomeOptionsOffsetClickContextMenu .menuChecked:before,
+#metronomeOptionsOffsetClickForTripletsContextMenu .menuChecked:before {
+  color: var(--ml-go-hover);
+}
+#metronomeOptionsContextMenu .menuChecked:hover:before,
+#metronomeOptionsOffsetClickContextMenu .menuChecked:hover:before,
+#metronomeOptionsOffsetClickForTripletsContextMenu .menuChecked:hover:before {
+  color: var(--ml-paper);
+}
+/* the metronome Options menu's Click volume: a slider, not a choice, so no highlight; a line above it */
+.noteContextMenu > ul.navMenu li.metronomeVolumeItem {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 4px;
+  border-top: 1px solid var(--ml-border);
+  border-radius: 0 0 10px 10px;
+  cursor: default;
+  white-space: nowrap;
+}
+.noteContextMenu > ul.navMenu li.metronomeVolumeItem:hover {
+  background: transparent;
+  color: var(--ml-text);
+}
+.metronomeVolumeItem input[type='range'] {
+  flex: 1 1 0;
+  min-width: 0;
+  accent-color: var(--ml-accent);
+  cursor: pointer;
+}
+.metronomeVolumeItem output {
+  flex: none;
+  min-width: 42px;
+  color: var(--ml-text-muted);
+  font-size: 13px;
+  text-align: right;
 }
 .navMenu .grooveListUL {
   color: var(--ml-text);

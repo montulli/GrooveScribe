@@ -63,6 +63,7 @@ test.describe('hamburger menu', () => {
       'Templates',
       'Edit',
       'Display',
+      'Drum kit',
       'Permutations',
       'Grooves',
       'Share & Export',
@@ -75,6 +76,7 @@ test.describe('hamburger menu', () => {
       'Edit mode',
       'Groove setup',
       'Display',
+      'Drum kit',
       'Permutations',
       'Grooves',
       'Share & Export',
@@ -130,6 +132,14 @@ test.describe('hamburger menu', () => {
     ]);
   });
 
+  test('Drum kit lists the three kits, with a check mark on the one playing', async ({ page }) => {
+    await openGroup(page, 'drumKitAnchor');
+    await expect(page.locator('#drumKitContextMenu')).toBeVisible();
+    await expect(page.locator('#hamburgerMenu')).toBeVisible();
+    expect(await visibleEntries(page, 'drumKitContextMenu')).toEqual(['Standard', 'Jazz', 'Rock']);
+    await expect(page.locator('#drumKitMenu_standard')).toHaveClass(/menuChecked/);
+  });
+
   test('Help lists Help and About (undo and redo moved to Edit)', async ({ page }) => {
     await openGroup(page, 'helpAnchor');
     expect(await visibleEntries(page, 'helpContextMenu')).toEqual(['Help', 'About']);
@@ -141,9 +151,6 @@ test.describe('hamburger menu', () => {
       'Show toms',
       'Show stickings',
       'Show legend',
-      'Standard kit',
-      'Jazz kit',
-      'Rock kit',
       'Reverse stickings R/L',
     ]);
     await page.click('#showHideTomsButton');
@@ -157,9 +164,6 @@ test.describe('hamburger menu', () => {
       'Hide toms',
       'Hide stickings',
       'Hide legend',
-      'Standard kit',
-      'Jazz kit',
-      'Rock kit',
       'Reverse stickings R/L',
     ]);
     const gd = await grooveData(page);
@@ -190,7 +194,7 @@ test.describe('hamburger menu', () => {
     await expect(page.locator('#permutationContextMenu')).toBeHidden();
   });
 
-  test('Permutations offers None, Kick Drum, Snare Drum and Stepped Hats in 4/4', async ({
+  test('Permutations offers None, Kick Drum, Snare Drum and Hi-Hat Foot in 4/4', async ({
     page,
   }) => {
     await openGroup(page, 'permutationAnchor');
@@ -200,11 +204,11 @@ test.describe('hamburger menu', () => {
       'None',
       'Kick Drum',
       'Snare Drum',
-      'Stepped Hats',
+      'Hi-Hat Foot',
     ]);
   });
 
-  test('Stepped Hats hides the written hi-hat foot notes in the grid, and keeps them', async ({
+  test('Hi-Hat Foot (stepped hats) hides the written hi-hat foot notes in the grid, and keeps them', async ({
     page,
   }) => {
     const K = () => new URL(page.url()).searchParams.get('K');
@@ -226,7 +230,7 @@ test.describe('hamburger menu', () => {
     );
     expect(await visibleFeet()).toBe(8);
     await openGroup(page, 'permutationAnchor');
-    await page.click('#permutationContextMenu li:has-text("Stepped Hats")');
+    await page.click('#permutationContextMenu li:has-text("Hi-Hat Foot")');
     await expect(page.locator('#musicalInput')).toHaveClass(/steppedHatsMode/);
     expect(await visibleFeet()).toBe(0);
     expect(K()).toBe('|X-x-x-x-X-x-x-x-|'); // still written, just hidden
@@ -278,14 +282,16 @@ test.describe('hamburger menu', () => {
     expect((await look(2)).fill).toBe(ACCENT_BLUE_LIGHT); // kick & foot: a filled circle
   });
 
-  test('Stepped Hats steps the hi-hat foot and keeps your kicks', async ({ page }) => {
+  test('Hi-Hat Foot (stepped hats) steps the hi-hat foot and keeps your kicks', async ({
+    page,
+  }) => {
     // kicks on 1 and 3, and a hi-hat foot on the "&" of 1 that the permutation replaces
     await loadGroove(
       page,
       '/index.html?TimeSig=4/4&Div=16&Measures=1&H=|x-x-x-x-x-x-x-x-|&S=|----o-------o---|&K=|o-x-----o-------|'
     );
     await openGroup(page, 'permutationAnchor');
-    await page.click('#permutationContextMenu li:has-text("Stepped Hats")');
+    await page.click('#permutationContextMenu li:has-text("Hi-Hat Foot")');
     await expect(page.locator('#PermutationOptions')).toHaveClass(/displayed/);
     expect(new URL(page.url()).searchParams.get('Perm')).toBe('hhfoot');
     await expect(page.locator('#PermuationOptionsSkipSomeFirstNotes + label')).toHaveText(
@@ -464,9 +470,60 @@ test.describe('metronome options', () => {
     expect(await entries(page)).toEqual([
       'Metronome only',
       'Auto speed up',
-      'Count it in',
+      'Count in',
+      'Gap click',
       'Offset click',
+      'Volume 100%',
     ]);
+  });
+
+  test('Click volume changes only the click, at once, and keeps the menu open', async ({
+    page,
+  }) => {
+    await page.click('#metronomeOptionsAnchor');
+    await page.waitForTimeout(150); // popups only start closing on a click 100ms after they open
+    await page.locator('#metronomeVolumeSlider').fill('60');
+    await page.click('#metronomeOptionsContextMenuVolume label'); // a click there leaves the menu up
+    await expect(page.locator('#metronomeOptionsContextMenu')).toBeVisible();
+    const slider = await page.inputValue('#metronomeVolumeSlider');
+    await expect(page.locator('#metronomeVolumeOutput')).toHaveText(slider + '%');
+    await expect(page.locator('#metronomeOptionsAnchor')).toHaveClass(/selected/);
+    const scales = await page.evaluate(() => ({
+      volume: window.myGrooveWriter.myGrooveUtils.getMetronomeVolume(),
+      clicks: [window.MIDI.noteVolume[76], window.MIDI.noteVolume[77]],
+      drums: [38, 35, 42].map((n) => window.MIDI.noteVolume[n]), // snare, kick, hi-hat: untouched
+    }));
+    expect(scales).toEqual({
+      volume: Number(slider),
+      clicks: [Number(slider) / 100, Number(slider) / 100],
+      drums: [undefined, undefined, undefined],
+    });
+  });
+
+  test('Gap click checks itself, starts the metronome, and silences every other bar', async ({
+    page,
+  }) => {
+    await page.click('#metronomeOptionsAnchor');
+    await page.click('#metronomeOptionsContextMenuGapClick');
+    await expect(page.locator('#metronomeOptionsContextMenuGapClick')).toHaveClass(/menuChecked/);
+    await expect(page.locator('#metronome4ths')).toHaveClass(/buttonSelected/);
+    await expect(page.locator('#metronomeOptionsAnchor')).toHaveClass(/selected/);
+    const gap = await page.evaluate(() => {
+      const gu = window.myGrooveWriter.myGrooveUtils;
+      return {
+        on: gu.getMetronomeGapClick(),
+        bars: [0, 1, 2, 3].map((b) => gu.isMetronomeGapBar(b)),
+      };
+    });
+    expect(gap).toEqual({ on: true, bars: [false, true, false, true] });
+
+    await expect(page.locator('#metronomeOptionsContextMenu')).toBeHidden();
+    await page.click('#metronomeOptionsAnchor');
+    await page.click('#metronomeOptionsContextMenuGapClick'); // and off again
+    await expect(page.locator('#metronomeOptionsContextMenuGapClick')).not.toHaveClass(
+      /menuChecked/
+    );
+    await expect(page.locator('#metronomeOptionsAnchor')).not.toHaveClass(/selected/);
   });
 
   test('Offset click cascades: the parent stays up, a second click closes only the submenu', async ({
@@ -490,6 +547,12 @@ test.describe('metronome options', () => {
     // not close them); a person is never that quick, so wait it out
     await page.waitForTimeout(150);
     await page.click('#metronomeOptionsOffsetClickContextMenuOnTheE');
+    // both stay up a moment, to show the check mark, then close
+    await page.waitForTimeout(200);
+    await expect(page.locator('#metronomeOptionsOffsetClickContextMenu')).toBeVisible();
+    await expect(page.locator('#metronomeOptionsOffsetClickContextMenuOnTheE')).toHaveClass(
+      /menuChecked/
+    );
     await expect(page.locator('#metronomeOptionsContextMenu')).toBeHidden();
     await expect(page.locator('#metronomeOptionsOffsetClickContextMenu')).toBeHidden();
     await expect(page.locator('#metronomeOptionsAnchor')).toHaveClass(/selected/);
@@ -502,7 +565,19 @@ test.describe('metronome options', () => {
     await expect(page.locator('#metronome4ths')).toHaveClass(/buttonSelected/);
   });
 
-  test('Count it in toggles without errors', async ({ page }) => {
+  test('choosing Count in leaves the menu up a moment, to show its check mark, then closes it', async ({
+    page,
+  }) => {
+    await page.click('#metronomeOptionsAnchor');
+    await page.waitForTimeout(150);
+    await page.click('#metronomeOptionsContextMenuCountIn');
+    await page.waitForTimeout(200);
+    await expect(page.locator('#metronomeOptionsContextMenu')).toBeVisible();
+    await expect(page.locator('#metronomeOptionsContextMenuCountIn')).toHaveClass(/menuChecked/);
+    await expect(page.locator('#metronomeOptionsContextMenu')).toBeHidden({ timeout: 1500 });
+  });
+
+  test('Count in toggles without errors', async ({ page }) => {
     const errors = [];
     page.on('pageerror', (e) => errors.push(e.message));
     await page.click('#metronomeOptionsAnchor');
@@ -510,6 +585,7 @@ test.describe('metronome options', () => {
     await expect(page.locator('#metronomeOptionsContextMenuCountIn')).toHaveClass(/menuChecked/);
     await expect(page.locator('#metronomeOptionsAnchor')).toHaveClass(/selected/);
 
+    await expect(page.locator('#metronomeOptionsContextMenu')).toBeHidden();
     await page.click('#metronomeOptionsAnchor');
     await page.click('#metronomeOptionsContextMenuCountIn');
     await expect(page.locator('#metronomeOptionsContextMenuCountIn')).not.toHaveClass(
@@ -576,20 +652,48 @@ test.describe('phones', () => {
       'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1',
   });
 
-  test('Advanced Edit starts on and shows a check in the Edit menu', async ({ page }) => {
+  test('Advanced Edit is in the Edit menu, and starts off', async ({ page }) => {
     await page.reload();
     await page.waitForSelector('#svgTarget svg');
     await openGroup(page, 'editAnchor');
     await expect(page.locator('#advancedEditAnchor')).toBeVisible();
-    await expect(page.locator('#advancedEditAnchor')).toHaveClass(/buttonSelected/);
+    await expect(page.locator('#advancedEditAnchor')).not.toHaveClass(/buttonSelected/);
   });
 
-  test('Advanced Edit can be switched off', async ({ page }) => {
-    await page.reload();
-    await page.waitForSelector('#svgTarget svg');
-    await chooseFromGroup(page, 'editAnchor', 'advancedEditAnchor');
+  test('Advanced Edit can be switched on: then a tap opens the menu', async ({ page }) => {
+    await loadGroove(page, GROOVE);
     await openGroup(page, 'editAnchor');
-    await expect(page.locator('#advancedEditAnchor')).not.toHaveClass(/buttonSelected/);
+    // popups only start closing on a tap 100ms after they open; a person is never that quick
+    await page.waitForTimeout(150);
+    await page.click('#advancedEditAnchor');
+    await expect(page.locator('#advancedEditAnchor')).toHaveClass(/buttonSelected/);
+    await expect(page.locator('#editContextMenu')).toBeHidden();
+    await page.tap('#snare1');
+    await expect(page.locator('#snareContextMenu')).toBeVisible();
+  });
+
+  test('a tap adds a note at once; a double tap opens its menu instead', async ({ page }) => {
+    await loadGroove(page, GROOVE); // snare on 2 and 4 only
+    const snare = () => new URL(page.url()).searchParams.get('S');
+    const before = snare();
+
+    await page.tap('#snare1');
+    expect(snare()).not.toBe(before); // added straight away
+    await expect(page.locator('#snareContextMenu')).toBeHidden();
+
+    await page.waitForTimeout(600); // a second tap later on: a plain tap, takes it off again
+    await page.tap('#snare1');
+    expect(snare()).toBe(before);
+    await expect(page.locator('#snareContextMenu')).toBeHidden();
+
+    await page.waitForTimeout(600);
+    await page.tap('#snare1');
+    await page.tap('#snare1'); // double tap: the note is as it was, and its menu is open
+    expect(snare()).toBe(before);
+    await expect(page.locator('#snareContextMenu')).toBeVisible();
+    // choosing a sound from it sets the note
+    await page.locator('#snareContextMenu li', { hasText: 'Ghost' }).first().click();
+    expect(snare()?.charAt(2)).toBe('g');
   });
 
   test('the page does not scroll sideways', async ({ page }) => {
@@ -706,6 +810,26 @@ test.describe('phones held sideways', () => {
     );
     expect(menu.top).toBeGreaterThanOrEqual(48);
     expect(menu.bottom).toBeLessThanOrEqual(393);
+  });
+
+  // Chrome on Android flashed a see-through blue box over the whole page on every tap (a tester's
+  // video of a Galaxy S24+); the editor turns the tap highlight off. Headless Chromium draws no tap
+  // highlight, so check that everything tappable (notes, stickings, row labels, menu items, buttons)
+  // has a transparent one.
+  test('tapping shows no tap highlight', async ({ page }) => {
+    await page.setViewportSize({ width: 750, height: 354 }); // a Galaxy S24+ held sideways
+    await loadGroove(page, grooveUrl(GROOVE));
+    const highlighted = await page.evaluate(() => {
+      const tappable = document.querySelectorAll('[onclick], button, a, li, .note_part, input');
+      const out = [];
+      for (const e of tappable) {
+        const c = getComputedStyle(e).webkitTapHighlightColor;
+        if (c !== 'rgba(0, 0, 0, 0)') out.push(`${e.tagName.toLowerCase()}#${e.id} ${c}`);
+      }
+      return { count: tappable.length, highlighted: out.slice(0, 5) };
+    });
+    expect(highlighted.count).toBeGreaterThan(100);
+    expect(highlighted.highlighted).toEqual([]);
   });
 
   for (const [width, height] of [
@@ -1221,10 +1345,10 @@ test.describe('drum kit', () => {
     expect(decoded).toBe(true);
   });
 
-  test('on narrower screens the kit is chosen in the Display menu', async ({ page }) => {
+  test('on narrower screens the kit is chosen in the Drum kit menu', async ({ page }) => {
     await page.setViewportSize({ width: 1000, height: 800 });
     await expect(page.locator('#drumKitContainer')).toBeHidden();
-    await openGroup(page, 'displayAnchor');
+    await openGroup(page, 'drumKitAnchor');
     await page.click('#drumKitMenu_jazz');
     await expect(page.locator('#drumKitMenu_jazz')).toHaveClass(/menuChecked/);
     expect(new URL(page.url()).searchParams.get('Kit')).toBe('jazz');
@@ -1703,6 +1827,31 @@ test.describe('templates', () => {
       await expect(page.locator('.staff-container')).toHaveCount(bars);
     });
   }
+
+  test("a template drops the old groove's title and comment, and keeps the author", async ({
+    page,
+  }) => {
+    // a tester picked Half Time Shuffle from Grooves, then a template: it was still called that
+    await loadGroove(
+      page,
+      GROOVE + '&Title=Half%20Time%20Shuffle&Author=Mike&Comments=Play%20it%20slowly'
+    );
+    await chooseFromGroup(page, 'templatesAnchor', 'template2Bars');
+    const p = params(page);
+    expect([p.get('Title'), p.get('Comments'), p.get('Author'), p.get('Tempo')]).toEqual([
+      null,
+      null,
+      'Mike',
+      '80', // the tempo stays
+    ]);
+    expect(await page.inputValue('#tuneTitle')).toBe('');
+    expect(await page.inputValue('#tuneComments')).toBe('');
+    expect(await getSvg(page)).not.toContain('Half Time Shuffle');
+    // and undo brings the name back with the notes
+    await page.evaluate(() => window.myGrooveWriter.undoCommand());
+    expect(params(page).get('Title')).toBe('Half Time Shuffle');
+    expect(await page.inputValue('#tuneTitle')).toBe('Half Time Shuffle');
+  });
 
   test('undo brings back the groove that was there', async ({ page }) => {
     await loadGroove(page, GROOVE);
