@@ -38,6 +38,9 @@ prove it with the golden-master E2E, not by eyeballing.
   `master` unless the user names another base branch.
 - Commit there, push the branch (`git push -u origin <branch>`), and open a PR into `master`
   (`gh pr create --base master`); the PR is how the change gets merged.
+- **Open a pull request only when the user asks for one**, each time: finishing or pushing a change is not a request,
+  and the reviewer is not to be bothered with small changes. While a PR from a branch is open, every push to that
+  branch joins it, so ask before pushing more work there (or open PRs from a separate snapshot branch).
 - If the working tree is on `master` when changes are ready to commit, create the feature branch first:
   the uncommitted changes move to it.
 - Enforced by a PreToolUse hook (`.claude/hooks/protect-master.mjs`, registered in `.claude/settings.json`)
