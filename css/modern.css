@@ -132,7 +132,9 @@ html {
   display: flex;
   align-items: center;
   gap: 8px;
-  margin-left: 28px;
+  /* a clear gap from the metronome group on big screens (28px up to 1280px wide, growing to 96px
+   * by ~1550px), so the two read as separate features */
+  margin-left: clamp(28px, calc(28px + (100vw - 1280px) * 0.25), 96px);
 }
 #drumKitLabel {
   margin: 0 6px 0 0;
