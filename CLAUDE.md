@@ -20,8 +20,8 @@ build step). A groove is encoded in the URL, rendered to sheet music as SVG
 
 | Command                | Expectation                                                                                                                                                                                                                                                                                                                |
 | ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `npm test`             | Vitest unit suite — **852 pass**                                                                                                                                                                                                                                                                                           |
-| `npm run test:e2e`     | Playwright golden-master + UI flows — **238 pass**. Byte-identical SVG+MIDI snapshots; this is the real proof that a refactor changed nothing functional. Finishes in <5 min by design. The `playback.spec.js` timing tests can fail on a busy or audio-less machine (no notes heard); rerun them before blaming a change. |
+| `npm test`             | Vitest unit suite — **859 pass**                                                                                                                                                                                                                                                                                           |
+| `npm run test:e2e`     | Playwright golden-master + UI flows — **240 pass**. Byte-identical SVG+MIDI snapshots; this is the real proof that a refactor changed nothing functional. Finishes in <5 min by design. The `playback.spec.js` timing tests can fail on a busy or audio-less machine (no notes heard); rerun them before blaming a change. |
 | `npm run lint`         | ESLint — **0 errors** (~29 SonarJS _warnings_ are an accepted refactor backlog, not failures)                                                                                                                                                                                                                              |
 | `npm run typecheck`    | `tsc --noEmit` checkJs via JSDoc — ~220 known errors baseline; changes should be typecheck-**neutral**                                                                                                                                                                                                                     |
 | `npm run knip`         | no unused exports/files                                                                                                                                                                                                                                                                                                    |
@@ -110,6 +110,14 @@ Pure / low-coupling core (extracted from the two big files, imported back):
   its buttons call `changeDivision`; it keeps no state, mirroring the `buttonSelected` / `disabled` classes
   groove_writer.js keeps on the `<option id="subdivision_*">` elements and `#timeSigLabel`. Its time
   signature tile opens Groove Setup (wired in `hamburgerMenu.js`).
+- `countScreen.js` — the full-screen count (the expand button after the metronome Options, `#countScreenButton`;
+  `initCountScreen` in main.js after `runsOnPageLoad`): the beat being played as one giant Roboto Mono number, a dot
+  per beat (beat 1's green), TAP / - / BPM / + / play-stop, Esc or the X to close. It plays the groove with the click
+  (opening turns the metronome on at 1/4 if off, closing turns it back off). The beat comes from the player's note
+  events (`GrooveWriter.countScreenNotePlaying`, called from the `notePlaying` callback) through the pure
+  `beatAtPercent(percent, barsInPass, beatsPerBar)` (`GrooveWriter.countScreenState` gives the bars in one pass, as
+  `hilight_note` counts them); `tapTempo` averages the last taps. Uses the Fullscreen API and a screen wake lock where
+  the browser has them. Styling in `modern.css` ("Full-screen count").
 - `drumKit.js` — drum kit switching (Standard / Jazz / Rock): `setDrumKit` loads `soundfont/kits/<kit>-ogg|mp3.js`
   on first use and swaps the sounds in place (the `reloadInstrument` patch below); `applyDrumKit` runs once
   MIDI.js is ready. The kit is `grooveData.drumKit`, in links as `&Kit=jazz|rock` (left out for standard).

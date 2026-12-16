@@ -1453,12 +1453,12 @@ test.describe('drum kit', () => {
   });
 
   test('the top bar never overlaps, with the kit buttons, at any width', async ({ page }) => {
-    for (const width of [1820, 1600, 1440, 1280, 1190, 1189, 1100, 1099, 952, 901]) {
+    for (const width of [1820, 1600, 1440, 1280, 1240, 1239, 1150, 1149, 952, 901]) {
       await page.setViewportSize({ width, height: 700 });
       const gap = await page.evaluate(() => {
         const r = (id) => document.getElementById(id).getBoundingClientRect();
         const kitShown = r('drumKitContainer').width > 0;
-        const lastRight = kitShown ? r('drumKit_rock').right : r('metronomeOptionsAnchor').right;
+        const lastRight = kitShown ? r('drumKit_rock').right : r('countScreenButton').right;
         return r('hamburgerButton').left - lastRight;
       });
       expect(gap, `at ${width}px wide`).toBeGreaterThan(0);
@@ -2040,5 +2040,73 @@ test.describe('switching subdivision remembers the notes written', () => {
     await page.evaluate(() => window.myGrooveWriter.closeMeasureButtonClick(1));
     await division(page, '16');
     expect(notes(page)).toEqual(ORIGINAL);
+  });
+});
+
+test.describe('full-screen count', () => {
+  test('opens with the metronome on, counts the beats, sets the tempo, and closes', async ({
+    page,
+  }) => {
+    await loadGroove(page, '/index.html?TimeSig=3/4&Div=16&Tempo=90&Measures=1&H=|x-x-x-x-x-x-|');
+    await expect(page.locator('#countScreen')).toBeHidden();
+    await page.click('#countScreenButton');
+    await expect(page.locator('#countScreen')).toBeVisible();
+    // Roboto Mono for the numbers, the metronome turned on at 1/4 notes, a dot per beat
+    expect(
+      await page.evaluate(
+        () => getComputedStyle(document.getElementById('countScreenBeat')).fontFamily
+      )
+    ).toContain('Roboto Mono');
+    expect(await page.evaluate(() => window.myGrooveWriter.class_metronome_frequency)).toBe(4);
+    await expect(page.locator('#countScreenDots i')).toHaveCount(3);
+    await expect(page.locator('#countScreenInfo')).toHaveText(/3\/4/);
+    await expect(page.locator('#countScreenBpm')).toHaveText('90');
+
+    // the player's notes move the count (here fed straight in: the place within one pass)
+    const play = (percent) =>
+      page.evaluate((p) => window.myGrooveWriter.countScreenNotePlaying('metronome', p), percent);
+    await play(0.001);
+    await expect(page.locator('#countScreenBeat')).toHaveText('1');
+    await expect(page.locator('#countScreenDots i.on.one')).toHaveCount(1);
+    await play(0.4);
+    await expect(page.locator('#countScreenBeat')).toHaveText('2');
+    await play(0.7);
+    await expect(page.locator('#countScreenBeat')).toHaveText('3');
+    await expect(page.locator('#countScreenDots i.on')).toHaveAttribute('data-beat', '3');
+
+    // tempo: + / - and the arrow keys
+    await page.click('#countScreenFaster');
+    await page.click('#countScreenFaster');
+    await expect(page.locator('#countScreenBpm')).toHaveText('92');
+    await page.click('#countScreenSlower');
+    await page.keyboard.press('ArrowDown');
+    await expect(page.locator('#countScreenBpm')).toHaveText('90');
+    expect(await page.evaluate(() => window.myGrooveWriter.myGrooveUtils.getTempo())).toBe(90);
+
+    // Esc closes it, and the metronome goes back off
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#countScreen')).toBeHidden();
+    expect(await page.evaluate(() => window.myGrooveWriter.class_metronome_frequency)).toBe(0);
+  });
+
+  test('TAP sets the tempo from the taps', async ({ page }) => {
+    await loadGroove(
+      page,
+      '/index.html?TimeSig=4/4&Div=16&Tempo=90&Measures=1&H=|x-x-x-x-x-x-x-x-|'
+    );
+    await page.click('#countScreenButton');
+    await page.evaluate(() => {
+      // four taps half a second apart: 120 BPM
+      let now = 1000;
+      performance.now = () => now;
+      const tap = document.getElementById('countScreenTap');
+      for (let i = 0; i < 4; i++) {
+        tap.click();
+        now += 500;
+      }
+    });
+    await expect(page.locator('#countScreenBpm')).toHaveText('120');
+    await page.click('#countScreenClose');
+    await expect(page.locator('#countScreen')).toBeHidden();
   });
 });

@@ -117,6 +117,10 @@ html {
 #metronomeContainer .metronomeButton.Options:hover {
   background: var(--ml-control);
 }
+#metronomeContainer .metronomeButton.Options.CountScreen {
+  padding-left: 0.8em;
+  padding-right: 0.8em;
+}
 
 /* the metronome and drum kit groups side by side */
 #upperLeft {
@@ -289,8 +293,8 @@ html {
 }
 @media screen and (min-width: 901px) and (min-height: 501px) {
   /* with the sidebar showing, the play button starts at 200px (96px sidebar + 104px padding), in line
-   * with the metronome group (it would start at 204px). Metronome + drum kit then end at ~1102px, so
-   * the whole top bar fits from 1190px wide (13" laptops are 1280px and up); narrower screens drop the
+   * with the metronome group (it would start at 204px). Metronome (with the full-screen count button) +
+   * drum kit then end at ~1150px, so the whole top bar fits from 1240px wide (13" laptops are 1280px and up); narrower screens drop the
    * kit label, then the whole kit group (it is also in the Display menu). */
   body:has(#divisionSidebar[style*='block']) #metronomeContainer {
     margin-left: -4px;
@@ -1662,13 +1666,13 @@ div.navMenu li.grooveListHeaderLI {
   }
 }
 /* top bar too narrow for the drum kit group with its label: buttons only */
-@media screen and (max-width: 1189px) {
+@media screen and (max-width: 1239px) {
   #drumKitLabel {
     display: none;
   }
 }
 /* no room for the drum kit buttons: choose the kit in the Display menu instead */
-@media screen and (max-width: 1099px) {
+@media screen and (max-width: 1149px) {
   #drumKitContainer {
     display: none;
   }
@@ -1763,5 +1767,243 @@ div.navMenu li.grooveListHeaderLI {
     margin: 0;
     background: transparent;
     border: 0;
+  }
+}
+
+/* ---------- Full-screen count (js/countScreen.js) ---------- */
+/* the beat as one giant number, a dot per beat (beat 1's dot green), and the tempo controls */
+.countScreen {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 3000;
+  flex-direction: column;
+  background: var(--ml-bg);
+  color: var(--ml-text);
+  font-family: 'Montserrat', sans-serif;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: manipulation;
+}
+.countScreen.open {
+  display: flex;
+}
+html.countScreenOpen,
+html.countScreenOpen body {
+  overflow: hidden;
+}
+.countScreen button {
+  border: none;
+  font-family: inherit;
+  color: var(--ml-text);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.countTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 24px 32px 0;
+}
+.countInfo {
+  color: var(--ml-text-muted);
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+}
+.countMiddle {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3vh;
+}
+.countBeat {
+  font-family: 'Roboto Mono', monospace;
+  font-weight: 700;
+  font-size: min(52vh, 62vw);
+  line-height: 0.85;
+  color: var(--ml-text);
+  font-variant-numeric: tabular-nums;
+}
+.countBeat.twoDigits {
+  font-size: min(52vh, 40vw);
+}
+.countBeat.idle {
+  opacity: 0.25;
+}
+.countBeat.pulse {
+  animation: countPulse 0.18s ease-out;
+}
+@keyframes countPulse {
+  from {
+    transform: scale(1.05);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+.countDots {
+  display: flex;
+  gap: 28px;
+}
+.countDots i {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--ml-control);
+}
+.countDots i.on {
+  background: var(--ml-text);
+}
+.countDots i.on.one {
+  background: var(--ml-go-hover);
+  box-shadow: 0 0 20px var(--ml-go-glow);
+}
+.countControls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+  padding: 0 24px 36px;
+}
+.countRound {
+  width: 76px;
+  height: 76px;
+  border-radius: 50%;
+  background: var(--ml-control);
+  font-size: 40px;
+  font-weight: 600;
+  line-height: 1;
+}
+.countRound:hover,
+.countPill:hover {
+  background: var(--ml-control-hover);
+}
+.countClose {
+  width: 52px;
+  height: 52px;
+  font-size: 24px;
+}
+.countPill {
+  padding: 18px 26px;
+  border-radius: 40px;
+  background: var(--ml-control);
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: 1px;
+}
+.countPill:active {
+  background: var(--ml-accent);
+}
+.countBpm {
+  min-width: 180px;
+  text-align: center;
+}
+.countBpm b {
+  display: block;
+  font-family: 'Roboto Mono', monospace;
+  font-size: 64px;
+  font-weight: 700;
+  line-height: 1;
+}
+.countBpm span {
+  color: var(--ml-text-muted);
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: 3px;
+}
+.countPlay {
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
+  background: var(--ml-go);
+  box-shadow: 0 8px 30px var(--ml-go-glow);
+  display: grid;
+  place-items: center;
+}
+.countPlay:hover {
+  background: var(--ml-go-hover);
+}
+.countPlay i {
+  width: 0;
+  height: 0;
+  margin-left: 8px;
+  border-left: 30px solid var(--ml-paper);
+  border-top: 19px solid transparent;
+  border-bottom: 19px solid transparent;
+}
+.countPlay.playing i {
+  width: 28px;
+  height: 28px;
+  margin: 0;
+  border: none;
+  border-radius: 5px;
+  background: var(--ml-paper);
+}
+/* phones held sideways and other short screens */
+@media screen and (max-height: 500px) {
+  .countTop {
+    padding: 12px 20px 0;
+  }
+  .countInfo {
+    font-size: 13px;
+  }
+  .countClose {
+    width: 40px;
+    height: 40px;
+    font-size: 18px;
+  }
+  .countBeat {
+    font-size: min(46vh, 62vw);
+  }
+  .countMiddle {
+    gap: 2vh;
+  }
+  .countDots {
+    gap: 18px;
+  }
+  .countDots i {
+    width: 16px;
+    height: 16px;
+  }
+  .countControls {
+    gap: 14px;
+    padding-bottom: 14px;
+  }
+  .countRound {
+    width: 54px;
+    height: 54px;
+    font-size: 30px;
+  }
+  .countPill {
+    padding: 12px 18px;
+    font-size: 15px;
+  }
+  .countBpm {
+    min-width: 110px;
+  }
+  .countBpm b {
+    font-size: 40px;
+  }
+  .countBpm span {
+    font-size: 12px;
+  }
+  .countPlay {
+    width: 64px;
+    height: 64px;
+  }
+  .countPlay i {
+    margin-left: 5px;
+    border-left-width: 20px;
+    border-top-width: 13px;
+    border-bottom-width: 13px;
+  }
+  .countPlay.playing i {
+    width: 20px;
+    height: 20px;
   }
 }

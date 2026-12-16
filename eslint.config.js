@@ -105,6 +105,7 @@ export default [
       'js/sidebarNav.js',
       'js/embedFrame.js',
       'js/drumKit.js',
+      'js/countScreen.js',
       'js/viewHtml.js',
       'js/gridState.js',
       'js/urlSerialization.js',

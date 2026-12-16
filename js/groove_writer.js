@@ -1880,6 +1880,20 @@ function GrooveWriter() {
   }
 
   // use the permutation options to count the number of active permutation sections
+  // what the full-screen count (js/countScreen.js) needs: the time signature, and the bars in one
+  // pass of the groove (its measures, times the permutation sections), as hilight_note counts them
+  root.countScreenState = function () {
+    var sections = class_permutation_type != 'none' ? get_numberOfActivePermutationSections() : 1;
+    return {
+      beatsPerBar: class_num_beats_per_measure,
+      noteValue: class_note_value_per_measure,
+      barsInPass: Math.max(1, sections) * class_number_of_measures,
+    };
+  };
+  // set by js/countScreen.js; called with each note the player plays
+  root.countScreenNotePlaying = null;
+  root.openCountScreen = function () {}; // until js/countScreen.js is set up
+
   function get_numberOfActivePermutationSections() {
     var max_num = get_numSectionsFor_permutation_array();
     var total_on = 0;
@@ -3220,6 +3234,7 @@ function GrooveWriter() {
       }
 
       hilight_note(note_type, percent_complete);
+      if (root.countScreenNotePlaying) root.countScreenNotePlaying(note_type, percent_complete);
     };
 
     root.myGrooveUtils.oneTimeInitializeMidi();

@@ -32,7 +32,7 @@
 		<link rel="stylesheet" type="text/css" href="css/player.css">
 		<link rel="stylesheet" type="text/css" href="css/nav.css">
 		<link href='https://fonts.googleapis.com/css?family=Lato:400,700,300' rel='stylesheet' type='text/css'>
-		<link href='https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=swap' rel='stylesheet' type='text/css'>
+		<link href='https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&family=Roboto+Mono:wght@700&display=swap' rel='stylesheet' type='text/css'>
 		<!-- MikesLessons.com look, layered over editor/player/nav (colours come from theme.css) -->
 		<link rel="stylesheet" type="text/css" href="css/modern.css">
 
@@ -85,6 +85,7 @@
 						<span class="metronomeButton" id="metronome8ths" onclick="myGrooveWriter.setMetronomeFrequency(8);">8th</span>
 						<span class="metronomeButton" id="metronome16ths" onclick="myGrooveWriter.setMetronomeFrequency(16);">16th</span>
 						<span class="metronomeButton Options grooveDB_hidden" id="metronomeOptionsAnchor" onclick="myGrooveWriter.metronomeOptionsAnchorClick(event);">Options</span>
+						<span class="metronomeButton Options CountScreen grooveDB_hidden" id="countScreenButton" role="button" title="Full-screen count" aria-label="Full-screen count" onclick="myGrooveWriter.openCountScreen();"><i class="fa fa-expand"></i></span>
 					</span>
 					<!-- drum kit (js/drumKit.js via myGrooveWriter.setDrumKit; also in the Display menu for narrow screens) -->
 					<span id="drumKitContainer">
