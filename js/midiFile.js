@@ -504,8 +504,27 @@ export function MIDI_from_HH_Snare_Kick_Arrays(
     delay_for_next_note += duration;
   }
 
-  if (delay_for_next_note) midiTrack.addNoteOff(0, 60, delay_for_next_note - 1); // add a blank note for spacing
+  // a blank note for spacing: the rest of the bar after its last note. The whole of it -- the file's
+  // first note comes one tick late (the blank the player needs, above), and endMidiTrack takes that tick
+  // back once, from the file's last bar. (Taking it from every bar made each bar of a multi-bar groove one
+  // tick short: 1023 ticks for two 4/4 bars, about 0.2% fast.)
+  midiTrack.gsTrailingTicks = delay_for_next_note;
+  if (delay_for_next_note) midiTrack.addNoteOff(0, 60, delay_for_next_note);
 } // end of function
+
+/**
+ * After the last bar is written: the file's last blank note one tick shorter, so that with the one-tick
+ * blank at its start the file is exactly its bars long and every bar starts exactly a bar after the last,
+ * across the loop too.
+ * @param {any} midiTrack
+ */
+export function endMidiTrack(midiTrack) {
+  var trailing = midiTrack.gsTrailingTicks;
+  if (typeof trailing !== 'number' || trailing <= 1) return;
+  midiTrack.events.pop(); // the bar's blank note, added last by MIDI_from_HH_Snare_Kick_Arrays
+  midiTrack.addNoteOff(0, 60, trailing - 1);
+  midiTrack.gsTrailingTicks = trailing - 1;
+}
 
 /**
  * Build a base64 data: URL for the MIDI rendering of a groove.
@@ -591,6 +610,7 @@ export function create_MIDIURLFromGrooveData(gu, myGrooveData, MIDI_type) {
       passes = gu.metronomeGapClickPasses(midiTrack.gsBarCount);
   }
 
+  endMidiTrack(midiTrack);
   var midi_url = 'data:audio/midi;base64,' + btoa(midiFile.toBytes());
   if (gu.noteMidiFileBuilt) gu.noteMidiFileBuilt(midi_url, passes);
 

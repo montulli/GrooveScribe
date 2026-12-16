@@ -72,6 +72,7 @@ import {
   MIDI_build_midi_url_count_in_track as _MIDI_build_midi_url_count_in_track,
   MIDI_from_HH_Snare_Kick_Arrays as _MIDI_from_HH_Snare_Kick_Arrays,
   create_MIDIURLFromGrooveData as _create_MIDIURLFromGrooveData,
+  endMidiTrack as _endMidiTrack,
 } from './midiFile.js';
 import {
   get_top_ABC_BoilerPlate as _get_top_ABC_BoilerPlate,
@@ -1186,6 +1187,11 @@ function GrooveUtils() {
       timeSigTop,
       timeSigBottom
     );
+  };
+
+  // after the last MIDI_from_HH_Snare_Kick_Arrays call of a file (see midiFile.js)
+  root.endMidiTrack = function (midiTrack) {
+    _endMidiTrack(midiTrack);
   };
 
   // returns a URL that is a MIDI track

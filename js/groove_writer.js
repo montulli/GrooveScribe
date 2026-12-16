@@ -2129,6 +2129,7 @@ function GrooveWriter() {
     // 1-bar groove with 3+1), so it loops without being rebuilt
     var passes = root.myGrooveUtils.metronomeGapClickPasses(midiTrack.gsBarCount);
     for (var pass = 2; pass <= passes; pass++) writeMidiPassFromClickableUI(midiTrack, MIDI_type);
+    root.myGrooveUtils.endMidiTrack(midiTrack);
 
     var midi_url = 'data:audio/midi;base64,' + btoa(midiFile.toBytes());
     root.myGrooveUtils.noteMidiFileBuilt(midi_url, passes);
