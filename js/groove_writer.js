@@ -948,10 +948,32 @@ function GrooveWriter() {
   // opens beside it, level with the chosen item -- to its left, else to its right. If neither side has
   // room (a phone) it goes directly below, so the options menu is never covered up. Choosing the item
   // again while its submenu is up just closes the submenu.
+  // On a computer (a mouse: hover) the submenus also open when the pointer rests on their item, and a
+  // click on an item whose submenu is up leaves it up.
+  function hoverOpensSubmenus() {
+    return Boolean(
+      window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches
+    );
+  }
+
   function openMetronomeOptionsSubmenu(contextMenu, anchorId) {
     if (!contextMenu) return;
-    if (contextMenu.style.display === 'block' && root.myGrooveUtils.hideCascadedContextMenu())
+    if (contextMenu.style.display === 'block') {
+      if (!hoverOpensSubmenus()) {
+        root.myGrooveUtils.hideCascadedContextMenu();
+        return;
+      }
+      // keep it up: this click must not reach the page's close-the-menus click either
+      document.onclick = null;
+      window.setTimeout(function () {
+        if (root.myGrooveUtils.visible_context_menu)
+          document.onclick = root.myGrooveUtils.documentOnClickHanderCloseContextMenu;
+      }, 100);
       return;
+    }
+    // the other submenu may be up: close it first, keeping the options menu
+    if (root.myGrooveUtils.visible_context_menu_parent)
+      root.myGrooveUtils.hideCascadedContextMenu();
     var anchorPoint = document.getElementById(anchorId);
     var parentMenu = document.getElementById('metronomeOptionsContextMenu');
     if (anchorPoint && parentMenu) {
@@ -969,6 +991,46 @@ function GrooveWriter() {
       }
     }
     root.myGrooveUtils.showContextMenu(contextMenu, parentMenu);
+  }
+
+  // computers: resting the pointer on Gap click or Offset click opens its submenu (after a moment, so one
+  // passing over doesn't); resting on another item closes it. Moving into the submenu keeps it up.
+  var METRONOME_SUBMENU_HOVER_MS = 150;
+  function setupMetronomeSubmenuHover() {
+    var parent = document.getElementById('metronomeOptionsContextMenu');
+    if (!parent) return;
+    var timer = null;
+    var submenuItems = {
+      metronomeOptionsContextMenuGapClick: 'GapClick',
+      metronomeOptionsContextMenuOffTheOne: 'OffTheOne',
+    };
+    // the pointer has rested on an item of the options menu
+    function restedOn(item) {
+      if (parent.style.display !== 'block') return;
+      var option = submenuItems[item.id];
+      if (option) root.metronomeOptionsMenuPopupClick(option);
+      else if (root.myGrooveUtils.visible_context_menu_parent === parent)
+        root.myGrooveUtils.hideCascadedContextMenu();
+    }
+    function onItemEnter(event) {
+      if (!hoverOpensSubmenus()) return;
+      window.clearTimeout(timer);
+      timer = window.setTimeout(restedOn, METRONOME_SUBMENU_HOVER_MS, event.currentTarget);
+    }
+    function onSubmenuEnter() {
+      window.clearTimeout(timer);
+    }
+    parent.querySelectorAll('li').forEach(function (item) {
+      item.addEventListener('mouseenter', onItemEnter);
+    });
+    [
+      'metronomeOptionsGapClickContextMenu',
+      'metronomeOptionsOffsetClickContextMenu',
+      'metronomeOptionsOffsetClickForTripletsContextMenu',
+    ].forEach(function (id) {
+      var submenu = document.getElementById(id);
+      if (submenu) submenu.addEventListener('mouseenter', onSubmenuEnter);
+    });
   }
 
   // Gap click's submenu: 'off', or a pattern of bars of click + bars of silence ('1+1', '2+2', '3+1').
@@ -3100,6 +3162,7 @@ function GrooveWriter() {
   // This function initializes the data for the groove Scribe web page
   root.runsOnPageLoad = function () {
     root.setupWriterHotKeys(); // there are other hot keys in GrooveUtils for the midi player
+    setupMetronomeSubmenuHover();
 
     setupPermutationMenu();
     root.setTimeSigLabel();

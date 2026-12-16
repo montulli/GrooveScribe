@@ -555,7 +555,7 @@ test.describe('metronome options', () => {
     await expect(page.locator('#metronomeOptionsAnchor')).not.toHaveClass(/selected/);
   });
 
-  test('Offset click cascades: the parent stays up, a second click closes only the submenu', async ({
+  test('Offset click cascades: the parent stays up, and on a computer a second click leaves it up', async ({
     page,
   }) => {
     const shown = (id) => page.locator('#' + id).isVisible();
@@ -566,7 +566,30 @@ test.describe('metronome options', () => {
 
     await page.click('#metronomeOptionsContextMenuOffTheOne');
     expect(await shown('metronomeOptionsContextMenu')).toBe(true);
-    expect(await shown('metronomeOptionsOffsetClickContextMenu')).toBe(false);
+    expect(await shown('metronomeOptionsOffsetClickContextMenu')).toBe(true);
+  });
+
+  test('on a computer, resting the pointer on Gap click or Offset click opens its submenu', async ({
+    page,
+  }) => {
+    const gap = page.locator('#metronomeOptionsGapClickContextMenu');
+    const offset = page.locator('#metronomeOptionsOffsetClickContextMenu');
+    await page.click('#metronomeOptionsAnchor');
+    await page.hover('#metronomeOptionsContextMenuGapClick');
+    await expect(gap).toBeVisible();
+    // into the submenu: it stays up
+    await page.hover('#metronomeOptionsGapClickContextMenu3plus1');
+    await page.waitForTimeout(300);
+    await expect(gap).toBeVisible();
+    // onto Offset click: its submenu replaces Gap click's, the options menu stays
+    await page.hover('#metronomeOptionsContextMenuOffTheOne');
+    await expect(offset).toBeVisible();
+    await expect(gap).toBeHidden();
+    await expect(page.locator('#metronomeOptionsContextMenu')).toBeVisible();
+    // onto another item: the submenu closes
+    await page.hover('#metronomeOptionsContextMenuCountIn');
+    await expect(offset).toBeHidden();
+    await expect(page.locator('#metronomeOptionsContextMenu')).toBeVisible();
   });
 
   test('choosing an offset applies it and closes both menus', async ({ page }) => {
