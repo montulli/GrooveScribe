@@ -20,7 +20,7 @@ build step). A groove is encoded in the URL, rendered to sheet music as SVG
 
 | Command                | Expectation                                                                                                                                                                                                                                                                                                                |
 | ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `npm test`             | Vitest unit suite — **848 pass**                                                                                                                                                                                                                                                                                           |
+| `npm test`             | Vitest unit suite — **851 pass**                                                                                                                                                                                                                                                                                           |
 | `npm run test:e2e`     | Playwright golden-master + UI flows — **236 pass**. Byte-identical SVG+MIDI snapshots; this is the real proof that a refactor changed nothing functional. Finishes in <5 min by design. The `playback.spec.js` timing tests can fail on a busy or audio-less machine (no notes heard); rerun them before blaming a change. |
 | `npm run lint`         | ESLint — **0 errors** (~29 SonarJS _warnings_ are an accepted refactor backlog, not failures)                                                                                                                                                                                                                              |
 | `npm run typecheck`    | `tsc --noEmit` checkJs via JSDoc — ~220 known errors baseline; changes should be typecheck-**neutral**                                                                                                                                                                                                                     |
@@ -210,13 +210,14 @@ Entry/support: `main.js` (index.html bootstrap, wires `window.myGrooveWriter` et
   the rounded running total (11, 10, 11, ...; 26, 25, 26, 25, 26; 18, 19, 18, 18, 19, 18, 18), which keeps
   every beat exactly 128 ticks. `tests/groove_utils/triplet-midi-timing.test.js`
   and `tests/groove_utils/quintuplets.test.js` (quintuplets and septuplets) decode the MIDI to check it.
-- **Gap Click** (metronome Options, editor and embed player): one bar of click, one bar without, across loop
-  passes. `MIDI_from_HH_Snare_Kick_Arrays` writes one bar per call and counts them on the track (`gsBarCount`);
+- **Gap Click** (metronome Options, editor and embed player): bars of click, then bars without, across loop
+  passes; the editor's submenu picks the pattern (`setMetronomeGapClickPattern`: '1+1', '2+2', '3+1'; the embed
+  player uses 1+1). `MIDI_from_HH_Snare_Kick_Arrays` writes one bar per call and counts them on the track (`gsBarCount`);
   `GrooveUtils.isMetronomeGapBar` marks every other bar of the file, whose clicks become
   `constant_OUR_MIDI_METRONOME_SILENT` (note 120: no kit has a sample for it, so nothing sounds, but the player still
-  reports it and the beats light up as usual; downloads, `general_MIDI`, leave them out). A groove with an odd number of
-  bars (or permutation sections) is written into the file twice (`metronomeGapClickNeedsSecondPass`, in both MIDI
-  builders), so the file holds both halves and loops as it is: rebuilding the MIDI every pass made the bar lines
+  reports it and the beats light up as usual; downloads, `general_MIDI`, leave them out). A groove's bars (or permutation
+  sections) are written into the file as many times as whole cycles need (`metronomeGapClickPasses`: the cycle over
+  gcd(bars, cycle), e.g. four times for a 1-bar groove with 3+1; in both MIDI builders), so the file loops as it is: rebuilding the MIDI every pass made the bar lines
   land up to ~20ms late. `GrooveUtils.midiFilePasses` (from `noteMidiFileBuilt`, picked up by `loadMIDIFromURL`)
   folds the player's percent-complete back to one pass for the highlights, and counts repeats per pass.
   `tests/groove_utils/metronome-gap-click.test.js` decodes the MIDI to check it. Not saved in links.

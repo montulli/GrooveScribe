@@ -500,11 +500,25 @@ test.describe('metronome options', () => {
     });
   });
 
-  test('Gap click checks itself, starts the metronome, and silences every other bar', async ({
+  test('Gap click: its submenu offers Off, 1+1, 2+2, 3+1, and 1+1 silences every other bar', async ({
     page,
   }) => {
     await page.click('#metronomeOptionsAnchor');
     await page.click('#metronomeOptionsContextMenuGapClick');
+    expect(await visibleEntries(page, 'metronomeOptionsGapClickContextMenu')).toEqual([
+      'Off',
+      '1 + 1 1 bar on, 1 off',
+      '2 + 2 2 bars on, 2 off',
+      '3 + 1 3 bars on, 1 off',
+    ]);
+    await expect(page.locator('#metronomeOptionsContextMenu')).toBeVisible(); // stays up beside it
+    await page.waitForTimeout(150);
+    await page.click('#metronomeOptionsGapClickContextMenu1plus1');
+    await page.waitForTimeout(200); // both stay up a moment, with the check mark, then close
+    await expect(page.locator('#metronomeOptionsGapClickContextMenu1plus1')).toHaveClass(
+      /menuChecked/
+    );
+    await expect(page.locator('#metronomeOptionsGapClickContextMenu')).toBeVisible();
     await expect(page.locator('#metronomeOptionsContextMenuGapClick')).toHaveClass(/menuChecked/);
     await expect(page.locator('#metronome4ths')).toHaveClass(/buttonSelected/);
     await expect(page.locator('#metronomeOptionsAnchor')).toHaveClass(/selected/);
@@ -517,9 +531,24 @@ test.describe('metronome options', () => {
     });
     expect(gap).toEqual({ on: true, bars: [false, true, false, true] });
 
+    // 3+1: three bars of click, one silent
     await expect(page.locator('#metronomeOptionsContextMenu')).toBeHidden();
     await page.click('#metronomeOptionsAnchor');
-    await page.click('#metronomeOptionsContextMenuGapClick'); // and off again
+    await page.click('#metronomeOptionsContextMenuGapClick');
+    await page.waitForTimeout(150);
+    await page.click('#metronomeOptionsGapClickContextMenu3plus1');
+    expect(
+      await page.evaluate(() =>
+        [0, 1, 2, 3, 4].map((b) => window.myGrooveWriter.myGrooveUtils.isMetronomeGapBar(b))
+      )
+    ).toEqual([false, false, false, true, false]);
+
+    // and off again
+    await expect(page.locator('#metronomeOptionsContextMenu')).toBeHidden();
+    await page.click('#metronomeOptionsAnchor');
+    await page.click('#metronomeOptionsContextMenuGapClick');
+    await page.waitForTimeout(150);
+    await page.click('#metronomeOptionsGapClickContextMenuOff');
     await expect(page.locator('#metronomeOptionsContextMenuGapClick')).not.toHaveClass(
       /menuChecked/
     );

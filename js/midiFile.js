@@ -585,14 +585,10 @@ export function create_MIDIURLFromGrooveData(gu, myGrooveData, MIDI_type) {
         myGrooveData.noteValue
       );
     }
-    // Gap Click with an odd number of measures: write them all again, so the file holds the clicking
-    // and the silent halves of the pattern and loops without being rebuilt
-    if (
-      pass === 1 &&
-      gu.metronomeGapClickNeedsSecondPass &&
-      gu.metronomeGapClickNeedsSecondPass(midiTrack)
-    )
-      passes = 2;
+    // Gap Click: write the measures again until the file holds whole click / silence cycles, so it loops
+    // without being rebuilt
+    if (pass === 1 && gu.metronomeGapClickPasses)
+      passes = gu.metronomeGapClickPasses(midiTrack.gsBarCount);
   }
 
   var midi_url = 'data:audio/midi;base64,' + btoa(midiFile.toBytes());

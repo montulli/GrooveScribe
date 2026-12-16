@@ -222,13 +222,21 @@
 				<li class="metronomeOptionsContextMenuItem" id="metronomeOptionsContextMenuSolo"      onclick='event.stopPropagation(); myGrooveWriter.metronomeOptionsMenuPopupClick("Solo");'  title="Just hear the metronome." >Metronome only</li>
 				<li class="metronomeOptionsContextMenuItem" id="metronomeOptionsContextMenuSpeedUp"   onclick='myGrooveWriter.metronomeOptionsMenuPopupClick("SpeedUp");' title="Increase the tempo automatically" >Auto speed up</li>
 				<li class="metronomeOptionsContextMenuItem" id="metronomeOptionsContextMenuCountIn"   onclick='event.stopPropagation(); myGrooveWriter.metronomeOptionsMenuPopupClick("CountIn");' title="One measure of metronome count in at the start" >Count in</li>
-				<li class="metronomeOptionsContextMenuItem" id="metronomeOptionsContextMenuGapClick"  onclick='event.stopPropagation(); myGrooveWriter.metronomeOptionsMenuPopupClick("GapClick");' title="One bar of metronome, then one bar without">Gap click</li>
+				<li class="metronomeOptionsContextMenuItem menuCascade" id="metronomeOptionsContextMenuGapClick" onclick='myGrooveWriter.metronomeOptionsMenuPopupClick("GapClick");' title="Bars of metronome, then bars without">Gap click</li>
 				<li class="metronomeOptionsContextMenuItem menuCascade" id="metronomeOptionsContextMenuOffTheOne" onclick='myGrooveWriter.metronomeOptionsMenuPopupClick("OffTheOne");' title="Click on the e, &, or a">Offset click</li>
 				<!-- a slider: clicks on it must not close the menu -->
 				<li class="metronomeVolumeItem" id="metronomeOptionsContextMenuVolume" onclick="event.stopPropagation();" title="How loud the click is, apart from the drums"><label for="metronomeVolumeSlider">Volume</label><input type="range" id="metronomeVolumeSlider" min="5" max="200" step="5" value="100" oninput="myGrooveWriter.setMetronomeVolume(this.value);"><output id="metronomeVolumeOutput" for="metronomeVolumeSlider">100%</output></li>
 				<!--
 				<li id="metronomeOptionsContextMenuDropper"   onclick='myGrooveWriter.metronomeOptionsMenuPopupClick("Dropper")'  >Beat Dropper</li>
 				-->
+			</ul>
+		</div>
+		<div class="noteContextMenu">
+			<ul id="metronomeOptionsGapClickContextMenu" class="list navMenu">
+				<li class="metronomeOptionsGapClickContextMenuItem menuChecked" id="metronomeOptionsGapClickContextMenuOff" onclick='event.stopPropagation(); myGrooveWriter.metronomeOptionsMenuGapClickPopupClick("off");'>Off</li>
+				<li class="metronomeOptionsGapClickContextMenuItem" id="metronomeOptionsGapClickContextMenu1plus1" onclick='event.stopPropagation(); myGrooveWriter.metronomeOptionsMenuGapClickPopupClick("1+1");'>1 + 1 <span class="menuHint">1 bar on, 1 off</span></li>
+				<li class="metronomeOptionsGapClickContextMenuItem" id="metronomeOptionsGapClickContextMenu2plus2" onclick='event.stopPropagation(); myGrooveWriter.metronomeOptionsMenuGapClickPopupClick("2+2");'>2 + 2 <span class="menuHint">2 bars on, 2 off</span></li>
+				<li class="metronomeOptionsGapClickContextMenuItem" id="metronomeOptionsGapClickContextMenu3plus1" onclick='event.stopPropagation(); myGrooveWriter.metronomeOptionsMenuGapClickPopupClick("3+1");'>3 + 1 <span class="menuHint">3 bars on, 1 off</span></li>
 			</ul>
 		</div>
 		<div class="noteContextMenu">

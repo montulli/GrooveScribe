@@ -944,9 +944,56 @@ function GrooveWriter() {
     }, METRONOME_OPTIONS_CLOSE_DELAY_MS);
   }
 
+  // a metronome Options submenu (Offset click, Gap click): the options menu stays up and the submenu
+  // opens beside it, level with the chosen item -- to its left, else to its right. If neither side has
+  // room (a phone) it goes directly below, so the options menu is never covered up. Choosing the item
+  // again while its submenu is up just closes the submenu.
+  function openMetronomeOptionsSubmenu(contextMenu, anchorId) {
+    if (!contextMenu) return;
+    if (contextMenu.style.display === 'block' && root.myGrooveUtils.hideCascadedContextMenu())
+      return;
+    var anchorPoint = document.getElementById(anchorId);
+    var parentMenu = document.getElementById('metronomeOptionsContextMenu');
+    if (anchorPoint && parentMenu) {
+      var parentRect = parentMenu.getBoundingClientRect();
+      var childWidth = measureContextMenuWidth(contextMenu);
+      if (parentRect.left >= childWidth + 4) {
+        contextMenu.style.left = parentRect.left - childWidth + 'px';
+        contextMenu.style.top = anchorPoint.getBoundingClientRect().top + 'px';
+      } else if (parentRect.right + childWidth + 4 <= document.documentElement.clientWidth) {
+        contextMenu.style.left = parentRect.right + 'px';
+        contextMenu.style.top = anchorPoint.getBoundingClientRect().top + 'px';
+      } else {
+        contextMenu.style.left = Math.max(4, parentRect.left) + 'px';
+        contextMenu.style.top = parentRect.bottom + 'px';
+      }
+    }
+    root.myGrooveUtils.showContextMenu(contextMenu, parentMenu);
+  }
+
+  // Gap click's submenu: 'off', or a pattern of bars of click + bars of silence ('1+1', '2+2', '3+1').
+  // Turning it on turns the metronome on (1/4 notes) if it is off.
+  root.metronomeOptionsMenuGapClickPopupClick = function (pattern) {
+    closeMetronomeOptionsSoon();
+    var on = pattern !== 'off';
+    if (on) root.myGrooveUtils.setMetronomeGapClickPattern(pattern);
+    root.myGrooveUtils.setMetronomeGapClick(on);
+    document.querySelectorAll('.metronomeOptionsGapClickContextMenuItem').forEach(function (item) {
+      addOrRemoveKeywordFromClass(
+        item,
+        'menuChecked',
+        item.id ===
+          'metronomeOptionsGapClickContextMenu' + (on ? pattern.replace('+', 'plus') : 'Off')
+      );
+    });
+    addOrRemoveKeywordFromClassById('metronomeOptionsContextMenuGapClick', 'menuChecked', on);
+    if (on && root.getMetronomeFrequency() === 0) root.setMetronomeFrequency(4);
+    root.myGrooveUtils.midiNoteHasChanged(); // if playing need to refresh
+    root.metronomeOptionsMenuSetSelectedState();
+  };
+
   root.metronomeOptionsMenuPopupClick = function (option_type) {
-    if (option_type === 'Solo' || option_type === 'CountIn' || option_type === 'GapClick')
-      closeMetronomeOptionsSoon();
+    if (option_type === 'Solo' || option_type === 'CountIn') closeMetronomeOptionsSoon();
     switch (option_type) {
       case 'Solo':
         var current = root.myGrooveUtils.getMetronomeSolo();
@@ -962,16 +1009,11 @@ function GrooveWriter() {
         break;
 
       case 'GapClick':
-        // one bar of click, one bar without: turns the metronome on (1/4 notes) if it is off
-        var gapClickOn = !root.myGrooveUtils.getMetronomeGapClick();
-        root.myGrooveUtils.setMetronomeGapClick(gapClickOn);
-        addOrRemoveKeywordFromClassById(
-          'metronomeOptionsContextMenuGapClick',
-          'menuChecked',
-          gapClickOn
+        // its submenu: Off, 1+1, 2+2, 3+1 (bars of click + bars of silence)
+        openMetronomeOptionsSubmenu(
+          document.getElementById('metronomeOptionsGapClickContextMenu'),
+          'metronomeOptionsContextMenuGapClick'
         );
-        if (gapClickOn && root.getMetronomeFrequency() === 0) root.setMetronomeFrequency(4);
-        root.myGrooveUtils.midiNoteHasChanged(); // if playing need to refresh
         break;
 
       case 'SpeedUp':
@@ -1022,38 +1064,7 @@ function GrooveWriter() {
             'metronomeOptionsOffsetClickForTripletsContextMenu'
           );
         else contextMenu = document.getElementById('metronomeOptionsOffsetClickContextMenu');
-        // choosing "Offset click" again while its submenu is up just closes the submenu
-        if (
-          contextMenu &&
-          contextMenu.style.display === 'block' &&
-          root.myGrooveUtils.hideCascadedContextMenu()
-        ) {
-          break;
-        }
-        if (contextMenu) {
-          var anchorPoint = document.getElementById('metronomeOptionsContextMenuOffTheOne');
-          var parentMenu = document.getElementById('metronomeOptionsContextMenu');
-
-          if (anchorPoint && parentMenu) {
-            // cascade: the options menu stays up and the submenu opens beside it, level with the
-            // chosen item -- to its left, else to its right. If neither side has room (a phone)
-            // it goes directly below, so the options menu is never covered up.
-            var parentRect = parentMenu.getBoundingClientRect();
-            var childWidth = measureContextMenuWidth(contextMenu);
-
-            if (parentRect.left >= childWidth + 4) {
-              contextMenu.style.left = parentRect.left - childWidth + 'px';
-              contextMenu.style.top = anchorPoint.getBoundingClientRect().top + 'px';
-            } else if (parentRect.right + childWidth + 4 <= document.documentElement.clientWidth) {
-              contextMenu.style.left = parentRect.right + 'px';
-              contextMenu.style.top = anchorPoint.getBoundingClientRect().top + 'px';
-            } else {
-              contextMenu.style.left = Math.max(4, parentRect.left) + 'px';
-              contextMenu.style.top = parentRect.bottom + 'px';
-            }
-          }
-          root.myGrooveUtils.showContextMenu(contextMenu, parentMenu);
-        }
+        openMetronomeOptionsSubmenu(contextMenu, 'metronomeOptionsContextMenuOffTheOne');
         break;
 
       case 'Dropper':
@@ -2052,13 +2063,10 @@ function GrooveWriter() {
     midiTrack.setInstrument(0, 0x13);
 
     writeMidiPassFromClickableUI(midiTrack, MIDI_type);
-    // Gap Click with an odd number of bars: a second pass in the same file, which then holds the clicking
-    // and the silent halves of the pattern and loops without being rebuilt
-    var passes = 1;
-    if (root.myGrooveUtils.metronomeGapClickNeedsSecondPass(midiTrack)) {
-      writeMidiPassFromClickableUI(midiTrack, MIDI_type);
-      passes = 2;
-    }
+    // Gap Click: more passes in the same file until it holds whole click / silence cycles (e.g. four of a
+    // 1-bar groove with 3+1), so it loops without being rebuilt
+    var passes = root.myGrooveUtils.metronomeGapClickPasses(midiTrack.gsBarCount);
+    for (var pass = 2; pass <= passes; pass++) writeMidiPassFromClickableUI(midiTrack, MIDI_type);
 
     var midi_url = 'data:audio/midi;base64,' + btoa(midiFile.toBytes());
     root.myGrooveUtils.noteMidiFileBuilt(midi_url, passes);
