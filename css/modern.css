@@ -1808,6 +1808,26 @@ html.countScreenOpen body {
 .countTop .countClose {
   justify-self: end;
 }
+/* In full screen, Chrome and Edge show their own round "exit full screen" X at the top centre
+ * when the pointer goes near the top, over the click switch: so there the switch sits lower. */
+@media screen and (min-height: 501px) {
+  .countScreen:fullscreen .countTop {
+    align-items: start;
+  }
+  .countScreen:fullscreen .countInfo {
+    margin-top: 16px; /* level with the middle of the close button */
+  }
+  .countScreen:fullscreen .countRate {
+    margin-top: 72px;
+  }
+  /* the number gives back the room the lower switch takes */
+  .countScreen:fullscreen .countBeat {
+    font-size: min(calc(66vh - 64px), 74vw);
+  }
+  .countScreen:fullscreen .countBeat.twoDigits {
+    font-size: min(calc(66vh - 64px), 46vw);
+  }
+}
 /* the controls stay on top of (and clickable over) a big number on a short screen */
 .countTop,
 .countControls {
