@@ -103,6 +103,59 @@ const CASCADING_ITEM_IDS = [
   'shareExportAnchor',
   'helpAnchor',
 ];
+// the submenus those items open (the permutation item opens the "disabled" one outside 4/4)
+const SUBMENU_IDS = [
+  'templatesContextMenu',
+  'editContextMenu',
+  'displayContextMenu',
+  'drumKitContextMenu',
+  'permutationContextMenu',
+  'permutationDisabledContextMenu',
+  'grooveListWrapper',
+  'shareExportContextMenu',
+  'helpContextMenu',
+];
+const SUBMENU_HOVER_MS = 150;
+
+// On a computer (a mouse), resting the pointer on a cascading item opens its submenu after a moment
+// (so one passing over doesn't), resting on another item closes it, and moving into the open submenu
+// keeps it up. Clicks and taps work as before.
+function addSubmenuHover(menu) {
+  const hoverOpens = () =>
+    Boolean(window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches);
+  const groove = () => window.myGrooveWriter && window.myGrooveWriter.myGrooveUtils;
+  let timer = null;
+  let opened = { item: null, submenu: null }; // what hover last opened
+  const restedOn = (item) => {
+    const gu = groove();
+    if (!menu.classList.contains('open') || !gu) return;
+    const shown = gu.visible_context_menu;
+    if (CASCADING_ITEM_IDS.includes(item.id)) {
+      if (opened.item === item.id && shown && shown === opened.submenu) return; // already up
+      if (typeof item.onclick === 'function') item.onclick.call(item, new MouseEvent('click'));
+      opened = { item: item.id, submenu: gu.visible_context_menu };
+    } else if (shown && SUBMENU_IDS.includes(shown.id)) {
+      gu.hideContextMenu(shown);
+      opened = { item: null, submenu: null };
+    }
+  };
+  // one listener on the panel, so items added later (View / Edit mode, from main.js) count too
+  let lastItem = null;
+  menu.addEventListener('mouseover', (e) => {
+    const item = /** @type {HTMLElement} */ (e.target).closest('.menuItem');
+    if (!item || item === lastItem || !hoverOpens()) return;
+    lastItem = item;
+    window.clearTimeout(timer);
+    timer = window.setTimeout(restedOn, SUBMENU_HOVER_MS, item);
+  });
+  menu.addEventListener('mouseleave', () => {
+    lastItem = null;
+  });
+  SUBMENU_IDS.forEach((id) => {
+    const submenu = document.getElementById(id);
+    if (submenu) submenu.addEventListener('mouseenter', () => window.clearTimeout(timer));
+  });
+}
 
 export function initHamburgerMenu() {
   const menu = document.getElementById('hamburgerMenu');
@@ -129,6 +182,7 @@ export function initHamburgerMenu() {
     const item = e.target.closest('.menuItem');
     if (!item || !CASCADING_ITEM_IDS.includes(item.id)) closeMenu();
   });
+  addSubmenuHover(menu);
   document.addEventListener('click', (e) => {
     if (menu.classList.contains('open') && !menu.contains(e.target) && !button.contains(e.target)) {
       closeMenu();

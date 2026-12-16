@@ -110,6 +110,30 @@ test.describe('hamburger menu', () => {
     await expect(page.locator('#hamburgerMenu')).toBeHidden();
   });
 
+  test('on a computer, resting the pointer on a group opens its submenu', async ({ page }) => {
+    const edit = page.locator('#editContextMenu');
+    const display = page.locator('#displayContextMenu');
+    await openMenu(page);
+    await page.hover('#editAnchor');
+    await expect(edit).toBeVisible();
+    // into the submenu: it stays up
+    await page.hover('#undoButton');
+    await page.waitForTimeout(300);
+    await expect(edit).toBeVisible();
+    // onto Display: its submenu replaces Edit's, the panel stays
+    await page.hover('#displayAnchor');
+    await expect(display).toBeVisible();
+    await expect(edit).toBeHidden();
+    await expect(page.locator('#hamburgerMenu')).toBeVisible();
+    // onto an item without a submenu: the submenu closes
+    await page.hover('#grooveSetupItem');
+    await expect(display).toBeHidden();
+    await expect(page.locator('#hamburgerMenu')).toBeVisible();
+    // and a click still opens one
+    await page.click('#helpAnchor');
+    await expect(page.locator('#helpContextMenu')).toBeVisible();
+  });
+
   test('a group opens its submenu and keeps the main menu open', async ({ page }) => {
     await openGroup(page, 'editAnchor');
     await expect(page.locator('#editContextMenu')).toBeVisible();
