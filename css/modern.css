@@ -1824,16 +1824,13 @@ html.countScreenOpen body {
 .countBeat {
   font-family: 'Roboto Mono', monospace;
   font-weight: 700;
-  font-size: min(52vh, 62vw);
+  font-size: min(66vh, 74vw);
   line-height: 0.85;
   color: var(--ml-text);
   font-variant-numeric: tabular-nums;
 }
 .countBeat.twoDigits {
-  font-size: min(52vh, 40vw);
-}
-.countBeat.idle {
-  opacity: 0.25;
+  font-size: min(66vh, 46vw);
 }
 .countBeat.pulse {
   animation: countPulse 0.18s ease-out;
@@ -1879,8 +1876,7 @@ html.countScreenOpen body {
   font-weight: 600;
   line-height: 1;
 }
-.countRound:hover,
-.countPill:hover {
+.countRound:hover {
   background: var(--ml-control-hover);
 }
 .countClose {
@@ -1891,13 +1887,20 @@ html.countScreenOpen body {
 .countPill {
   padding: 18px 26px;
   border-radius: 40px;
-  background: var(--ml-control);
+  background: var(--ml-tap);
+  color: var(--ml-tap-text);
   font-size: 20px;
-  font-weight: 600;
+  font-weight: 700;
   letter-spacing: 1px;
 }
+.countScreen .countPill {
+  color: var(--ml-tap-text);
+}
+.countPill:hover {
+  background: var(--ml-tap-hover);
+}
 .countPill:active {
-  background: var(--ml-accent);
+  transform: scale(0.96);
 }
 .countBpm {
   min-width: 180px;
@@ -1917,8 +1920,8 @@ html.countScreenOpen body {
   letter-spacing: 3px;
 }
 .countPlay {
-  width: 96px;
-  height: 96px;
+  width: 76px;
+  height: 76px;
   border-radius: 50%;
   background: var(--ml-go);
   box-shadow: 0 8px 30px var(--ml-go-glow);
@@ -1931,14 +1934,14 @@ html.countScreenOpen body {
 .countPlay i {
   width: 0;
   height: 0;
-  margin-left: 8px;
-  border-left: 30px solid var(--ml-paper);
-  border-top: 19px solid transparent;
-  border-bottom: 19px solid transparent;
+  margin-left: 6px;
+  border-left: 24px solid var(--ml-paper);
+  border-top: 15px solid transparent;
+  border-bottom: 15px solid transparent;
 }
 .countPlay.playing i {
-  width: 28px;
-  height: 28px;
+  width: 22px;
+  height: 22px;
   margin: 0;
   border: none;
   border-radius: 5px;
@@ -1958,7 +1961,10 @@ html.countScreenOpen body {
     font-size: 18px;
   }
   .countBeat {
-    font-size: min(46vh, 62vw);
+    font-size: min(60vh, 74vw);
+  }
+  .countBeat.twoDigits {
+    font-size: min(60vh, 46vw);
   }
   .countMiddle {
     gap: 2vh;
@@ -1993,17 +1999,17 @@ html.countScreenOpen body {
     font-size: 12px;
   }
   .countPlay {
-    width: 64px;
-    height: 64px;
+    width: 54px;
+    height: 54px;
   }
   .countPlay i {
-    margin-left: 5px;
-    border-left-width: 20px;
-    border-top-width: 13px;
-    border-bottom-width: 13px;
+    margin-left: 4px;
+    border-left-width: 17px;
+    border-top-width: 11px;
+    border-bottom-width: 11px;
   }
   .countPlay.playing i {
-    width: 20px;
-    height: 20px;
+    width: 16px;
+    height: 16px;
   }
 }

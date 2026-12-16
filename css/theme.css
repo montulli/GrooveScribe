@@ -98,6 +98,8 @@
   --brand-blue-light: #3d9bff;
   --brand-green: #1fa67a;
   --brand-green-light: #24bb8a;
+  --brand-amber: #fbb63e; /* the full-screen count's TAP button */
+  --brand-amber-light: #fcc76b;
   --brand-blue-glow: rgba(30, 144, 255, 0.35);
   --brand-green-glow: rgba(31, 166, 122, 0.35);
 
@@ -174,6 +176,9 @@
   --ml-go: var(--brand-green);
   --ml-go-hover: var(--brand-green-light);
   --ml-go-glow: var(--brand-green-glow);
+  --ml-tap: var(--brand-amber);
+  --ml-tap-hover: var(--brand-amber-light);
+  --ml-tap-text: var(--ink-05);
   --ml-logo-tile: var(--black);
   --ml-paper: var(--white);
   --ml-shadow: var(--shadow-50);
