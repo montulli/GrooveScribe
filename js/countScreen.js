@@ -43,6 +43,11 @@ function countScreenHTML() {
   return (
     '<div class="countTop">' +
     '<span class="countInfo" id="countScreenInfo"></span>' +
+    '<div class="countRate" id="countScreenRate" role="group" aria-label="Metronome click">' +
+    '<button type="button" data-rate="4" title="Click on every 1/4 note">1/4</button>' +
+    '<button type="button" data-rate="8" title="Click on every 1/8 note">1/8</button>' +
+    '<button type="button" data-rate="16" title="Click on every 1/16 note">1/16</button>' +
+    '</div>' +
     '<button type="button" class="countRound countClose" id="countScreenClose" title="Close (Esc)" aria-label="Close the full-screen count"><i class="fa fa-times"></i></button>' +
     '</div>' +
     '<div class="countMiddle">' +
@@ -121,11 +126,16 @@ export function initCountScreen(writer) {
       beatEl.classList.add('pulse');
     }
   }
+  function showRate() {
+    document.querySelectorAll('#countScreenRate button').forEach(function (button) {
+      var on = Number(button.getAttribute('data-rate')) === writer.class_metronome_frequency;
+      button.classList.toggle('selected', on);
+      button.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+  }
   function showInfo() {
     var state = writer.countScreenState();
     var text = state.beatsPerBar + '/' + state.noteValue;
-    if (writer.class_metronome_frequency > 0)
-      text += ' \u00b7 1/' + writer.class_metronome_frequency + ' click';
     if (gu.getMetronomeGapClick && gu.getMetronomeGapClick())
       text += ' \u00b7 gap click ' + gu.getMetronomeGapClickPattern().replace('+', ' + ');
     infoEl.textContent = text;
@@ -172,6 +182,7 @@ export function initCountScreen(writer) {
     showBeat(0);
     showTempo();
     showInfo();
+    showRate();
     showPlaying();
     tapTimes = [];
     screen.classList.add('open');
@@ -190,7 +201,7 @@ export function initCountScreen(writer) {
     if (document.fullscreenElement === screen && document.exitFullscreen) {
       document.exitFullscreen().catch(function () {});
     }
-    if (turnedMetronomeOn && writer.class_metronome_frequency == 4) writer.setMetronomeFrequency(0);
+    if (turnedMetronomeOn) writer.setMetronomeFrequency(0); // it was off before the count opened
     turnedMetronomeOn = false;
     if (wakeLock) {
       wakeLock.release().catch(function () {});
@@ -202,6 +213,13 @@ export function initCountScreen(writer) {
   writer.closeCountScreen = close;
 
   document.getElementById('countScreenClose').addEventListener('click', close);
+  // the click: 1/4, 1/8 or 1/16 notes (the top bar's 4th / 8th / 16th buttons follow it)
+  document.getElementById('countScreenRate').addEventListener('click', function (event) {
+    var button = /** @type {HTMLElement} */ (event.target).closest('button');
+    if (!button) return;
+    writer.setMetronomeFrequency(Number(button.getAttribute('data-rate')));
+    showRate();
+  });
   document.getElementById('countScreenSlower').addEventListener('click', function () {
     setTempo(gu.getTempo() - 1);
   });

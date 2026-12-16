@@ -1800,10 +1800,46 @@ html.countScreenOpen body {
   -webkit-tap-highlight-color: transparent;
 }
 .countTop {
-  display: flex;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
   align-items: center;
-  justify-content: space-between;
   padding: 24px 32px 0;
+}
+.countTop .countClose {
+  justify-self: end;
+}
+/* the controls stay on top of (and clickable over) a big number on a short screen */
+.countTop,
+.countControls {
+  position: relative;
+  z-index: 1;
+}
+.countMiddle {
+  pointer-events: none;
+}
+/* the click: 1/4, 1/8, 1/16 */
+.countRate {
+  display: inline-flex;
+  gap: 2px;
+  padding: 4px;
+  border-radius: 999px;
+  background: var(--ml-control);
+}
+.countScreen .countRate button {
+  padding: 10px 20px;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ml-text-muted);
+  font-size: 18px;
+  font-weight: 700;
+}
+.countScreen .countRate button:hover {
+  color: var(--ml-text);
+}
+.countScreen .countRate button.selected {
+  background: var(--ml-accent);
+  color: var(--ml-paper);
+  box-shadow: 0 4px 14px var(--ml-accent-glow);
 }
 .countInfo {
   color: var(--ml-text-muted);
@@ -1902,18 +1938,23 @@ html.countScreenOpen body {
 .countPill:active {
   transform: scale(0.96);
 }
+/* exactly three digits wide (Roboto Mono's digits are 1ch each), so the tempo never moves the
+ * buttons and every gap in the row is the same */
 .countBpm {
-  min-width: 180px;
+  width: 3ch;
+  font-family: 'Roboto Mono', monospace;
+  font-size: 64px;
   text-align: center;
 }
 .countBpm b {
   display: block;
-  font-family: 'Roboto Mono', monospace;
-  font-size: 64px;
+  font-size: 1em;
   font-weight: 700;
   line-height: 1;
 }
 .countBpm span {
+  display: block;
+  font-family: 'Montserrat', sans-serif;
   color: var(--ml-text-muted);
   font-size: 16px;
   font-weight: 600;
@@ -1990,10 +2031,11 @@ html.countScreenOpen body {
     font-size: 15px;
   }
   .countBpm {
-    min-width: 110px;
-  }
-  .countBpm b {
     font-size: 40px;
+  }
+  .countScreen .countRate button {
+    padding: 7px 13px;
+    font-size: 14px;
   }
   .countBpm span {
     font-size: 12px;

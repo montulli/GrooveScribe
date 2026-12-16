@@ -2089,6 +2089,45 @@ test.describe('full-screen count', () => {
     expect(await page.evaluate(() => window.myGrooveWriter.class_metronome_frequency)).toBe(0);
   });
 
+  test('the 1/4, 1/8, 1/16 switch picks the click, and the row is evenly spaced', async ({
+    page,
+  }) => {
+    await loadGroove(
+      page,
+      '/index.html?TimeSig=4/4&Div=16&Tempo=90&Measures=1&H=|x-x-x-x-x-x-x-x-|'
+    );
+    await page.click('#countScreenButton');
+    await expect(page.locator('#countScreenRate button.selected')).toHaveText('1/4');
+    await page.click('#countScreenRate button[data-rate="8"]');
+    await expect(page.locator('#countScreenRate button.selected')).toHaveText('1/8');
+    expect(await page.evaluate(() => window.myGrooveWriter.class_metronome_frequency)).toBe(8);
+    await expect(page.locator('#metronome8ths')).toHaveClass(/buttonSelected/);
+    await page.click('#countScreenRate button[data-rate="16"]');
+    expect(await page.evaluate(() => window.myGrooveWriter.class_metronome_frequency)).toBe(16);
+
+    // TAP, -, BPM, + and play / stop are equally spaced, and the tempo doesn't move them
+    const gaps = () =>
+      page.evaluate(() => {
+        const r = [
+          '#countScreenTap',
+          '#countScreenSlower',
+          '.countBpm',
+          '#countScreenFaster',
+          '#countScreenPlay',
+        ].map((s) => document.querySelector(s).getBoundingClientRect());
+        return r.slice(1).map((x, i) => Math.round(x.left - r[i].right));
+      });
+    const before = await gaps();
+    expect(new Set(before).size).toBe(1);
+    await page.evaluate(() => window.myGrooveWriter.myGrooveUtils.setTempo(120));
+    await page.click('#countScreenFaster');
+    expect(await gaps()).toEqual(before);
+
+    // the metronome was off before the count opened, so it goes back off
+    await page.click('#countScreenClose');
+    expect(await page.evaluate(() => window.myGrooveWriter.class_metronome_frequency)).toBe(0);
+  });
+
   test('TAP sets the tempo from the taps', async ({ page }) => {
     await loadGroove(
       page,
