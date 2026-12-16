@@ -1024,7 +1024,9 @@ div.navMenu li.grooveListHeaderLI {
   padding: 12px 14px 4px;
   line-height: 1.4;
   background: transparent;
-  color: var(--ml-text-muted);
+  color: var(
+    --ml-accent-hover
+  ); /* the categories (Rock grooves ... Foot Ostinatos) in the app's blue */
   font-size: 12px;
   font-weight: 600;
   letter-spacing: 1px;
