@@ -1815,6 +1815,8 @@ html.countScreenOpen body {
 @media screen and (min-height: 501px) {
   .countScreen:fullscreen .countTop {
     padding-top: 92px; /* the time signature, switch and close button all sit lower, in one row */
+    padding-left: 82px; /* and the time signature and X 50px further in */
+    padding-right: 82px;
   }
   /* the number gives back the room the lower switch takes */
   .countScreen:fullscreen .countBeat {
