@@ -110,6 +110,30 @@ test.describe('hamburger menu', () => {
     await expect(page.locator('#hamburgerMenu')).toBeHidden();
   });
 
+  test('on a computer, resting the pointer on a group opens its submenu', async ({ page }) => {
+    const edit = page.locator('#editContextMenu');
+    const display = page.locator('#displayContextMenu');
+    await openMenu(page);
+    await page.hover('#editAnchor');
+    await expect(edit).toBeVisible();
+    // into the submenu: it stays up
+    await page.hover('#undoButton');
+    await page.waitForTimeout(300);
+    await expect(edit).toBeVisible();
+    // onto Display: its submenu replaces Edit's, the panel stays
+    await page.hover('#displayAnchor');
+    await expect(display).toBeVisible();
+    await expect(edit).toBeHidden();
+    await expect(page.locator('#hamburgerMenu')).toBeVisible();
+    // onto an item without a submenu: the submenu closes
+    await page.hover('#grooveSetupItem');
+    await expect(display).toBeHidden();
+    await expect(page.locator('#hamburgerMenu')).toBeVisible();
+    // and a click still opens one
+    await page.click('#helpAnchor');
+    await expect(page.locator('#helpContextMenu')).toBeVisible();
+  });
+
   test('a group opens its submenu and keeps the main menu open', async ({ page }) => {
     await openGroup(page, 'editAnchor');
     await expect(page.locator('#editContextMenu')).toBeVisible();
@@ -500,11 +524,25 @@ test.describe('metronome options', () => {
     });
   });
 
-  test('Gap click checks itself, starts the metronome, and silences every other bar', async ({
+  test('Gap click: its submenu offers Off, 1+1, 3+1, 2+2, and 1+1 silences every other bar', async ({
     page,
   }) => {
     await page.click('#metronomeOptionsAnchor');
     await page.click('#metronomeOptionsContextMenuGapClick');
+    expect(await visibleEntries(page, 'metronomeOptionsGapClickContextMenu')).toEqual([
+      'Off',
+      '1 + 1 1 bar on, 1 off',
+      '3 + 1 3 bars on, 1 off',
+      '2 + 2 2 bars on, 2 off',
+    ]);
+    await expect(page.locator('#metronomeOptionsContextMenu')).toBeVisible(); // stays up beside it
+    await page.waitForTimeout(150);
+    await page.click('#metronomeOptionsGapClickContextMenu1plus1');
+    await page.waitForTimeout(200); // both stay up a moment, with the check mark, then close
+    await expect(page.locator('#metronomeOptionsGapClickContextMenu1plus1')).toHaveClass(
+      /menuChecked/
+    );
+    await expect(page.locator('#metronomeOptionsGapClickContextMenu')).toBeVisible();
     await expect(page.locator('#metronomeOptionsContextMenuGapClick')).toHaveClass(/menuChecked/);
     await expect(page.locator('#metronome4ths')).toHaveClass(/buttonSelected/);
     await expect(page.locator('#metronomeOptionsAnchor')).toHaveClass(/selected/);
@@ -517,16 +555,31 @@ test.describe('metronome options', () => {
     });
     expect(gap).toEqual({ on: true, bars: [false, true, false, true] });
 
+    // 3+1: three bars of click, one silent
     await expect(page.locator('#metronomeOptionsContextMenu')).toBeHidden();
     await page.click('#metronomeOptionsAnchor');
-    await page.click('#metronomeOptionsContextMenuGapClick'); // and off again
+    await page.click('#metronomeOptionsContextMenuGapClick');
+    await page.waitForTimeout(150);
+    await page.click('#metronomeOptionsGapClickContextMenu3plus1');
+    expect(
+      await page.evaluate(() =>
+        [0, 1, 2, 3, 4].map((b) => window.myGrooveWriter.myGrooveUtils.isMetronomeGapBar(b))
+      )
+    ).toEqual([false, false, false, true, false]);
+
+    // and off again
+    await expect(page.locator('#metronomeOptionsContextMenu')).toBeHidden();
+    await page.click('#metronomeOptionsAnchor');
+    await page.click('#metronomeOptionsContextMenuGapClick');
+    await page.waitForTimeout(150);
+    await page.click('#metronomeOptionsGapClickContextMenuOff');
     await expect(page.locator('#metronomeOptionsContextMenuGapClick')).not.toHaveClass(
       /menuChecked/
     );
     await expect(page.locator('#metronomeOptionsAnchor')).not.toHaveClass(/selected/);
   });
 
-  test('Offset click cascades: the parent stays up, a second click closes only the submenu', async ({
+  test('Offset click cascades: the parent stays up, and on a computer a second click leaves it up', async ({
     page,
   }) => {
     const shown = (id) => page.locator('#' + id).isVisible();
@@ -537,7 +590,30 @@ test.describe('metronome options', () => {
 
     await page.click('#metronomeOptionsContextMenuOffTheOne');
     expect(await shown('metronomeOptionsContextMenu')).toBe(true);
-    expect(await shown('metronomeOptionsOffsetClickContextMenu')).toBe(false);
+    expect(await shown('metronomeOptionsOffsetClickContextMenu')).toBe(true);
+  });
+
+  test('on a computer, resting the pointer on Gap click or Offset click opens its submenu', async ({
+    page,
+  }) => {
+    const gap = page.locator('#metronomeOptionsGapClickContextMenu');
+    const offset = page.locator('#metronomeOptionsOffsetClickContextMenu');
+    await page.click('#metronomeOptionsAnchor');
+    await page.hover('#metronomeOptionsContextMenuGapClick');
+    await expect(gap).toBeVisible();
+    // into the submenu: it stays up
+    await page.hover('#metronomeOptionsGapClickContextMenu3plus1');
+    await page.waitForTimeout(300);
+    await expect(gap).toBeVisible();
+    // onto Offset click: its submenu replaces Gap click's, the options menu stays
+    await page.hover('#metronomeOptionsContextMenuOffTheOne');
+    await expect(offset).toBeVisible();
+    await expect(gap).toBeHidden();
+    await expect(page.locator('#metronomeOptionsContextMenu')).toBeVisible();
+    // onto another item: the submenu closes
+    await page.hover('#metronomeOptionsContextMenuCountIn');
+    await expect(offset).toBeHidden();
+    await expect(page.locator('#metronomeOptionsContextMenu')).toBeVisible();
   });
 
   test('choosing an offset applies it and closes both menus', async ({ page }) => {
@@ -670,6 +746,28 @@ test.describe('phones', () => {
     await expect(page.locator('#editContextMenu')).toBeHidden();
     await page.tap('#snare1');
     await expect(page.locator('#snareContextMenu')).toBeVisible();
+  });
+
+  test("a tap's sound comes a moment later; a double tap makes no sound", async ({ page }) => {
+    await loadGroove(page, GROOVE);
+    await page.evaluate(() => {
+      window.__sounds = [];
+      window.MIDI.WebAudio = window.MIDI.WebAudio || {};
+      window.MIDI.WebAudio.noteOn = (channel, note) => window.__sounds.push(note);
+    });
+    const sounds = () => page.evaluate(() => window.__sounds.slice());
+
+    await page.tap('#snare1'); // a single tap: the snare accent, after the double-tap wait
+    expect(await sounds()).toEqual([]);
+    await expect.poll(sounds, { timeout: 2000 }).toEqual([22]); // constant_OUR_MIDI_SNARE_ACCENT
+
+    await page.waitForTimeout(500);
+    await page.evaluate(() => (window.__sounds.length = 0));
+    await page.tap('#snare2');
+    await page.tap('#snare2'); // a double tap: the menu opens, and nothing sounds
+    await expect(page.locator('#snareContextMenu')).toBeVisible();
+    await page.waitForTimeout(600);
+    expect(await sounds()).toEqual([]);
   });
 
   test('a tap adds a note at once; a double tap opens its menu instead', async ({ page }) => {

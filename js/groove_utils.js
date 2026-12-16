@@ -408,26 +408,55 @@ function GrooveUtils() {
   };
 
   root.setMetronomeVolume = function (percent) {
-    root.metronomeVolume = Math.max(0, Math.min(200, Number(percent) || 0));
+    root.metronomeVolume = Math.max(5, Math.min(200, Number(percent) || 0)); // 5%: never quite silent
     if (typeof MIDI === 'undefined') return;
     MIDI.noteVolume = MIDI.noteVolume || {};
     MIDI.noteVolume[constant_OUR_MIDI_METRONOME_1] = root.metronomeVolume / 100;
     MIDI.noteVolume[constant_OUR_MIDI_METRONOME_NORMAL] = root.metronomeVolume / 100;
   };
 
+  // Gap Click's pattern: bars of click, then bars of silence ('1+1', '2+2' or '3+1')
+  root.metronomeGapClickPattern = '1+1';
+
   root.setMetronomeGapClick = function (trueElseFalse) {
     root.metronomeGapClick = trueElseFalse;
   };
 
-  // true if the click is silent in this bar of the MIDI file (barIndex counts from 0 in the file)
-  root.isMetronomeGapBar = function (barIndex) {
-    return root.metronomeGapClick && barIndex % 2 === 1;
+  root.getMetronomeGapClickPattern = function () {
+    return root.metronomeGapClickPattern;
   };
 
-  // after one pass of the groove is written into midiTrack: true if Gap Click needs a second pass in
-  // the same file (an odd number of bars), so that the file ends on a silent bar
-  root.metronomeGapClickNeedsSecondPass = function (midiTrack) {
-    return root.metronomeGapClick && (midiTrack.gsBarCount || 0) % 2 === 1;
+  root.setMetronomeGapClickPattern = function (pattern) {
+    if (/^[1-9]\+[1-9]$/.test(pattern)) root.metronomeGapClickPattern = pattern;
+  };
+
+  function gapClickBars() {
+    var parts = root.metronomeGapClickPattern.split('+');
+    return { on: Number(parts[0]), off: Number(parts[1]) };
+  }
+
+  // true if the click is silent in this bar of the MIDI file (barIndex counts from 0 in the file)
+  root.isMetronomeGapBar = function (barIndex) {
+    if (!root.metronomeGapClick) return false;
+    var bars = gapClickBars();
+    return barIndex % (bars.on + bars.off) >= bars.on;
+  };
+
+  // after one pass of the groove (barsInPass bars) is written: how many passes the file needs so that it
+  // holds whole Gap Click cycles and loops as it is (1 without Gap Click; e.g. 2 for a 1-bar groove with
+  // 1+1, 4 for a 1-bar groove with 3+1, 1 for a 4-bar groove with 2+2)
+  root.metronomeGapClickPasses = function (barsInPass) {
+    if (!root.metronomeGapClick || !barsInPass) return 1;
+    var bars = gapClickBars();
+    var cycle = bars.on + bars.off;
+    var a = barsInPass;
+    var b = cycle;
+    while (b) {
+      var t = b;
+      b = a % b;
+      a = t;
+    }
+    return cycle / a; // the cycle over gcd(bars in a pass, cycle)
   };
 
   // the MIDI builders say how many passes of the groove a file holds; loadMIDIFromURL picks it up

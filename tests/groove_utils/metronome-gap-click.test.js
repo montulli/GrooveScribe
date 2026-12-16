@@ -62,7 +62,7 @@ function perBar(midiUrl, bars) {
   const start = Math.min(...notes.map((n) => n.tick));
   const counts = Array.from({ length: bars }, () => ({ clicks: 0, silent: 0, drums: 0 }));
   for (const n of notes) {
-    const bar = Math.floor((n.tick - start + 8) / 512);
+    const bar = Math.floor((n.tick - start + 16) / 512);
     let kind = 'drums';
     if (isClick(n)) kind = 'clicks';
     else if (isSilentClick(n)) kind = 'silent';
@@ -122,6 +122,34 @@ describe('Gap Click', () => {
     gu.setMetronomeGapClick(true);
     expect(perBar(build(3), 6).map((b) => b.clicks)).toEqual([4, 0, 4, 0, 4, 0]);
     expect(perBar(build(3), 6).map((b) => b.drums)).toEqual([13, 13, 13, 13, 13, 13]);
+  });
+
+  it('3+1: three bars of click, one silent; a 1-bar groove fills the file with four passes', () => {
+    gu.setMetronomeGapClick(true);
+    gu.setMetronomeGapClickPattern('3+1');
+    expect(perBar(build(1), 4).map((b) => [b.clicks, b.silent])).toEqual([
+      [4, 0],
+      [4, 0],
+      [4, 0],
+      [0, 4],
+    ]);
+    expect(gu.metronomeGapClickPasses(1)).toBe(4);
+    expect(gu.metronomeGapClickPasses(2)).toBe(2); // a 2-bar groove: twice through
+    expect(gu.metronomeGapClickPasses(4)).toBe(1); // a 4-bar groove: once
+  });
+
+  it('2+2: two bars of click, two silent; a 3-bar groove is written four times', () => {
+    gu.setMetronomeGapClick(true);
+    gu.setMetronomeGapClickPattern('2+2');
+    expect(gu.metronomeGapClickPasses(3)).toBe(4);
+    expect(perBar(build(3), 12).map((b) => b.clicks)).toEqual([4, 4, 0, 0, 4, 4, 0, 0, 4, 4, 0, 0]);
+    expect(perBar(build(3), 12).map((b) => b.drums)).toEqual(Array(12).fill(13));
+  });
+
+  it("a pattern that is not one of the menu's is ignored", () => {
+    gu.setMetronomeGapClickPattern('3+1');
+    gu.setMetronomeGapClickPattern('oops');
+    expect(gu.getMetronomeGapClickPattern()).toBe('3+1');
   });
 
   it('the player knows how many passes the file it plays holds', () => {
