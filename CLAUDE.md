@@ -21,7 +21,7 @@ build step). A groove is encoded in the URL, rendered to sheet music as SVG
 | Command                | Expectation                                                                                                                                                                                                                                                                                                                |
 | ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `npm test`             | Vitest unit suite — **848 pass**                                                                                                                                                                                                                                                                                           |
-| `npm run test:e2e`     | Playwright golden-master + UI flows — **235 pass**. Byte-identical SVG+MIDI snapshots; this is the real proof that a refactor changed nothing functional. Finishes in <5 min by design. The `playback.spec.js` timing tests can fail on a busy or audio-less machine (no notes heard); rerun them before blaming a change. |
+| `npm run test:e2e`     | Playwright golden-master + UI flows — **236 pass**. Byte-identical SVG+MIDI snapshots; this is the real proof that a refactor changed nothing functional. Finishes in <5 min by design. The `playback.spec.js` timing tests can fail on a busy or audio-less machine (no notes heard); rerun them before blaming a change. |
 | `npm run lint`         | ESLint — **0 errors** (~29 SonarJS _warnings_ are an accepted refactor backlog, not failures)                                                                                                                                                                                                                              |
 | `npm run typecheck`    | `tsc --noEmit` checkJs via JSDoc — ~220 known errors baseline; changes should be typecheck-**neutral**                                                                                                                                                                                                                     |
 | `npm run knip`         | no unused exports/files                                                                                                                                                                                                                                                                                                    |
@@ -81,8 +81,9 @@ Pure / low-coupling core (extracted from the two big files, imported back):
 - `midiFile.js` — grooveData → MIDI (takes a GrooveUtils `gu`).
 - `abcNotation.js` — grooveData → ABC (takes `gu`).
 - `browserInfo.js` — user-agent / touch / phone probes. On touch devices a tap on a note toggles it, as a click does, and a
-  double tap (second tap on the same note within 400ms) takes the first back and opens the note's menu (`noteLeftClick`,
-  `handledAsDoubleTap` in groove_writer.js; `#musicalInput` has `touch-action: manipulation` so it doesn't zoom). Advanced
+  double tap (second tap on the same note within 300ms) takes the first back and opens the note's menu (`noteLeftClick`,
+  `handledAsDoubleTap` in groove_writer.js; a tap's preview sound waits those 300ms, so a double tap makes none;
+  `#musicalInput` has `touch-action: manipulation` so it doesn't zoom). Advanced
   Edit (Edit menu, touch devices) makes every tap open the menu; it starts off.
 - `permutations.js` — pure permutation-mode note-array generators (+ kick-array merge/filter), and the
   `&PermOpts=` code for the ticked permutation options (`encodePermutationOptions` / `decodePermutationOptions`).

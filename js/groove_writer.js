@@ -255,7 +255,15 @@ function GrooveWriter() {
     return _grid.get_sticking_state(id, returnType);
   }
 
+  // while a tap on a touch device is being handled, the note's sound is collected here instead of played
+  // (noteLeftClick plays it a moment later, unless the tap turns out to be the first of a double tap)
+  var class_tap_sounds_held = null;
+
   function play_single_note_for_note_setting(note_val) {
+    if (class_tap_sounds_held) {
+      class_tap_sounds_held.push(note_val);
+      return;
+    }
     if (MIDI.WebAudio) {
       MIDI.WebAudio.noteOn(9, note_val, constant_OUR_MIDI_VELOCITY_NORMAL, 0);
     } else if (MIDI.AudioTag) {
@@ -1472,8 +1480,9 @@ function GrooveWriter() {
   // Phones and tablets: a tap turns a note on or off at once, as a click does on a computer. A second
   // tap on the same note within DOUBLE_TAP_MS takes the first one back and opens the note's menu of
   // sounds (a right-click on a computer). The grid's state is its painted styles, so the note is put back
-  // by restoring the styles of its cell, and the undo step the first tap made is dropped.
-  var DOUBLE_TAP_MS = 400;
+  // by restoring the styles of its cell, and the undo step the first tap made is dropped. The first tap's
+  // sound waits DOUBLE_TAP_MS, so a double tap makes none (Mike heard the snare accent on every one).
+  var DOUBLE_TAP_MS = 300;
   var class_last_note_tap = null;
 
   function noteCellStyles(cell) {
@@ -1494,6 +1503,7 @@ function GrooveWriter() {
       !root.myGrooveUtils.is_touch_device()
     )
       return false;
+    window.clearTimeout(last.soundTimer); // the first tap's sound never plays
     last.styles.forEach(function (saved) {
       saved.el.style.cssText = saved.css;
     });
@@ -1529,7 +1539,19 @@ function GrooveWriter() {
     // this is a non advanced edit left click; remember the cell as it was, for a double tap
     var cell = event && event.currentTarget;
     var stylesBefore = cell && cell.querySelectorAll ? noteCellStyles(cell) : null;
-    toggleNoteFromClick(type, id);
+    var touch = Boolean(stylesBefore) && root.myGrooveUtils.is_touch_device();
+    var sounds = [];
+    if (touch) class_tap_sounds_held = sounds;
+    try {
+      toggleNoteFromClick(type, id);
+    } finally {
+      class_tap_sounds_held = null;
+    }
+    var soundTimer = null;
+    if (touch && sounds.length)
+      soundTimer = window.setTimeout(function () {
+        sounds.forEach(play_single_note_for_note_setting);
+      }, DOUBLE_TAP_MS);
     if (stylesBefore)
       class_last_note_tap = {
         type: type,
@@ -1537,6 +1559,7 @@ function GrooveWriter() {
         time: Date.now(),
         styles: stylesBefore,
         url: class_undo_stack[class_undo_stack.length - 1],
+        soundTimer: soundTimer,
       };
   };
 

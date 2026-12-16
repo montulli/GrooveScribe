@@ -672,6 +672,28 @@ test.describe('phones', () => {
     await expect(page.locator('#snareContextMenu')).toBeVisible();
   });
 
+  test("a tap's sound comes a moment later; a double tap makes no sound", async ({ page }) => {
+    await loadGroove(page, GROOVE);
+    await page.evaluate(() => {
+      window.__sounds = [];
+      window.MIDI.WebAudio = window.MIDI.WebAudio || {};
+      window.MIDI.WebAudio.noteOn = (channel, note) => window.__sounds.push(note);
+    });
+    const sounds = () => page.evaluate(() => window.__sounds.slice());
+
+    await page.tap('#snare1'); // a single tap: the snare accent, after the double-tap wait
+    expect(await sounds()).toEqual([]);
+    await expect.poll(sounds, { timeout: 2000 }).toEqual([22]); // constant_OUR_MIDI_SNARE_ACCENT
+
+    await page.waitForTimeout(500);
+    await page.evaluate(() => (window.__sounds.length = 0));
+    await page.tap('#snare2');
+    await page.tap('#snare2'); // a double tap: the menu opens, and nothing sounds
+    await expect(page.locator('#snareContextMenu')).toBeVisible();
+    await page.waitForTimeout(600);
+    expect(await sounds()).toEqual([]);
+  });
+
   test('a tap adds a note at once; a double tap opens its menu instead', async ({ page }) => {
     await loadGroove(page, GROOVE); // snare on 2 and 4 only
     const snare = () => new URL(page.url()).searchParams.get('S');
