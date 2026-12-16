@@ -116,6 +116,11 @@ if (typeof GrooveDisplay === 'undefined') {
 
     // stylesheet
     root.loadjscssfile('https://fonts.googleapis.com/css?family=Lato:400,700,300', 'css');
+    // the player's font, as in the editor
+    root.loadjscssfile(
+      'https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=swap',
+      'css'
+    );
     root.loadjscssfile('../font-awesome/4.7.0/css/font-awesome.min.css', 'css');
     root.loadjscssfile('../css/theme.css', 'css'); // the colours every stylesheet uses
     root.loadjscssfile('../css/player.css', 'css');
@@ -320,6 +325,7 @@ if (typeof GrooveDisplay === 'undefined') {
             svgReturn.svg +
             '</a>';
         else svgTarget.innerHTML = svgReturn.svg;
+        matchPlayerToMusic(svgTargetId, midiPlayerTargetId);
       };
 
       layoutFunction();
@@ -341,8 +347,50 @@ if (typeof GrooveDisplay === 'undefined') {
         myGrooveUtils.oneTimeInitializeMidi();
         addMetronomeOptionsMenu(myGrooveUtils, GrooveData);
         addReverseStickingsButton(myGrooveUtils, GrooveData, layoutFunction);
+        keepPlayerMatchedToMusic(svgTargetId, midiPlayerTargetId);
       }
     };
+
+    // The player bar spans exactly the drawn music (its staff lines), so the two line up at any width. The
+    // music can be narrower than the page: in a frame its height is capped (css/player.css), and it keeps its
+    // shape. The bar is never narrower than its controls need; its layout follows its own width (container
+    // queries in css/player.css).
+    var PLAYER_MIN_WIDTH = 330;
+    function matchPlayerToMusic(svgTargetId, midiPlayerTargetId) {
+      var svgTarget = document.getElementById(svgTargetId);
+      var player = document.getElementById(midiPlayerTargetId);
+      if (!svgTarget || !player || !player.firstElementChild) return;
+      var left = Infinity;
+      var right = -Infinity;
+      svgTarget.querySelectorAll('svg path, svg text, svg use').forEach(function (drawn) {
+        var box = drawn.getBoundingClientRect();
+        if (!box.width && !box.height) return;
+        left = Math.min(left, box.left);
+        right = Math.max(right, box.right);
+      });
+      var area = player.parentElement.getBoundingClientRect();
+      if (!isFinite(left) || !area.width) {
+        player.style.width = '';
+        player.style.marginLeft = '';
+        return;
+      }
+      var musicWidth = right - left;
+      var width = Math.min(area.width, Math.max(PLAYER_MIN_WIDTH, musicWidth));
+      // centred on the music when the controls need more room than it has, and kept inside the page
+      var offset = left - area.left - (width - musicWidth) / 2;
+      player.style.width = width + 'px';
+      player.style.marginLeft = Math.max(0, Math.min(offset, area.width - width)) + 'px';
+    }
+    function keepPlayerMatchedToMusic(svgTargetId, midiPlayerTargetId) {
+      var match = function () {
+        matchPlayerToMusic(svgTargetId, midiPlayerTargetId);
+      };
+      match();
+      window.addEventListener('resize', match);
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(match);
+      if (typeof ResizeObserver === 'function')
+        new ResizeObserver(match).observe(document.getElementById(svgTargetId));
+    }
 
     // The player's reverse-stickings button, for a groove with R/L stickings: each click swaps
     // every R and L in the stickings and redraws the music; the button is lit while reversed.

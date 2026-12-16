@@ -232,6 +232,11 @@ if (window.AudioContext || window.webkitAudioContext) (function () {
 			source.gainNode = ctx.createGainNode();
 		}
 		var value = (velocity / 127) * (masterVolume / 127) * 2 - 1;
+		// GrooveScribe patch: MIDI.noteVolume[note] (0 to 2; none = 1) scales one note's loudness, so the
+		// metronome's click volume is set apart from the drums. The source sounds both directly and
+		// through the gain node, so its loudness is 1 + gain: scale that.
+		var noteScale = MIDI.noteVolume && MIDI.noteVolume[note];
+		if (noteScale !== undefined) value = noteScale * (1 + value) - 1;
 		source.gainNode.connect(ctx.destination);
 		source.gainNode.gain.value = Math.max(-1, value);
 		source.connect(source.gainNode);

@@ -74,7 +74,7 @@
 			<li><b>Click</b> a note to turn it on; click it again to turn it off. A snare note turns on as an accent.</li>
 			<li><b>Right-click</b> a note for its menu of special notes: Hi-Hat open, accent, crash, ride, ride bell, cow bell, stacker and click; snare accent, ghost, cross stick, buzz and flam; kick and Hi-Hat foot.</li>
 			<li>Hold <kbd>Ctrl</kbd> and move the mouse across notes to turn a whole run <b>on</b>. Hold <kbd>Alt</kbd> and move across them to turn them <b>off</b>.</li>
-			<li>On a touch screen there is no right-click: use <b>Advanced Edit</b> (see <a href="#touch">Phones &amp; tablets</a>).</li>
+			<li>On a touch screen there is no right-click: double-tap the note instead (see <a href="#touch">Phones &amp; tablets</a>).</li>
 		</ul>
 
 		<h3>Row labels</h3>
@@ -133,7 +133,9 @@
 			<tr><th>Option</th><th>What it does</th></tr>
 			<tr><td>Metronome only</td><td>Plays just the metronome and mutes the groove when you press play. Turning it on with the metronome off switches the metronome to 4th. Turning the metronome off also turns this off.</td></tr>
 			<tr><td>Auto speed up</td><td>Gradually raises the tempo while you play. In the dialog, set <b>Amount in BPM</b> and <b>Interval in minutes</b>: the tempo rises by that many BPM every interval. With <b>Keep increasing after the first interval</b> ticked it carries on indefinitely; with it unticked it stops once it has gone up by the amount once. <b>Cancel</b> leaves the option off.</td></tr>
-			<tr><td>Count it in</td><td>When you press play, plays one measure of clicks (a distinct sound on the 1) before the groove starts.</td></tr>
+			<tr><td>Count in</td><td>When you press play, plays one measure of clicks (a distinct sound on the 1) before the groove starts.</td></tr>
+			<tr><td>Gap click</td><td>The metronome plays for one measure, then is silent for one measure, and so on while the groove loops, so you can check that you keep time on your own. The beats still light up in the silent measures. Turning it on with the metronome off switches the metronome to 4th. The embedded player&rsquo;s Options menu has it too.</td></tr>
+			<tr><td>Volume</td><td>A slider at the bottom of the menu: makes the metronome louder or softer than the drums, from silent (0%) to twice as loud (200%). It changes at once, even while the groove plays. The embedded player&rsquo;s Options menu has it too.</td></tr>
 			<tr><td>Offset click</td><td>Moves the metronome&rsquo;s accent so the pattern starts on the &ldquo;e&rdquo;, the &ldquo;&amp;&rdquo; or the &ldquo;a&rdquo; instead of the 1 (in triplets, the second or third note of the beat). <b>Rotate through</b> moves it to the next position each time the groove loops. Choose <b>Start on &ldquo;1&rdquo;</b> to go back to normal.</td></tr>
 		</table>
 		</div>
@@ -174,7 +176,7 @@
 		<ul>
 			<li><b>Kick Drum:</b> you write the Hi-Hat and snare; GrooveScribe steps the kick drum through the combinations. The kick row is hidden because it is generated for you. Any Hi-Hat foot notes you wrote are kept.</li>
 			<li><b>Snare Drum:</b> you write the Hi-Hat and kick; GrooveScribe steps the snare through the combinations. The snare row is hidden.</li>
-			<li><b>Stepped Hats:</b> you write the Hi-Hat, snare and kick; GrooveScribe steps the Hi-Hat foot (the left foot) through the combinations. Your kicks are kept; any Hi-Hat foot notes you wrote are replaced by the permutation, and hidden from the kick row while it is on (clicking a kick there leaves them be). They come back when you turn the permutation off.</li>
+			<li><b>Hi-Hat Foot:</b> you write the Hi-Hat, snare and kick; GrooveScribe steps the Hi-Hat foot (the left foot) through the combinations. Your kicks are kept; any Hi-Hat foot notes you wrote are replaced by the permutation, and hidden from the kick row while it is on (clicking a kick there leaves them be). They come back when you turn the permutation off.</li>
 			<li><b>None:</b> back to normal editing.</li>
 		</ul>
 		<p>Turning a permutation on closes all measures except the first. <b>Undo</b> restores them.</p>
@@ -187,7 +189,7 @@
 			<li><b>Singles, Doubles, Triples, Downbeats/Upbeats, Quads:</b> the different permutation sections. Downbeats/Upbeats and Quads are not available in triplet subdivisions.</li>
 			<li><b>Use Accent Grid</b> (snare): plays all the 16th notes on the snare and accents the permutation pattern.</li>
 			<li><b>Simplify multiple kicks</b> (kick): skips the kick on the &ldquo;1&rdquo; and &ldquo;1e&rdquo; when it directly follows a kick on the &ldquo;4a&rdquo; of the previous measure. This usually flows better when you play the whole pattern through.</li>
-			<li><b>Simplify multiple hi-hats</b> (stepped hats): the same for the Hi-Hat foot.</li>
+			<li><b>Simplify multiple hi-hats</b> (Hi-Hat Foot): the same for the Hi-Hat foot.</li>
 		</ul>
 	</section>
 
@@ -235,8 +237,9 @@
 	<section id="touch">
 		<h2>Phones &amp; tablets</h2>
 		<ul>
-			<li>Touch screens have no right-click, so GrooveScribe has <b>Advanced Edit</b>. When it is on, tapping a note opens the same menu of special notes that right-click gives on a computer. It is in <span class="menu-path">Edit</span> and shows a green check when it is on.</li>
-			<li><b>On a phone Advanced Edit starts switched on.</b> Switch it off in the same menu if you would rather tap to turn notes on and off.</li>
+			<li><b>Tap</b> a note to turn it on or off, as a click does on a computer.</li>
+			<li><b>Double-tap</b> a note for its menu of special notes (accents, ghost notes, flams, open Hi-Hat and so on), the same menu that right-click gives on a computer.</li>
+			<li>If you would rather every tap opened that menu, turn on <b>Advanced Edit</b> in <span class="menu-path">Edit</span> (it shows a green check when it is on).</li>
 			<li>The menu works the same way on every screen size. On a narrow screen its submenus may open over the main menu rather than beside it; tap outside to close them.</li>
 			<li>On iPhone and iPad, the sound plays even when the silent switch is on.</li>
 		</ul>

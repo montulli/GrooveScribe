@@ -240,6 +240,38 @@ test.describe('metronome options menu', () => {
     expect(errors, errors.join('\n')).toEqual([]);
   });
 
+  test('Gap Click checks itself and turns the metronome on', async ({ page }) => {
+    await openExpanded(page, GROOVE + '&MetronomeFreq=0');
+    await expect(metronome(page)).not.toHaveClass(/selected/);
+    await options(page).click();
+    const gapClick = page.locator('[data-gap-click]');
+    await expect(gapClick).toHaveText('Gap Click');
+    await gapClick.click();
+    await expect(gapClick).toHaveClass(/checked/);
+    await expect(metronome(page)).toHaveClass(/selected/);
+    await expect(options(page)).toHaveClass(/selected/);
+    await gapClick.click(); // and off again; the metronome stays on
+    await expect(gapClick).not.toHaveClass(/checked/);
+    await expect(options(page)).not.toHaveClass(/selected/);
+    await expect(metronome(page)).toHaveClass(/selected/);
+  });
+
+  test('Click volume sets the click apart from the drums and lights the Options button', async ({
+    page,
+  }) => {
+    await openExpanded(page);
+    await options(page).click();
+    const slider = page.locator('.metronomeVolume');
+    await expect(page.locator('.metronomeVolumeOutput')).toHaveText('100%');
+    await slider.fill('150');
+    await expect(page.locator('.metronomeVolumeOutput')).toHaveText('150%');
+    await expect(page.locator('.metronomeOptionsMenu')).toBeVisible();
+    await expect(options(page)).toHaveClass(/selected/);
+    expect(
+      await page.evaluate(() => [window.MIDI.noteVolume[76], window.MIDI.noteVolume[38]])
+    ).toEqual([1.5, undefined]);
+  });
+
   test('the metronome starts on, at 1/4 notes', async ({ page }) => {
     await openExpanded(page);
     await expect(metronome(page)).toHaveClass(/selected/);
@@ -302,5 +334,83 @@ test.describe('metronome options menu', () => {
     await expect.poll(async () => Number(await tempo()), { timeout: 15000 }).toBeGreaterThan(200);
     await page.click('[id^="midiPlayImage"]');
     expect(errors, errors.join('\n')).toEqual([]);
+  });
+});
+
+test.describe('the compact player', () => {
+  const WITH_STICKINGS =
+    '?TimeSig=4/4&Div=16&Title=Rock%20Groove&Tempo=90&Measures=1' +
+    '&H=|x-x-x-x-x-x-x-x-|&S=|----O-------O---|&K=|o-------o-o-----|&Stickings=|R-R-R-R-R-R-R-R-|';
+  const layout = (page) =>
+    page.evaluate(() => {
+      const box = (sel) => document.querySelector(sel).getBoundingClientRect();
+      const time = document.querySelector('.MIDIPlayTime');
+      // how far the drawn music reaches (its staff lines)
+      let left = Infinity;
+      let right = -Infinity;
+      document.querySelectorAll('.svgTarget svg path').forEach((drawn) => {
+        const r = drawn.getBoundingClientRect();
+        if (!r.width && !r.height) return;
+        left = Math.min(left, r.left);
+        right = Math.max(right, r.right);
+      });
+      const bar = box('.playerControl');
+      return {
+        barHeight: Math.round(box('.playerControlsRow').height),
+        barBottom: bar.bottom,
+        barMatchesMusic: Math.abs(bar.left - left) <= 1 && Math.abs(bar.right - right) <= 1,
+        bpmAndSwingOneRow:
+          Math.round(box('.tempoInput').top) === Math.round(box('.swingInput').top),
+        sliderWidths: [box('.tempoInput').width, box('.swingInput').width],
+        timeShown: getComputedStyle(time).display !== 'none',
+        scrollsSideways: document.scrollingElement.scrollWidth > window.innerWidth,
+      };
+    });
+
+  // the Share box's embed code puts the player in a frame 240px tall: there the music is at most ~600px
+  // wide (its height is capped), so the bar is too and BPM and Swing stack; a taller page draws the music
+  // (and the bar) wider, with BPM and Swing on one row
+  for (const [width, height, oneRow, timeShown] of [
+    [1600, 240, false, true],
+    [900, 240, false, true],
+    [390, 240, false, false],
+    [1400, 900, true, true],
+  ]) {
+    test(`at ${width} x ${height} the bar spans the music, sliders ${oneRow ? 'on one row' : 'stacked'}`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height });
+      await page.goto('/GrooveEmbed.html' + WITH_STICKINGS);
+      await page.waitForSelector('svg', { timeout: 15000 });
+      await expect.poll(async () => (await layout(page)).barMatchesMusic).toBe(true);
+      const l = await layout(page);
+      expect(l.barHeight).toBe(52);
+      expect(l.barBottom).toBeLessThanOrEqual(height); // the music never pushes the player out of view
+      expect(l.bpmAndSwingOneRow).toBe(oneRow);
+      expect(l.timeShown).toBe(timeShown);
+      expect(l.scrollsSideways).toBe(false);
+      for (const w of l.sliderWidths) expect(w).toBeGreaterThan(100);
+    });
+  }
+
+  test('the reverse-stickings button is a swap icon (two arrows), grey off and green on', async ({
+    page,
+  }) => {
+    await page.goto('/GrooveEmbed.html' + WITH_STICKINGS);
+    await page.waitForSelector('svg', { timeout: 15000 });
+    const button = page.locator('.midiReverseStickings');
+    const icon = () =>
+      button.evaluate((b) => ({
+        arrows: b.querySelectorAll('svg path.reverseArrows').length,
+        letters: b.querySelectorAll('svg text').length,
+        stroke: getComputedStyle(b.querySelector('path')).stroke,
+      }));
+    const off = await icon();
+    expect(off).toMatchObject({ arrows: 2, letters: 0 });
+    await button.click();
+    const on = await icon();
+    expect(on.stroke).not.toBe(off.stroke);
+    await button.click();
+    expect((await icon()).stroke).toBe(off.stroke);
   });
 });

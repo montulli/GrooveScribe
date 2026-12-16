@@ -51,7 +51,7 @@ export async function openMenu(page) {
   if (!open) await page.click('#hamburgerButton');
 }
 
-// Open one of the menu's cascading groups (editAnchor, displayAnchor,
+// Open one of the menu's cascading groups (editAnchor, displayAnchor, drumKitAnchor,
 // shareExportAnchor, permutationAnchor, groovesAnchor, helpAnchor).
 export async function openGroup(page, anchorId) {
   await openMenu(page);

@@ -790,7 +790,7 @@ function GrooveWriter() {
   };
 
   // Drum kit (Standard / Jazz / Rock): switch the player's sounds (js/drumKit.js), mark the chosen kit's
-  // top-bar button and Display-menu item, and keep it in the URL (&Kit=) unless told not to.
+  // top-bar button and Drum kit menu item, and keep it in the URL (&Kit=) unless told not to.
   root.setDrumKit = function (kit, dontUpdateURL) {
     var chosen = _setDrumKit(kit);
     constant_DRUM_KITS.forEach(function (name) {
@@ -900,6 +900,8 @@ function GrooveWriter() {
   root.metronomeOptionsMenuSetSelectedState = function () {
     if (
       root.myGrooveUtils.getMetronomeSolo() ||
+      root.myGrooveUtils.getMetronomeGapClick() ||
+      root.myGrooveUtils.getMetronomeVolume() != 100 ||
       class_metronome_auto_speed_up_active ||
       class_metronome_count_in_active ||
       root.myGrooveUtils.getMetronomeOffsetClickStart() != '1'
@@ -912,7 +914,31 @@ function GrooveWriter() {
     }
   };
 
+  // the Options menu's Click volume slider: the click louder or softer than the drums, at once
+  root.setMetronomeVolume = function (percent) {
+    root.myGrooveUtils.setMetronomeVolume(percent);
+    var output = document.getElementById('metronomeVolumeOutput');
+    if (output) output.textContent = root.myGrooveUtils.getMetronomeVolume() + '%';
+    root.metronomeOptionsMenuSetSelectedState();
+  };
+
+  // Metronome only, Count in, Gap click and the Offset click choices: the menu (and the Offset click
+  // submenu) stays up for a moment after one is chosen, so the check mark can be seen coming on (or going
+  // off), then closes. (Their clicks stop at the item, so the page's close-on-click doesn't shut the menu
+  // at once; another choice meanwhile restarts the wait.)
+  var METRONOME_OPTIONS_CLOSE_DELAY_MS = 500;
+  var class_metronome_options_close_timer = null;
+  function closeMetronomeOptionsSoon() {
+    window.clearTimeout(class_metronome_options_close_timer);
+    class_metronome_options_close_timer = window.setTimeout(function () {
+      var shown = /** @type {HTMLElement | false} */ (root.myGrooveUtils.visible_context_menu);
+      if (shown && /^metronomeOptions/.test(shown.id)) root.myGrooveUtils.hideContextMenu(shown);
+    }, METRONOME_OPTIONS_CLOSE_DELAY_MS);
+  }
+
   root.metronomeOptionsMenuPopupClick = function (option_type) {
+    if (option_type === 'Solo' || option_type === 'CountIn' || option_type === 'GapClick')
+      closeMetronomeOptionsSoon();
     switch (option_type) {
       case 'Solo':
         var current = root.myGrooveUtils.getMetronomeSolo();
@@ -924,6 +950,19 @@ function GrooveWriter() {
           root.myGrooveUtils.setMetronomeSolo(false);
           addOrRemoveKeywordFromClassById('metronomeOptionsContextMenuSolo', 'menuChecked', false);
         }
+        root.myGrooveUtils.midiNoteHasChanged(); // if playing need to refresh
+        break;
+
+      case 'GapClick':
+        // one bar of click, one bar without: turns the metronome on (1/4 notes) if it is off
+        var gapClickOn = !root.myGrooveUtils.getMetronomeGapClick();
+        root.myGrooveUtils.setMetronomeGapClick(gapClickOn);
+        addOrRemoveKeywordFromClassById(
+          'metronomeOptionsContextMenuGapClick',
+          'menuChecked',
+          gapClickOn
+        );
+        if (gapClickOn && root.getMetronomeFrequency() === 0) root.setMetronomeFrequency(4);
         root.myGrooveUtils.midiNoteHasChanged(); // if playing need to refresh
         break;
 
@@ -1020,7 +1059,9 @@ function GrooveWriter() {
     root.metronomeOptionsMenuSetSelectedState();
   };
 
-  root.metronomeOptionsMenuOffsetClickPopupClick = function (option_type) {
+  // notFromMenu: a reset by the editor, not a choice in the menu (no closing of whatever menu is open)
+  root.metronomeOptionsMenuOffsetClickPopupClick = function (option_type, notFromMenu) {
+    if (!notFromMenu) closeMetronomeOptionsSoon();
     root.myGrooveUtils.setMetronomeOffsetClickStart(option_type);
 
     // clear other and select
@@ -1052,7 +1093,7 @@ function GrooveWriter() {
 
   root.resetMetronomeOptionsMenuOffsetClick = function () {
     // call with the default option
-    root.metronomeOptionsMenuOffsetClickPopupClick('1');
+    root.metronomeOptionsMenuOffsetClickPopupClick('1', true);
   };
 
   function setupPermutationMenu() {
@@ -1428,25 +1469,75 @@ function GrooveWriter() {
     return false;
   };
 
+  // Phones and tablets: a tap turns a note on or off at once, as a click does on a computer. A second
+  // tap on the same note within DOUBLE_TAP_MS takes the first one back and opens the note's menu of
+  // sounds (a right-click on a computer). The grid's state is its painted styles, so the note is put back
+  // by restoring the styles of its cell, and the undo step the first tap made is dropped.
+  var DOUBLE_TAP_MS = 400;
+  var class_last_note_tap = null;
+
+  function noteCellStyles(cell) {
+    return [cell].concat(Array.from(cell.querySelectorAll('*'))).map(function (el) {
+      return { el: el, css: el.style.cssText };
+    });
+  }
+
+  // true (and the menu opened) if this tap is the second of a double tap on the same note
+  function handledAsDoubleTap(event, type, id) {
+    var last = class_last_note_tap;
+    class_last_note_tap = null;
+    if (
+      !last ||
+      last.type !== type ||
+      last.id !== id ||
+      Date.now() - last.time > DOUBLE_TAP_MS ||
+      !root.myGrooveUtils.is_touch_device()
+    )
+      return false;
+    last.styles.forEach(function (saved) {
+      saved.el.style.cssText = saved.css;
+    });
+    if (class_undo_stack.length > 1 && class_undo_stack[class_undo_stack.length - 1] === last.url)
+      class_undo_stack.pop();
+    updateSheetMusic();
+    root.noteRightClick(event, type, id);
+    return true;
+  }
+
+  // a plain click or tap: turn the note on or off (a sticking steps R, L, both, off)
+  function toggleNoteFromClick(type, id) {
+    var info = INSTRUMENTS[type];
+    if (type == 'sticking') {
+      sticking_rotate_state(id);
+    } else if (type == 'kick' && hidesHiHatFoot()) {
+      setKickKeepingHiddenFoot(id, !kickIsOn(id), true);
+    } else if (info) {
+      info.set(id, info.isOn(id) ? 'off' : info.onState, true);
+    } else {
+      console.log('Bad case in noteLeftClick: ' + type);
+    }
+    updateSheetMusic();
+  }
+
   root.noteLeftClick = function (event, type, id) {
     // use a popup if advanced edit is on
     if (class_advancedEditIsOn === true) {
       root.noteRightClick(event, type, id);
-    } else {
-      // this is a non advanced edit left click
-      var info = INSTRUMENTS[type];
-      if (type == 'sticking') {
-        sticking_rotate_state(id);
-      } else if (type == 'kick' && hidesHiHatFoot()) {
-        setKickKeepingHiddenFoot(id, !kickIsOn(id), true);
-      } else if (info) {
-        info.set(id, info.isOn(id) ? 'off' : info.onState, true);
-      } else {
-        console.log('Bad case in noteLeftClick: ' + type);
-      }
-
-      updateSheetMusic();
+      return;
     }
+    if (handledAsDoubleTap(event, type, id)) return;
+    // this is a non advanced edit left click; remember the cell as it was, for a double tap
+    var cell = event && event.currentTarget;
+    var stylesBefore = cell && cell.querySelectorAll ? noteCellStyles(cell) : null;
+    toggleNoteFromClick(type, id);
+    if (stylesBefore)
+      class_last_note_tap = {
+        type: type,
+        id: id,
+        time: Date.now(),
+        styles: stylesBefore,
+        url: class_undo_stack[class_undo_stack.length - 1],
+      };
   };
 
   root.notePopupClick = function (type, new_setting) {
@@ -1759,7 +1850,8 @@ function GrooveWriter() {
     );
   }
 
-  function createMidiUrlFromClickableUI(MIDI_type) {
+  // write one pass of the groove (every measure, or every permutation section) into midiTrack
+  function writeMidiPassFromClickableUI(midiTrack, MIDI_type) {
     var Sticking_Array = get_empty_note_array_in_32nds();
     var HH_Array = get_empty_note_array_in_32nds();
     var Snare_Array = get_empty_note_array_in_32nds();
@@ -1787,13 +1879,6 @@ function GrooveWriter() {
       0
     );
     muteArrayFromClickableUI(Sticking_Array, HH_Array, Snare_Array, Kick_Array, Toms_Array, 0);
-
-    var midiFile = new Midi.File();
-    var midiTrack = new Midi.Track();
-    midiFile.addTrack(midiTrack);
-
-    midiTrack.setTempo(root.myGrooveUtils.getTempo());
-    midiTrack.setInstrument(0, 0x13);
 
     var swing_percentage = root.myGrooveUtils.getSwing() / 100;
 
@@ -1933,8 +2018,27 @@ function GrooveWriter() {
         }
         break;
     }
+  }
+
+  function createMidiUrlFromClickableUI(MIDI_type) {
+    var midiFile = new Midi.File();
+    var midiTrack = new Midi.Track();
+    midiFile.addTrack(midiTrack);
+
+    midiTrack.setTempo(root.myGrooveUtils.getTempo());
+    midiTrack.setInstrument(0, 0x13);
+
+    writeMidiPassFromClickableUI(midiTrack, MIDI_type);
+    // Gap Click with an odd number of bars: a second pass in the same file, which then holds the clicking
+    // and the silent halves of the pattern and loops without being rebuilt
+    var passes = 1;
+    if (root.myGrooveUtils.metronomeGapClickNeedsSecondPass(midiTrack)) {
+      writeMidiPassFromClickableUI(midiTrack, MIDI_type);
+      passes = 2;
+    }
 
     var midi_url = 'data:audio/midi;base64,' + btoa(midiFile.toBytes());
+    root.myGrooveUtils.noteMidiFileBuilt(midi_url, passes);
 
     return midi_url;
   }
@@ -2768,6 +2872,10 @@ function GrooveWriter() {
     class_permutation_options_by_type = {};
     class_note_memory = null;
     class_number_of_measures = numberOfMeasures;
+    // a new groove: the old one's title and comment go (a tester's report); the author is kept (that is
+    // usually the person writing), as are the tempo, swing, drum kit and metronome
+    /** @type {HTMLInputElement} */ (document.getElementById('tuneTitle')).value = '';
+    /** @type {HTMLInputElement} */ (document.getElementById('tuneComments')).value = '';
     root.expandAuthoringViewWhenNecessary(class_notes_per_measure, class_number_of_measures);
     var empty = root.myGrooveUtils.GetEmptyGroove(
       class_notes_per_measure,
@@ -3085,12 +3193,6 @@ function GrooveWriter() {
       setTimeout(function () {
         window.scrollTo(0, 1);
       }, 1000);
-    }
-
-    // On a phone, start with Advanced Edit on (tap a note for its menu, rather than a plain tap
-    // toggling it)
-    if (root.myGrooveUtils.is_mobile_phone() && !class_advancedEditIsOn) {
-      root.toggleAdvancedEdit();
     }
 
     // get updates when the tempo changes

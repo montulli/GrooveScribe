@@ -97,6 +97,8 @@ function buildMenuFixtures() {
     <ul id="editContextMenu" class="list"></ul>
     <span id="displayAnchor"></span>
     <ul id="displayContextMenu" class="list"></ul>
+    <span id="drumKitAnchor"></span>
+    <ul id="drumKitContextMenu" class="list"></ul>
     <span id="shareExportAnchor"></span>
     <ul id="shareExportContextMenu" class="list"></ul>
 
@@ -187,6 +189,7 @@ describe('anchor openers', () => {
   it.each([
     ['editContextMenu', 'editAnchor'],
     ['displayContextMenu', 'displayAnchor'],
+    ['drumKitContextMenu', 'drumKitAnchor'],
     ['shareExportContextMenu', 'shareExportAnchor'],
   ])('menuGroupClick(%s) shows that submenu', (menuId, itemId) => {
     gw.menuGroupClick(menuId, itemId);
