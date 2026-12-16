@@ -225,7 +225,7 @@
 				<li class="metronomeOptionsContextMenuItem" id="metronomeOptionsContextMenuGapClick"  onclick='event.stopPropagation(); myGrooveWriter.metronomeOptionsMenuPopupClick("GapClick");' title="One bar of metronome, then one bar without">Gap click</li>
 				<li class="metronomeOptionsContextMenuItem menuCascade" id="metronomeOptionsContextMenuOffTheOne" onclick='myGrooveWriter.metronomeOptionsMenuPopupClick("OffTheOne");' title="Click on the e, &, or a">Offset click</li>
 				<!-- a slider: clicks on it must not close the menu -->
-				<li class="metronomeVolumeItem" id="metronomeOptionsContextMenuVolume" onclick="event.stopPropagation();" title="How loud the click is, apart from the drums"><label for="metronomeVolumeSlider">Volume</label><input type="range" id="metronomeVolumeSlider" min="0" max="200" step="5" value="100" oninput="myGrooveWriter.setMetronomeVolume(this.value);"><output id="metronomeVolumeOutput" for="metronomeVolumeSlider">100%</output></li>
+				<li class="metronomeVolumeItem" id="metronomeOptionsContextMenuVolume" onclick="event.stopPropagation();" title="How loud the click is, apart from the drums"><label for="metronomeVolumeSlider">Volume</label><input type="range" id="metronomeVolumeSlider" min="5" max="200" step="5" value="100" oninput="myGrooveWriter.setMetronomeVolume(this.value);"><output id="metronomeVolumeOutput" for="metronomeVolumeSlider">100%</output></li>
 				<!--
 				<li id="metronomeOptionsContextMenuDropper"   onclick='myGrooveWriter.metronomeOptionsMenuPopupClick("Dropper")'  >Beat Dropper</li>
 				-->

@@ -408,7 +408,7 @@ function GrooveUtils() {
   };
 
   root.setMetronomeVolume = function (percent) {
-    root.metronomeVolume = Math.max(0, Math.min(200, Number(percent) || 0));
+    root.metronomeVolume = Math.max(5, Math.min(200, Number(percent) || 0)); // 5%: never quite silent
     if (typeof MIDI === 'undefined') return;
     MIDI.noteVolume = MIDI.noteVolume || {};
     MIDI.noteVolume[constant_OUR_MIDI_METRONOME_1] = root.metronomeVolume / 100;

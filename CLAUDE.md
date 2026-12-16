@@ -168,7 +168,7 @@ Entry/support: `main.js` (index.html bootstrap, wires `window.myGrooveWriter` et
   `MIDI.WebAudio.reloadInstrument(instrument, callback)` re-decodes `MIDI.Soundfont[instrument]` and swaps all
   its buffers at once (drum kits, `js/drumKit.js`); `tests-e2e/ui.spec.js` ("drum kit") guards it. Its WebAudio
   `noteOn` also reads `MIDI.noteVolume[note]` (0 to 2) to scale one note's loudness: the metronome Options' **Click
-  volume** slider (editor and embed player; `GrooveUtils.setMetronomeVolume`, 0-200%) sets it for the two click notes,
+  volume** slider (editor and embed player; `GrooveUtils.setMetronomeVolume`, 5-200%) sets it for the two click notes,
   so the click changes at once, apart from the drums, without touching the MIDI file.
 - **Stylesheets (`css/`):** `theme.css` (colours), `player.css` (the MIDI player + sheet-music display; used by the
   editor _and_ the embed pages), `editor.css` (the editor page: frame, note grid, popups, share box, print),
