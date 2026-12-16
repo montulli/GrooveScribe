@@ -976,11 +976,13 @@ div.navMenu li,
 /* the metronome Options menus: the check mark on an option that is on is the app's green (white on the
    highlighted row, where green on blue would be hard to see) */
 #metronomeOptionsContextMenu .menuChecked:before,
+#metronomeOptionsGapClickContextMenu .menuChecked:before,
 #metronomeOptionsOffsetClickContextMenu .menuChecked:before,
 #metronomeOptionsOffsetClickForTripletsContextMenu .menuChecked:before {
   color: var(--ml-go-hover);
 }
 #metronomeOptionsContextMenu .menuChecked:hover:before,
+#metronomeOptionsGapClickContextMenu .menuChecked:hover:before,
 #metronomeOptionsOffsetClickContextMenu .menuChecked:hover:before,
 #metronomeOptionsOffsetClickForTripletsContextMenu .menuChecked:hover:before {
   color: var(--ml-paper);
@@ -1022,7 +1024,9 @@ div.navMenu li.grooveListHeaderLI {
   padding: 12px 14px 4px;
   line-height: 1.4;
   background: transparent;
-  color: var(--ml-text-muted);
+  color: var(
+    --ml-accent-hover
+  ); /* the categories (Rock grooves ... Foot Ostinatos) in the app's blue */
   font-size: 12px;
   font-weight: 600;
   letter-spacing: 1px;

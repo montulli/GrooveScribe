@@ -20,8 +20,8 @@ build step). A groove is encoded in the URL, rendered to sheet music as SVG
 
 | Command                | Expectation                                                                                                                                                                                                                                                                                                                |
 | ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `npm test`             | Vitest unit suite — **848 pass**                                                                                                                                                                                                                                                                                           |
-| `npm run test:e2e`     | Playwright golden-master + UI flows — **235 pass**. Byte-identical SVG+MIDI snapshots; this is the real proof that a refactor changed nothing functional. Finishes in <5 min by design. The `playback.spec.js` timing tests can fail on a busy or audio-less machine (no notes heard); rerun them before blaming a change. |
+| `npm test`             | Vitest unit suite — **851 pass**                                                                                                                                                                                                                                                                                           |
+| `npm run test:e2e`     | Playwright golden-master + UI flows — **238 pass**. Byte-identical SVG+MIDI snapshots; this is the real proof that a refactor changed nothing functional. Finishes in <5 min by design. The `playback.spec.js` timing tests can fail on a busy or audio-less machine (no notes heard); rerun them before blaming a change. |
 | `npm run lint`         | ESLint — **0 errors** (~29 SonarJS _warnings_ are an accepted refactor backlog, not failures)                                                                                                                                                                                                                              |
 | `npm run typecheck`    | `tsc --noEmit` checkJs via JSDoc — ~220 known errors baseline; changes should be typecheck-**neutral**                                                                                                                                                                                                                     |
 | `npm run knip`         | no unused exports/files                                                                                                                                                                                                                                                                                                    |
@@ -38,6 +38,9 @@ prove it with the golden-master E2E, not by eyeballing.
   `master` unless the user names another base branch.
 - Commit there, push the branch (`git push -u origin <branch>`), and open a PR into `master`
   (`gh pr create --base master`); the PR is how the change gets merged.
+- **Open a pull request only when the user asks for one**, each time: finishing or pushing a change is not a request,
+  and the reviewer is not to be bothered with small changes. While a PR from a branch is open, every push to that
+  branch joins it, so ask before pushing more work there (or open PRs from a separate snapshot branch).
 - If the working tree is on `master` when changes are ready to commit, create the feature branch first:
   the uncommitted changes move to it.
 - Enforced by a PreToolUse hook (`.claude/hooks/protect-master.mjs`, registered in `.claude/settings.json`)
@@ -81,8 +84,9 @@ Pure / low-coupling core (extracted from the two big files, imported back):
 - `midiFile.js` — grooveData → MIDI (takes a GrooveUtils `gu`).
 - `abcNotation.js` — grooveData → ABC (takes `gu`).
 - `browserInfo.js` — user-agent / touch / phone probes. On touch devices a tap on a note toggles it, as a click does, and a
-  double tap (second tap on the same note within 400ms) takes the first back and opens the note's menu (`noteLeftClick`,
-  `handledAsDoubleTap` in groove_writer.js; `#musicalInput` has `touch-action: manipulation` so it doesn't zoom). Advanced
+  double tap (second tap on the same note within 300ms) takes the first back and opens the note's menu (`noteLeftClick`,
+  `handledAsDoubleTap` in groove_writer.js; a tap's preview sound waits those 300ms, so a double tap makes none;
+  `#musicalInput` has `touch-action: manipulation` so it doesn't zoom). Advanced
   Edit (Edit menu, touch devices) makes every tap open the menu; it starts off.
 - `permutations.js` — pure permutation-mode note-array generators (+ kick-array merge/filter), and the
   `&PermOpts=` code for the ticked permutation options (`encodePermutationOptions` / `decodePermutationOptions`).
@@ -97,7 +101,8 @@ Pure / low-coupling core (extracted from the two big files, imported back):
 - `viewHtml.js` — pure HTML string builders (staff container, permutation-options menu, the note/row-label context menus that `main.js` fills into `#noteMenusSlot`).
 - `hamburgerMenu.js` — the top-bar hamburger menu and its dialogs (Groove Setup, Auto Speed Up): open/close,
   staged Done/Cancel, and mirroring GrooveWriter state into the dropdowns. Markup lives in `index.html`,
-  styling in `css/nav.css`. Its Templates submenu (edit mode) calls `GrooveWriter.startBlankGroove(n)`: a blank
+  styling in `css/nav.css`. On computers its cascading items also open their submenus when the pointer rests on them
+  for 150ms (`addSubmenuHover`). Its Templates submenu (edit mode) calls `GrooveWriter.startBlankGroove(n)`: a blank
   groove of 1 / 2 / 4 / 8 / 12 / 16 measures keeping the time signature and subdivision (permutation mode off; the old
   groove's title and comment cleared, the author kept; undoable).
 - `sidebarNav.js` — the time signature + subdivision sidebar (`#divisionSidebar`, edit mode; hidden at 900px wide or 500px tall and below;
@@ -164,7 +169,7 @@ Entry/support: `main.js` (index.html bootstrap, wires `window.myGrooveWriter` et
   `MIDI.WebAudio.reloadInstrument(instrument, callback)` re-decodes `MIDI.Soundfont[instrument]` and swaps all
   its buffers at once (drum kits, `js/drumKit.js`); `tests-e2e/ui.spec.js` ("drum kit") guards it. Its WebAudio
   `noteOn` also reads `MIDI.noteVolume[note]` (0 to 2) to scale one note's loudness: the metronome Options' **Click
-  volume** slider (editor and embed player; `GrooveUtils.setMetronomeVolume`, 0-200%) sets it for the two click notes,
+  volume** slider (editor and embed player; `GrooveUtils.setMetronomeVolume`, 5-200%) sets it for the two click notes,
   so the click changes at once, apart from the drums, without touching the MIDI file.
 - **Stylesheets (`css/`):** `theme.css` (colours), `player.css` (the MIDI player + sheet-music display; used by the
   editor _and_ the embed pages), `editor.css` (the editor page: frame, note grid, popups, share box, print),
@@ -206,13 +211,15 @@ Entry/support: `main.js` (index.html bootstrap, wires `window.myGrooveWriter` et
   the rounded running total (11, 10, 11, ...; 26, 25, 26, 25, 26; 18, 19, 18, 18, 19, 18, 18), which keeps
   every beat exactly 128 ticks. `tests/groove_utils/triplet-midi-timing.test.js`
   and `tests/groove_utils/quintuplets.test.js` (quintuplets and septuplets) decode the MIDI to check it.
-- **Gap Click** (metronome Options, editor and embed player): one bar of click, one bar without, across loop
-  passes. `MIDI_from_HH_Snare_Kick_Arrays` writes one bar per call and counts them on the track (`gsBarCount`);
+- **Gap Click** (metronome Options, editor and embed player): bars of click, then bars without, across loop
+  passes; the editor's submenu picks the pattern (`setMetronomeGapClickPattern`: '1+1', '2+2', '3+1'; the embed
+  player uses 1+1). On computers (`(hover: hover) and (pointer: fine)`) the Gap click and Offset click submenus also
+  open when the pointer rests on their item for 150ms (`setupMetronomeSubmenuHover`); taps and clicks still work. `MIDI_from_HH_Snare_Kick_Arrays` writes one bar per call and counts them on the track (`gsBarCount`);
   `GrooveUtils.isMetronomeGapBar` marks every other bar of the file, whose clicks become
   `constant_OUR_MIDI_METRONOME_SILENT` (note 120: no kit has a sample for it, so nothing sounds, but the player still
-  reports it and the beats light up as usual; downloads, `general_MIDI`, leave them out). A groove with an odd number of
-  bars (or permutation sections) is written into the file twice (`metronomeGapClickNeedsSecondPass`, in both MIDI
-  builders), so the file holds both halves and loops as it is: rebuilding the MIDI every pass made the bar lines
+  reports it and the beats light up as usual; downloads, `general_MIDI`, leave them out). A groove's bars (or permutation
+  sections) are written into the file as many times as whole cycles need (`metronomeGapClickPasses`: the cycle over
+  gcd(bars, cycle), e.g. four times for a 1-bar groove with 3+1; in both MIDI builders), so the file loops as it is: rebuilding the MIDI every pass made the bar lines
   land up to ~20ms late. `GrooveUtils.midiFilePasses` (from `noteMidiFileBuilt`, picked up by `loadMIDIFromURL`)
   folds the player's percent-complete back to one pass for the highlights, and counts repeats per pass.
   `tests/groove_utils/metronome-gap-click.test.js` decodes the MIDI to check it. Not saved in links.
