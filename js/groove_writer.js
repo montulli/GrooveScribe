@@ -86,6 +86,7 @@ import { getDrumKit, setDrumKit as _setDrumKit } from './drumKit.js';
 import * as _perm from './permutations.js';
 import * as _view from './viewHtml.js';
 import * as _grid from './gridState.js';
+import { notesAreAllEighths } from './midiFile.js';
 
 // GrooveWriter class.   The only one in this file.
 
@@ -2059,64 +2060,67 @@ function GrooveWriter() {
 
       case 'none':
       /* falls through */
-      default:
-        if (class_time_division < 16)
-          num_notes_for_swing = (8 * class_num_beats_per_measure) / class_note_value_per_measure;
-        else
-          num_notes_for_swing = (16 * class_num_beats_per_measure) / class_note_value_per_measure;
-
-        root.myGrooveUtils.MIDI_from_HH_Snare_Kick_Arrays(
-          midiTrack,
-          HH_Array,
-          Snare_Array,
-          Kick_Array,
-          Toms_Array,
-          MIDI_type,
-          metronomeFrequency,
-          num_notes,
-          num_notes_for_swing,
-          swing_percentage,
-          class_num_beats_per_measure,
-          class_note_value_per_measure
-        );
-
+      default: {
+        // every measure's notes (the first is read above)
+        var measures = [{ HH: HH_Array, Snare: Snare_Array, Kick: Kick_Array, Toms: Toms_Array }];
         for (i = 1; i < class_number_of_measures; i++) {
-          // reset arrays
-          Sticking_Array = get_empty_note_array_in_32nds();
-          HH_Array = get_empty_note_array_in_32nds();
-          Snare_Array = get_empty_note_array_in_32nds();
-          Kick_Array = get_empty_note_array_in_32nds();
-          Toms_Array = [
-            get_empty_note_array_in_32nds(),
-            get_empty_note_array_in_32nds(),
-            get_empty_note_array_in_32nds(),
-            get_empty_note_array_in_32nds(),
-          ];
-
-          // get another measure
+          var measure = {
+            Sticking: get_empty_note_array_in_32nds(),
+            HH: get_empty_note_array_in_32nds(),
+            Snare: get_empty_note_array_in_32nds(),
+            Kick: get_empty_note_array_in_32nds(),
+            Toms: [
+              get_empty_note_array_in_32nds(),
+              get_empty_note_array_in_32nds(),
+              get_empty_note_array_in_32nds(),
+              get_empty_note_array_in_32nds(),
+            ],
+          };
           get32NoteArrayFromClickableUI(
-            Sticking_Array,
-            HH_Array,
-            Snare_Array,
-            Kick_Array,
-            Toms_Array,
+            measure.Sticking,
+            measure.HH,
+            measure.Snare,
+            measure.Kick,
+            measure.Toms,
             class_notes_per_measure * i
           );
           muteArrayFromClickableUI(
-            Sticking_Array,
-            HH_Array,
-            Snare_Array,
-            Kick_Array,
-            Toms_Array,
+            measure.Sticking,
+            measure.HH,
+            measure.Snare,
+            measure.Kick,
+            measure.Toms,
             i
           );
+          measures.push(measure);
+        }
 
+        // swing the 16th notes, or the 8th notes in a 1/16 groove that has no 16th notes
+        // (notesAreAllEighths in midiFile.js)
+        var swingEighths = class_time_division < 16;
+        if (!swingEighths && swing_percentage > 0) {
+          var allNotes = [];
+          measures.forEach(function (m) {
+            allNotes.push(m.HH, m.Snare, m.Kick);
+            allNotes.push.apply(allNotes, m.Toms);
+          });
+          swingEighths = notesAreAllEighths(
+            allNotes,
+            num_notes,
+            class_num_beats_per_measure,
+            class_note_value_per_measure
+          );
+        }
+        num_notes_for_swing =
+          ((swingEighths ? 8 : 16) * class_num_beats_per_measure) / class_note_value_per_measure;
+
+        measures.forEach(function (m) {
           root.myGrooveUtils.MIDI_from_HH_Snare_Kick_Arrays(
             midiTrack,
-            HH_Array,
-            Snare_Array,
-            Kick_Array,
-            Toms_Array,
+            m.HH,
+            m.Snare,
+            m.Kick,
+            m.Toms,
             MIDI_type,
             metronomeFrequency,
             num_notes,
@@ -2125,8 +2129,9 @@ function GrooveWriter() {
             class_num_beats_per_measure,
             class_note_value_per_measure
           );
-        }
+        });
         break;
+      }
     }
   }
 
