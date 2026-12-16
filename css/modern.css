@@ -398,14 +398,15 @@ html {
   font-weight: 600;
   letter-spacing: 1px;
 }
+/* the number right after its label, then the slider (people look left of the slider for it) */
 #midiPlayer .tempoInput,
 #midiPlayer .swingInput {
-  order: 2;
+  order: 3;
   margin: 0;
 }
 #midiPlayer .tempoTextField,
 #midiPlayer .swingOutput {
-  order: 3;
+  order: 2;
   width: 48px;
   height: auto;
   margin: 0;
