@@ -82,9 +82,8 @@ describe('triplet MIDI timing', () => {
   });
 
   it('a triplet measure is now exactly as long as a straight one', () => {
-    // (Every measure, straight or triplet, ends with a spacer written one tick short, so the second
-    // measure starts at 511 rather than 512. That is separate from the triplet rounding fixed here;
-    // what matters is that triplet measures no longer come up 8 ticks shorter than straight ones.)
+    // (Bar lines themselves are covered in bar-line-midi-timing.test.js; what matters here is that
+    // triplet measures no longer come up 8 ticks shorter than straight ones.)
     const two = (div, measure) =>
       times(
         `?TimeSig=4/4&Div=${div}&Measures=2&H=|${measure}|${measure}|` +
@@ -94,7 +93,7 @@ describe('triplet MIDI timing', () => {
     const triplets = two(12, 'x-----------');
     const straight = two(16, 'x---------------');
     expect(triplets).toEqual(straight);
-    expect(triplets).toEqual([0, 511]);
+    expect(triplets).toEqual([0, 512]);
   });
 
   it('3/4 triplets: each of the three beats is 128 ticks', () => {

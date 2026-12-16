@@ -128,7 +128,8 @@ export function MIDI_from_HH_Snare_Kick_Arrays(
   // start of midi track
   // Some sort of bug in the midi player makes it skip the first note without a blank
   // TODO: Find and fix midi bug
-  if (midiTrack.events.length < 4) {
+  var isFirstBarOfTrack = midiTrack.events.length < 4;
+  if (isFirstBarOfTrack) {
     midiTrack.addNoteOff(midi_channel, 60, 1); // add a blank note for spacing
   }
 
@@ -145,7 +146,10 @@ export function MIDI_from_HH_Snare_Kick_Arrays(
   var isTriplets =
     !tupletSize && isTripletDivisionFromNotesPerMeasure(num_notes, timeSigTop, timeSigBottom);
   var offsetClickStartBeat = gu.getMetronomeOptionsOffsetClickStartRotation(isTriplets);
-  var delay_for_next_note = 0;
+  // Every bar ends with a blank note one tick short of the bar line (see the end of this function): that
+  // tick pays for the blank note at the start of the track, so a 1-bar file is exactly one bar long.
+  // A later bar starts with that tick, so every bar line lands exactly one bar after the last.
+  var delay_for_next_note = isFirstBarOfTrack ? 0 : 1;
 
   if (tupletSize) {
     // quintuplets and septuplets have no e / & / a to start an offset click on, and no swing
