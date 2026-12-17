@@ -166,8 +166,8 @@ test.describe('hamburger menu', () => {
       'Standard',
       'Jazz',
       'Rock',
-      'Pad 1 practice pad, side 1',
-      'Pad 2 practice pad, side 2',
+      'Pad 1 Side A',
+      'Pad 2 Side B',
     ]);
     await expect(page.locator('#drumKitMenu_standard')).toHaveClass(/menuChecked/);
   });
