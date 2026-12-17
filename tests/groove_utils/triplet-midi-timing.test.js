@@ -82,9 +82,8 @@ describe('triplet MIDI timing', () => {
   });
 
   it('a triplet measure is now exactly as long as a straight one', () => {
-    // (Every measure, straight or triplet, ends with a spacer written one tick short, so the second
-    // measure starts at 511 rather than 512. That is separate from the triplet rounding fixed here;
-    // what matters is that triplet measures no longer come up 8 ticks shorter than straight ones.)
+    // (Every measure used to end with a spacer written one tick short, so the second measure started
+    // at 511; now only the file's last spacer is, so measures are exactly 512 ticks: see below.)
     const two = (div, measure) =>
       times(
         `?TimeSig=4/4&Div=${div}&Measures=2&H=|${measure}|${measure}|` +
@@ -94,7 +93,22 @@ describe('triplet MIDI timing', () => {
     const triplets = two(12, 'x-----------');
     const straight = two(16, 'x---------------');
     expect(triplets).toEqual(straight);
-    expect(triplets).toEqual([0, 511]);
+    expect(triplets).toEqual([0, 512]);
+  });
+
+  it('every measure of a multi-measure groove starts exactly 512 ticks after the last', () => {
+    const bar = 'x-x-x-x-x-x-x-x-';
+    for (const measures of [2, 3, 4]) {
+      const t = times(
+        `?TimeSig=4/4&Div=16&Measures=${measures}&H=|${(bar + '|').repeat(measures)}` +
+          `&S=|${('-'.repeat(16) + '|').repeat(measures)}&K=|${('-'.repeat(16) + '|').repeat(measures)}`
+      );
+      const starts = t.filter((tick) => tick % 512 === 0);
+      expect(starts, `${measures} measures`).toEqual(
+        Array.from({ length: measures }, (_, i) => i * 512)
+      );
+      expect(t).toHaveLength(8 * measures);
+    }
   });
 
   it('3/4 triplets: each of the three beats is 128 ticks', () => {

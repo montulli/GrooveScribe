@@ -15,6 +15,9 @@ import { initHamburgerMenu } from './hamburgerMenu.js';
 import { initScreenOrientation } from './screenOrientation.js';
 import { initSidebarNav } from './sidebarNav.js';
 import { initEmbedFrame } from './embedFrame.js';
+import { initCountScreen } from './countScreen.js';
+import { initGridHelp } from './gridHelp.js';
+import { initPlayerAlign } from './playerAlign.js';
 
 // Inline HTML handlers (onclick="myGrooveWriter.…") and other consumers still
 // reference these as globals, so expose them on window.
@@ -115,4 +118,7 @@ window.gsBottomRow = {
 
 window.addEventListener('load', function () {
   myGrooveWriter.runsOnPageLoad();
+  initCountScreen(myGrooveWriter); // after the player is built
+  initGridHelp(myGrooveWriter);
+  initPlayerAlign(); // after the player is built
 });

@@ -205,10 +205,11 @@ export function getGrooveDataFromUrlString(encodedURLData, config = {}) {
   )
     myGrooveData.swingPercent = 0;
 
-  // drum kit: &Kit=jazz / &Kit=rock (any other value, or none, is the standard kit)
+  // drum kit: &Kit=jazz / &Kit=rock / &Kit=pad (any other value, or none, is the standard kit)
   var drumKit = String(
     getQueryVariableFromString('Kit', constant_DEFAULT_DRUM_KIT, encodedURLData)
   ).toLowerCase();
+  if (drumKit === 'pad2') drumKit = 'pad'; // the pad's second side was dropped: its links play the pad
   myGrooveData.drumKit = constant_DRUM_KITS.includes(drumKit) ? drumKit : constant_DEFAULT_DRUM_KIT;
 
   readPermutationFromUrl(myGrooveData, encodedURLData);

@@ -31,6 +31,7 @@ import { GrooveUtils } from './groove_utils.js';
 import { constant_ABC_STICK_R, constant_ABC_STICK_L } from './constants.js';
 import { addMetronomeOptionsMenu } from './embedMetronomeOptions.js';
 import { getQueryVariableFromString } from './urlSerialization.js';
+import { setDrumKit } from './drumKit.js';
 
 // GrooveDisplay class.   The only one in this file.
 // singleton
@@ -344,6 +345,14 @@ if (typeof GrooveDisplay === 'undefined') {
         myGrooveUtils.setTempo(GrooveData.tempo);
         myGrooveUtils.setSwing(GrooveData.swingPercent);
         myGrooveUtils.setMetronomeFrequencyDisplay(GrooveData.metronomeFrequency);
+        // the link's drum kit (&Kit=jazz / rock / pad), now and whenever this player starts: one page can
+        // hold several embeds, which share the one set of drum sounds
+        setDrumKit(GrooveData.drumKit);
+        var playEvent = myGrooveUtils.playEventCallback;
+        myGrooveUtils.playEventCallback = function () {
+          setDrumKit(GrooveData.drumKit);
+          if (playEvent) playEvent();
+        };
         myGrooveUtils.oneTimeInitializeMidi();
         addMetronomeOptionsMenu(myGrooveUtils, GrooveData);
         addReverseStickingsButton(myGrooveUtils, GrooveData, layoutFunction);

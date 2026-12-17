@@ -414,3 +414,21 @@ test.describe('the compact player', () => {
     expect((await icon()).stroke).toBe(off.stroke);
   });
 });
+
+test('the embedded player plays the drum kit its link asks for (&Kit=pad)', async ({ page }) => {
+  const snare = () =>
+    page.evaluate(() =>
+      window.MIDI && window.MIDI.Soundfont && window.MIDI.Soundfont.gunshot
+        ? window.MIDI.Soundfont.gunshot.D2.split(',')[1].slice(0, 40)
+        : null
+    );
+  const kitSnare = (file) =>
+    page.evaluate(async (file) => {
+      const text = await (await fetch('soundfont/' + file)).text();
+      return text.match(/"D2"\s*:\s*"data:audio\/ogg;base64,(.{40})/)[1];
+    }, file);
+  await page.goto('/GrooveEmbed.html' + GROOVE + '&Kit=pad');
+  await page.click('[id^="midiPlayImage"]');
+  await expect.poll(snare, { timeout: 15000 }).toBe(await kitSnare('kits/pad-ogg.js'));
+  expect(await kitSnare('kits/pad-ogg.js')).not.toBe(await kitSnare('gunshot-ogg.js'));
+});
