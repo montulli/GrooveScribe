@@ -887,23 +887,13 @@ html {
 }
 
 /* ------------------------------------------------------ bottom action row */
-/* view toggles (Toms, Stickings) on the left, output (Download, Print, Share) on the right, then a
- * divider and a dimmer Clear all, last, so it is hard to hit by accident */
+/* evenly spaced: the view toggles (Toms, Stickings), the output (Download, Print, Share), then a
+ * dimmer Clear all, last, so it is hard to hit by accident */
 #bottomActionRow {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(116px, 1fr));
+  gap: 10px; /* all six on one line from the narrowest laptop window (901px) up */
   margin-bottom: 20px;
-}
-.bottomActionSpacer {
-  flex: 1;
-}
-.bottomActionDivider {
-  width: 1px;
-  height: 28px;
-  margin: 0 10px;
-  background: var(--ml-border-strong);
 }
 .bottomAction {
   display: flex;
@@ -912,7 +902,7 @@ html {
   gap: 10px;
   height: 48px;
   margin: 0;
-  padding: 0 16px;
+  padding: 0 12px;
   border: 0;
   border-radius: 12px;
   background: transparent;
@@ -1471,7 +1461,8 @@ div.navMenu li.grooveListHeaderLI {
     right: 8px;
   }
   #bottomActionRow {
-    gap: 2px;
+    grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+    gap: 8px;
     margin-bottom: 12px;
   }
   .bottomAction {
@@ -2263,23 +2254,6 @@ html.countScreenOpen body {
   .gridHelpButton,
   .gridHelp,
   .gridTip {
-    display: none !important;
-  }
-}
-
-/* ---------- Bottom row on small screens (after the rules it overrides) ---------- */
-/* small phones held sideways: closer together, so the row stays on one line */
-@media screen and (max-width: 760px) {
-  .bottomAction {
-    padding: 0 7px;
-  }
-  .bottomActionDivider {
-    margin: 0 4px;
-  }
-}
-/* phones held upright: the row wraps, and the divider would be left hanging */
-@media screen and (max-width: 560px) {
-  .bottomActionDivider {
     display: none !important;
   }
 }

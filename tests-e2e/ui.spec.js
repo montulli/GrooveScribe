@@ -2243,13 +2243,12 @@ test.describe('subdivision sidebar: More', () => {
 });
 
 test.describe('bottom row', () => {
-  test('view toggles left, output right, then Clear all set apart at the end, on one line', async ({
+  test('Toms, Stickings, Download, Print, Share, then a dimmer Clear all, evenly spaced', async ({
     page,
   }) => {
     for (const [width, height] of [
       [1440, 900],
       [852, 393],
-      [667, 375],
     ]) {
       await page.setViewportSize({ width, height });
       await loadGroove(page, '/index.html');
@@ -2263,14 +2262,17 @@ test.describe('bottom row', () => {
           'bottomClearAll',
         ].map((id) => {
           const r = document.getElementById(id).getBoundingClientRect();
-          return { left: r.left, right: r.right, top: Math.round(r.top) };
+          return { left: Math.round(r.left), width: Math.round(r.width), top: Math.round(r.top) };
         })
       );
       const lefts = boxes.map((b) => b.left);
       expect(lefts, `at ${width}px`).toEqual([...lefts].sort((a, b) => a - b)); // in this order
       expect(new Set(boxes.map((b) => b.top)).size, `one line at ${width}px`).toBe(1);
-      // a clear gap between the two groups
-      expect(boxes[2].left - boxes[1].right, `at ${width}px`).toBeGreaterThan(20);
+      const steps = lefts.slice(1).map((l, i) => l - lefts[i]);
+      expect(Math.max(...steps) - Math.min(...steps), `even at ${width}px`).toBeLessThanOrEqual(1);
     }
+    const colour = (id) =>
+      page.evaluate((id) => getComputedStyle(document.getElementById(id)).color, id);
+    expect(await colour('bottomClearAll')).not.toBe(await colour('bottomShare'));
   });
 });

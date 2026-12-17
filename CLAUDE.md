@@ -246,9 +246,8 @@ Entry/support: `main.js` (index.html bootstrap, wires `window.myGrooveWriter` et
   land up to ~20ms late. `GrooveUtils.midiFilePasses` (from `noteMidiFileBuilt`, picked up by `loadMIDIFromURL`)
   folds the player's percent-complete back to one pass for the highlights, and counts repeats per pass.
   `tests/groove_utils/metronome-gap-click.test.js` decodes the MIDI to check it. Not saved in links.
-- **The bottom action row** (`#bottomActionRow`, under the note grid) is grouped: the view toggles (Toms, Stickings)
-  on the left, the output (Download, Print, Share) on the right, then a divider and a dimmer Clear all, last, so it is
-  hard to hit by accident (`modern.css`; one line down to a 667px phone held sideways, wrapping when upright).
+- **The bottom action row** (`#bottomActionRow`, under the note grid) is evenly spaced: Toms, Stickings, Download,
+  Print, Share, then a dimmer Clear all (`.bottomActionDanger`), last, so it is hard to hit by accident.
 - **Measures that don't fit side by side wrap** one under another in the note grid (`#musicalInput` is
   `white-space: normal`; each `.staff-container` is nowrap). Every measure reserves the add-measure button's width
   (`modern.css`, `.staff-container:not(:has(#addMeasureButton))::after`), so wrapped measures line up note for note,
