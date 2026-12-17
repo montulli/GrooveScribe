@@ -106,6 +106,7 @@ export default [
       'js/embedFrame.js',
       'js/drumKit.js',
       'js/countScreen.js',
+      'js/gridHelp.js',
       'js/viewHtml.js',
       'js/gridState.js',
       'js/urlSerialization.js',

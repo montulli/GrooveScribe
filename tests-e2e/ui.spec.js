@@ -2149,3 +2149,66 @@ test.describe('full-screen count', () => {
     await expect(page.locator('#countScreen')).toBeHidden();
   });
 });
+
+test.describe('note grid help', () => {
+  test('hovering a note previews it and shows a tip until the user right-clicks one', async ({
+    page,
+  }) => {
+    await loadGroove(page, '/index.html');
+    const center = (id) =>
+      page.evaluate((id) => {
+        const r = document.getElementById(id).getBoundingClientRect();
+        return [r.x + r.width / 2, r.y + r.height / 2];
+      }, id);
+    const notes = () =>
+      page.evaluate(() => window.myGrooveWriter.grooveDataFromClickableUI().snare_array.join());
+    const before = await notes();
+
+    let [x, y] = await center('snare6');
+    await page.mouse.move(x, y);
+    await expect(page.locator('#snare6')).toHaveClass(/previewNote/);
+    await expect(page.locator('#gridTip')).toHaveClass(/open/);
+    await expect(page.locator('#gridTip')).toContainText('Right-click: accents, ghost notes');
+    expect(await notes()).toBe(before); // a preview is never read as a note
+
+    await page.mouse.click(x, y);
+    await expect(page.locator('#snare6')).not.toHaveClass(/previewNote/);
+    expect(await notes()).not.toBe(before);
+
+    // after a right-click on a note, no more tips (the preview stays)
+    await page.mouse.click(x, y, { button: 'right' });
+    await page.keyboard.press('Escape');
+    [x, y] = await center('kick3');
+    await page.mouse.move(x, y);
+    await expect(page.locator('#kick3')).toHaveClass(/previewNote/);
+    await page.waitForTimeout(900);
+    await expect(page.locator('#gridTip')).not.toHaveClass(/open/);
+  });
+
+  test('the ? opens a legend of what the grid does, and Esc closes it', async ({ page }) => {
+    await loadGroove(page, '/index.html');
+    await expect(page.locator('#gridHelp')).toBeHidden();
+    await page.click('#gridHelpButton');
+    await expect(page.locator('#gridHelp')).toBeVisible();
+    await expect(page.locator('#gridHelp')).toContainText('Right-click a note');
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#gridHelp')).toBeHidden();
+  });
+});
+
+test.describe('note grid help on phones', () => {
+  test.use({ viewport: { width: 852, height: 393 }, isMobile: true, hasTouch: true });
+  test('the legend speaks of taps, fits the screen, and the ? stays clear of the + button', async ({
+    page,
+  }) => {
+    await loadGroove(page, '/index.html');
+    const help = await page.locator('#gridHelpButton').boundingBox();
+    const plus = await page.locator('#addMeasureButton').boundingBox();
+    expect(help.y + help.height).toBeLessThan(plus.y);
+    await page.tap('#gridHelpButton');
+    await expect(page.locator('#gridHelp')).toContainText('Double-tap a note');
+    const legend = await page.locator('#gridHelp').boundingBox();
+    expect(legend.y).toBeGreaterThanOrEqual(0);
+    expect(legend.y + legend.height).toBeLessThanOrEqual(393);
+  });
+});

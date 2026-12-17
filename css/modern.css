@@ -582,6 +582,7 @@ html {
 
 /* note grid: dark card, light labels, blue notes */
 #musicalInput {
+  position: relative; /* for the "?" help button (gridHelp.js) */
   box-sizing: border-box;
   /* a double tap on a note opens its menu of sounds (groove_writer.js), so it must not zoom the page */
   touch-action: manipulation;
@@ -2072,5 +2073,136 @@ html.countScreenOpen body {
   .countPlay.playing i {
     width: 16px;
     height: 16px;
+  }
+}
+
+/* ---------- Note grid help (js/gridHelp.js) ---------- */
+/* a faint preview of the note the pointer is over (computers only; never read as a note) */
+@media (hover: hover) and (pointer: fine) {
+  .snare.previewNote .snare_circle,
+  .kick.previewNote .kick_circle,
+  .tom.previewNote .tom_circle {
+    background-color: var(--ml-note-preview) !important;
+  }
+  .hi-hat.previewNote .hh_cross {
+    color: var(--ml-note-preview) !important;
+  }
+}
+/* the tip over a note, until the user has right-clicked one */
+.gridTip {
+  display: none;
+  position: absolute;
+  z-index: 1500;
+  padding: 7px 11px;
+  border-radius: 9px;
+  background: var(--ml-card);
+  border: 1px solid var(--ml-border-strong);
+  box-shadow: 0 6px 18px var(--ml-shadow);
+  color: var(--ml-text);
+  font:
+    600 12px 'Montserrat',
+    sans-serif;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.gridTip.open {
+  display: block;
+}
+.gridTip b {
+  color: var(--ml-accent-hover);
+}
+/* the "?" in the grid's corner, and its legend */
+.gridHelpButton {
+  position: absolute;
+  top: 12px;
+  right: 14px;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1.5px solid var(--ml-border-strong);
+  background: transparent;
+  color: var(--ml-text-muted);
+  font:
+    700 14px 'Montserrat',
+    sans-serif;
+  cursor: pointer;
+}
+.gridHelpButton:hover,
+.gridHelpButton[aria-expanded='true'] {
+  color: var(--ml-text);
+  background: var(--ml-control);
+}
+.gridHelp {
+  display: none;
+  position: absolute;
+  z-index: 1500;
+  width: 380px;
+  max-width: calc(100vw - 16px);
+  box-sizing: border-box;
+  padding: 16px 18px 14px;
+  border-radius: 16px;
+  background: var(--ml-card);
+  border: 1px solid var(--ml-border-strong);
+  box-shadow: 0 12px 32px var(--ml-shadow);
+  color: var(--ml-text);
+  font-family: 'Montserrat', sans-serif;
+}
+.gridHelp.open {
+  display: block;
+}
+/* phones held sideways: a smaller "?" tucked into the corner, clear of the add-measure button, and
+ * the legend in the middle of the screen, so it all shows */
+@media screen and (max-height: 500px) {
+  .gridHelpButton {
+    top: 6px;
+    right: 6px;
+    width: 22px;
+    height: 22px;
+    font-size: 12px;
+  }
+  .gridHelp {
+    position: fixed;
+    top: 50% !important;
+    left: 50% !important;
+    transform: translate(-50%, -50%);
+    max-height: calc(100vh - 24px);
+    overflow: auto;
+  }
+}
+.gridHelp h3 {
+  margin: 0 0 10px;
+  font-size: 14px;
+  font-weight: 700;
+}
+.gridHelp ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.gridHelp li {
+  display: grid;
+  grid-template-columns: 150px 1fr;
+  gap: 10px;
+  padding: 6px 0;
+  border-top: 1px solid var(--ml-border);
+  font-size: 13px;
+  line-height: 1.35;
+}
+.gridHelp li b {
+  color: var(--ml-accent-hover);
+  font-weight: 700;
+}
+.gridHelp li span {
+  color: var(--ml-text-muted);
+}
+.gridHelp li span b {
+  color: var(--ml-text);
+}
+@media print {
+  .gridHelpButton,
+  .gridHelp,
+  .gridTip {
+    display: none !important;
   }
 }
