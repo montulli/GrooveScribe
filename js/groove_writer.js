@@ -2722,13 +2722,30 @@ function GrooveWriter() {
   // this is called by a bunch of places anytime we modify the musical notes on the page
   // this will recreate the ABC code and will then use the ABC to rerender the sheet music
   // on the page.
-  function updateSheetMusic() {
+  // the width the sheet music is laid out for. offsetWidth is the target's own width, so when the
+  // sheet music card is zoomed (js/fitToScreen.js) it is narrower, and the music comes out bigger
+  function sheetMusicRenderWidth() {
     var renderWidth = 600;
     var svgTarget = document.getElementById('svgTarget');
     if (svgTarget) {
       renderWidth = svgTarget.offsetWidth - 100;
       renderWidth = Math.floor(renderWidth * 0.8); // reduce width by 20% (This actually makes the notes bigger, because we scale up everything to max width)
     }
+    return renderWidth;
+  }
+
+  // redraw the sheet music for its current size, changing nothing else (js/fitToScreen.js)
+  root.redrawSheetMusic = function () {
+    var source = /** @type {HTMLTextAreaElement} */ (document.getElementById('ABCsource'));
+    source.value = generate_ABC(sheetMusicRenderWidth());
+    root.displayNewSVG();
+  };
+  // set by js/fitToScreen.js: the sheet music back to its normal size for printing, and grown again after
+  root.fitToScreenBeforePrint = null;
+  root.fitToScreenAfterPrint = null;
+
+  function updateSheetMusic() {
+    var renderWidth = sheetMusicRenderWidth();
 
     var fullABC = generate_ABC(renderWidth);
 
@@ -3088,6 +3105,8 @@ function GrooveWriter() {
 
   root.printMusic = function () {
     var oldMethod = true;
+    // the sheet music at its normal size for printing (js/fitToScreen.js zooms it on big screens)
+    if (root.fitToScreenBeforePrint) root.fitToScreenBeforePrint();
 
     if (root.browserInfo.browser == 'Chrome' && root.browserInfo.platform == 'windows') {
       oldMethod = false;
@@ -3106,6 +3125,7 @@ function GrooveWriter() {
       win.document.body.innerHTML += '\n</center>';
       win.print();
     }
+    if (root.fitToScreenAfterPrint) root.fitToScreenAfterPrint();
   };
 
   root.setupWriterHotKeys = function () {

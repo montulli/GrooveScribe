@@ -107,6 +107,7 @@ export default [
       'js/drumKit.js',
       'js/countScreen.js',
       'js/gridHelp.js',
+      'js/fitToScreen.js',
       'js/viewHtml.js',
       'js/gridState.js',
       'js/urlSerialization.js',

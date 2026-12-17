@@ -20,8 +20,8 @@ build step). A groove is encoded in the URL, rendered to sheet music as SVG
 
 | Command                | Expectation                                                                                                                                                                                                                                                                                                                |
 | ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `npm test`             | Vitest unit suite — **866 pass**                                                                                                                                                                                                                                                                                           |
-| `npm run test:e2e`     | Playwright golden-master + UI flows — **246 pass**. Byte-identical SVG+MIDI snapshots; this is the real proof that a refactor changed nothing functional. Finishes in <5 min by design. The `playback.spec.js` timing tests can fail on a busy or audio-less machine (no notes heard); rerun them before blaming a change. |
+| `npm test`             | Vitest unit suite — **870 pass**                                                                                                                                                                                                                                                                                           |
+| `npm run test:e2e`     | Playwright golden-master + UI flows — **250 pass**. Byte-identical SVG+MIDI snapshots; this is the real proof that a refactor changed nothing functional. Finishes in <5 min by design. The `playback.spec.js` timing tests can fail on a busy or audio-less machine (no notes heard); rerun them before blaming a change. |
 | `npm run lint`         | ESLint — **0 errors** (~29 SonarJS _warnings_ are an accepted refactor backlog, not failures)                                                                                                                                                                                                                              |
 | `npm run typecheck`    | `tsc --noEmit` checkJs via JSDoc — ~220 known errors baseline; changes should be typecheck-**neutral**                                                                                                                                                                                                                     |
 | `npm run knip`         | no unused exports/files                                                                                                                                                                                                                                                                                                    |
@@ -128,6 +128,14 @@ Pure / low-coupling core (extracted from the two big files, imported back):
   shows a tip (`#gridTip`, "Click to add · Right-click: ...") until the user has right-clicked a note once
   (`localStorage` `gsKnowsNoteMenu`); a "?" in the grid card's corner (`#gridHelpButton`) opens a short legend
   (`#gridHelp`, mouse or touch wording; centred on short screens). Styling in `modern.css` ("Note grid help").
+- `fitToScreen.js` — bigger sheet music and note grid when the screen has room (`initFitToScreen` in main.js): in the
+  sidebar layout (901px wide and 501px tall and up, not inside a frame) `#sheetMusicDiv` and `#musicalInput` get a
+  CSS `zoom` of up to 1.3, as far as the editor still fits the window without scrolling (pure `fittingZoom`; a
+  ResizeObserver and resize re-check it). The sheet music is redrawn for its zoomed width
+  (`GrooveWriter.redrawSheetMusic`, the width from `sheetMusicRenderWidth`) so the notes grow; printing goes back to
+  the normal size (`beforeprint` / `afterprint`, and `printMusic`). **The e2e fixture turns it off**
+  (`window.__gsNoFitToScreen`, tests-e2e/fixtures.js) so snapshots and layout checks see fixed sizes; its own tests
+  turn it on.
 - `drumKit.js` — drum kit switching (Standard / Jazz / Rock): `setDrumKit` loads `soundfont/kits/<kit>-ogg|mp3.js`
   on first use and swaps the sounds in place (the `reloadInstrument` patch below); `applyDrumKit` runs once
   MIDI.js is ready. The kit is `grooveData.drumKit`, in links as `&Kit=jazz|rock` (left out for standard).

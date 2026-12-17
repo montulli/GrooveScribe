@@ -2276,3 +2276,64 @@ test.describe('bottom row', () => {
     expect(await colour('bottomClearAll')).not.toBe(await colour('bottomShare'));
   });
 });
+
+test.describe('bigger sheet music and grid when they fit', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.addInitScript(() => {
+      window.__gsNoFitToScreen = false; // on for these tests (fixtures.js turns it off)
+    });
+  });
+  const zoom = (page) =>
+    page.evaluate(() => Number(document.getElementById('musicalInput').style.zoom || 1));
+  const scrolls = (page) =>
+    page.evaluate(() => document.documentElement.scrollHeight > window.innerHeight + 1);
+  const TWO_BARS =
+    '/index.html?TimeSig=4/4&Div=16&Tempo=80&Measures=2&H=|x-x-x-x-x-x-x-x-|x-x-x-x-x-x-x-x-|&S=|----O-------O---|----O-------O--O|&K=|o-------o-------|o-------o-o-----|';
+
+  test('a one-bar groove on a laptop grows, without scrolling, and notes still click', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await loadGroove(page, '/index.html');
+    await expect.poll(() => zoom(page)).toBeGreaterThan(1.1);
+    expect(await scrolls(page)).toBe(false);
+    const before = await page.evaluate(() =>
+      window.myGrooveWriter.grooveDataFromClickableUI().snare_array.join()
+    );
+    await page.click('#snare6');
+    expect(
+      await page.evaluate(() =>
+        window.myGrooveWriter.grooveDataFromClickableUI().snare_array.join()
+      )
+    ).not.toBe(before);
+  });
+
+  test('a groove that already fills the screen stays its normal size', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await loadGroove(page, TWO_BARS);
+    await page.waitForTimeout(500);
+    expect(await zoom(page)).toBeLessThan(1.1);
+    expect(await scrolls(page)).toBe(false);
+  });
+
+  test('adding a bar shrinks it back so nothing scrolls; phones never zoom', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await loadGroove(page, '/index.html');
+    await expect.poll(() => zoom(page)).toBeGreaterThan(1.1);
+    await page.click('#addMeasureButton');
+    await expect.poll(() => scrolls(page)).toBe(false);
+    expect(await zoom(page)).toBeLessThan(1.1);
+    await page.setViewportSize({ width: 852, height: 393 });
+    await expect.poll(() => zoom(page)).toBe(1);
+  });
+
+  test('printing uses the normal size', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await loadGroove(page, '/index.html');
+    await expect.poll(() => zoom(page)).toBeGreaterThan(1.1);
+    await page.evaluate(() => window.dispatchEvent(new Event('beforeprint')));
+    expect(await zoom(page)).toBe(1);
+    await page.evaluate(() => window.dispatchEvent(new Event('afterprint')));
+    await expect.poll(() => zoom(page)).toBeGreaterThan(1.1);
+  });
+});
