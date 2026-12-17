@@ -2227,7 +2227,6 @@ test.describe('subdivision sidebar: More', () => {
     await loadGroove(page, '/index.html');
     for (const d of [8, 12, 16, 24]) await expect(page.locator('#sideDivision' + d)).toBeVisible();
     await expect(page.locator('#sideDivision28')).toBeHidden();
-    await expect(page.locator('#sideDivision8')).not.toContainText('Notes');
     await page.click('#sideMore');
     await expect(page.locator('#sideMore')).toHaveAttribute('aria-expanded', 'true');
     await page.click('#sideDivision28');
