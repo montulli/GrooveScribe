@@ -815,6 +815,8 @@ function GrooveWriter() {
     ['pad', 'pad2'].forEach(function (name) {
       addOrRemoveKeywordFromClassById('drumKitPadMenu_' + name, 'menuChecked', name === chosen);
     });
+    // a pad has no cross stick: with a Pad kit the snare's note menu leaves it out (modern.css)
+    document.documentElement.classList.toggle('padKit', chosen.indexOf('pad') === 0);
     var padLabel = document.getElementById('drumKitPadLabel');
     var padLabels = { pad: 'Pad 1', pad2: 'Pad 2' };
     if (padLabel) padLabel.textContent = padLabels[chosen] || 'Pad';

@@ -1496,6 +1496,24 @@ test.describe('drum kit', () => {
     expect(await wholeSnare('pad')).not.toBe(await wholeSnare('pad2'));
   });
 
+  test('with a Pad kit the snare menu has no Cross Stick', async ({ page }) => {
+    const items = async () => {
+      await page.click('#snare3', { button: 'right' });
+      const shown = await page.locator('#snareContextMenu li:visible').allTextContents();
+      await page.keyboard.press('Escape');
+      await page.mouse.click(5, 300);
+      return shown;
+    };
+    expect(await items()).toContain('Cross Stick');
+    await page.click('#drumKit_pad');
+    await page.click('#drumKitPadMenu_pad2');
+    const withPad = await items();
+    expect(withPad).not.toContain('Cross Stick');
+    expect(withPad).toContain('Flam');
+    await page.click('#drumKit_standard');
+    expect(await items()).toContain('Cross Stick');
+  });
+
   test('the new sounds decode in the player (no fallback to the old kit)', async ({ page }) => {
     await startPlayer(page);
     await page.click('#drumKit_jazz');
