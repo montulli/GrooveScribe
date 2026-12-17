@@ -816,10 +816,10 @@ html {
 .sticking_left {
   color: transparent;
 }
-/* the sticking letters in the app's font (they were the browser's default serif) */
+/* the sticking letters in the app's font, regular weight, as in the sheet music (js/abcNotation.js) */
 .sticking .note_part {
   font-family: 'Montserrat', 'Lato', 'Segoe UI', Roboto, sans-serif;
-  font-weight: 700;
+  font-weight: 400;
 }
 .snare_accent {
   font-weight: bold;

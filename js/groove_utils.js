@@ -952,7 +952,12 @@ function GrooveUtils() {
 
     root.abc_obj.tosvg('SOURCE', abc_source);
     return {
-      svg: abcToSVGCallback.abc_svg_output,
+      // the sticking letters' font (%%gchordfont Montserrat, js/abcNotation.js) with a plain fallback
+      // where Montserrat isn't loaded (a print window)
+      svg: abcToSVGCallback.abc_svg_output.replace(
+        /font:(\d+px) Montserrat\}/g,
+        'font:$1 Montserrat, sans-serif}'
+      ),
       error_html: abcToSVGCallback.abc_error_output,
     };
   };
