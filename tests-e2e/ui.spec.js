@@ -1369,13 +1369,13 @@ test.describe('septuplets', () => {
     expect(new URL(page.url()).searchParams.get('Div')).toBe('28');
   });
 
-  test('the sidebar puts 1/8 and 1/16 first, and Groove Setup lists septuplets after 1/16 triplets', async ({
+  test('the sidebar puts 1/8, 1/8 triplets, 1/16 and 1/16 triplets first, and Groove Setup lists septuplets after 1/16 triplets', async ({
     page,
   }) => {
     const sidebar = await page
       .locator('.sideDivision')
       .evaluateAll((buttons) => buttons.map((b) => b.dataset.division));
-    expect(sidebar).toEqual(['8', '16', '12', '24', '20', '28', '32', '48']);
+    expect(sidebar).toEqual(['8', '12', '16', '24', '20', '28', '32', '48']);
     const options = await page.locator('#subdivisionSelect option').allTextContents();
     expect(options.indexOf('1/16 septuplets')).toBe(options.indexOf('1/16 triplets') + 1);
     expect(options.indexOf('1/32 notes')).toBe(options.indexOf('1/16 septuplets') + 1);
@@ -2221,24 +2221,24 @@ test.describe('note grid help on phones', () => {
 });
 
 test.describe('subdivision sidebar: More', () => {
-  test('1/8 and 1/16 show; More opens the rest, is remembered, and the selected one always shows', async ({
+  test('1/8, 1/16 and their triplets show; More opens the rest, is remembered, and the selected one always shows', async ({
     page,
   }) => {
     await loadGroove(page, '/index.html');
-    await expect(page.locator('#sideDivision8')).toBeVisible();
-    await expect(page.locator('#sideDivision16')).toBeVisible();
-    await expect(page.locator('#sideDivision24')).toBeHidden();
+    for (const d of [8, 12, 16, 24]) await expect(page.locator('#sideDivision' + d)).toBeVisible();
+    await expect(page.locator('#sideDivision28')).toBeHidden();
+    await expect(page.locator('#sideDivision8')).not.toContainText('Notes');
     await page.click('#sideMore');
     await expect(page.locator('#sideMore')).toHaveAttribute('aria-expanded', 'true');
-    await page.click('#sideDivision24');
-    await expect(page.locator('#sideDivision24')).toHaveClass(/selected/);
+    await page.click('#sideDivision28');
+    await expect(page.locator('#sideDivision28')).toHaveClass(/selected/);
     await page.click('#sideMore'); // Less
-    await expect(page.locator('#sideDivision24')).toBeVisible(); // the selected one stays
-    await expect(page.locator('#sideDivision12')).toBeHidden();
+    await expect(page.locator('#sideDivision28')).toBeVisible(); // the selected one stays
+    await expect(page.locator('#sideDivision20')).toBeHidden();
     await page.click('#sideMore');
     await page.reload();
     await page.waitForSelector('#svgTarget svg');
     await expect(page.locator('#sideMore')).toHaveAttribute('aria-expanded', 'true');
-    await expect(page.locator('#sideDivision12')).toBeVisible();
+    await expect(page.locator('#sideDivision20')).toBeVisible();
   });
 });

@@ -107,7 +107,8 @@ Pure / low-coupling core (extracted from the two big files, imported back):
   groove's title and comment cleared, the author kept; undoable).
 - `sidebarNav.js` — the time signature + subdivision sidebar (`#divisionSidebar`, edit mode; hidden at 900px wide or 500px tall and below;
   slim, 96px, each choice its fraction over a small label, so the notation gets the room; all CSS in `modern.css`):
-  1/8 and 1/16 are the two big tiles; the rest (triplets, quints, septs, 1/32, Mix) sit in `#sideMoreGroup` behind
+  1/8, 1/8 triplets, 1/16 and 1/16 triplets are the big tiles ("1/8", not "1/8 Notes"); the rest (quints, septs,
+  1/32, Mix) sit in `#sideMoreGroup` behind
   the **More** button (`#sideMore`, open state remembered in `localStorage` `gsSideMoreOpen`), and the selected one
   always shows even while it is closed. Its buttons call `changeDivision`; it keeps no state, mirroring the `buttonSelected` / `disabled` classes
   groove_writer.js keeps on the `<option id="subdivision_*">` elements and `#timeSigLabel`. Its time
