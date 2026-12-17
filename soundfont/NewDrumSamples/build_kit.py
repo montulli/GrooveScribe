@@ -51,7 +51,20 @@ def pcm(path):
     return a[0::2], a[1::2]
 
 
-def convert(path, gain_db, workdir, note):
+def noise_cleanup(mono, onset):
+    """For the Pad kits: the recordings' room hiss carries on after the pad's short sound has died away.
+    Returns (seconds from the onset to end the sound, the hiss level in dBFS): it ends 30 ms after the last
+    moment the sound is more than 10 dB above the hiss (a buzz rises and falls, so not at its first dip),
+    never under 60 ms, then fades out."""
+    w = RATE // 100
+    rms = [math.sqrt(sum(x * x for x in mono[i:i + w]) / w) or 1e-9 for i in range(onset, len(mono) - w, w)]
+    floor = sorted(rms[-5:])[len(rms[-5:]) // 2]
+    above = floor * 10 ** (10 / 20)
+    last = max((k for k, r in enumerate(rms) if r > above), default=len(rms))
+    return max(0.060, last * 0.010 + 0.030), 20 * math.log10(floor)
+
+
+def convert(path, gain_db, workdir, note, clean=False):
     left, right = pcm(path)
     mono = [(l + r) / 2 for l, r in zip(left, right)]
     stereo_energy = (sum(x * x for x in left) + sum(x * x for x in right)) / 2
@@ -64,14 +77,21 @@ def convert(path, gain_db, workdir, note):
     still_ringing = 20 * math.log10(max(end_rms, 1e-9) / peak) > -55
     fade = min(0.150, dur * 0.25) if still_ringing else 0.020
     gain = gain_db + mono_comp
+    cleaned = ''
+    if clean:  # end once the pad has died away, with a gentle fade, so the hiss after it is gone
+        length, floor_db = noise_cleanup(mono, onset)
+        dur = min(dur, length + (onset / RATE - start))
+        fade = min(0.080, dur * 0.4)
+        cleaned = f', hiss ({floor_db:.0f} dBFS) cut: ends at {dur * 1000:.0f} ms'
     af = (f'pan=mono|c0=0.5*c0+0.5*c1,volume={gain:.2f}dB,'
           f'afade=t=out:st={dur - fade:.4f}:d={fade:.4f},aresample=44100')
     files = {}
     for ext, codec in (('ogg', ['-c:a', 'libvorbis', '-q:a', '3']), ('mp3', ['-c:a', 'libmp3lame', '-q:a', '5'])):
         files[ext] = os.path.join(workdir, note + '.' + ext)
-        subprocess.run(['ffmpeg', '-v', 'error', '-y', '-ss', f'{start:.5f}', '-i', path, '-af', af,
-                        '-ac', '1', '-ar', '44100'] + codec + ['-fflags', '+bitexact', files[ext]], check=True)
-    return files, f'trimmed {start * 1000:.1f} ms, gain {gain:+.1f} dB, fade {fade * 1000:.0f} ms'
+        subprocess.run(['ffmpeg', '-v', 'error', '-y', '-ss', f'{start:.5f}', '-t', f'{dur:.5f}', '-i', path,
+                        '-af', af, '-ac', '1', '-ar', '44100'] + codec + ['-fflags', '+bitexact', files[ext]],
+                       check=True)
+    return files, f'trimmed {start * 1000:.1f} ms, gain {gain:+.1f} dB, fade {fade * 1000:.0f} ms{cleaned}'
 
 
 def kit_text(kit_dir, kit, ext):
@@ -97,7 +117,7 @@ def main(kit, wav_dir):
                 print(f'{name:18s} -> {shown:9s}  (skipped, {SKIP[kit][name]}: kept as it was)')
                 continue
             gain = GAIN_DB.get(kit, 0.0) + EXTRA_DB.get(kit, {}).get(name, 0.0)
-            files, info = convert(path, gain, workdir, note_list[0])
+            files, info = convert(path, gain, workdir, note_list[0], clean=kit.startswith('pad'))
             for note in note_list:
                 for ext, text in texts.items():
                     pattern = re.compile('("' + note + r'"\s*:\s*)"data:' + mime[ext] + ';base64,[^"]*"')
