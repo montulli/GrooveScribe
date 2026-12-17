@@ -2067,8 +2067,85 @@ html.countScreenOpen body {
   border-radius: 5px;
   background: var(--ml-paper);
 }
+/* the click's volume: a slim slider above the controls (on short screens, upright at the right edge) */
+.countVolume {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 0 24px 22px;
+  color: var(--ml-text-muted);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 2px;
+}
+.countVolume i {
+  color: var(--ml-text);
+  font-size: 18px;
+}
+.countVolume input[type='range'] {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 260px;
+  height: 4px;
+  margin: 0;
+  border-radius: 2px;
+  background: var(--ml-control);
+  cursor: pointer;
+}
+.countVolume input[type='range']::-webkit-slider-runnable-track {
+  height: 4px;
+  border: none;
+  background: transparent;
+}
+.countVolume input[type='range']::-moz-range-track {
+  height: 4px;
+  border: none;
+  background: transparent;
+}
+.countVolume input[type='range']::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 18px;
+  height: 18px;
+  margin-top: -7px;
+  border: 3px solid var(--ml-text);
+  border-radius: 50%;
+  background: var(--ml-accent);
+}
+.countVolume input[type='range']::-moz-range-thumb {
+  width: 12px;
+  height: 12px;
+  border: 3px solid var(--ml-text);
+  border-radius: 50%;
+  background: var(--ml-accent);
+}
+.countVolume output {
+  min-width: 4ch;
+  color: var(--ml-text);
+  font-family: 'Roboto Mono', monospace;
+}
 /* phones held sideways and other short screens */
 @media screen and (max-height: 500px) {
+  .countVolume {
+    position: absolute;
+    top: 52%;
+    right: 26px;
+    flex-direction: column;
+    gap: 8px;
+    padding: 0;
+    transform: translateY(-50%);
+  }
+  .countVolumeLabel {
+    display: none;
+  }
+  /* upright: louder at the top */
+  .countVolume input[type='range'] {
+    width: 140px;
+    margin: 64px -64px;
+    transform: rotate(-90deg);
+  }
   .countTop {
     padding: 12px 20px 0;
   }

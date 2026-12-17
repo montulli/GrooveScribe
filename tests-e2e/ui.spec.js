@@ -2198,6 +2198,50 @@ test.describe('full-screen count', () => {
     expect(await page.evaluate(() => window.myGrooveWriter.class_metronome_frequency)).toBe(0);
   });
 
+  test('the click volume slider: above the controls, upright at the right edge on phones', async ({
+    page,
+  }) => {
+    await loadGroove(page, '/index.html?TimeSig=4/4&Div=16&Tempo=90&Measures=1&H=|x-x-x-x-|');
+    await page.click('#countScreenButton');
+    await expect(page.locator('#countScreenVolumeOutput')).toHaveText('100%');
+    const setVolume = (v) =>
+      page.evaluate((v) => {
+        const input = document.getElementById('countScreenVolume');
+        input.value = String(v);
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+      }, v);
+    await setVolume(150);
+    await expect(page.locator('#countScreenVolumeOutput')).toHaveText('150%');
+    expect(
+      await page.evaluate(() => window.myGrooveWriter.myGrooveUtils.getMetronomeVolume())
+    ).toBe(150);
+    // the metronome Options' slider follows it
+    await expect(page.locator('#metronomeVolumeSlider')).toHaveValue('150');
+    await expect(page.locator('#metronomeVolumeOutput')).toHaveText('150%');
+    // the arrow keys move the slider, not the tempo
+    await page.focus('#countScreenVolume');
+    await page.keyboard.press('ArrowUp');
+    await expect(page.locator('#countScreenBpm')).toHaveText('90');
+    await expect(page.locator('#countScreenVolumeOutput')).toHaveText('155%');
+
+    const boxes = () =>
+      page.evaluate(() => {
+        const r = (s) => document.querySelector(s).getBoundingClientRect();
+        const v = r('#countScreenVolume');
+        return {
+          v: { w: v.width, h: v.height, bottom: v.bottom, left: v.left },
+          controls: r('.countControls').top,
+        };
+      });
+    let b = await boxes();
+    expect(b.v.w).toBeGreaterThan(b.v.h); // across, above the controls
+    expect(b.v.bottom).toBeLessThanOrEqual(b.controls);
+    await page.setViewportSize({ width: 852, height: 393 });
+    b = await boxes();
+    expect(b.v.h).toBeGreaterThan(b.v.w); // upright, at the right edge
+    expect(b.v.left).toBeGreaterThan(852 - 80);
+  });
+
   test('the 1/4, 1/8, 1/16 switch picks the click, and the row is evenly spaced', async ({
     page,
   }) => {

@@ -54,6 +54,13 @@ function countScreenHTML() {
     '<div class="countBeat" id="countScreenBeat">1</div>' +
     '<div class="countDots" id="countScreenDots"></div>' +
     '</div>' +
+    // the click's volume, apart from the drums (the metronome Options' Click volume slider follows it)
+    '<div class="countVolume" title="Click volume, apart from the drums">' +
+    '<i class="fa fa-volume-up" aria-hidden="true"></i>' +
+    '<span class="countVolumeLabel">CLICK</span>' +
+    '<input type="range" id="countScreenVolume" min="5" max="200" step="5" aria-label="Click volume">' +
+    '<output id="countScreenVolumeOutput" for="countScreenVolume"></output>' +
+    '</div>' +
     '<div class="countControls">' +
     '<button type="button" class="countPill" id="countScreenTap" title="Tap the beat to set the tempo">TAP</button>' +
     '<button type="button" class="countRound" id="countScreenSlower" title="1 BPM slower (down arrow)" aria-label="Slower">&minus;</button>' +
@@ -133,6 +140,13 @@ export function initCountScreen(writer) {
       button.setAttribute('aria-pressed', on ? 'true' : 'false');
     });
   }
+  var volumeInput = /** @type {HTMLInputElement} */ (document.getElementById('countScreenVolume'));
+  var volumeOutput = document.getElementById('countScreenVolumeOutput');
+  function showVolume() {
+    var volume = gu.getMetronomeVolume();
+    volumeInput.value = String(volume);
+    volumeOutput.textContent = volume + '%';
+  }
   function showInfo() {
     var state = writer.countScreenState();
     var text = state.beatsPerBar + '/' + state.noteValue;
@@ -183,6 +197,7 @@ export function initCountScreen(writer) {
     showTempo();
     showInfo();
     showRate();
+    showVolume();
     showPlaying();
     tapTimes = [];
     screen.classList.add('open');
@@ -220,6 +235,14 @@ export function initCountScreen(writer) {
     writer.setMetronomeFrequency(Number(button.getAttribute('data-rate')));
     showRate();
   });
+  volumeInput.addEventListener('input', function () {
+    writer.setMetronomeVolume(volumeInput.value);
+    var optionsSlider = /** @type {HTMLInputElement} */ (
+      document.getElementById('metronomeVolumeSlider')
+    );
+    if (optionsSlider) optionsSlider.value = String(gu.getMetronomeVolume());
+    showVolume();
+  });
   document.getElementById('countScreenSlower').addEventListener('click', function () {
     setTempo(gu.getTempo() - 1);
   });
@@ -254,6 +277,7 @@ export function initCountScreen(writer) {
     'keydown',
     function (event) {
       if (!isOpen) return;
+      if (event.target === volumeInput && event.key !== 'Escape') return; // the arrows move the slider
       if (event.key === 'Escape') {
         close();
       } else if (event.key === 'ArrowUp' || event.key === 'ArrowRight') {
