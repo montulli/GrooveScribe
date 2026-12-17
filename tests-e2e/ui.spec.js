@@ -166,8 +166,7 @@ test.describe('hamburger menu', () => {
       'Standard',
       'Jazz',
       'Rock',
-      'Pad 1 Side A',
-      'Pad 2 Side B',
+      'Pad',
     ]);
     await expect(page.locator('#drumKitMenu_standard')).toHaveClass(/menuChecked/);
   });
@@ -1428,20 +1427,9 @@ test.describe('drum kit', () => {
     await page.setViewportSize({ width: 1600, height: 900 });
     await expect(page.locator('#drumKit_standard')).toHaveClass(/buttonSelected/);
     await startPlayer(page);
-    for (const kit of ['jazz', 'rock', 'pad', 'pad2', 'standard']) {
-      if (kit.startsWith('pad')) {
-        // one Pad button: it opens a menu of the pad's two sides
-        await page.click('#drumKit_pad');
-        await page.click('#drumKitPadMenu_' + kit);
-        await expect(page.locator('#drumKit_pad')).toHaveClass(/buttonSelected/);
-        await expect(page.locator('#drumKitPadLabel')).toHaveText(
-          kit === 'pad' ? 'Pad 1' : 'Pad 2'
-        );
-        await expect(page.locator('#drumKitPadMenu_' + kit)).toHaveClass(/menuChecked/);
-      } else {
-        await page.click('#drumKit_' + kit);
-        await expect(page.locator('#drumKit_' + kit)).toHaveClass(/buttonSelected/);
-      }
+    for (const kit of ['jazz', 'rock', 'pad', 'standard']) {
+      await page.click('#drumKit_' + kit);
+      await expect(page.locator('#drumKit_' + kit)).toHaveClass(/buttonSelected/);
       await expect(page.locator('#drumKitMenu_' + kit)).toHaveClass(/menuChecked/);
       expect(new URL(page.url()).searchParams.get('Kit')).toBe(kit === 'standard' ? null : kit);
       const expected = await kitSample(page, kit);
@@ -1458,13 +1446,12 @@ test.describe('drum kit', () => {
     expect(new URL(page.url()).searchParams.get('Kit')).toBe('rock');
   });
 
-  test('the Pad kits (both sides): pad sounds for the snare, the Standard kit for everything else', async ({
+  test('the Pad kit: pad sounds for the snare, the Standard kit for everything else', async ({
     page,
   }) => {
     await startPlayer(page);
-    for (const kit of ['pad', 'pad2']) {
+    for (const kit of ['pad']) {
       await page.click('#drumKit_pad');
-      await page.click('#drumKitPadMenu_' + kit);
       await expect.poll(() => snareSample(page)).toBe(await kitSample(page, kit));
       const notes = await page.evaluate(async (kit) => {
         const read = async (file) => {
@@ -1487,26 +1474,21 @@ test.describe('drum kit', () => {
       expect(notes.othersChanged).toEqual([]);
       expect(new URL(page.url()).searchParams.get('Kit')).toBe(kit);
     }
-    // the two sides really are different sounds
-    const wholeSnare = (kit) =>
-      page.evaluate(async (kit) => {
-        const text = await (await fetch('soundfont/kits/' + kit + '-ogg.js')).text();
-        return text.match(/"D2"\s*:\s*"([^"]*)"/)[1];
-      }, kit);
-    expect(await wholeSnare('pad')).not.toBe(await wholeSnare('pad2'));
   });
 
   test('with a Pad kit the snare menu has no Cross Stick', async ({ page }) => {
     const items = async () => {
       await page.click('#snare3', { button: 'right' });
       const shown = await page.locator('#snareContextMenu li:visible').allTextContents();
-      await page.keyboard.press('Escape');
-      await page.mouse.click(5, 300);
+      await page.evaluate(() =>
+        window.myGrooveWriter.myGrooveUtils.hideContextMenu(
+          document.getElementById('snareContextMenu')
+        )
+      );
       return shown;
     };
     expect(await items()).toContain('Cross Stick');
     await page.click('#drumKit_pad');
-    await page.click('#drumKitPadMenu_pad2');
     const withPad = await items();
     expect(withPad).not.toContain('Cross Stick');
     expect(withPad).toContain('Flam');
@@ -1518,7 +1500,6 @@ test.describe('drum kit', () => {
     const label = page.locator('.snare-label').first();
     await expect(label).toHaveText('Snare');
     await page.click('#drumKit_pad');
-    await page.click('#drumKitPadMenu_pad');
     await expect(label).toHaveText('Pad');
     await expect(page.locator('#snareContextMenu li').nth(1)).toHaveText('Pad Normal');
     await expect(page.locator('#snareContextMenu li').nth(2)).toHaveText('Pad Accent');

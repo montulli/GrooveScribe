@@ -2266,8 +2266,8 @@ html.countScreenOpen body {
   }
 }
 
-/* ---------- Pad kits ---------- */
-/* a practice pad has no cross stick, so with a Pad kit the snare's note menu doesn't offer it
+/* ---------- Pad kit ---------- */
+/* a practice pad has no cross stick, so with the Pad kit the snare's note menu doesn't offer it
  * (GrooveWriter.setDrumKit sets the class) */
 html.padKit #snareContextMenu li[onclick*='xstick'] {
   display: none;

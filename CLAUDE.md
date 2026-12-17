@@ -21,7 +21,7 @@ build step). A groove is encoded in the URL, rendered to sheet music as SVG
 | Command                | Expectation                                                                                                                                                                                                                                                                                                                |
 | ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `npm test`             | Vitest unit suite — **866 pass**                                                                                                                                                                                                                                                                                           |
-| `npm run test:e2e`     | Playwright golden-master + UI flows — **252 pass**. Byte-identical SVG+MIDI snapshots; this is the real proof that a refactor changed nothing functional. Finishes in <5 min by design. The `playback.spec.js` timing tests can fail on a busy or audio-less machine (no notes heard); rerun them before blaming a change. |
+| `npm run test:e2e`     | Playwright golden-master + UI flows — **251 pass**. Byte-identical SVG+MIDI snapshots; this is the real proof that a refactor changed nothing functional. Finishes in <5 min by design. The `playback.spec.js` timing tests can fail on a busy or audio-less machine (no notes heard); rerun them before blaming a change. |
 | `npm run lint`         | ESLint — **0 errors** (~29 SonarJS _warnings_ are an accepted refactor backlog, not failures)                                                                                                                                                                                                                              |
 | `npm run typecheck`    | `tsc --noEmit` checkJs via JSDoc — ~220 known errors baseline; changes should be typecheck-**neutral**                                                                                                                                                                                                                     |
 | `npm run knip`         | no unused exports/files                                                                                                                                                                                                                                                                                                    |
@@ -133,12 +133,11 @@ Pure / low-coupling core (extracted from the two big files, imported back):
   run to the hamburger menu button's right edge (the cards' right edge too). Measured on load, font load, resize and
   top-bar size changes, so fonts can't throw it off.
   The play button lines up with the cards' left edge (`modern.css`, the player's 24px padding).
-- `drumKit.js` — drum kit switching (Standard / Jazz / Rock / Pad 1 / Pad 2: the two sides of Mike's practice pad in
-  place of the snare, the Standard kit's other sounds, for sticking and rudiments; the top bar has one Pad button that
-  opens `#drumKitPadContextMenu`, `GrooveWriter.drumKitPadClick`, and shows the side chosen; with a Pad kit `<html>` has
+- `drumKit.js` — drum kit switching (Standard / Jazz / Rock / Pad: Mike's practice pad in place of the snare, the
+  Standard kit's other sounds, for sticking and rudiments; with the Pad kit `<html>` has
   the class `padKit`, which hides Cross Stick in the snare's note menu, and the snare row and its menus say "Pad": `relabelSnareForKit`): `setDrumKit` loads `soundfont/kits/<kit>-ogg|mp3.js`
   on first use and swaps the sounds in place (the `reloadInstrument` patch below); `applyDrumKit` runs once
-  MIDI.js is ready. The kit is `grooveData.drumKit`, in links as `&Kit=jazz|rock|pad|pad2` (left out for standard).
+  MIDI.js is ready. The kit is `grooveData.drumKit`, in links as `&Kit=jazz|rock|pad` (left out for standard; an old `&Kit=pad2`, from when the pad had two sides, plays the Pad kit).
   UI: the top bar's DRUM KIT buttons and the hamburger menu's Drum kit item (`GrooveWriter.setDrumKit`). The embed
   player plays its link's kit too (`groove_display.js`: on load and whenever that player starts, since several embeds
   on one page share the one set of sounds). See `soundfont/kits/README.md`.

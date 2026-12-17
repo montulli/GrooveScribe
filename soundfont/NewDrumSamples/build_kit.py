@@ -3,7 +3,6 @@
 
     python3 soundfont/NewDrumSamples/build_kit.py jazz "soundfont/NewDrumSamples/Jazz WAV"
     python3 soundfont/NewDrumSamples/build_kit.py pad "soundfont/NewDrumSamples/Pad WAV"
-    python3 soundfont/NewDrumSamples/build_kit.py pad2 "soundfont/NewDrumSamples/Pad 2 WAV"
 
 Each recording named below (e.g. "Snare Normal.wav") is trimmed to start 1 ms before its hit, folded to
 mono at the same loudness, turned up or down (GAIN_DB, plus EXTRA_DB for single sounds), faded out at the
@@ -11,13 +10,13 @@ end (longer when it was cut off while still ringing), encoded to OGG and MP3 at 
 its note of soundfont/kits/<kit>-ogg.js and <kit>-mp3.js. Notes without a recording keep what they have,
 so a kit can be filled in a few sounds at a time. See soundfont/kits/README.md.
 
-The Pad kits (Mike's practice pad in place of the snare: pad = side 1, pad2 = side 2) start as copies of the
+The Pad kit (Mike's practice pad in place of the snare) starts as a copy of the
 Standard kit and only have their snare notes replaced, from Pad recordings (PAD_NOTES); a kit file that does not exist yet is made from
 the Standard kit's.
 """
 import array, base64, math, os, re, subprocess, sys, tempfile
 
-GAIN_DB = {'jazz': -8.0, 'rock': -4.0, 'pad': 5.0, 'pad2': 8.0}  # each kit: about the Standard kit's loudness, no peak over full scale (pad: Mike's normal stroke at the Standard snare's peak level; pad2: his second takes of side B, about 3 dB quieter, so 3 dB more)
+GAIN_DB = {'jazz': -8.0, 'rock': -4.0, 'pad': 5.0}  # each kit: about the Standard kit's loudness, no peak over full scale (pad: Mike's normal stroke at the Standard snare's peak level)
 EXTRA_DB = {'jazz': {
     'Snare Accent': 5.0,  # the jazz accent was recorded at the normal stroke's level
     'Kick': 6.0,  # Mike: just under the snare accent (2 dB below its peak level)
