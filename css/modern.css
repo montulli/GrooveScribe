@@ -353,6 +353,11 @@ html {
   body:has(#divisionSidebar[style*='block']) #midiPlayer {
     padding-left: 24px; /* = #RightHandContent's padding */
   }
+  /* the time a little closer to the play button, so BPM and SWING can start under the top bar's OFF
+   * button (js/playerAlign.js lines them up, and the sliders' ends with the Rock button) */
+  body:has(#divisionSidebar[style*='block']) #midiPlayer .MIDIPlayTime {
+    margin-left: -6px;
+  }
 }
 
 /* --------------------------------------------------------------- player bar */
@@ -429,13 +434,13 @@ html {
 #midiPlayer .swingRow {
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: 8px;
   height: auto;
 }
 #midiPlayer .tempoLabel,
 #midiPlayer .swingLabel {
   order: 1;
-  width: 56px;
+  width: 50px;
   text-align: left;
   color: var(--ml-text-muted);
   font-size: 12px;
@@ -451,7 +456,7 @@ html {
 #midiPlayer .tempoTextField,
 #midiPlayer .swingOutput {
   order: 2;
-  width: 48px;
+  width: 42px;
   height: auto;
   margin: 0;
   padding: 0;

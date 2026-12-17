@@ -1631,6 +1631,29 @@ test.describe('top bar layout', () => {
   });
 });
 
+test.describe('player bar lines up with the top bar', () => {
+  test('BPM and SWING start under OFF, and the sliders end under Rock', async ({ page }) => {
+    for (const width of [1920, 1440, 1280, 1240, 1150]) {
+      await page.setViewportSize({ width, height: 900 });
+      const m = await page.evaluate(() => {
+        const r = (s) => document.querySelector(s).getBoundingClientRect();
+        return {
+          off: Math.round(r('#metronomeOff').left),
+          rock: Math.round(r('#drumKit_rock').right),
+          bpm: Math.round(r('#midiPlayer .tempoLabel').left),
+          swing: Math.round(r('#midiPlayer .swingLabel').left),
+          tempoEnd: Math.round(r('#midiPlayer .tempoInput').right),
+          swingEnd: Math.round(r('#midiPlayer .swingInput').right),
+        };
+      });
+      expect(m.bpm, `at ${width}px`).toBe(m.off);
+      expect(m.swing, `at ${width}px`).toBe(m.off);
+      expect(Math.abs(m.tempoEnd - m.rock), `at ${width}px`).toBeLessThanOrEqual(1);
+      expect(Math.abs(m.swingEnd - m.rock), `at ${width}px`).toBeLessThanOrEqual(1);
+    }
+  });
+});
+
 test.describe('permutation mode note grid', () => {
   test('the row the permutation writes is hidden, label and all', async ({ page }) => {
     const shown = () =>

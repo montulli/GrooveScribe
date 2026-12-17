@@ -21,7 +21,7 @@ build step). A groove is encoded in the URL, rendered to sheet music as SVG
 | Command                | Expectation                                                                                                                                                                                                                                                                                                                |
 | ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `npm test`             | Vitest unit suite — **866 pass**                                                                                                                                                                                                                                                                                           |
-| `npm run test:e2e`     | Playwright golden-master + UI flows — **246 pass**. Byte-identical SVG+MIDI snapshots; this is the real proof that a refactor changed nothing functional. Finishes in <5 min by design. The `playback.spec.js` timing tests can fail on a busy or audio-less machine (no notes heard); rerun them before blaming a change. |
+| `npm run test:e2e`     | Playwright golden-master + UI flows — **247 pass**. Byte-identical SVG+MIDI snapshots; this is the real proof that a refactor changed nothing functional. Finishes in <5 min by design. The `playback.spec.js` timing tests can fail on a busy or audio-less machine (no notes heard); rerun them before blaming a change. |
 | `npm run lint`         | ESLint — **0 errors** (~29 SonarJS _warnings_ are an accepted refactor backlog, not failures)                                                                                                                                                                                                                              |
 | `npm run typecheck`    | `tsc --noEmit` checkJs via JSDoc — ~220 known errors baseline; changes should be typecheck-**neutral**                                                                                                                                                                                                                     |
 | `npm run knip`         | no unused exports/files                                                                                                                                                                                                                                                                                                    |
@@ -128,6 +128,11 @@ Pure / low-coupling core (extracted from the two big files, imported back):
   shows a tip (`#gridTip`, "Click to add · Right-click: ...") until the user has right-clicked a note once
   (`localStorage` `gsKnowsNoteMenu`); a "?" in the grid card's corner (`#gridHelpButton`) opens a short legend
   (`#gridHelp`, mouse or touch wording; centred on short screens). Styling in `modern.css` ("Note grid help").
+- `playerAlign.js` — lines the player bar up with the top bar (`initPlayerAlign` in main.js, after the player is
+  built; computers, with the sidebar showing): BPM and SWING start under the CLICK group's OFF button and the sliders
+  end under the drum kit's Rock button (under 1150px, where the kit buttons hide, they run to the cards' edge).
+  Measured on load, font load, resize and top-bar size changes, so fonts and the kit group's margin can't throw it off.
+  The play button lines up with the cards' left edge (`modern.css`, the player's 24px padding).
 - `drumKit.js` — drum kit switching (Standard / Jazz / Rock): `setDrumKit` loads `soundfont/kits/<kit>-ogg|mp3.js`
   on first use and swaps the sounds in place (the `reloadInstrument` patch below); `applyDrumKit` runs once
   MIDI.js is ready. The kit is `grooveData.drumKit`, in links as `&Kit=jazz|rock` (left out for standard).
