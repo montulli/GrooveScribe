@@ -822,11 +822,8 @@ html {
 .sticking_left {
   color: transparent;
 }
-/* the sticking letters in the app's font, regular weight, as in the sheet music (js/abcNotation.js) */
-.sticking .note_part {
-  font-family: 'Montserrat', 'Lato', 'Segoe UI', Roboto, sans-serif;
-  font-weight: 400;
-}
+/* the sticking letters keep the browser's serif (Times on most computers), as in the sheet music
+ * (%%gchordfont serif, js/abcNotation.js): Mike likes the old drum-book look */
 .snare_accent {
   font-weight: bold;
 }

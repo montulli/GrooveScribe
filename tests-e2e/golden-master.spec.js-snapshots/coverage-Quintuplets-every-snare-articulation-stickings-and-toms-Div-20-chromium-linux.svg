@@ -3,7 +3,7 @@
 .fill {fill: currentColor}
 .stroke {stroke: currentColor; fill: none; stroke-width: .7}
 .f1_1 {font:italic 14px serif}
-.f2_1 {font:16px Montserrat, sans-serif}
+.f2_1 {font:16px serif}
 .f3_1 {font:16px calibri}
 </style><defs>
 <path id="pclef" class="stroke" style="stroke-width:1.4" d="m-4 10h5.4v-20h-5.4v20"></path>
@@ -31,25 +31,25 @@
 "<path class="stroke" d="m618.50 -33.36v-3.00l168.50 0.00v3.00"></path>
 <rect fill="white" x="696.15" y="-42.36" width="13.20" height="12"></rect>
 <text style="font:italic 12px serif" x="702.75" y="-32.36" text-anchor="middle">5</text>
-"<text class="f2_1" x="43.80" y="-52.56">R</text>
-<text class="f2_1" x="89.72" y="-52.56">L</text>
+"<text class="f2_1" x="44.02" y="-52.56">R</text>
+<text class="f2_1" x="89.92" y="-52.56">L</text>
 <text class="f2_1" x="131.54" y="-52.56">R/L</text>
-<text class="f2_1" x="173.34" y="-52.56">a</text>
-<text class="f2_1" x="245.61" y="-52.56">R</text>
-<text class="f2_1" x="282.92" y="-52.56">L</text>
-<text class="f2_1" x="319.45" y="-52.56">R</text>
-<text class="f2_1" x="356.76" y="-52.56">L</text>
-<text class="f2_1" x="393.29" y="-52.56">R</text>
-<text class="f2_1" x="430.60" y="-52.56">L</text>
-<text class="f2_1" x="467.13" y="-52.56">R</text>
-<text class="f2_1" x="504.44" y="-52.56">L</text>
-<text class="f2_1" x="540.97" y="-52.56">R</text>
-<text class="f2_1" x="578.28" y="-52.56">L</text>
-<text class="f2_1" x="614.81" y="-52.56">R</text>
-<text class="f2_1" x="652.12" y="-52.56">L</text>
-<text class="f2_1" x="688.65" y="-52.56">R</text>
-<text class="f2_1" x="725.96" y="-52.56">L</text>
-<text class="f2_1" x="762.49" y="-52.56">R</text>
+<text class="f2_1" x="173.48" y="-52.56">a</text>
+<text class="f2_1" x="245.82" y="-52.56">R</text>
+<text class="f2_1" x="283.12" y="-52.56">L</text>
+<text class="f2_1" x="319.66" y="-52.56">R</text>
+<text class="f2_1" x="356.96" y="-52.56">L</text>
+<text class="f2_1" x="393.50" y="-52.56">R</text>
+<text class="f2_1" x="430.80" y="-52.56">L</text>
+<text class="f2_1" x="467.34" y="-52.56">R</text>
+<text class="f2_1" x="504.64" y="-52.56">L</text>
+<text class="f2_1" x="541.18" y="-52.56">R</text>
+<text class="f2_1" x="578.48" y="-52.56">L</text>
+<text class="f2_1" x="615.02" y="-52.56">R</text>
+<text class="f2_1" x="652.32" y="-52.56">L</text>
+<text class="f2_1" x="688.86" y="-52.56">R</text>
+<text class="f2_1" x="726.16" y="-52.56">L</text>
+<text class="f2_1" x="762.70" y="-52.56">R</text>
 </g>
 <path class="stroke" d="m800.00 110.04v-24.00"></path>
 <path class="stroke" d="m797.00 110.04v-24.00"></path>
