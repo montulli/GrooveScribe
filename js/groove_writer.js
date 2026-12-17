@@ -817,6 +817,7 @@ function GrooveWriter() {
     });
     // a pad has no cross stick: with a Pad kit the snare's note menu leaves it out (modern.css)
     document.documentElement.classList.toggle('padKit', chosen.indexOf('pad') === 0);
+    relabelSnareForKit();
     var padLabel = document.getElementById('drumKitPadLabel');
     var padLabels = { pad: 'Pad 1', pad2: 'Pad 2' };
     if (padLabel) padLabel.textContent = padLabels[chosen] || 'Pad';
@@ -4193,6 +4194,7 @@ function GrooveWriter() {
 
     // rewrite the HTML for the HTML note grid
     document.getElementById('measureContainer').innerHTML = newHTML;
+    relabelSnareForKit();
 
     // change the Permutation options too
     newHTML = root.HTMLforPermutationOptions();
@@ -4492,6 +4494,25 @@ function GrooveWriter() {
   // function to create HTML for the music staff and notes.   We usually want more than one of these
   // baseIndex is the index for the css labels "staff-container1, staff-container2"
   // indexStartForNotes is the index for the note ids.
+  // With a Pad kit the snare row is the practice pad: its row name and its menus say "Pad"
+  function relabelSnareForKit() {
+    var pad = document.documentElement.classList.contains('padKit');
+    var word = pad ? 'Pad' : 'Snare';
+    document.querySelectorAll('.snare-label').forEach(function (el) {
+      el.textContent = word;
+    });
+    var texts = [
+      ['#snareContextMenu li[onclick*="normal"]', word + ' Normal'],
+      ['#snareContextMenu li[onclick*="accent"]', word + ' Accent'],
+      ['#snareLabelContextMenu li[onclick*="all_off"]', 'all ' + word + 's <b>Off</b>'],
+      ['#mute_snare_menu_item', 'mute ' + word.toLowerCase() + ' sound'],
+    ];
+    texts.forEach(function (t) {
+      var el = document.querySelector(t[0]);
+      if (el) el.innerHTML = t[1];
+    });
+  }
+
   root.HTMLforStaffContainer = function (baseindex, indexStartForNotes) {
     return _view.buildStaffContainerHTML(baseindex, indexStartForNotes, {
       notesPerMeasure: class_notes_per_measure,

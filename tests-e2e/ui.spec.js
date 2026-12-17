@@ -1514,6 +1514,23 @@ test.describe('drum kit', () => {
     expect(await items()).toContain('Cross Stick');
   });
 
+  test('with a Pad kit the snare row and its menus say Pad', async ({ page }) => {
+    const label = page.locator('.snare-label').first();
+    await expect(label).toHaveText('Snare');
+    await page.click('#drumKit_pad');
+    await page.click('#drumKitPadMenu_pad');
+    await expect(label).toHaveText('Pad');
+    await expect(page.locator('#snareContextMenu li').nth(1)).toHaveText('Pad Normal');
+    await expect(page.locator('#snareContextMenu li').nth(2)).toHaveText('Pad Accent');
+    await expect(page.locator('#mute_snare_menu_item')).toHaveText('mute pad sound');
+    // a new measure keeps the name
+    await page.click('#addMeasureButton');
+    await expect(page.locator('.snare-label')).toHaveText(['Pad', 'Pad']);
+    await page.click('#drumKit_rock');
+    await expect(page.locator('.snare-label')).toHaveText(['Snare', 'Snare']);
+    await expect(page.locator('#snareContextMenu li').nth(1)).toHaveText('Snare Normal');
+  });
+
   test('the new sounds decode in the player (no fallback to the old kit)', async ({ page }) => {
     await startPlayer(page);
     await page.click('#drumKit_jazz');
