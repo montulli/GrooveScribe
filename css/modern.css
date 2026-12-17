@@ -337,10 +337,11 @@ html {
   font-size: 12px;
 }
 @media screen and (min-width: 901px) and (min-height: 501px) {
-  /* with the sidebar showing, the play button starts at 200px (96px sidebar + 104px padding), in line
-   * with the metronome group (it would start at 204px). Metronome (with the full-screen count button) +
-   * drum kit then end at ~1150px, so the whole top bar fits from 1240px wide (13" laptops are 1280px and up); narrower screens drop the
-   * kit label, then the whole kit group (it is also in the Display menu). */
+  /* with the sidebar showing, the player bar's contents start where the cards below it do (96px sidebar
+   * + 24px padding): the play button lines up with the sheet music card's left edge, the sliders end at
+   * its right edge. In the top bar, CLICK (with the full-screen count button) + drum kit end at ~1150px,
+   * so the whole top bar fits from 1240px wide (13" laptops are 1280px and up); narrower screens drop
+   * the kit label, then the whole kit group (it is also in the Display menu). */
   body:has(#divisionSidebar[style*='block']) #metronomeContainer {
     margin-left: -4px;
   }
@@ -350,7 +351,7 @@ html {
     width: calc(min(100%, 1820px) - 96px);
   }
   body:has(#divisionSidebar[style*='block']) #midiPlayer {
-    padding-left: 104px;
+    padding-left: 24px; /* = #RightHandContent's padding */
   }
 }
 

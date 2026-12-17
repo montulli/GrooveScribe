@@ -1613,17 +1613,17 @@ test.describe('the g logo', () => {
 });
 
 test.describe('top bar layout', () => {
-  test('CLICK (the metronome) lines up with the play button, and a 13" laptop shows everything', async ({
+  test('the play button lines up with the sheet music card, and a 13" laptop shows everything', async ({
     page,
   }) => {
     for (const width of [1820, 1280, 1190, 1000]) {
       await page.setViewportSize({ width, height: 800 });
       const left = await page.evaluate(() =>
-        ['#metronomeLabel', '[id^="midiPlayImage"]'].map((s) =>
+        ['#RightHandContent > .Printable', '[id^="midiPlayImage"]'].map((s) =>
           Math.round(document.querySelector(s).getBoundingClientRect().left)
         )
       );
-      expect(left[0], `at ${width}px wide`).toBe(left[1]);
+      expect(left[1], `at ${width}px wide`).toBe(left[0]);
     }
     await page.setViewportSize({ width: 1280, height: 800 });
     for (const id of ['#metronomeLabel', '#drumKitLabel', '#drumKit_rock', '#hamburgerButton'])
