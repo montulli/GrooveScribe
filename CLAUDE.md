@@ -130,8 +130,8 @@ Pure / low-coupling core (extracted from the two big files, imported back):
   (`#gridHelp`, mouse or touch wording; centred on short screens). Styling in `modern.css` ("Note grid help").
 - `playerAlign.js` — lines the player bar up with the top bar (`initPlayerAlign` in main.js, after the player is
   built; computers, with the sidebar showing): BPM and SWING start under the CLICK group's OFF button and the sliders
-  end under the drum kit's Rock button (under 1150px, where the kit buttons hide, they run to the cards' edge).
-  Measured on load, font load, resize and top-bar size changes, so fonts and the kit group's margin can't throw it off.
+  run to the hamburger menu button's right edge (the cards' right edge too). Measured on load, font load, resize and
+  top-bar size changes, so fonts can't throw it off.
   The play button lines up with the cards' left edge (`modern.css`, the player's 24px padding).
 - `drumKit.js` — drum kit switching (Standard / Jazz / Rock): `setDrumKit` loads `soundfont/kits/<kit>-ogg|mp3.js`
   on first use and swaps the sounds in place (the `reloadInstrument` patch below); `applyDrumKit` runs once

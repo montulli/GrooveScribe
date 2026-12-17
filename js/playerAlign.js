@@ -1,7 +1,7 @@
 // Lines the player bar up with the top bar (computers, with the sidebar showing): BPM and SWING start
-// under the CLICK group's OFF button, and the sliders end under the drum kit's Rock button (where the
-// kit buttons are hidden, under 1150px, they run to the cards' right edge as before). Measured rather
-// than set in CSS, so it stays true whatever the fonts, the kit group's margin or the window width.
+// under the CLICK group's OFF button, and the sliders run all the way to the right edge of the
+// hamburger menu button, leading the eye to it. Measured rather than set in CSS, so it stays true
+// whatever the fonts or the window width.
 
 /** @param {HTMLElement} el */
 function box(el) {
@@ -11,7 +11,7 @@ function box(el) {
 export function initPlayerAlign() {
   var sidebar = document.getElementById('divisionSidebar');
   var off = document.getElementById('metronomeOff');
-  var rock = document.getElementById('drumKit_rock');
+  var menu = document.getElementById('hamburgerButton');
   if (!sidebar || !off) return;
 
   function align() {
@@ -25,7 +25,7 @@ export function initPlayerAlign() {
     if (getComputedStyle(sidebar).display === 'none') return; // phones and view mode: as before
     var start = box(off).left;
     block.style.marginLeft = start - box(block).left + 'px';
-    var end = rock && box(rock).width ? box(rock).right : 0;
+    var end = menu && box(menu).width ? box(menu).right : 0;
     if (end > start) {
       block.style.flex = 'none';
       block.style.width = end - start + 'px';
@@ -41,9 +41,7 @@ export function initPlayerAlign() {
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(alignSoon);
   if (window.ResizeObserver) {
     var observer = new ResizeObserver(alignSoon);
-    [sidebar, off.parentElement, rock && rock.parentElement].forEach(
-      (el) => el && observer.observe(el)
-    );
+    [sidebar, off.parentElement, menu].forEach((el) => el && observer.observe(el));
   }
   align();
 }

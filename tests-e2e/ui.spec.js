@@ -1632,14 +1632,20 @@ test.describe('top bar layout', () => {
 });
 
 test.describe('player bar lines up with the top bar', () => {
-  test('BPM and SWING start under OFF, and the sliders end under Rock', async ({ page }) => {
-    for (const width of [1920, 1440, 1280, 1240, 1150]) {
+  test('BPM and SWING start under OFF, and the sliders end under the menu button', async ({
+    page,
+  }) => {
+    for (const width of [1920, 1440, 1280, 1150, 1000]) {
       await page.setViewportSize({ width, height: 900 });
+      // the player is lined up a frame after a resize (js/playerAlign.js)
+      await page.evaluate(
+        () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))
+      );
       const m = await page.evaluate(() => {
         const r = (s) => document.querySelector(s).getBoundingClientRect();
         return {
           off: Math.round(r('#metronomeOff').left),
-          rock: Math.round(r('#drumKit_rock').right),
+          menu: Math.round(r('#hamburgerButton').right),
           bpm: Math.round(r('#midiPlayer .tempoLabel').left),
           swing: Math.round(r('#midiPlayer .swingLabel').left),
           tempoEnd: Math.round(r('#midiPlayer .tempoInput').right),
@@ -1648,8 +1654,8 @@ test.describe('player bar lines up with the top bar', () => {
       });
       expect(m.bpm, `at ${width}px`).toBe(m.off);
       expect(m.swing, `at ${width}px`).toBe(m.off);
-      expect(Math.abs(m.tempoEnd - m.rock), `at ${width}px`).toBeLessThanOrEqual(1);
-      expect(Math.abs(m.swingEnd - m.rock), `at ${width}px`).toBeLessThanOrEqual(1);
+      expect(Math.abs(m.tempoEnd - m.menu), `at ${width}px`).toBeLessThanOrEqual(1);
+      expect(Math.abs(m.swingEnd - m.menu), `at ${width}px`).toBeLessThanOrEqual(1);
     }
   });
 });
