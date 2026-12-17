@@ -7,7 +7,8 @@ export const constant_DEFAULT_TEMPO = 80;
 
 // Drum kits the player can use (sound files: soundfont/kits/README.md). 'standard' is the original kit;
 // a groove's kit is saved in links as &Kit=jazz / &Kit=rock (left out for the standard kit).
-export const constant_DRUM_KITS = ['standard', 'jazz', 'rock'];
+// 'pad': a practice pad in place of the snare (the rest is the Standard kit), for sticking and rudiments
+export const constant_DRUM_KITS = ['standard', 'jazz', 'rock', 'pad'];
 export const constant_DEFAULT_DRUM_KIT = 'standard';
 export const constant_ABC_STICK_R = '"R"x';
 export const constant_ABC_STICK_L = '"L"x';

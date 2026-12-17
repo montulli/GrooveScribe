@@ -156,11 +156,16 @@ test.describe('hamburger menu', () => {
     ]);
   });
 
-  test('Drum kit lists the three kits, with a check mark on the one playing', async ({ page }) => {
+  test('Drum kit lists the four kits, with a check mark on the one playing', async ({ page }) => {
     await openGroup(page, 'drumKitAnchor');
     await expect(page.locator('#drumKitContextMenu')).toBeVisible();
     await expect(page.locator('#hamburgerMenu')).toBeVisible();
-    expect(await visibleEntries(page, 'drumKitContextMenu')).toEqual(['Standard', 'Jazz', 'Rock']);
+    expect(await visibleEntries(page, 'drumKitContextMenu')).toEqual([
+      'Standard',
+      'Jazz',
+      'Rock',
+      'Pad practice pad',
+    ]);
     await expect(page.locator('#drumKitMenu_standard')).toHaveClass(/menuChecked/);
   });
 
@@ -1420,7 +1425,7 @@ test.describe('drum kit', () => {
     await page.setViewportSize({ width: 1600, height: 900 });
     await expect(page.locator('#drumKit_standard')).toHaveClass(/buttonSelected/);
     await startPlayer(page);
-    for (const kit of ['jazz', 'rock', 'standard']) {
+    for (const kit of ['jazz', 'rock', 'pad', 'standard']) {
       await page.click('#drumKit_' + kit);
       await expect(page.locator('#drumKit_' + kit)).toHaveClass(/buttonSelected/);
       await expect(page.locator('#drumKitMenu_' + kit)).toHaveClass(/menuChecked/);
@@ -1437,6 +1442,34 @@ test.describe('drum kit', () => {
     const expected = await kitSample(page, 'rock');
     await expect.poll(() => snareSample(page)).toBe(expected);
     expect(new URL(page.url()).searchParams.get('Kit')).toBe('rock');
+  });
+
+  test('the Pad kit: pad sounds for the snare, the Standard kit for everything else', async ({
+    page,
+  }) => {
+    await startPlayer(page);
+    await page.click('#drumKit_pad');
+    await expect.poll(() => snareSample(page)).toBe(await kitSample(page, 'pad'));
+    const notes = await page.evaluate(async () => {
+      const read = async (file) => {
+        const text = await (await fetch('soundfont/' + file)).text();
+        const out = {};
+        for (const m of text.matchAll(/"([A-G]b?\d)"\s*:\s*"([^"]*)"/g)) out[m[1]] = m[2];
+        return out;
+      };
+      const pad = await read('kits/pad-ogg.js');
+      const standard = await read('gunshot-ogg.js');
+      const snare = ['A0', 'Bb0', 'Db2', 'D2', 'Ab7', 'B7']; // ghost, accent, cross, normal, buzz, flam
+      return {
+        snareReplaced: snare.filter((n) => pad[n] !== standard[n]),
+        othersChanged: Object.keys(standard).filter(
+          (n) => !snare.includes(n) && pad[n] !== standard[n]
+        ),
+      };
+    });
+    expect(notes.snareReplaced).toEqual(['A0', 'Bb0', 'Db2', 'D2', 'Ab7', 'B7']);
+    expect(notes.othersChanged).toEqual([]);
+    expect(new URL(page.url()).searchParams.get('Kit')).toBe('pad');
   });
 
   test('the new sounds decode in the player (no fallback to the old kit)', async ({ page }) => {
@@ -1465,7 +1498,7 @@ test.describe('drum kit', () => {
       const gap = await page.evaluate(() => {
         const r = (id) => document.getElementById(id).getBoundingClientRect();
         const kitShown = r('drumKitContainer').width > 0;
-        const lastRight = kitShown ? r('drumKit_rock').right : r('countScreenButton').right;
+        const lastRight = kitShown ? r('drumKit_pad').right : r('countScreenButton').right;
         return r('hamburgerButton').left - lastRight;
       });
       expect(gap, `at ${width}px wide`).toBeGreaterThan(0);
@@ -1626,7 +1659,7 @@ test.describe('top bar layout', () => {
       expect(left[1], `at ${width}px wide`).toBe(left[0]);
     }
     await page.setViewportSize({ width: 1280, height: 800 });
-    for (const id of ['#metronomeLabel', '#drumKitLabel', '#drumKit_rock', '#hamburgerButton'])
+    for (const id of ['#metronomeLabel', '#drumKitLabel', '#drumKit_pad', '#hamburgerButton'])
       await expect(page.locator(id)).toBeVisible();
   });
 });

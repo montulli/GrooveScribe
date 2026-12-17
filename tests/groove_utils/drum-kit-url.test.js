@@ -14,8 +14,8 @@ describe('drum kit in grooveData and links', () => {
   const GROOVE =
     '?TimeSig=4/4&Div=16&Measures=1&H=|xxxxxxxxxxxxxxxx|&S=|----O-------O---|&K=|o-------o-------|';
 
-  it('knows the three kits, standard by default', () => {
-    expect(constant_DRUM_KITS).toEqual(['standard', 'jazz', 'rock']);
+  it('knows the four kits, standard by default', () => {
+    expect(constant_DRUM_KITS).toEqual(['standard', 'jazz', 'rock', 'pad']);
     expect(constant_DEFAULT_DRUM_KIT).toBe('standard');
     expect(createGrooveData().drumKit).toBe('standard');
   });
@@ -27,8 +27,8 @@ describe('drum kit in grooveData and links', () => {
     expect(gu.getGrooveDataFromUrlString(GROOVE + '&Kit=marching').drumKit).toBe('standard');
   });
 
-  it('writes Kit= for jazz and rock only, and round-trips', () => {
-    for (const kit of ['jazz', 'rock']) {
+  it('writes Kit= for jazz, rock and pad only, and round-trips', () => {
+    for (const kit of ['jazz', 'rock', 'pad']) {
       const url = gu.getUrlStringFromGrooveData(
         gu.getGrooveDataFromUrlString(GROOVE + '&Kit=' + kit),
         'fullGrooveScribe'

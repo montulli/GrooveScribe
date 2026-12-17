@@ -1,13 +1,19 @@
 # Drum kits
 
-GrooveScribe plays one of three drum kits, chosen with the DRUM KIT buttons in the top bar
-(or Drum kit in the hamburger menu) and saved in shared links as `&Kit=jazz` / `&Kit=rock`:
+GrooveScribe plays one of four drum kits, chosen with the DRUM KIT buttons in the top bar
+(or Drum kit in the hamburger menu) and saved in shared links as `&Kit=jazz` / `&Kit=rock` / `&Kit=pad`:
 
 | Kit      | Files                                   | Sounds                                         |
 | -------- | --------------------------------------- | ---------------------------------------------- |
 | Standard | `../gunshot-ogg.js`, `../gunshot-mp3.js` | Mike's Gretsch USA Custom (the original kit)   |
 | Jazz     | `jazz-ogg.js`, `jazz-mp3.js`            | Mike's jazz kit (`../NewDrumSamples/Jazz WAV/`); the stacker is still a placeholder |
 | Rock     | `rock-ogg.js`, `rock-mp3.js`            | Mike's rock kit (`../NewDrumSamples/Rock WAV/`); the stacker and cowbell are still placeholders |
+| Pad      | `pad-ogg.js`, `pad-mp3.js`              | a practice pad in place of the snare, the Standard kit for everything else; the pad sounds are placeholders (the Standard snare, filtered) until Mike's recordings |
+
+**The Pad kit** is the Standard kit with its snare notes replaced: `Pad Normal.wav` (normal, and cross
+stick, which a pad doesn't have), `Pad Accent.wav`, `Pad Ghost.wav`, `Pad Flam.wav` and `Pad Buzz.wav`
+(`PAD_NOTES` in the script). Put them in `../NewDrumSamples/Pad WAV/` and run
+`python3 soundfont/NewDrumSamples/build_kit.py pad "soundfont/NewDrumSamples/Pad WAV"`.
 
 The player loads the OGG file where the browser supports it and the MP3 file otherwise (Safari),
 so each kit needs both.
