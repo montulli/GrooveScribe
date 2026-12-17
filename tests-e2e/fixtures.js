@@ -10,12 +10,6 @@ import { test as base, expect } from '@playwright/test';
 // served locally, so playback still works.
 export const test = base.extend({
   page: async ({ page }, use) => {
-    // Fixed sizes for every test: the editor's sheet music and grid grow on big screens when there is
-    // room (js/fitToScreen.js), which would change the snapshots and layout checks. Its own tests turn
-    // it back on.
-    await page.addInitScript(() => {
-      window.__gsNoFitToScreen = true;
-    });
     await page.route('**/*', (route) => {
       const url = route.request().url();
       if (
