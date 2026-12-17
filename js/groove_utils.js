@@ -72,6 +72,7 @@ import {
   MIDI_build_midi_url_count_in_track as _MIDI_build_midi_url_count_in_track,
   MIDI_from_HH_Snare_Kick_Arrays as _MIDI_from_HH_Snare_Kick_Arrays,
   create_MIDIURLFromGrooveData as _create_MIDIURLFromGrooveData,
+  endMidiTrack as _endMidiTrack,
 } from './midiFile.js';
 import {
   get_top_ABC_BoilerPlate as _get_top_ABC_BoilerPlate,
@@ -1188,6 +1189,11 @@ function GrooveUtils() {
     );
   };
 
+  // after the last MIDI_from_HH_Snare_Kick_Arrays call of a file (see midiFile.js)
+  root.endMidiTrack = function (midiTrack) {
+    _endMidiTrack(midiTrack);
+  };
+
   // returns a URL that is a MIDI track
   root.create_MIDIURLFromGrooveData = function (myGrooveData, MIDI_type) {
     return _create_MIDIURLFromGrooveData(root, myGrooveData, MIDI_type);
@@ -1311,7 +1317,13 @@ function GrooveUtils() {
           MIDI.Player.ctx &&
           !MIDI.Player.unmuteController
         ) {
-          MIDI.Player.unmuteController = unmute(MIDI.Player.ctx);
+          // Keep playing when the window is in the background (another window or tab on top), until
+          // Stop is pressed or the page closes. Not on iPhone / iPad: there it would keep a silent track
+          // (and the lock-screen player) going even while stopped, so iOS still pauses in the background.
+          var ua = navigator.userAgent;
+          var isIOS =
+            /iPhone|iPad|iPod/.test(ua) || (/Mac OS X/.test(ua) && navigator.maxTouchPoints > 0);
+          MIDI.Player.unmuteController = unmute(MIDI.Player.ctx, !isIOS);
         }
         // Let the player queue the next loop pass ahead of time (keeps repeats on the beat when the
         // page is busy) -- but not when the MIDI is about to be rebuilt at the end of this pass

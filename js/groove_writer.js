@@ -86,6 +86,7 @@ import { getDrumKit, setDrumKit as _setDrumKit } from './drumKit.js';
 import * as _perm from './permutations.js';
 import * as _view from './viewHtml.js';
 import * as _grid from './gridState.js';
+import { notesAreAllEighths } from './midiFile.js';
 
 // GrooveWriter class.   The only one in this file.
 
@@ -805,6 +806,9 @@ function GrooveWriter() {
       addOrRemoveKeywordFromClassById('drumKit_' + name, 'buttonSelected', name === chosen);
       addOrRemoveKeywordFromClassById('drumKitMenu_' + name, 'menuChecked', name === chosen);
     });
+    // a pad has no cross stick: with a Pad kit the snare's note menu leaves it out (modern.css)
+    document.documentElement.classList.toggle('padKit', chosen === 'pad');
+    relabelSnareForKit();
     if (!dontUpdateURL) root.updateCurrentURL();
   };
 
@@ -1880,6 +1884,20 @@ function GrooveWriter() {
   }
 
   // use the permutation options to count the number of active permutation sections
+  // what the full-screen count (js/countScreen.js) needs: the time signature, and the bars in one
+  // pass of the groove (its measures, times the permutation sections), as hilight_note counts them
+  root.countScreenState = function () {
+    var sections = class_permutation_type != 'none' ? get_numberOfActivePermutationSections() : 1;
+    return {
+      beatsPerBar: class_num_beats_per_measure,
+      noteValue: class_note_value_per_measure,
+      barsInPass: Math.max(1, sections) * class_number_of_measures,
+    };
+  };
+  // set by js/countScreen.js; called with each note the player plays
+  root.countScreenNotePlaying = null;
+  root.openCountScreen = function () {}; // until js/countScreen.js is set up
+
   function get_numberOfActivePermutationSections() {
     var max_num = get_numSectionsFor_permutation_array();
     var total_on = 0;
@@ -2045,64 +2063,67 @@ function GrooveWriter() {
 
       case 'none':
       /* falls through */
-      default:
-        if (class_time_division < 16)
-          num_notes_for_swing = (8 * class_num_beats_per_measure) / class_note_value_per_measure;
-        else
-          num_notes_for_swing = (16 * class_num_beats_per_measure) / class_note_value_per_measure;
-
-        root.myGrooveUtils.MIDI_from_HH_Snare_Kick_Arrays(
-          midiTrack,
-          HH_Array,
-          Snare_Array,
-          Kick_Array,
-          Toms_Array,
-          MIDI_type,
-          metronomeFrequency,
-          num_notes,
-          num_notes_for_swing,
-          swing_percentage,
-          class_num_beats_per_measure,
-          class_note_value_per_measure
-        );
-
+      default: {
+        // every measure's notes (the first is read above)
+        var measures = [{ HH: HH_Array, Snare: Snare_Array, Kick: Kick_Array, Toms: Toms_Array }];
         for (i = 1; i < class_number_of_measures; i++) {
-          // reset arrays
-          Sticking_Array = get_empty_note_array_in_32nds();
-          HH_Array = get_empty_note_array_in_32nds();
-          Snare_Array = get_empty_note_array_in_32nds();
-          Kick_Array = get_empty_note_array_in_32nds();
-          Toms_Array = [
-            get_empty_note_array_in_32nds(),
-            get_empty_note_array_in_32nds(),
-            get_empty_note_array_in_32nds(),
-            get_empty_note_array_in_32nds(),
-          ];
-
-          // get another measure
+          var measure = {
+            Sticking: get_empty_note_array_in_32nds(),
+            HH: get_empty_note_array_in_32nds(),
+            Snare: get_empty_note_array_in_32nds(),
+            Kick: get_empty_note_array_in_32nds(),
+            Toms: [
+              get_empty_note_array_in_32nds(),
+              get_empty_note_array_in_32nds(),
+              get_empty_note_array_in_32nds(),
+              get_empty_note_array_in_32nds(),
+            ],
+          };
           get32NoteArrayFromClickableUI(
-            Sticking_Array,
-            HH_Array,
-            Snare_Array,
-            Kick_Array,
-            Toms_Array,
+            measure.Sticking,
+            measure.HH,
+            measure.Snare,
+            measure.Kick,
+            measure.Toms,
             class_notes_per_measure * i
           );
           muteArrayFromClickableUI(
-            Sticking_Array,
-            HH_Array,
-            Snare_Array,
-            Kick_Array,
-            Toms_Array,
+            measure.Sticking,
+            measure.HH,
+            measure.Snare,
+            measure.Kick,
+            measure.Toms,
             i
           );
+          measures.push(measure);
+        }
 
+        // swing the 16th notes, or the 8th notes in a 1/16 groove that has no 16th notes
+        // (notesAreAllEighths in midiFile.js)
+        var swingEighths = class_time_division < 16;
+        if (!swingEighths && swing_percentage > 0) {
+          var allNotes = [];
+          measures.forEach(function (m) {
+            allNotes.push(m.HH, m.Snare, m.Kick);
+            allNotes.push.apply(allNotes, m.Toms);
+          });
+          swingEighths = notesAreAllEighths(
+            allNotes,
+            num_notes,
+            class_num_beats_per_measure,
+            class_note_value_per_measure
+          );
+        }
+        num_notes_for_swing =
+          ((swingEighths ? 8 : 16) * class_num_beats_per_measure) / class_note_value_per_measure;
+
+        measures.forEach(function (m) {
           root.myGrooveUtils.MIDI_from_HH_Snare_Kick_Arrays(
             midiTrack,
-            HH_Array,
-            Snare_Array,
-            Kick_Array,
-            Toms_Array,
+            m.HH,
+            m.Snare,
+            m.Kick,
+            m.Toms,
             MIDI_type,
             metronomeFrequency,
             num_notes,
@@ -2111,8 +2132,9 @@ function GrooveWriter() {
             class_num_beats_per_measure,
             class_note_value_per_measure
           );
-        }
+        });
         break;
+      }
     }
   }
 
@@ -2129,6 +2151,7 @@ function GrooveWriter() {
     // 1-bar groove with 3+1), so it loops without being rebuilt
     var passes = root.myGrooveUtils.metronomeGapClickPasses(midiTrack.gsBarCount);
     for (var pass = 2; pass <= passes; pass++) writeMidiPassFromClickableUI(midiTrack, MIDI_type);
+    root.myGrooveUtils.endMidiTrack(midiTrack);
 
     var midi_url = 'data:audio/midi;base64,' + btoa(midiFile.toBytes());
     root.myGrooveUtils.noteMidiFileBuilt(midi_url, passes);
@@ -3219,6 +3242,7 @@ function GrooveWriter() {
       }
 
       hilight_note(note_type, percent_complete);
+      if (root.countScreenNotePlaying) root.countScreenNotePlaying(note_type, percent_complete);
     };
 
     root.myGrooveUtils.oneTimeInitializeMidi();
@@ -4146,6 +4170,7 @@ function GrooveWriter() {
 
     // rewrite the HTML for the HTML note grid
     document.getElementById('measureContainer').innerHTML = newHTML;
+    relabelSnareForKit();
 
     // change the Permutation options too
     newHTML = root.HTMLforPermutationOptions();
@@ -4445,6 +4470,25 @@ function GrooveWriter() {
   // function to create HTML for the music staff and notes.   We usually want more than one of these
   // baseIndex is the index for the css labels "staff-container1, staff-container2"
   // indexStartForNotes is the index for the note ids.
+  // With a Pad kit the snare row is the practice pad: its row name and its menus say "Pad"
+  function relabelSnareForKit() {
+    var pad = document.documentElement.classList.contains('padKit');
+    var word = pad ? 'Pad' : 'Snare';
+    document.querySelectorAll('.snare-label').forEach(function (el) {
+      el.textContent = word;
+    });
+    var texts = [
+      ['#snareContextMenu li[onclick*="normal"]', word + ' Normal'],
+      ['#snareContextMenu li[onclick*="accent"]', word + ' Accent'],
+      ['#snareLabelContextMenu li[onclick*="all_off"]', 'all ' + word + 's <b>Off</b>'],
+      ['#mute_snare_menu_item', 'mute ' + word.toLowerCase() + ' sound'],
+    ];
+    texts.forEach(function (t) {
+      var el = document.querySelector(t[0]);
+      if (el) el.innerHTML = t[1];
+    });
+  }
+
   root.HTMLforStaffContainer = function (baseindex, indexStartForNotes) {
     return _view.buildStaffContainerHTML(baseindex, indexStartForNotes, {
       notesPerMeasure: class_notes_per_measure,

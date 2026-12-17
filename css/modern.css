@@ -117,6 +117,10 @@ html {
 #metronomeContainer .metronomeButton.Options:hover {
   background: var(--ml-control);
 }
+#metronomeContainer .metronomeButton.Options.CountScreen {
+  padding-left: 0.8em;
+  padding-right: 0.8em;
+}
 
 /* the metronome and drum kit groups side by side */
 #upperLeft {
@@ -128,7 +132,9 @@ html {
   display: flex;
   align-items: center;
   gap: 8px;
-  margin-left: 28px;
+  /* a clear gap from the metronome group on big screens (28px up to 1280px wide, growing to 96px
+   * by ~1550px), so the two read as separate features */
+  margin-left: clamp(28px, calc(28px + (100vw - 1280px) * 0.25), 96px);
 }
 #drumKitLabel {
   margin: 0 6px 0 0;
@@ -222,7 +228,7 @@ html {
   cursor: pointer;
   transition: background 0.15s ease;
 }
-/* compact, so that "Division" (under Mix) is no lower than the Clear all row's trash can */
+/* compact, so that the whole list fits with "More" open */
 #divisionSidebar .sideDivision {
   height: 53px;
   font-size: 16px;
@@ -230,6 +236,49 @@ html {
 }
 #divisionSidebar .sideDivision:hover {
   background: var(--ml-control);
+}
+/* 1/8 and 1/16: the everyday choices, bigger */
+#divisionSidebar .sideDivision.sidePrimary {
+  height: 66px;
+  font-size: 20px;
+}
+#divisionSidebar .sidePrimary .sideLabel {
+  font-size: 12px;
+}
+/* the rest, behind "More" (sidebarNav.js); while it is closed only the selected one shows */
+#sideMoreGroup:not(.open) .sideDivision:not(.selected) {
+  display: none;
+}
+#sideMoreGroup.open {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--ml-border);
+}
+#divisionSidebar #sideMore {
+  flex-direction: row;
+  gap: 6px;
+  height: 36px;
+  margin-top: 10px;
+  border: 1.5px solid var(--ml-border-strong);
+  border-radius: 999px;
+  color: var(--ml-text-muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+#divisionSidebar #sideMore:hover {
+  background: var(--ml-control);
+  color: var(--ml-text);
+}
+#sideMore .fa {
+  font-size: 10px;
+  transition: transform 0.15s ease;
+}
+#sideMore[aria-expanded='true'] .fa {
+  transform: rotate(180deg);
+}
+#sideMore[aria-expanded='true'] .sideMoreLabel,
+#sideMore[aria-expanded='false'] .sideLessLabel {
+  display: none;
 }
 #divisionSidebar .sideDivision.selected,
 #divisionSidebar .sideDivision.selected:hover {
@@ -288,10 +337,11 @@ html {
   font-size: 12px;
 }
 @media screen and (min-width: 901px) and (min-height: 501px) {
-  /* with the sidebar showing, the play button starts at 200px (96px sidebar + 104px padding), in line
-   * with the metronome group (it would start at 204px). Metronome + drum kit then end at ~1102px, so
-   * the whole top bar fits from 1190px wide (13" laptops are 1280px and up); narrower screens drop the
-   * kit label, then the whole kit group (it is also in the Display menu). */
+  /* with the sidebar showing, the player bar's contents start where the cards below it do (96px sidebar
+   * + 24px padding): the play button lines up with the sheet music card's left edge, the sliders end at
+   * its right edge. In the top bar, CLICK (with the full-screen count button) + drum kit end at ~1150px,
+   * so the whole top bar fits from 1240px wide (13" laptops are 1280px and up); narrower screens drop
+   * the kit label, then the whole kit group (it is also in the Display menu). */
   body:has(#divisionSidebar[style*='block']) #metronomeContainer {
     margin-left: -4px;
   }
@@ -301,7 +351,12 @@ html {
     width: calc(min(100%, 1820px) - 96px);
   }
   body:has(#divisionSidebar[style*='block']) #midiPlayer {
-    padding-left: 104px;
+    padding-left: 24px; /* = #RightHandContent's padding */
+  }
+  /* the time a little closer to the play button, so BPM and SWING can start under the top bar's OFF
+   * button (js/playerAlign.js lines them up, and the sliders' ends with the Rock button) */
+  body:has(#divisionSidebar[style*='block']) #midiPlayer .MIDIPlayTime {
+    margin-left: -6px;
   }
 }
 
@@ -379,28 +434,29 @@ html {
 #midiPlayer .swingRow {
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: 8px;
   height: auto;
 }
 #midiPlayer .tempoLabel,
 #midiPlayer .swingLabel {
   order: 1;
-  width: 56px;
+  width: 50px;
   text-align: left;
   color: var(--ml-text-muted);
   font-size: 12px;
   font-weight: 600;
   letter-spacing: 1px;
 }
+/* the number right after its label, then the slider (people look left of the slider for it) */
 #midiPlayer .tempoInput,
 #midiPlayer .swingInput {
-  order: 2;
+  order: 3;
   margin: 0;
 }
 #midiPlayer .tempoTextField,
 #midiPlayer .swingOutput {
-  order: 3;
-  width: 48px;
+  order: 2;
+  width: 42px;
   height: auto;
   margin: 0;
   padding: 0;
@@ -575,6 +631,7 @@ html {
 
 /* note grid: dark card, light labels, blue notes */
 #musicalInput {
+  position: relative; /* for the "?" help button (gridHelp.js) */
   box-sizing: border-box;
   /* a double tap on a note opens its menu of sounds (groove_writer.js), so it must not zoom the page */
   touch-action: manipulation;
@@ -765,6 +822,8 @@ html {
 .sticking_left {
   color: transparent;
 }
+/* the sticking letters keep the browser's serif (Times on most computers), as in the sheet music
+ * (%%gchordfont serif, js/abcNotation.js): Mike likes the old drum-book look */
 .snare_accent {
   font-weight: bold;
 }
@@ -836,10 +895,12 @@ html {
 }
 
 /* ------------------------------------------------------ bottom action row */
+/* evenly spaced: the view toggles (Toms, Stickings), the output (Download, Print, Share), then a
+ * dimmer Clear all, last, so it is hard to hit by accident */
 #bottomActionRow {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
-  gap: 14px;
+  grid-template-columns: repeat(auto-fit, minmax(116px, 1fr));
+  gap: 10px; /* all six on one line from the narrowest laptop window (901px) up */
   margin-bottom: 20px;
 }
 .bottomAction {
@@ -867,6 +928,12 @@ html {
 }
 .bottomAction:hover {
   color: var(--ml-accent-hover);
+}
+.bottomAction.bottomActionDanger {
+  color: var(--ml-text-muted);
+}
+.bottomAction.bottomActionDanger:hover {
+  color: var(--ml-text);
 }
 .bottomAction:focus-visible {
   outline: none;
@@ -1662,13 +1729,13 @@ div.navMenu li.grooveListHeaderLI {
   }
 }
 /* top bar too narrow for the drum kit group with its label: buttons only */
-@media screen and (max-width: 1189px) {
+@media screen and (max-width: 1239px) {
   #drumKitLabel {
     display: none;
   }
 }
 /* no room for the drum kit buttons: choose the kit in the Display menu instead */
-@media screen and (max-width: 1099px) {
+@media screen and (max-width: 1149px) {
   #drumKitContainer {
     display: none;
   }
@@ -1763,5 +1830,515 @@ div.navMenu li.grooveListHeaderLI {
     margin: 0;
     background: transparent;
     border: 0;
+  }
+}
+
+/* ---------- Full-screen count (js/countScreen.js) ---------- */
+/* the beat as one giant number, a dot per beat (beat 1's dot green), and the tempo controls */
+.countScreen {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 3000;
+  flex-direction: column;
+  background: var(--ml-bg);
+  color: var(--ml-text);
+  font-family: 'Montserrat', sans-serif;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: manipulation;
+}
+.countScreen.open {
+  display: flex;
+}
+html.countScreenOpen,
+html.countScreenOpen body {
+  overflow: hidden;
+}
+.countScreen button {
+  border: none;
+  font-family: inherit;
+  color: var(--ml-text);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.countTop {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  padding: 24px 32px 0;
+}
+.countTop .countClose {
+  justify-self: end;
+}
+/* In full screen, Chrome and Edge show their own round "exit full screen" X at the top centre
+ * when the pointer goes near the top, over the click switch: so there the whole top row sits lower. */
+@media screen and (min-height: 501px) {
+  .countScreen:fullscreen .countTop {
+    padding-top: 92px; /* the time signature, switch and close button all sit lower, in one row */
+    padding-left: 82px; /* and the time signature and X 50px further in */
+    padding-right: 82px;
+  }
+  /* the number gives back the room the lower switch takes */
+  .countScreen:fullscreen .countBeat {
+    font-size: min(calc(66vh - 64px), 74vw);
+  }
+  .countScreen:fullscreen .countBeat.twoDigits {
+    font-size: min(calc(66vh - 64px), 46vw);
+  }
+}
+/* the controls stay on top of (and clickable over) a big number on a short screen */
+.countTop,
+.countControls {
+  position: relative;
+  z-index: 1;
+}
+.countMiddle {
+  pointer-events: none;
+}
+/* the click: 1/4, 1/8, 1/16 */
+.countRate {
+  display: inline-flex;
+  gap: 2px;
+  padding: 4px;
+  border-radius: 999px;
+  background: var(--ml-control);
+}
+.countScreen .countRate button {
+  padding: 8px 16px;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ml-text-muted);
+  font-size: 15px;
+  font-weight: 700;
+}
+.countScreen .countRate button:hover {
+  color: var(--ml-text);
+}
+.countScreen .countRate button.selected {
+  background: var(--ml-accent);
+  color: var(--ml-paper);
+  box-shadow: 0 4px 14px var(--ml-accent-glow);
+}
+.countInfo {
+  color: var(--ml-text-muted);
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+}
+.countMiddle {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3vh;
+}
+.countBeat {
+  font-family: 'Roboto Mono', monospace;
+  font-weight: 700;
+  font-size: min(66vh, 74vw);
+  line-height: 0.85;
+  color: var(--ml-text);
+  font-variant-numeric: tabular-nums;
+}
+.countBeat.twoDigits {
+  font-size: min(66vh, 46vw);
+}
+.countBeat.pulse {
+  animation: countPulse 0.18s ease-out;
+}
+@keyframes countPulse {
+  from {
+    transform: scale(1.05);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+.countDots {
+  display: flex;
+  gap: 28px;
+}
+.countDots i {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--ml-control);
+}
+.countDots i.on {
+  background: var(--ml-text);
+}
+.countDots i.on.one {
+  background: var(--ml-go-hover);
+  box-shadow: 0 0 20px var(--ml-go-glow);
+}
+.countControls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+  padding: 0 24px 36px;
+}
+.countRound {
+  width: 76px;
+  height: 76px;
+  border-radius: 50%;
+  background: var(--ml-control);
+  font-size: 40px;
+  font-weight: 600;
+  line-height: 1;
+}
+.countRound:hover {
+  background: var(--ml-control-hover);
+}
+.countClose {
+  width: 52px;
+  height: 52px;
+  font-size: 24px;
+}
+.countPill {
+  padding: 18px 26px;
+  border-radius: 40px;
+  background: var(--ml-tap);
+  color: var(--ml-tap-text);
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: 1px;
+}
+.countScreen .countPill {
+  color: var(--ml-tap-text);
+}
+.countPill:hover {
+  background: var(--ml-tap-hover);
+}
+.countPill:active {
+  transform: scale(0.96);
+}
+/* exactly three digits wide (Roboto Mono's digits are 1ch each), so the tempo never moves the
+ * buttons and every gap in the row is the same */
+.countBpm {
+  width: 3ch;
+  font-family: 'Roboto Mono', monospace;
+  font-size: 64px;
+  text-align: center;
+}
+.countBpm b {
+  display: block;
+  font-size: 1em;
+  font-weight: 700;
+  line-height: 1;
+}
+.countBpm span {
+  display: block;
+  font-family: 'Montserrat', sans-serif;
+  color: var(--ml-text-muted);
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: 3px;
+}
+.countPlay {
+  width: 76px;
+  height: 76px;
+  border-radius: 50%;
+  background: var(--ml-go);
+  box-shadow: 0 8px 30px var(--ml-go-glow);
+  display: grid;
+  place-items: center;
+}
+.countPlay:hover {
+  background: var(--ml-go-hover);
+}
+.countPlay i {
+  width: 0;
+  height: 0;
+  margin-left: 6px;
+  border-left: 24px solid var(--ml-paper);
+  border-top: 15px solid transparent;
+  border-bottom: 15px solid transparent;
+}
+.countPlay.playing i {
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  border: none;
+  border-radius: 5px;
+  background: var(--ml-paper);
+}
+/* the click's volume: a slim slider above the controls (on short screens, upright at the right edge) */
+.countVolume {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 0 24px 22px;
+  color: var(--ml-text-muted);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 2px;
+}
+.countVolume i {
+  color: var(--ml-text);
+  font-size: 18px;
+}
+.countVolume input[type='range'] {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 260px;
+  height: 4px;
+  margin: 0;
+  border-radius: 2px;
+  background: var(--ml-control);
+  cursor: pointer;
+}
+.countVolume input[type='range']::-webkit-slider-runnable-track {
+  height: 4px;
+  border: none;
+  background: transparent;
+}
+.countVolume input[type='range']::-moz-range-track {
+  height: 4px;
+  border: none;
+  background: transparent;
+}
+.countVolume input[type='range']::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 18px;
+  height: 18px;
+  margin-top: -7px;
+  border: 3px solid var(--ml-text);
+  border-radius: 50%;
+  background: var(--ml-accent);
+}
+.countVolume input[type='range']::-moz-range-thumb {
+  width: 12px;
+  height: 12px;
+  border: 3px solid var(--ml-text);
+  border-radius: 50%;
+  background: var(--ml-accent);
+}
+.countVolume output {
+  min-width: 4ch;
+  color: var(--ml-text);
+  font-family: 'Roboto Mono', monospace;
+}
+/* phones held sideways and other short screens */
+@media screen and (max-height: 500px) {
+  .countVolume {
+    position: absolute;
+    top: 52%;
+    right: 26px;
+    flex-direction: column;
+    gap: 8px;
+    padding: 0;
+    transform: translateY(-50%);
+  }
+  .countVolumeLabel {
+    display: none;
+  }
+  /* upright: louder at the top */
+  .countVolume input[type='range'] {
+    width: 140px;
+    margin: 64px -64px;
+    transform: rotate(-90deg);
+  }
+  .countTop {
+    padding: 12px 20px 0;
+  }
+  .countInfo {
+    font-size: 13px;
+  }
+  .countClose {
+    width: 40px;
+    height: 40px;
+    font-size: 18px;
+  }
+  .countBeat {
+    font-size: min(60vh, 74vw);
+  }
+  .countBeat.twoDigits {
+    font-size: min(60vh, 46vw);
+  }
+  .countMiddle {
+    gap: 2vh;
+  }
+  .countDots {
+    gap: 18px;
+  }
+  .countDots i {
+    width: 16px;
+    height: 16px;
+  }
+  .countControls {
+    gap: 14px;
+    padding-bottom: 14px;
+  }
+  .countRound {
+    width: 54px;
+    height: 54px;
+    font-size: 30px;
+  }
+  .countPill {
+    padding: 12px 18px;
+    font-size: 15px;
+  }
+  .countBpm {
+    font-size: 40px;
+  }
+  .countScreen .countRate button {
+    padding: 7px 13px;
+    font-size: 14px;
+  }
+  .countBpm span {
+    font-size: 12px;
+  }
+  .countPlay {
+    width: 54px;
+    height: 54px;
+  }
+  .countPlay i {
+    margin-left: 4px;
+    border-left-width: 17px;
+    border-top-width: 11px;
+    border-bottom-width: 11px;
+  }
+  .countPlay.playing i {
+    width: 16px;
+    height: 16px;
+  }
+}
+
+/* ---------- Note grid help (js/gridHelp.js) ---------- */
+/* a faint preview of the note the pointer is over (computers only; never read as a note) */
+@media (hover: hover) and (pointer: fine) {
+  .snare.previewNote .snare_circle,
+  .kick.previewNote .kick_circle,
+  .tom.previewNote .tom_circle {
+    background-color: var(--ml-note-preview) !important;
+  }
+  .hi-hat.previewNote .hh_cross {
+    color: var(--ml-note-preview) !important;
+  }
+}
+/* the tip over a note, until the user has right-clicked one */
+.gridTip {
+  display: none;
+  position: absolute;
+  z-index: 1500;
+  padding: 7px 11px;
+  border-radius: 9px;
+  background: var(--ml-card);
+  border: 1px solid var(--ml-border-strong);
+  box-shadow: 0 6px 18px var(--ml-shadow);
+  color: var(--ml-text);
+  font:
+    600 12px 'Montserrat',
+    sans-serif;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.gridTip.open {
+  display: block;
+}
+.gridTip b {
+  color: var(--ml-accent-hover);
+}
+/* the "?" in the grid's corner, and its legend */
+.gridHelpButton {
+  position: absolute;
+  top: 12px;
+  right: 14px;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1.5px solid var(--ml-border-strong);
+  background: transparent;
+  color: var(--ml-text-muted);
+  font:
+    700 14px 'Montserrat',
+    sans-serif;
+  cursor: pointer;
+}
+.gridHelpButton:hover,
+.gridHelpButton[aria-expanded='true'] {
+  color: var(--ml-text);
+  background: var(--ml-control);
+}
+.gridHelp {
+  display: none;
+  position: absolute;
+  z-index: 1500;
+  width: 380px;
+  max-width: calc(100vw - 16px);
+  box-sizing: border-box;
+  padding: 16px 18px 14px;
+  border-radius: 16px;
+  background: var(--ml-card);
+  border: 1px solid var(--ml-border-strong);
+  box-shadow: 0 12px 32px var(--ml-shadow);
+  color: var(--ml-text);
+  font-family: 'Montserrat', sans-serif;
+}
+.gridHelp.open {
+  display: block;
+}
+/* phones held sideways: a smaller "?" tucked into the corner, clear of the add-measure button, and
+ * the legend in the middle of the screen, so it all shows */
+@media screen and (max-height: 500px) {
+  .gridHelpButton {
+    top: 6px;
+    right: 6px;
+    width: 22px;
+    height: 22px;
+    font-size: 12px;
+  }
+  .gridHelp {
+    position: fixed;
+    top: 50% !important;
+    left: 50% !important;
+    transform: translate(-50%, -50%);
+    max-height: calc(100vh - 24px);
+    overflow: auto;
+  }
+}
+.gridHelp h3 {
+  margin: 0 0 10px;
+  font-size: 14px;
+  font-weight: 700;
+}
+.gridHelp ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.gridHelp li {
+  display: grid;
+  grid-template-columns: 150px 1fr;
+  gap: 10px;
+  padding: 6px 0;
+  border-top: 1px solid var(--ml-border);
+  font-size: 13px;
+  line-height: 1.35;
+}
+.gridHelp li b {
+  color: var(--ml-accent-hover);
+  font-weight: 700;
+}
+.gridHelp li span {
+  color: var(--ml-text-muted);
+}
+.gridHelp li span b {
+  color: var(--ml-text);
+}
+@media print {
+  .gridHelpButton,
+  .gridHelp,
+  .gridTip {
+    display: none !important;
   }
 }
