@@ -131,6 +131,33 @@ test.describe('stopping really stops', () => {
   });
 });
 
+test.describe('playing in the background', () => {
+  // unmute.js used to suspend the audio as soon as the page was hidden (another window or tab on
+  // top), so the groove stopped until the user came back
+  test('keeps playing while the page is hidden', async ({ page }) => {
+    await loadGroove(page, grooveUrl(SHORT));
+    await recordScheduledNotes(page);
+    await play(page);
+    await page.waitForTimeout(1500);
+    expect(await isPlaying(page)).toBe(true);
+    await page.evaluate(() => {
+      Object.defineProperty(document, 'hidden', { configurable: true, get: () => true });
+      Object.defineProperty(document, 'visibilityState', {
+        configurable: true,
+        get: () => 'hidden',
+      });
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+    await page.waitForTimeout(500);
+    const before = await page.evaluate(() => window.__scheduled.length);
+    await page.waitForTimeout(1500);
+    expect(await page.evaluate(() => window.MIDI.Player.ctx.state)).toBe('running');
+    expect(await isPlaying(page)).toBe(true);
+    // the loop keeps going: the next pass is queued while the page is hidden
+    expect(await page.evaluate(() => window.__scheduled.length)).toBeGreaterThan(before);
+  });
+});
+
 test.describe('the page does not do needless work while playing', () => {
   test('resizing only the height (a phone address bar) does not redraw the music', async ({
     page,
