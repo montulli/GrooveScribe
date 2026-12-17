@@ -2241,3 +2241,36 @@ test.describe('subdivision sidebar: More', () => {
     await expect(page.locator('#sideDivision20')).toBeVisible();
   });
 });
+
+test.describe('bottom row', () => {
+  test('view toggles left, output right, then Clear all set apart at the end, on one line', async ({
+    page,
+  }) => {
+    for (const [width, height] of [
+      [1440, 900],
+      [852, 393],
+      [667, 375],
+    ]) {
+      await page.setViewportSize({ width, height });
+      await loadGroove(page, '/index.html');
+      const boxes = await page.evaluate(() =>
+        [
+          'bottomToms',
+          'bottomStickings',
+          'bottomDownload',
+          'bottomPrint',
+          'bottomShare',
+          'bottomClearAll',
+        ].map((id) => {
+          const r = document.getElementById(id).getBoundingClientRect();
+          return { left: r.left, right: r.right, top: Math.round(r.top) };
+        })
+      );
+      const lefts = boxes.map((b) => b.left);
+      expect(lefts, `at ${width}px`).toEqual([...lefts].sort((a, b) => a - b)); // in this order
+      expect(new Set(boxes.map((b) => b.top)).size, `one line at ${width}px`).toBe(1);
+      // a clear gap between the two groups
+      expect(boxes[2].left - boxes[1].right, `at ${width}px`).toBeGreaterThan(20);
+    }
+  });
+});
