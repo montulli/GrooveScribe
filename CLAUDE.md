@@ -133,10 +133,11 @@ Pure / low-coupling core (extracted from the two big files, imported back):
   run to the hamburger menu button's right edge (the cards' right edge too). Measured on load, font load, resize and
   top-bar size changes, so fonts can't throw it off.
   The play button lines up with the cards' left edge (`modern.css`, the player's 24px padding).
-- `drumKit.js` — drum kit switching (Standard / Jazz / Rock / Pad: a practice pad in place of the snare, the Standard
-  kit's other sounds, for sticking and rudiments): `setDrumKit` loads `soundfont/kits/<kit>-ogg|mp3.js`
+- `drumKit.js` — drum kit switching (Standard / Jazz / Rock / Pad 1 / Pad 2: the two sides of Mike's practice pad in
+  place of the snare, the Standard kit's other sounds, for sticking and rudiments; the top bar has one Pad button that
+  opens `#drumKitPadContextMenu`, `GrooveWriter.drumKitPadClick`, and shows the side chosen): `setDrumKit` loads `soundfont/kits/<kit>-ogg|mp3.js`
   on first use and swaps the sounds in place (the `reloadInstrument` patch below); `applyDrumKit` runs once
-  MIDI.js is ready. The kit is `grooveData.drumKit`, in links as `&Kit=jazz|rock|pad` (left out for standard).
+  MIDI.js is ready. The kit is `grooveData.drumKit`, in links as `&Kit=jazz|rock|pad|pad2` (left out for standard).
   UI: the top bar's DRUM KIT buttons and the hamburger menu's Drum kit item (`GrooveWriter.setDrumKit`). The embed
   player plays its link's kit too (`groove_display.js`: on load and whenever that player starts, since several embeds
   on one page share the one set of sounds). See `soundfont/kits/README.md`.

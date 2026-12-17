@@ -1,5 +1,5 @@
-// Drum kit switching: which set of drum sounds the MIDI player uses (Standard, Jazz, Rock or Pad: a
-// practice pad in place of the snare, with the Standard kit's other sounds).
+// Drum kit switching: which set of drum sounds the MIDI player uses (Standard, Jazz, Rock, or Pad 1 / Pad 2:
+// the two sides of Mike's practice pad in place of the snare, with the Standard kit's other sounds).
 //
 // Each kit is a MIDI.js soundfont file with the same note layout as soundfont/gunshot-*.js (see
 // soundfont/kits/README.md): the "standard" kit is the one MIDI.js loads at start-up; the others are

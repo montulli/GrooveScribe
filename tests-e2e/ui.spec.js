@@ -156,7 +156,9 @@ test.describe('hamburger menu', () => {
     ]);
   });
 
-  test('Drum kit lists the four kits, with a check mark on the one playing', async ({ page }) => {
+  test('Drum kit lists the kits (two pad sides), with a check mark on the one playing', async ({
+    page,
+  }) => {
     await openGroup(page, 'drumKitAnchor');
     await expect(page.locator('#drumKitContextMenu')).toBeVisible();
     await expect(page.locator('#hamburgerMenu')).toBeVisible();
@@ -164,7 +166,8 @@ test.describe('hamburger menu', () => {
       'Standard',
       'Jazz',
       'Rock',
-      'Pad practice pad',
+      'Pad 1 practice pad, side 1',
+      'Pad 2 practice pad, side 2',
     ]);
     await expect(page.locator('#drumKitMenu_standard')).toHaveClass(/menuChecked/);
   });
@@ -1425,9 +1428,20 @@ test.describe('drum kit', () => {
     await page.setViewportSize({ width: 1600, height: 900 });
     await expect(page.locator('#drumKit_standard')).toHaveClass(/buttonSelected/);
     await startPlayer(page);
-    for (const kit of ['jazz', 'rock', 'pad', 'standard']) {
-      await page.click('#drumKit_' + kit);
-      await expect(page.locator('#drumKit_' + kit)).toHaveClass(/buttonSelected/);
+    for (const kit of ['jazz', 'rock', 'pad', 'pad2', 'standard']) {
+      if (kit.startsWith('pad')) {
+        // one Pad button: it opens a menu of the pad's two sides
+        await page.click('#drumKit_pad');
+        await page.click('#drumKitPadMenu_' + kit);
+        await expect(page.locator('#drumKit_pad')).toHaveClass(/buttonSelected/);
+        await expect(page.locator('#drumKitPadLabel')).toHaveText(
+          kit === 'pad' ? 'Pad 1' : 'Pad 2'
+        );
+        await expect(page.locator('#drumKitPadMenu_' + kit)).toHaveClass(/menuChecked/);
+      } else {
+        await page.click('#drumKit_' + kit);
+        await expect(page.locator('#drumKit_' + kit)).toHaveClass(/buttonSelected/);
+      }
       await expect(page.locator('#drumKitMenu_' + kit)).toHaveClass(/menuChecked/);
       expect(new URL(page.url()).searchParams.get('Kit')).toBe(kit === 'standard' ? null : kit);
       const expected = await kitSample(page, kit);
@@ -1444,32 +1458,42 @@ test.describe('drum kit', () => {
     expect(new URL(page.url()).searchParams.get('Kit')).toBe('rock');
   });
 
-  test('the Pad kit: pad sounds for the snare, the Standard kit for everything else', async ({
+  test('the Pad kits (both sides): pad sounds for the snare, the Standard kit for everything else', async ({
     page,
   }) => {
     await startPlayer(page);
-    await page.click('#drumKit_pad');
-    await expect.poll(() => snareSample(page)).toBe(await kitSample(page, 'pad'));
-    const notes = await page.evaluate(async () => {
-      const read = async (file) => {
-        const text = await (await fetch('soundfont/' + file)).text();
-        const out = {};
-        for (const m of text.matchAll(/"([A-G]b?\d)"\s*:\s*"([^"]*)"/g)) out[m[1]] = m[2];
-        return out;
-      };
-      const pad = await read('kits/pad-ogg.js');
-      const standard = await read('gunshot-ogg.js');
-      const snare = ['A0', 'Bb0', 'Db2', 'D2', 'Ab7', 'B7']; // ghost, accent, cross, normal, buzz, flam
-      return {
-        snareReplaced: snare.filter((n) => pad[n] !== standard[n]),
-        othersChanged: Object.keys(standard).filter(
-          (n) => !snare.includes(n) && pad[n] !== standard[n]
-        ),
-      };
-    });
-    expect(notes.snareReplaced).toEqual(['A0', 'Bb0', 'Db2', 'D2', 'Ab7', 'B7']);
-    expect(notes.othersChanged).toEqual([]);
-    expect(new URL(page.url()).searchParams.get('Kit')).toBe('pad');
+    for (const kit of ['pad', 'pad2']) {
+      await page.click('#drumKit_pad');
+      await page.click('#drumKitPadMenu_' + kit);
+      await expect.poll(() => snareSample(page)).toBe(await kitSample(page, kit));
+      const notes = await page.evaluate(async (kit) => {
+        const read = async (file) => {
+          const text = await (await fetch('soundfont/' + file)).text();
+          const out = {};
+          for (const m of text.matchAll(/"([A-G]b?\d)"\s*:\s*"([^"]*)"/g)) out[m[1]] = m[2];
+          return out;
+        };
+        const pad = await read('kits/' + kit + '-ogg.js');
+        const standard = await read('gunshot-ogg.js');
+        const snare = ['A0', 'Bb0', 'Db2', 'D2', 'Ab7', 'B7']; // ghost, accent, cross, normal, buzz, flam
+        return {
+          snareReplaced: snare.filter((n) => pad[n] !== standard[n]),
+          othersChanged: Object.keys(standard).filter(
+            (n) => !snare.includes(n) && pad[n] !== standard[n]
+          ),
+        };
+      }, kit);
+      expect(notes.snareReplaced).toEqual(['A0', 'Bb0', 'Db2', 'D2', 'Ab7', 'B7']);
+      expect(notes.othersChanged).toEqual([]);
+      expect(new URL(page.url()).searchParams.get('Kit')).toBe(kit);
+    }
+    // the two sides really are different sounds
+    const wholeSnare = (kit) =>
+      page.evaluate(async (kit) => {
+        const text = await (await fetch('soundfont/kits/' + kit + '-ogg.js')).text();
+        return text.match(/"D2"\s*:\s*"([^"]*)"/)[1];
+      }, kit);
+    expect(await wholeSnare('pad')).not.toBe(await wholeSnare('pad2'));
   });
 
   test('the new sounds decode in the player (no fallback to the old kit)', async ({ page }) => {

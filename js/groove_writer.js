@@ -803,10 +803,34 @@ function GrooveWriter() {
   root.setDrumKit = function (kit, dontUpdateURL) {
     var chosen = _setDrumKit(kit);
     constant_DRUM_KITS.forEach(function (name) {
-      addOrRemoveKeywordFromClassById('drumKit_' + name, 'buttonSelected', name === chosen);
+      // the top bar has one Pad button for both sides of the pad (pad, pad2)
+      if (name !== 'pad2')
+        addOrRemoveKeywordFromClassById(
+          'drumKit_' + name,
+          'buttonSelected',
+          name === 'pad' ? chosen.indexOf('pad') === 0 : name === chosen
+        );
       addOrRemoveKeywordFromClassById('drumKitMenu_' + name, 'menuChecked', name === chosen);
     });
+    ['pad', 'pad2'].forEach(function (name) {
+      addOrRemoveKeywordFromClassById('drumKitPadMenu_' + name, 'menuChecked', name === chosen);
+    });
+    var padLabel = document.getElementById('drumKitPadLabel');
+    var padLabels = { pad: 'Pad 1', pad2: 'Pad 2' };
+    if (padLabel) padLabel.textContent = padLabels[chosen] || 'Pad';
     if (!dontUpdateURL) root.updateCurrentURL();
+  };
+
+  // the top bar's Pad button: a small menu to choose the side of the practice pad (Pad 1 / Pad 2)
+  root.drumKitPadClick = function (event) {
+    var menu = document.getElementById('drumKitPadContextMenu');
+    var anchor = document.getElementById('drumKit_pad');
+    if (!menu || !anchor) return;
+    if (event) event.stopPropagation();
+    var rect = anchor.getBoundingClientRect();
+    menu.style.top = rect.bottom + 6 + 'px';
+    menu.style.left = Math.max(4, rect.left) + 'px';
+    root.myGrooveUtils.showContextMenu(menu);
   };
 
   root.setMetronomeFrequency = function (newFrequency) {
