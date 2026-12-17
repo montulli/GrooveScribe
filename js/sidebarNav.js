@@ -26,10 +26,43 @@ function syncTimeSignature() {
   if (label && value) value.innerHTML = label.innerHTML;
 }
 
+// "More" shows the less common subdivisions (triplets, quints, septs, 1/32, Mix); 1/8 and 1/16 are
+// always there, and so is the selected one. Whether "More" was left open is remembered on this device.
+const MORE_OPEN_KEY = 'gsSideMoreOpen';
+
+function setMoreOpen(open) {
+  const group = document.getElementById('sideMoreGroup');
+  const more = document.getElementById('sideMore');
+  if (!group || !more) return;
+  group.classList.toggle('open', open);
+  more.setAttribute('aria-expanded', String(open));
+  try {
+    window.localStorage.setItem(MORE_OPEN_KEY, open ? '1' : '0');
+  } catch {
+    // private browsing: just not remembered
+  }
+}
+
+function moreWasOpen() {
+  try {
+    return window.localStorage.getItem(MORE_OPEN_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
 export function initSidebarNav() {
   const sidebar = document.getElementById('divisionSidebar');
   if (!sidebar) return;
   const buttons = [...sidebar.querySelectorAll('.sideDivision')];
+
+  const more = document.getElementById('sideMore');
+  if (more) {
+    more.addEventListener('click', () =>
+      setMoreOpen(more.getAttribute('aria-expanded') !== 'true')
+    );
+    setMoreOpen(moreWasOpen());
+  }
 
   // changeDivision alerts and bails out on a subdivision that does not fit; skip those quietly instead
   sidebar.addEventListener('click', (e) => {

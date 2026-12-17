@@ -228,7 +228,7 @@ html {
   cursor: pointer;
   transition: background 0.15s ease;
 }
-/* compact, so that "Division" (under Mix) is no lower than the Clear all row's trash can */
+/* compact, so that the whole list fits with "More" open */
 #divisionSidebar .sideDivision {
   height: 53px;
   font-size: 16px;
@@ -236,6 +236,49 @@ html {
 }
 #divisionSidebar .sideDivision:hover {
   background: var(--ml-control);
+}
+/* 1/8 and 1/16: the everyday choices, bigger */
+#divisionSidebar .sideDivision.sidePrimary {
+  height: 66px;
+  font-size: 20px;
+}
+#divisionSidebar .sidePrimary .sideLabel {
+  font-size: 12px;
+}
+/* the rest, behind "More" (sidebarNav.js); while it is closed only the selected one shows */
+#sideMoreGroup:not(.open) .sideDivision:not(.selected) {
+  display: none;
+}
+#sideMoreGroup.open {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--ml-border);
+}
+#divisionSidebar #sideMore {
+  flex-direction: row;
+  gap: 6px;
+  height: 36px;
+  margin-top: 10px;
+  border: 1.5px solid var(--ml-border-strong);
+  border-radius: 999px;
+  color: var(--ml-text-muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+#divisionSidebar #sideMore:hover {
+  background: var(--ml-control);
+  color: var(--ml-text);
+}
+#sideMore .fa {
+  font-size: 10px;
+  transition: transform 0.15s ease;
+}
+#sideMore[aria-expanded='true'] .fa {
+  transform: rotate(180deg);
+}
+#sideMore[aria-expanded='true'] .sideMoreLabel,
+#sideMore[aria-expanded='false'] .sideLessLabel {
+  display: none;
 }
 #divisionSidebar .sideDivision.selected,
 #divisionSidebar .sideDivision.selected:hover {

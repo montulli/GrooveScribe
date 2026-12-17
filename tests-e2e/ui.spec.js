@@ -1193,6 +1193,13 @@ test.describe('bottom action row', () => {
   });
 });
 
+// 1/8 and 1/16 are always in the sidebar; the other subdivisions are behind "More" (js/sidebarNav.js)
+async function clickSideDivision(page, division, options) {
+  const tile = page.locator('#sideDivision' + division);
+  if (!(await tile.isVisible())) await page.click('#sideMore');
+  await tile.click(options);
+}
+
 test.describe('time signature + subdivision sidebar', () => {
   const selected = (page) =>
     page.evaluate(() =>
@@ -1233,7 +1240,7 @@ test.describe('time signature + subdivision sidebar', () => {
       await expect(page.locator('#' + id)).toHaveClass(/disabled/);
     }
     // force: Playwright won't click an aria-disabled button by itself; a user still can
-    await page.click('#sideDivision12', { force: true });
+    await clickSideDivision(page, 12, { force: true });
     expect(await selected(page)).toEqual(['sideDivision8']);
     expect(dialogs).toEqual([]);
   });
@@ -1323,7 +1330,7 @@ const currentDivision = (page) =>
 
 test.describe('quintuplets', () => {
   test('the sidebar Quints button switches to five notes a beat', async ({ page }) => {
-    await page.click('#sideDivision20');
+    await clickSideDivision(page, 20);
     await expect.poll(() => currentDivision(page)).toEqual({ div: 20, notes: 20 });
     await expect(page.locator('#sideDivision20')).toHaveClass(/selected/);
     // a new grid starts blank; a note off the beat shows its group as a quintuplet, and swing is off
@@ -1344,7 +1351,7 @@ test.describe('quintuplets', () => {
   });
 
   test('permutations explain that they are off with quintuplets', async ({ page }) => {
-    await page.click('#sideDivision20');
+    await clickSideDivision(page, 20);
     await expect(page.locator('#permutationAnchor')).not.toHaveClass(/enabled/);
     await openGroup(page, 'permutationAnchor');
     await expect(page.locator('#permutationDisabledContextMenu')).toContainText('quintuplets');
@@ -1353,7 +1360,7 @@ test.describe('quintuplets', () => {
 
 test.describe('septuplets', () => {
   test('the sidebar Septs button switches to seven notes a beat', async ({ page }) => {
-    await page.click('#sideDivision28');
+    await clickSideDivision(page, 28);
     await expect.poll(() => currentDivision(page)).toEqual({ div: 28, notes: 28 });
     await expect(page.locator('#sideDivision28')).toHaveClass(/selected/);
     await page.click('#hi-hat1');
@@ -1362,20 +1369,20 @@ test.describe('septuplets', () => {
     expect(new URL(page.url()).searchParams.get('Div')).toBe('28');
   });
 
-  test('the sidebar and Groove Setup list septuplets between 1/16 triplets and 1/32 notes', async ({
+  test('the sidebar puts 1/8 and 1/16 first, and Groove Setup lists septuplets after 1/16 triplets', async ({
     page,
   }) => {
     const sidebar = await page
       .locator('.sideDivision')
       .evaluateAll((buttons) => buttons.map((b) => b.dataset.division));
-    expect(sidebar).toEqual(['8', '12', '16', '20', '24', '28', '32', '48']);
+    expect(sidebar).toEqual(['8', '16', '12', '24', '20', '28', '32', '48']);
     const options = await page.locator('#subdivisionSelect option').allTextContents();
     expect(options.indexOf('1/16 septuplets')).toBe(options.indexOf('1/16 triplets') + 1);
     expect(options.indexOf('1/32 notes')).toBe(options.indexOf('1/16 septuplets') + 1);
   });
 
   test('septuplets are x/4 only, and permutations say they are off', async ({ page }) => {
-    await page.click('#sideDivision28');
+    await clickSideDivision(page, 28);
     await openGroup(page, 'permutationAnchor');
     await expect(page.locator('#permutationDisabledContextMenu')).toContainText('septuplets');
     expect(
@@ -1496,7 +1503,7 @@ test.describe('the starter groove, then a blank grid', () => {
     page,
   }) => {
     await openEditor(page);
-    await page.click('#sideDivision12');
+    await clickSideDivision(page, 12);
     expect(notes(page)).toEqual(blank(12));
     await page.click('#sideDivision8');
     expect(notes(page)).toEqual(blank(8));
@@ -1509,13 +1516,13 @@ test.describe('the starter groove, then a blank grid', () => {
     await page.click('#snare6'); // add a snare on the "&" of 2
     await page.click('#sideDivision8');
     expect(notes(page)).toEqual(['|XxXxXxXx|', '|--OO--O-|', '|o---o---|']);
-    await page.click('#sideDivision12'); // the beats
+    await clickSideDivision(page, 12); // the beats
     expect(notes(page)).toEqual(['|X--X--X--X--|', '|---O-----O--|', '|o-----o-----|']);
   });
 
   test('a note written on a blank subdivision carries over too', async ({ page }) => {
     await openEditor(page);
-    await page.click('#sideDivision12');
+    await clickSideDivision(page, 12);
     await page.click('#snare3'); // beat 2 in 8th triplets
     await page.click('#sideDivision16');
     expect(notes(page)).toEqual(blank(16).map((v, i) => (i === 1 ? '|----O-----------|' : v)));
@@ -1524,7 +1531,7 @@ test.describe('the starter groove, then a blank grid', () => {
   test('clearing the starter groove is a change: it does not come back', async ({ page }) => {
     await openEditor(page);
     await page.evaluate(() => window.myGrooveWriter.clearAllNotes());
-    await page.click('#sideDivision12');
+    await clickSideDivision(page, 12);
     await page.click('#sideDivision16');
     expect(notes(page)).toEqual(blank(16));
   });
@@ -1556,7 +1563,7 @@ test.describe('the starter groove, then a blank grid', () => {
       ],
     ]) {
       await loadGroove(page, groove);
-      await page.click('#sideDivision' + division);
+      await clickSideDivision(page, division);
       expect(notes(page), 'Div=' + division).toEqual(expected);
     }
   });
@@ -1738,7 +1745,7 @@ test.describe('menus and notices', () => {
     });
     await page.goto('/index.html');
     await page.waitForSelector('#svgTarget svg');
-    await page.click('#sideDivision48');
+    await clickSideDivision(page, 48);
     const box = page.locator('#messageModal');
     await expect(box).toBeVisible();
     await expect(page.locator('#messageModalTitle')).toHaveText('Mixed Division');
@@ -1980,7 +1987,7 @@ test.describe('switching subdivision remembers the notes written', () => {
     const params = new URL(page.url()).searchParams;
     return ['H', 'S', 'K'].map((voice) => params.get(voice));
   };
-  const division = async (page, d) => page.click('#sideDivision' + d);
+  const division = async (page, d) => clickSideDivision(page, d);
 
   test('16ths -> 8th triplets -> quintuplets -> septuplets -> 16ths brings the whole groove back', async ({
     page,
@@ -2210,5 +2217,28 @@ test.describe('note grid help on phones', () => {
     const legend = await page.locator('#gridHelp').boundingBox();
     expect(legend.y).toBeGreaterThanOrEqual(0);
     expect(legend.y + legend.height).toBeLessThanOrEqual(393);
+  });
+});
+
+test.describe('subdivision sidebar: More', () => {
+  test('1/8 and 1/16 show; More opens the rest, is remembered, and the selected one always shows', async ({
+    page,
+  }) => {
+    await loadGroove(page, '/index.html');
+    await expect(page.locator('#sideDivision8')).toBeVisible();
+    await expect(page.locator('#sideDivision16')).toBeVisible();
+    await expect(page.locator('#sideDivision24')).toBeHidden();
+    await page.click('#sideMore');
+    await expect(page.locator('#sideMore')).toHaveAttribute('aria-expanded', 'true');
+    await page.click('#sideDivision24');
+    await expect(page.locator('#sideDivision24')).toHaveClass(/selected/);
+    await page.click('#sideMore'); // Less
+    await expect(page.locator('#sideDivision24')).toBeVisible(); // the selected one stays
+    await expect(page.locator('#sideDivision12')).toBeHidden();
+    await page.click('#sideMore');
+    await page.reload();
+    await page.waitForSelector('#svgTarget svg');
+    await expect(page.locator('#sideMore')).toHaveAttribute('aria-expanded', 'true');
+    await expect(page.locator('#sideDivision12')).toBeVisible();
   });
 });
