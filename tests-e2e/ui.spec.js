@@ -1465,18 +1465,22 @@ test.describe('drum kit', () => {
         const snare = ['A0', 'Bb0', 'Db2', 'D2', 'Ab7', 'B7']; // ghost, accent, cross, normal, buzz, flam
         return {
           snareReplaced: snare.filter((n) => pad[n] !== standard[n]),
+          crossStickOfItsOwn: pad.Db2 !== pad.D2, // the pad's own cross stick, not the normal hit
           othersChanged: Object.keys(standard).filter(
             (n) => !snare.includes(n) && pad[n] !== standard[n]
           ),
         };
       }, kit);
       expect(notes.snareReplaced).toEqual(['A0', 'Bb0', 'Db2', 'D2', 'Ab7', 'B7']);
+      expect(notes.crossStickOfItsOwn).toBe(true);
       expect(notes.othersChanged).toEqual([]);
       expect(new URL(page.url()).searchParams.get('Kit')).toBe(kit);
     }
   });
 
-  test('with a Pad kit the snare menu has no Cross Stick', async ({ page }) => {
+  test('with the Pad kit the snare menu still has Cross Stick (the pad has one too)', async ({
+    page,
+  }) => {
     const items = async () => {
       await page.click('#snare3', { button: 'right' });
       const shown = await page.locator('#snareContextMenu li:visible').allTextContents();
@@ -1490,7 +1494,7 @@ test.describe('drum kit', () => {
     expect(await items()).toContain('Cross Stick');
     await page.click('#drumKit_pad');
     const withPad = await items();
-    expect(withPad).not.toContain('Cross Stick');
+    expect(withPad).toContain('Cross Stick');
     expect(withPad).toContain('Flam');
     await page.click('#drumKit_standard');
     expect(await items()).toContain('Cross Stick');

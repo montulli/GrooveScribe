@@ -136,7 +136,7 @@ Pure / low-coupling core (extracted from the two big files, imported back):
   The play button lines up with the cards' left edge (`modern.css`, the player's 24px padding).
 - `drumKit.js` — drum kit switching (Standard / Jazz / Rock / Pad: Mike's practice pad in place of the snare, the
   Standard kit's other sounds, for sticking and rudiments; with the Pad kit `<html>` has
-  the class `padKit`, which hides Cross Stick in the snare's note menu, and the snare row and its menus say "Pad": `relabelSnareForKit`): `setDrumKit` loads `soundfont/kits/<kit>-ogg|mp3.js`
+  the class `padKit`, and the snare row and its menus say "Pad": `relabelSnareForKit`; the pad has every snare sound, Cross Stick included): `setDrumKit` loads `soundfont/kits/<kit>-ogg|mp3.js`
   on first use and swaps the sounds in place (the `reloadInstrument` patch below); `applyDrumKit` runs once
   MIDI.js is ready. The kit is `grooveData.drumKit`, in links as `&Kit=jazz|rock|pad` (left out for standard; an old `&Kit=pad2`, from when the pad had two sides, plays the Pad kit).
   UI: the top bar's DRUM KIT buttons and the hamburger menu's Drum kit item (`GrooveWriter.setDrumKit`). The embed

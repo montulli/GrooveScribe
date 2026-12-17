@@ -10,8 +10,8 @@ GrooveScribe plays one of four drum kits, chosen with the DRUM KIT buttons in th
 | Rock     | `rock-ogg.js`, `rock-mp3.js`            | Mike's rock kit (`../NewDrumSamples/Rock WAV/`); the stacker and cowbell are still placeholders |
 | Pad      | `pad-ogg.js`, `pad-mp3.js`              | Mike's practice pad in place of the snare (Mike's recordings, `../NewDrumSamples/Pad WAV/`), the Standard kit for everything else |
 
-**The Pad kit** (Mike's practice pad) is the Standard kit with its snare notes replaced: `Pad Normal.wav` (normal, and cross
-stick, which a pad doesn't have), `Pad Accent.wav`, `Pad Ghost.wav`, `Pad Flam.wav` and `Pad Buzz.wav`
+**The Pad kit** (Mike's practice pad) is the Standard kit with its snare notes replaced: `Pad Normal.wav`,
+`Pad Cross Stick.wav`, `Pad Accent.wav`, `Pad Ghost.wav`, `Pad Flam.wav` and `Pad Buzz.wav`
 (`PAD_NOTES` in the script). Put them in `../NewDrumSamples/Pad WAV/` and run
 `python3 soundfont/NewDrumSamples/build_kit.py pad "soundfont/NewDrumSamples/Pad WAV"`.
 

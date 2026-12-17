@@ -16,7 +16,7 @@ the Standard kit's.
 """
 import array, base64, math, os, re, subprocess, sys, tempfile
 
-GAIN_DB = {'jazz': -8.0, 'rock': -4.0, 'pad': 8.0}  # each kit: about the Standard kit's loudness, no peak over full scale (pad: Mike's normal stroke at the Standard snare's peak level)
+GAIN_DB = {'jazz': -8.0, 'rock': -4.0, 'pad': -6.3}  # each kit: about the Standard kit's loudness, no peak over full scale (pad: Mike's normal stroke where it was; his latest takes were recorded about 16 dB hotter)
 EXTRA_DB = {'jazz': {
     'Snare Accent': 5.0,  # the jazz accent was recorded at the normal stroke's level
     'Kick': 6.0,  # Mike: just under the snare accent (2 dB below its peak level)
@@ -24,8 +24,6 @@ EXTRA_DB = {'jazz': {
     'Snare Accent': 2.9,  # Mike: his fourth take, as loud as the accent it replaced (the same loudness)
     'Kick': 1.6,  # Mike: his second kick take, peaking at -2.5 dBFS (2 dB over his third accent take's peak)
     'Hi Hat Accent': 2.0,  # Mike: 2 dB up
-}, 'pad': {
-    'Pad Accent': -2.2,  # his new takes: the accent is 12 dB over the normal stroke; 2.2 dB less keeps it under full scale (and where the old accent was)
 }}
 SKIP = {}  # e.g. {'rock': {'Crash': 'why'}}: recordings left out for now (their notes keep what they have)
 NOTES = {  # recording -> soundfont note (the notes GrooveScribe plays; the metronome is never replaced)
@@ -35,10 +33,10 @@ NOTES = {  # recording -> soundfont note (the notes GrooveScribe plays; the metr
     'Rack Tom': 'C3', 'Floor Tom': 'G2', 'Crash': 'Db3', 'Ride': 'Eb3', 'Ride Bell': 'F3',
     'Stacker': 'E3', 'Cowbell': 'A7',
 }
-# the Pad kit: practice pad recordings in place of every snare sound (a pad has no cross stick: it plays
-# the normal pad hit). Everything else stays the Standard kit's.
+# the Pad kit: practice pad recordings in place of every snare sound (the cross stick too: a stick laid
+# across the pad). Everything else stays the Standard kit's.
 PAD_NOTES = {
-    'Pad Normal': ['D2', 'Db2'], 'Pad Accent': ['Bb0'], 'Pad Ghost': ['A0'],
+    'Pad Normal': ['D2'], 'Pad Cross Stick': ['Db2'], 'Pad Accent': ['Bb0'], 'Pad Ghost': ['A0'],
     'Pad Flam': ['B7'], 'Pad Buzz': ['Ab7'],
 }
 RATE = 48000
