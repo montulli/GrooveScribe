@@ -1613,7 +1613,7 @@ test.describe('the g logo', () => {
 });
 
 test.describe('top bar layout', () => {
-  test('METRONOME lines up with the play button, and a 13" laptop shows everything', async ({
+  test('CLICK (the metronome) lines up with the play button, and a 13" laptop shows everything', async ({
     page,
   }) => {
     for (const width of [1820, 1280, 1190, 1000]) {

@@ -213,7 +213,7 @@ export function initCountScreen(writer) {
   writer.closeCountScreen = close;
 
   document.getElementById('countScreenClose').addEventListener('click', close);
-  // the click: 1/4, 1/8 or 1/16 notes (the top bar's 4th / 8th / 16th buttons follow it)
+  // the click: 1/4, 1/8 or 1/16 notes (the top bar's 1/4 / 1/8 / 1/16 buttons follow it)
   document.getElementById('countScreenRate').addEventListener('click', function (event) {
     var button = /** @type {HTMLElement} */ (event.target).closest('button');
     if (!button) return;
