@@ -16,7 +16,7 @@ the Standard kit's.
 """
 import array, base64, math, os, re, subprocess, sys, tempfile
 
-GAIN_DB = {'jazz': -8.0, 'rock': -4.0, 'pad': 0.0}  # each kit: about the Standard kit's loudness, no peak over full scale
+GAIN_DB = {'jazz': -8.0, 'rock': -4.0, 'pad': 5.0}  # each kit: about the Standard kit's loudness, no peak over full scale (pad: Mike's normal stroke at the Standard snare's peak level)
 EXTRA_DB = {'jazz': {
     'Snare Accent': 5.0,  # the jazz accent was recorded at the normal stroke's level
     'Kick': 6.0,  # Mike: just under the snare accent (2 dB below its peak level)
