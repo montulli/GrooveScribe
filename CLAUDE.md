@@ -46,6 +46,32 @@ prove it with the golden-master E2E, not by eyeballing.
 - Enforced by a PreToolUse hook (`.claude/hooks/protect-master.mjs`, registered in `.claude/settings.json`)
   that blocks `git commit` on `master`/`main` and any `git push` targeting them.
 
+## Working with Mike
+
+Mike (GitHub `mikeslessons`) is a drum teacher (MikesLessons.com) redesigning GrooveScribe; he isn't a programmer.
+Lou Montulli (`montulli`) owns the repository, reviews and merges.
+
+- **Branches:** Mike's work goes on `feature/mike_design_ideas`. Pull requests to Lou go into
+  `feature/mobile_ux_redesign` (Lou publishes from there to `gh-pages`), opened only when Mike asks, from a snapshot
+  branch (e.g. `mike/<topic>-<date>`) so later pushes don't join it. Lou sometimes merges `feature/mike_design_ideas`
+  himself: before opening a pull request, check whether his branch already has the work (then there's nothing to send).
+- **Mike's test site:** his fork `mikeslessons/GrooveScribe` serves `feature/mike_design_ideas` at
+  https://mikeslessons.github.io/GrooveScribe/ for his testers. He updates it himself with **Sync fork → Update branch**
+  on GitHub; after a push, remind him to sync (or to `git pull` in his Codespace, where he previews with
+  `python3 -m http.server 8000`, reopening the preview from the **Ports** tab, and refreshes with Disable cache).
+- **Design changes:** show PNG mock-ups first (screenshots of the real page, laptop and an iPhone held sideways),
+  2-3 options with a recommendation, then build the one he picks. He often fine-tunes in small steps afterwards.
+  Designs are his own: never copy another app's look.
+- **Talking to him:** plain language, no jargon or code; say what he'll see or hear, and how to check it. Ask one clear
+  question when a choice is his. Finished screenshots or audio demos are welcome.
+- **Drum recordings:** he uploads WAVs (often as `... - Side 1.wav`); they go in `soundfont/NewDrumSamples/<Kit> WAV/`
+  under the names `build_kit.py` expects, and `python3 soundfont/NewDrumSamples/build_kit.py <kit> "<folder>"` rebuilds
+  the kit. Level by loudness: keep a kit's normal stroke where it was (`GAIN_DB` per kit), keep the balance he
+  recorded between strokes, nothing over full scale, and per-sound tweaks he asks for in `EXTRA_DB` with a comment.
+  Check that only the intended sounds changed, run the drum kit tests, and send him a short MP3 demo.
+- **Keep it shippable:** run the verify loop, commit and push to `feature/mike_design_ideas` after each change he
+  approves (he likes to try things right away), and undo with a revert commit, not a force push.
+
 ## Architecture
 
 ### Render pipeline (the mental model)
