@@ -24,6 +24,8 @@ EXTRA_DB = {'jazz': {
     'Snare Accent': 2.9,  # Mike: his fourth take, as loud as the accent it replaced (the same loudness)
     'Kick': 1.6,  # Mike: his second kick take, peaking at -2.5 dBFS (2 dB over his third accent take's peak)
     'Hi Hat Accent': 2.0,  # Mike: 2 dB up
+}, 'pad': {
+    'Pad Cross Stick': -3.0,  # Mike: 3 dB down (it was recorded about as loud as the accent)
 }}
 SKIP = {}  # e.g. {'rock': {'Crash': 'why'}}: recordings left out for now (their notes keep what they have)
 NOTES = {  # recording -> soundfont note (the notes GrooveScribe plays; the metronome is never replaced)
