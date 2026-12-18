@@ -79,6 +79,7 @@ import {
   create_ABC_from_snare_HH_kick_arrays as _create_ABC_from_snare_HH_kick_arrays,
   createABCFromGrooveData as _createABCFromGrooveData,
   drawExerciseNumber,
+  evenBeamHeights,
 } from './abcNotation.js';
 import {
   parseTimeSigString as _parseTimeSigString,
@@ -955,7 +956,7 @@ function GrooveUtils() {
 
     root.abc_obj.tosvg('SOURCE', abc_source);
     return {
-      svg: drawExerciseNumber(abcToSVGCallback.abc_svg_output), // its circle (abc2svg can't draw one)
+      svg: drawExerciseNumber(evenBeamHeights(abcToSVGCallback.abc_svg_output)), // beams evened; the number's circle
       error_html: abcToSVGCallback.abc_error_output,
     };
   };

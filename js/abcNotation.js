@@ -719,6 +719,100 @@ const EXERCISE_MARK = '--gs-exercise'; // marks the exercise number's font in th
 const EXERCISE_RADIUS = 13; // the circle round the number (a pill for three digits)
 
 /**
+ * Raises every beam on a line of music to the height of its tallest one (Mike's rule), so the
+ * beams line up across the bar: abc2svg places each beat's beam by its own highest note. Each
+ * lower beam group moves up, its stems grow to meet it, and the marks over it (accents, open
+ * hi-hats, tuplet numbers) move up with it. Only flat beams over stems going up are touched.
+ * @param {string} svg abc2svg's output (one <svg> per line of music)
+ * @returns {string}
+ */
+export function evenBeamHeights(svg) {
+  return svg.replace(/<svg[\s\S]*?<\/svg>/g, evenBeamsOnOneLine);
+}
+
+var BEAM_PATH =
+  /<path class="fill" d="m([\d.]+) ([\d.]+)\nl([\d.]+) 0\.00v([\d.]+)l-[\d.]+ 0\.00"/g;
+var STEM_UP_PATH = /<path class="stroke" d="m([\d.]+) ([\d.]+)v-([\d.]+)"/g;
+// marks, and the groups that move them (abc2svg draws tuplet numbers inside a translated group)
+var MARK_OR_GROUP = /<g\b[^>]*>|<\/g>|<(use|text)(\s[^>]*?)x="([-\d.]+)" y="([-\d.]+)"/g;
+var TRANSLATE = /^<g transform="translate\(([-\d.]+),([-\d.]+)\)">$/;
+
+/** @param {string} line one <svg> of abc2svg's output */
+function evenBeamsOnOneLine(line) {
+  var beams = [];
+  line.replace(BEAM_PATH, function (all, x, y, w) {
+    beams.push({ x: +x, y: +y, end: +x + +w });
+    return all;
+  });
+  if (beams.length < 2) return line;
+  // one group per set of beams that overlap across
+  beams.sort(function (a, b) {
+    return a.x - b.x;
+  });
+  var groups = [];
+  beams.forEach(function (beam) {
+    var last = groups[groups.length - 1];
+    if (last && beam.x <= last.end + 0.5) {
+      last.end = Math.max(last.end, beam.end);
+      last.top = Math.min(last.top, beam.y);
+    } else groups.push({ x: beam.x, end: beam.end, top: beam.y });
+  });
+  var target = Math.min.apply(
+    null,
+    groups.map(function (g) {
+      return g.top;
+    })
+  );
+  var groupAt = function (x, y) {
+    for (var i = 0; i < groups.length; i++) {
+      var g = groups[i];
+      if (x >= g.x - 1 && x <= g.end + 1 && y >= g.top - 0.01 && y <= g.top + 12) return g;
+    }
+    return null;
+  };
+  var markGroupAt = function (x, y) {
+    for (var i = 0; i < groups.length; i++) {
+      var g = groups[i];
+      if (x >= g.x - 8 && x <= g.end + 4 && y < g.top && y >= g.top - 14) return g;
+    }
+    return null;
+  };
+  var shift = function (g) {
+    return g ? g.top - target : 0;
+  };
+  var fmt = function (n) {
+    return n.toFixed(2);
+  };
+  var moved = []; // the translations of the <g>s the scan is inside
+  return line
+    .replace(BEAM_PATH, function (all, x, y) {
+      var g = groupAt(+x + 0.5, +y);
+      var d = shift(g);
+      return d > 0.005 ? all.replace('m' + x + ' ' + y, 'm' + x + ' ' + fmt(+y - d)) : all;
+    })
+    .replace(STEM_UP_PATH, function (all, x, y, len) {
+      var d = shift(groupAt(+x, +y - +len - 1));
+      return d > 0.005 ? all.replace('v-' + len, 'v-' + fmt(+len + d)) : all;
+    })
+    .replace(MARK_OR_GROUP, function (all, tag, attrs, x, y) {
+      if (!tag) {
+        var by = all.match(TRANSLATE);
+        if (all === '</g>') moved.pop();
+        else moved.push(by ? [+by[1], +by[2]] : [0, 0]);
+        return all;
+      }
+      var at = moved.reduce(
+        function (sum, m) {
+          return [sum[0] + m[0], sum[1] + m[1]];
+        },
+        [0, 0]
+      );
+      var d = shift(markGroupAt(+x + at[0], +y + at[1]));
+      return d > 0.005 ? '<' + tag + attrs + 'x="' + x + '" y="' + fmt(+y - d) + '"' : all;
+    });
+}
+
+/**
  * Draws the exercise number (Mike's design) as white on a solid black circle, under the comment:
  * abc2svg writes it as plain text (the A: field, see get_top_ABC_BoilerPlate), found here by its
  * font's mark. Three digits get a pill instead of a circle. An SVG without one comes back as it is.

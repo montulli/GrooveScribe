@@ -20,8 +20,8 @@ build step). A groove is encoded in the URL, rendered to sheet music as SVG
 
 | Command                | Expectation                                                                                                                                                                                                                                                                                                                |
 | ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `npm test`             | Vitest unit suite — **866 pass**                                                                                                                                                                                                                                                                                           |
-| `npm run test:e2e`     | Playwright golden-master + UI flows — **253 pass**. Byte-identical SVG+MIDI snapshots; this is the real proof that a refactor changed nothing functional. Finishes in <5 min by design. The `playback.spec.js` timing tests can fail on a busy or audio-less machine (no notes heard); rerun them before blaming a change. |
+| `npm test`             | Vitest unit suite — **887 pass**                                                                                                                                                                                                                                                                                           |
+| `npm run test:e2e`     | Playwright golden-master + UI flows — **260 pass**. Byte-identical SVG+MIDI snapshots; this is the real proof that a refactor changed nothing functional. Finishes in <5 min by design. The `playback.spec.js` timing tests can fail on a busy or audio-less machine (no notes heard); rerun them before blaming a change. |
 | `npm run lint`         | ESLint — **0 errors** (~29 SonarJS _warnings_ are an accepted refactor backlog, not failures)                                                                                                                                                                                                                              |
 | `npm run typecheck`    | `tsc --noEmit` checkJs via JSDoc — ~220 known errors baseline; changes should be typecheck-**neutral**                                                                                                                                                                                                                     |
 | `npm run knip`         | no unused exports/files                                                                                                                                                                                                                                                                                                    |
@@ -314,6 +314,11 @@ Entry/support: `main.js` (index.html bootstrap, wires `window.myGrooveWriter` et
   by the title's size). abc2svg can't measure text, so widths are guessed from the letters: when the title and the
   author won't share a line, the author goes on the comment's line; a title wider than the music shrinks to fit, the
   author and the comment with it.
+- **Even beams** (Mike's rule): every beam on a line of music sits at the height of its tallest one. abc2svg places
+  each beat's beam by that beat's highest note, so `evenBeamHeights` (abcNotation.js, called by
+  `GrooveUtils.renderABCtoSVG`: screen, print, downloads and the embed player) raises the lower beam groups, grows
+  their stems to meet them and moves the marks over them (accents, tuplet numbers, which sit in a translated `<g>`).
+  Each line of music lines up on its own tallest beam. `tests/groove_utils/even-beams.test.js`.
 - **The exercise number** (Groove Info's Exercise number box, `#tuneExercise`: digits, up to three,
   `cleanExerciseNumber` in `grooveData.js`; `grooveData.exerciseNumber`; links `&Exercise=3`, left out when empty):
   white on a solid black circle under the comment (a pill for three digits; Mike's pick). abc2svg writes it as the A:

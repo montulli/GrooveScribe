@@ -24,7 +24,7 @@
 <text style="font:italic 12px serif" x="314.49" y="-32.36" text-anchor="middle">5</text>
 "<path class="stroke" d="m614.27 -29.36v-3.00l172.73 0.00v3.00"></path>
 <rect fill="white" x="694.04" y="-38.36" width="13.20" height="12"></rect>
-<text style="font:italic 12px serif" x="700.64" y="-28.36" text-anchor="middle">5</text>
+<text style="font:italic 12px serif" x="700.64" y="-38.36" text-anchor="middle">5</text>
 "<text class="f1_1" x="44.02" y="-48.56">R</text>
 <text class="f1_1" x="232.94" y="-48.56">R</text>
 <text class="f1_1" x="271.10" y="-48.56">L</text>
@@ -64,21 +64,21 @@ l151.14 0.00v3.20l-151.14 0.00"></path>
 <path class="stroke" d="m429.85 103.04v-21.00"></path>
 <use x="426.35" y="103.04" xlink:href="#hd"></use>
 <rect style="fill: transparent;" class="abcr" id="abcNoteNum_1_4" x="419.85" y="73.04" width="13.00" height="42.00"></rect>
-<path class="fill" d="m618.43 68.84
+<path class="fill" d="m618.43 58.84
 l114.03 0.00v3.20l-114.03 0.00"></path>
-<path class="fill" d="m618.77 73.84
+<path class="fill" d="m618.77 63.84
 l113.35 0.00v3.20l-113.35 0.00"></path>
-<path class="stroke" d="m618.77 91.04v-21.20"></path>
+<path class="stroke" d="m618.77 91.04v-31.20"></path>
 <use x="615.27" y="91.04" xlink:href="#hd"></use>
 <rect style="fill: transparent;" class="abcr" id="abcNoteNum_1_5" x="608.77" y="73.04" width="13.00" height="42.00"></rect>
 <use x="653.06" y="94.04" xlink:href="#r16"></use>
 <use x="690.84" y="94.04" xlink:href="#r16"></use>
-<path class="stroke" d="m732.13 91.04v-21.20"></path>
+<path class="stroke" d="m732.13 91.04v-31.20"></path>
 <use x="728.63" y="91.04" xlink:href="#hd"></use>
 <rect style="fill: transparent;" class="abcr" id="abcNoteNum_1_6" x="722.13" y="73.04" width="13.00" height="42.00"></rect>
 <use x="766.41" y="94.04" xlink:href="#r16"></use>
 <use x="237.42" y="54.34" xlink:href="#accent"></use>
-<use x="615.27" y="64.34" xlink:href="#accent"></use>
+<use x="615.27" y="54.34" xlink:href="#accent"></use>
 <text style="font:14px serif" x="720.63" y="93.04">(</text>
 <text style="font:14px serif" x="732.63" y="93.04">)</text>
 </g></svg>
