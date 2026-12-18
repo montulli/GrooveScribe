@@ -308,10 +308,11 @@ html {
   line-height: 1;
   vertical-align: baseline;
 }
-/* "Mixed / Division" is stacked on two lines to keep the sidebar narrow */
+/* "Mixed / Division" is stacked on two lines to keep the sidebar narrow. The More tiles' labels are
+ * 10px, the golden ratio under their 16px fractions (16 / 1.618), as the big tiles' 12 is under 20 */
 .sideLabel {
   margin-top: 2px;
-  font-size: 11px;
+  font-size: 10px;
   font-weight: 500;
   line-height: 1.15;
 }

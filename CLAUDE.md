@@ -63,8 +63,9 @@ Lou Montulli (`montulli`) owns the repository, reviews and merges.
   on GitHub; after a push, remind him to sync (or to `git pull` in his Codespace, where he previews with
   `python3 -m http.server 8000`, reopening the preview from the **Ports** tab, and refreshes with Disable cache).
 - **The golden ratio** (Mike's rule) sets a heading's size over the text it heads: the sheet music's title 24 over
-  the author and comment at 15, dialog titles (`.navModalTitle`) 23 over their 14px labels; the sidebar's tiles
-  (20 over 12) and the help page's headings (32 over 20) were already on it. Sizes set for use (the full-screen
+  the author and comment at 15, dialog titles (`.navModalTitle`) 23 over their 14px labels, the sidebar's More
+  tiles 16 over 10; its big tiles (20 over 12) and the help page's headings (32 over 20) were already on it. Mike
+  prefers reaching the ratio by making the smaller text smaller, not the bigger text bigger (nothing "bloated"). Sizes set for use (the full-screen
   count, the player's readouts, buttons, menus, the note grid) are left as they are.
 - **Less is more:** GrooveScribe began (with Lou, about a decade ago) as notation for drummers that doesn't scare
   them off the way Sibelius or Finale do. Lean toward leaving things out; when proposing a feature, count "keep it as
