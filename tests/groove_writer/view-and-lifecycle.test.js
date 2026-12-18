@@ -374,7 +374,7 @@ describe('GrooveWriter view & lifecycle', () => {
     //      #tuneComments, and calls all the way down into displayNewSVG ->
     //      myGrooveUtils.renderABCtoSVG, myGrooveUtils.setTempo/setSwing, and
     //      setMetronomeFrequency -> setMetronomeButton, which needs
-    //      #metronomeOff/#metronome4ths/#metronome8ths/#metronome16ths -
+    //      #metronome4ths/#metronome8ths/#metronome16ths -
     //      found by tracing the console.log("Warning ... null tag_class
     //      passed in") that appeared before these were added to the fixture)
     //   -> myGrooveUtils.oneTimeInitializeMidi()
@@ -439,7 +439,6 @@ describe('GrooveWriter view & lifecycle', () => {
         '<span id="subdivision_12ths" class="left-button subdivision edit-block"></span>' +
         '<span id="subdivision_24ths" class="left-button subdivision edit-block"></span>' +
         '<span id="subdivision_48ths" class="left-button subdivision edit-block"></span>' +
-        '<button id="metronomeOff" class="metronomeButton"></button>' +
         '<button id="metronome4ths" class="metronomeButton"></button>' +
         '<button id="metronome8ths" class="metronomeButton"></button>' +
         '<button id="metronome16ths" class="metronomeButton"></button>' +

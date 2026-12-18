@@ -1,5 +1,5 @@
 // Lines the player bar up with the top bar (computers, with the sidebar showing): BPM and SWING start
-// under the CLICK group's OFF button, and the sliders run all the way to the right edge of the
+// under the CLICK group's first button (1/4), and the sliders run all the way to the right edge of the
 // hamburger menu button, leading the eye to it. Measured rather than set in CSS, so it stays true
 // whatever the fonts or the window width.
 
@@ -10,7 +10,7 @@ function box(el) {
 
 export function initPlayerAlign() {
   var sidebar = document.getElementById('divisionSidebar');
-  var off = document.getElementById('metronomeOff');
+  var off = document.getElementById('metronome4ths');
   var menu = document.getElementById('hamburgerButton');
   if (!sidebar || !off) return;
 

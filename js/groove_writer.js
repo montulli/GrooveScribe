@@ -773,7 +773,7 @@ function GrooveWriter() {
       case 0:
       /* falls through */
       default:
-        id = 'metronomeOff';
+        // no click: id stays '', so none of 1/4, 1/8, 1/16 is lit (there is no OFF button)
         if (root.myGrooveUtils.getMetronomeSolo()) {
           // turn off solo if we are turning off the metronome
           root.metronomeOptionsMenuPopupClick('Solo');
@@ -789,9 +789,14 @@ function GrooveWriter() {
       unselectButton(thisButton);
     }
 
-    selectButton(document.getElementById(id));
+    if (id) selectButton(document.getElementById(id));
 
     root.myGrooveUtils.midiNoteHasChanged(); // pretty likely the case
+  };
+
+  // the top bar's 1/4, 1/8, 1/16: a tap turns that click on; a tap on the one that is on turns the click off
+  root.metronomeButtonClick = function (frequency) {
+    root.setMetronomeFrequency(root.class_metronome_frequency === frequency ? 0 : frequency);
   };
 
   root.class_metronome_frequency = 0;

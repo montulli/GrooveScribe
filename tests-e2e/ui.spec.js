@@ -542,11 +542,18 @@ test.describe('top bar', () => {
     const background = (id) =>
       page.evaluate((i) => getComputedStyle(document.getElementById(i)).backgroundColor, id);
     // poll: the pills fade between colours (a short CSS transition)
-    await expect.poll(() => background('metronomeOff')).toBe(ACCENT_BLUE);
+    // no click to start: none is lit (there is no OFF button)
+    await expect(page.locator('#metronomeContainer .metronomeButton.buttonSelected')).toHaveCount(
+      0
+    );
     await page.click('#metronome8ths');
     await page.mouse.move(5, 400);
     await expect.poll(() => background('metronome8ths')).toBe(ACCENT_BLUE);
-    await expect.poll(() => background('metronomeOff')).not.toBe(ACCENT_BLUE);
+    // a tap on the one that is on turns the click off
+    await page.click('#metronome8ths');
+    await page.mouse.move(5, 400);
+    await expect.poll(() => background('metronome8ths')).not.toBe(ACCENT_BLUE);
+    expect(await page.evaluate(() => window.myGrooveWriter.getMetronomeFrequency())).toBe(0);
   });
 });
 
@@ -1779,7 +1786,7 @@ test.describe('player bar lines up with the top bar', () => {
       const m = await page.evaluate(() => {
         const r = (s) => document.querySelector(s).getBoundingClientRect();
         return {
-          off: Math.round(r('#metronomeOff').left),
+          off: Math.round(r('#metronome4ths').left), // the CLICK group's first button
           menu: Math.round(r('#hamburgerButton').right),
           bpm: Math.round(r('#midiPlayer .tempoLabel').left),
           swing: Math.round(r('#midiPlayer .swingLabel').left),
