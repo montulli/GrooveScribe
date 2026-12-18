@@ -1550,7 +1550,7 @@ test.describe('drum kit', () => {
   });
 });
 
-test.describe('the starter groove, then a blank grid', () => {
+test.describe('the starter groove, and links without notes', () => {
   const notes = (page) => {
     const params = new URL(page.url()).searchParams;
     return ['H', 'S', 'K'].map((voice) => params.get(voice));
@@ -1576,14 +1576,14 @@ test.describe('the starter groove, then a blank grid', () => {
     expect(notes(page)).toEqual(blank(6));
   });
 
-  test('untouched, another subdivision is blank, and 1/16 notes bring the starter back', async ({
+  test('the starter groove carries over to other subdivisions, and 1/16 notes bring it all back', async ({
     page,
   }) => {
     await openEditor(page);
-    await clickSideDivision(page, 12);
-    expect(notes(page)).toEqual(blank(12));
+    await clickSideDivision(page, 12); // the beats
+    expect(notes(page)).toEqual(['|X--X--X--X--|', '|---O-----O--|', '|o-----o-----|']);
     await page.click('#sideDivision8');
-    expect(notes(page)).toEqual(blank(8));
+    expect(notes(page)).toEqual(['|XxXxXxXx|', '|--O---O-|', '|o---o---|']);
     await page.click('#sideDivision16');
     expect(notes(page)).toEqual(STARTER);
   });
@@ -1597,12 +1597,12 @@ test.describe('the starter groove, then a blank grid', () => {
     expect(notes(page)).toEqual(['|X--X--X--X--|', '|---O-----O--|', '|o-----o-----|']);
   });
 
-  test('a note written on a blank subdivision carries over too', async ({ page }) => {
+  test('a note written on another subdivision joins the starter groove', async ({ page }) => {
     await openEditor(page);
     await clickSideDivision(page, 12);
-    await page.click('#snare3'); // beat 2 in 8th triplets
+    await page.click('#kick3'); // a kick on beat 2 in 8th triplets
     await page.click('#sideDivision16');
-    expect(notes(page)).toEqual(blank(16).map((v, i) => (i === 1 ? '|----O-----------|' : v)));
+    expect(notes(page)).toEqual([STARTER[0], STARTER[1], '|o---o---o-------|']);
   });
 
   test('clearing the starter groove is a change: it does not come back', async ({ page }) => {

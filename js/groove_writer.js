@@ -2983,7 +2983,6 @@ function GrooveWriter() {
   // brings back the groove that was there.
   root.startBlankGroove = function (numberOfMeasures) {
     root.myGrooveUtils.hideContextMenu(document.getElementById('templatesContextMenu'));
-    class_starter_groove_state = false;
     root.permutationPopupClick('none', true);
     class_permutation_options_by_type = {};
     class_note_memory = null;
@@ -3004,7 +3003,6 @@ function GrooveWriter() {
   // clear all the notes on all measures
   root.clearAllNotes = function () {
     class_note_memory = null;
-    class_starter_groove_state = false;
     for (var i = 0; i < class_number_of_measures * class_notes_per_measure; i++) {
       set_sticking_state(i, 'off');
       set_hh_state(i, 'off');
@@ -4001,12 +3999,6 @@ function GrooveWriter() {
   };
   var NOTE_VOICES = ['Stickings', 'H', 'S', 'K', 'T1', 'T2', 'T3', 'T4'];
 
-  // While nothing has been written yet: 'starter' on the starter groove (1/16 notes), 'blank' on the
-  // empty grid of another subdivision chosen from it; false once anything changes (see
-  // starterGrooveIsUntouched).
-  /** @type {false | 'starter' | 'blank'} */
-  var class_starter_groove_state = false;
-
   // A link with no notes in it opens on the starter groove when it is the bare editor (4/4, 1/16
   // notes, one measure), and otherwise on an empty grid, ready to write into, rather than the
   // default groove the URL parser fills in for missing voices.
@@ -4019,7 +4011,6 @@ function GrooveWriter() {
     var grooveData = gu.getGrooveDataFromUrlString(encodedURLData);
     var query = encodedURLData && encodedURLData !== '?' ? encodedURLData + '&' : '?';
     if (isBareEditorShape(grooveData, grooveData.timeDivision == 16)) {
-      class_starter_groove_state = 'starter';
       return query + 'H=' + STARTER_GROOVE.H + '&S=' + STARTER_GROOVE.S + '&K=' + STARTER_GROOVE.K;
     }
     var empty = gu.GetEmptyGroove(grooveData.notesPerMeasure, grooveData.numberOfMeasures);
@@ -4034,36 +4025,6 @@ function GrooveWriter() {
       grooveData.numberOfMeasures == 1 &&
       isSixteenths
     );
-  }
-
-  // The starter groove counts as untouched until the notes differ from it. Until then a new
-  // subdivision opens blank (and 1/16 notes, with nothing written, brings the starter back); after
-  // any change, subdivisions carry the notes across as usual.
-  function starterGrooveIsUntouched() {
-    if (!class_starter_groove_state) return false;
-    var gu = root.myGrooveUtils;
-    var url = get_FullURLForPage();
-    var grooveData = gu.getGrooveDataFromUrlString(url);
-    var notes = {};
-    NOTE_VOICES.forEach(function (voice) {
-      notes[voice] = gu.getQueryVariableFromString(voice, '', url);
-    });
-    var isRest = function (voice) {
-      return /^[|-]*$/.test(notes[voice]);
-    };
-    var isStarter =
-      class_starter_groove_state == 'starter' &&
-      isBareEditorShape(grooveData, class_time_division == 16) &&
-      ['H', 'S', 'K'].every(function (voice) {
-        return notes[voice] === STARTER_GROOVE[voice];
-      }) &&
-      ['Stickings', 'T1', 'T2', 'T3', 'T4'].every(isRest);
-    var isBlank =
-      class_starter_groove_state == 'blank' &&
-      isBareEditorShape(grooveData, true) &&
-      NOTE_VOICES.every(isRest);
-    if (!isStarter && !isBlank) class_starter_groove_state = false;
-    return isStarter || isBlank;
   }
 
   // applyPermutation: also take the permutation mode from the link (page load, undo/redo); grooves
@@ -4352,28 +4313,6 @@ function GrooveWriter() {
     return strings;
   }
 
-  // the untouched starter groove changing subdivision: 1/16 notes show the starter groove, any other
-  // subdivision a blank grid (nothing is carried across, and there is no note memory to keep)
-  function showStarterOrBlankForDivision(newDivision) {
-    var empty = root.myGrooveUtils.GetEmptyGroove(
-      root.myGrooveUtils.calc_notes_per_measure(
-        newDivision,
-        class_num_beats_per_measure,
-        class_note_value_per_measure
-      ),
-      class_number_of_measures
-    );
-    var starter = newDivision == 16 ? STARTER_GROOVE : { H: empty, S: empty, K: empty };
-
-    class_note_memory = null;
-    class_starter_groove_state = newDivision == 16 ? 'starter' : 'blank';
-    if (fullGridDivision() !== root.myGrooveUtils.fullGridDivision(newDivision))
-      root.resetMetronomeOptionsMenuOffsetClick();
-    root.expandAuthoringViewWhenNecessary(newDivision, class_number_of_measures);
-    changeDivisionWithNotes(newDivision, empty, starter.H, empty, empty, starter.S, starter.K);
-    updateSheetMusic();
-  }
-
   root.changeDivision = function (newDivision) {
     if (newDivision == 48 && !have_shown_mixed_division_message) {
       have_shown_mixed_division_message = true;
@@ -4425,11 +4364,6 @@ function GrooveWriter() {
           tupletName.toLowerCase() +
           '.'
       );
-      return;
-    }
-
-    if (starterGrooveIsUntouched()) {
-      showStarterOrBlankForDivision(newDivision);
       return;
     }
 
