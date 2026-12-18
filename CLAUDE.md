@@ -324,8 +324,9 @@ Entry/support: `main.js` (index.html bootstrap, wires `window.myGrooveWriter` et
   on the lit one turns it off (`GrooveWriter.metronomeButtonClick`); with no click none is lit. They share one slim
   width ("1/16", 1.8em, plus 12px a side); the drum kits (Pop, Jazz, Rock, Pad; Standard was renamed Pop) share
   theirs ("Rock", 2.6em, plus 16px a side). Every button there, Options and the round full-screen button included,
-  is one height (line-height 1.2; the outlines are inset shadows, not borders). `playerAlign.js` lines BPM and SWING
-  up under 1/4 where there is room, never closer than 16px after the time (0:00).
+  is one height (line-height 1.2; the outlines are inset shadows, not borders). On computers (sidebar showing)
+  `playerAlign.js` lines the two bars up (Mike's design): the metronome icon ends where the time's digits (0:00)
+  end, 1/4 starts 16px after the time's box, and BPM and SWING start under 1/4.
 - **The bottom action row** (`#bottomActionRow`, under the note grid) is evenly spaced: Toms, Stickings, Download,
   Print, Share, then a dimmer Clear all (`.bottomActionDanger`), last, so it is hard to hit by accident.
 - **Measures that don't fit side by side wrap** one under another in the note grid (`#musicalInput` is
