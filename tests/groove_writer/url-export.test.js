@@ -526,6 +526,8 @@ describe('GrooveWriter url-export (js/groove_writer.js)', () => {
       expect(openSpy).toHaveBeenCalledWith('', 'Groove Scribe Print');
       expect(fakeWin.document.body.innerHTML).toContain('<title>Groove Scribe</title>');
       expect(fakeWin.document.body.innerHTML).toContain('<svg>MYSVG</svg>');
+      // the music, drawn wider than a page, is scaled down to fit it
+      expect(fakeWin.document.body.innerHTML).toContain('svg { max-width: 100%; height: auto; }');
       expect(fakeWin.print).toHaveBeenCalledTimes(1);
     });
 

@@ -3102,7 +3102,13 @@ function GrooveWriter() {
     } else {
       // open a new window just for printing   (new method)
       var win = window.open('', class_app_title + ' Print');
-      win.document.body.innerHTML = '<title>' + class_app_title + '</title>\n<center>\n';
+      // the music is drawn wider than a page (9.67in for one 4/4 line), so scale it down to fit
+      win.document.body.innerHTML =
+        '<title>' +
+        class_app_title +
+        '</title>\n' +
+        '<style>@page { margin: 0.5in; } body { margin: 0; } svg { max-width: 100%; height: auto; }</style>\n' +
+        '<center>\n';
       win.document.body.innerHTML += document.getElementById('svgTarget').innerHTML;
       win.document.body.innerHTML += '\n</center>';
       win.print();
