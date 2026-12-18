@@ -2212,6 +2212,42 @@ html.countScreenOpen body {
   }
 }
 
+/* ---------- Muted rows ---------- */
+/* A muted row (a row label's Mute) ends with a quiet speaker-off icon, to click to unmute
+ * (js/viewHtml.js, MUTE_ICON), and its notes fade back, so it is plain what won't play. The
+ * mute button shows while it has the inline style display: inline-block (muteInstrument). */
+.muteIcon {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 22px;
+  height: 22px;
+  transform: translate(-50%, -50%);
+  color: var(--ml-text-muted);
+}
+.muteIcon svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.unmuteHHButton:hover,
+.unmuteSnareButton:hover,
+.unmuteKickButton:hover,
+.unmuteTom1Button:hover,
+.unmuteTom4Button:hover {
+  opacity: 1;
+}
+[class^='unmute']:hover .muteIcon {
+  color: var(--ml-text);
+}
+.hi-hat-container:has(> .unmuteHHButton[style*='inline-block']) > .hi-hat,
+.snare-container:has(> .unmuteSnareButton[style*='inline-block']) > .snare,
+.kick-container:has(> .unmuteKickButton[style*='inline-block']) > .kick,
+.toms-container:has(> .unmuteTom1Button[style*='inline-block']) > .tom,
+.toms-container:has(> .unmuteTom4Button[style*='inline-block']) > .tom {
+  opacity: 0.28;
+}
+
 /* ---------- Note grid help (js/gridHelp.js) ---------- */
 /* a faint preview of the note the pointer is over (computers only; never read as a note) */
 @media (hover: hover) and (pointer: fine) {

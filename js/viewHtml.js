@@ -45,6 +45,13 @@ function groupGap(i, indexStartForNotes, ctx, spacerHtml) {
   return betweenGroups && i < ctx.notesPerMeasure + indexStartForNotes - 1 ? spacerHtml : '';
 }
 
+// The icon at the end of a muted row (click it to unmute): a speaker with a small x, drawn in the
+// current text colour (styled in modern.css, "Muted rows").
+const MUTE_ICON =
+  '<span class="muteIcon" title="Muted: click to unmute"><svg viewBox="0 0 24 24" aria-hidden="true">' +
+  '<path d="M3 9.5h3.6L11.5 5.5v13L6.6 14.5H3z" fill="currentColor"/>' +
+  '<path d="M15.5 9.5l5 5M20.5 9.5l-5 5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" fill="none"/>' +
+  '</svg></span>';
 export function buildStaffContainerHTML(baseindex, indexStartForNotes, ctx) {
   var newHTML =
     '\
@@ -226,7 +233,9 @@ export function buildStaffContainerHTML(baseindex, indexStartForNotes, ctx) {
     baseindex +
     '" onClick=\'myGrooveWriter.muteInstrument("hh", ' +
     baseindex +
-    ', false)\'><span class="fa-stack unmuteHHStack"><i class="fa fa-ban fa-stack-2x" style="color:red"></i><i class="fa fa-volume-down fa-stack-1x"></i></div>';
+    ", false)'>" +
+    MUTE_ICON +
+    '</div>';
   newHTML += '<div class="end_note_space"></div>\n</div>\n';
 
   // Toms 1
@@ -262,7 +271,8 @@ export function buildStaffContainerHTML(baseindex, indexStartForNotes, ctx) {
     baseindex +
     '" onClick=\'myGrooveWriter.muteInstrument("tom1", ' +
     baseindex +
-    ', false)\'><span class="fa-stack unmuteStack"><i class="fa fa-ban fa-stack-2x" style="color:red"></i><i class="fa fa-volume-down fa-stack-1x"></i></span>';
+    ", false)'>" +
+    MUTE_ICON;
   newHTML += '<div class="end_note_space"></div>\n</div>\n';
 
   // Snare stuff
@@ -355,7 +365,8 @@ export function buildStaffContainerHTML(baseindex, indexStartForNotes, ctx) {
     baseindex +
     '" onClick=\'myGrooveWriter.muteInstrument("snare", ' +
     baseindex +
-    ', false)\'><span class="fa-stack unmuteStack"><i class="fa fa-ban fa-stack-2x" style="color:red"></i><i class="fa fa-volume-down fa-stack-1x"></i></span>';
+    ", false)'>" +
+    MUTE_ICON;
   newHTML += '<div class="end_note_space"></div>\n</div>\n';
 
   // Toms 4
@@ -391,7 +402,8 @@ export function buildStaffContainerHTML(baseindex, indexStartForNotes, ctx) {
     baseindex +
     '" onClick=\'myGrooveWriter.muteInstrument("tom4", ' +
     baseindex +
-    ', false)\'><span class="fa-stack unmuteStack"><i class="fa fa-ban fa-stack-2x" style="color:red"></i><i class="fa fa-volume-down fa-stack-1x"></i></span>';
+    ", false)'>" +
+    MUTE_ICON;
   newHTML += '<div class="end_note_space"></div>\n</div>\n';
 
   // Kick stuff
@@ -430,7 +442,8 @@ export function buildStaffContainerHTML(baseindex, indexStartForNotes, ctx) {
     baseindex +
     '" onClick=\'myGrooveWriter.muteInstrument("kick", ' +
     baseindex +
-    ', false)\'><span class="fa-stack unmuteStack"><i class="fa fa-ban fa-stack-2x" style="color:red"></i><i class="fa fa-volume-down fa-stack-1x"></i></span>';
+    ", false)'>" +
+    MUTE_ICON;
   newHTML += '<div class="end_note_space"></div>\n</div>\n';
 
   newHTML +=

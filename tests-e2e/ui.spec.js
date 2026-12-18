@@ -2426,3 +2426,21 @@ test.describe('bottom row', () => {
     expect(await colour('bottomClearAll')).not.toBe(await colour('bottomShare'));
   });
 });
+
+test.describe('muted rows', () => {
+  test('a muted row ends with a quiet speaker-off icon, its notes fade back, and the icon unmutes it', async ({
+    page,
+  }) => {
+    await page.evaluate(() => window.myGrooveWriter.muteInstrument('snare', 1, true));
+    const button = page.locator('#unmutesnareButton1');
+    await expect(button.locator('.muteIcon svg')).toBeVisible();
+    await expect(page.locator('.fa-ban')).toHaveCount(0); // not the old red "no" sign
+    const opacity = (selector) =>
+      page.evaluate((s) => getComputedStyle(document.querySelector(s)).opacity, selector);
+    expect(await opacity('#snare0')).toBe('0.28');
+    expect(await opacity('#kick0')).toBe('1'); // the other rows are untouched
+    await button.click();
+    await expect(button).toBeHidden();
+    expect(await opacity('#snare0')).toBe('1');
+  });
+});

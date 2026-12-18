@@ -55,6 +55,9 @@ Lou Montulli (`montulli`) owns the repository, reviews and merges.
   `feature/mobile_ux_redesign` (Lou publishes from there to `gh-pages`), opened only when Mike asks, from a snapshot
   branch (e.g. `mike/<topic>-<date>`) so later pushes don't join it. Lou sometimes merges `feature/mike_design_ideas`
   himself: before opening a pull request, check whether his branch already has the work (then there's nothing to send).
+- **Pushing:** always push Mike's work to `feature/mike_design_ideas` on `montulli/GrooveScribe` (Mike's standing
+  instruction; he asks Lou separately). A cloud session needs `montulli/GrooveScribe` as its repository to push there:
+  one with only the fork `mikeslessons/GrooveScribe` cannot add it (same name), so start the session from montulli's.
 - **Mike's test site:** his fork `mikeslessons/GrooveScribe` serves `feature/mike_design_ideas` at
   https://mikeslessons.github.io/GrooveScribe/ for his testers. He updates it himself with **Sync fork → Update branch**
   on GitHub; after a push, remind him to sync (or to `git pull` in his Codespace, where he previews with
@@ -282,6 +285,11 @@ Entry/support: `main.js` (index.html bootstrap, wires `window.myGrooveWriter` et
   land up to ~20ms late. `GrooveUtils.midiFilePasses` (from `noteMidiFileBuilt`, picked up by `loadMIDIFromURL`)
   folds the player's percent-complete back to one pass for the highlights, and counts repeats per pass.
   `tests/groove_utils/metronome-gap-click.test.js` decodes the MIDI to check it. Not saved in links.
+- **Muted rows** (a row label's Mute, per measure: `muteInstrument`, whose `unmute*Button` shows while its inline
+  style is `display: inline-block`) end with a quiet grey speaker-off icon (`MUTE_ICON` in `viewHtml.js`, an inline SVG
+  in the text colour; click to unmute), and the muted row's notes fade to 28% (`modern.css`, "Muted rows", by `:has`).
+  Mike's pick over the old red "no" sign. The Tom1 / Tom4 / Snare / Kick buttons are left unclosed in the markup, so the
+  row's `end_note_space` sits inside them, as it always has: keep that, or the rows' widths change.
 - **The bottom action row** (`#bottomActionRow`, under the note grid) is evenly spaced: Toms, Stickings, Download,
   Print, Share, then a dimmer Clear all (`.bottomActionDanger`), last, so it is hard to hit by accident.
 - **Measures that don't fit side by side wrap** one under another in the note grid (`#musicalInput` is
