@@ -182,7 +182,6 @@ describe('GrooveWriter core state & undo/redo', () => {
   describe('getMetronomeFrequency / setMetronomeFrequency', () => {
     beforeEach(() => {
       document.body.innerHTML =
-        '<button id="metronomeOff" class="metronomeButton"></button>' +
         '<button id="metronome4ths" class="metronomeButton"></button>' +
         '<button id="metronome8ths" class="metronomeButton"></button>' +
         '<button id="metronome16ths" class="metronomeButton"></button>';
@@ -216,7 +215,6 @@ describe('GrooveWriter core state & undo/redo', () => {
   describe('setMetronomeButton', () => {
     beforeEach(() => {
       document.body.innerHTML =
-        '<button id="metronomeOff" class="metronomeButton"></button>' +
         '<button id="metronome4ths" class="metronomeButton"></button>' +
         '<button id="metronome8ths" class="metronomeButton"></button>' +
         '<button id="metronome16ths" class="metronomeButton"></button>';
@@ -225,7 +223,6 @@ describe('GrooveWriter core state & undo/redo', () => {
     it('marks only the button matching the given interval as selected (4/8/16)', () => {
       gw.setMetronomeButton(4);
       expect(document.getElementById('metronome4ths').className).toContain('buttonSelected');
-      expect(document.getElementById('metronomeOff').className).not.toContain('buttonSelected');
       expect(document.getElementById('metronome8ths').className).not.toContain('buttonSelected');
       expect(document.getElementById('metronome16ths').className).not.toContain('buttonSelected');
 
@@ -234,14 +231,36 @@ describe('GrooveWriter core state & undo/redo', () => {
       expect(document.getElementById('metronome4ths').className).not.toContain('buttonSelected');
     });
 
-    it('selects "metronomeOff" for 0 and for any unrecognized value (falls into the default case)', () => {
+    it('lights none for 0 and for any unrecognized value: there is no OFF button', () => {
+      const lit = () => document.querySelectorAll('.metronomeButton.buttonSelected');
+      gw.setMetronomeButton(4);
       gw.setMetronomeButton(0);
-      expect(document.getElementById('metronomeOff').className).toContain('buttonSelected');
+      expect(lit()).toHaveLength(0);
 
       gw.setMetronomeButton(4);
-      gw.setMetronomeButton(999); // unrecognized -> default branch -> "metronomeOff"
-      expect(document.getElementById('metronomeOff').className).toContain('buttonSelected');
-      expect(document.getElementById('metronome4ths').className).not.toContain('buttonSelected');
+      gw.setMetronomeButton(999); // unrecognized -> the default branch: no click
+      expect(lit()).toHaveLength(0);
+    });
+  });
+
+  describe("metronomeButtonClick (the top bar's 1/4, 1/8, 1/16)", () => {
+    beforeEach(() => {
+      document.body.innerHTML =
+        '<button id="metronome4ths" class="metronomeButton"></button>' +
+        '<button id="metronome8ths" class="metronomeButton"></button>' +
+        '<button id="metronome16ths" class="metronomeButton"></button>';
+      gw.updateCurrentURL = vi.fn();
+      gw.setMetronomeFrequency(0);
+    });
+
+    it('turns that click on, switches between them, and a tap on the one that is on turns it off', () => {
+      gw.metronomeButtonClick(8);
+      expect(gw.getMetronomeFrequency()).toBe(8);
+      gw.metronomeButtonClick(16);
+      expect(gw.getMetronomeFrequency()).toBe(16);
+      gw.metronomeButtonClick(16);
+      expect(gw.getMetronomeFrequency()).toBe(0);
+      expect(document.querySelectorAll('.metronomeButton.buttonSelected')).toHaveLength(0);
     });
   });
 

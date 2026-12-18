@@ -2,9 +2,8 @@
 <title>abc2svg - 6.</title><style type="text/css">
 .fill {fill: currentColor}
 .stroke {stroke: currentColor; fill: none; stroke-width: .7}
-.f1_1 {font:italic 14px serif}
-.f2_1 {font:16px serif}
-.f3_1 {font:16px calibri}
+.f1_1 {font:16px serif}
+.f2_1 {font:16px calibri}
 </style><defs>
 <path id="pclef" class="stroke" style="stroke-width:1.4" d="m-4 10h5.4v-20h-5.4v20"></path>
 <ellipse id="hd" rx="4.1" ry="2.9" transform="rotate(-20)" class="fill"></ellipse>
@@ -26,12 +25,12 @@
 "<path class="stroke" d="m614.27 -29.36v-3.00l172.73 0.00v3.00"></path>
 <rect fill="white" x="694.04" y="-38.36" width="13.20" height="12"></rect>
 <text style="font:italic 12px serif" x="700.64" y="-28.36" text-anchor="middle">5</text>
-"<text class="f2_1" x="44.02" y="-48.56">R</text>
-<text class="f2_1" x="232.94" y="-48.56">R</text>
-<text class="f2_1" x="271.10" y="-48.56">L</text>
-<text class="f2_1" x="308.51" y="-48.56">R</text>
-<text class="f2_1" x="346.67" y="-48.56">L</text>
-<text class="f2_1" x="384.08" y="-48.56">R</text>
+"<text class="f1_1" x="44.02" y="-48.56">R</text>
+<text class="f1_1" x="232.94" y="-48.56">R</text>
+<text class="f1_1" x="271.10" y="-48.56">L</text>
+<text class="f1_1" x="308.51" y="-48.56">R</text>
+<text class="f1_1" x="346.67" y="-48.56">L</text>
+<text class="f1_1" x="384.08" y="-48.56">R</text>
 </g>
 <path class="stroke" d="m800.00 106.04v-24.00"></path>
 <path class="stroke" d="m797.00 106.04v-24.00"></path>

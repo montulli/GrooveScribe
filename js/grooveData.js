@@ -68,6 +68,7 @@ const EMPTY_NOTE_ARRAY = [
  * @property {string} title            Groove title.
  * @property {string} author           Groove author.
  * @property {string} comments         Free-text comments.
+ * @property {string} exerciseNumber   An exercise number (digits, up to three; '' = none), circled under the comment.
  * @property {boolean} showLegend      Whether the notation legend is displayed.
  * @property {number} swingPercent     Swing amount, 0–100.
  * @property {number} tempo            Tempo in BPM.
@@ -114,6 +115,7 @@ export function createGrooveData(config = {}) {
     title: '',
     author: '',
     comments: '',
+    exerciseNumber: '',
     showLegend: false,
     swingPercent: 0,
     tempo: constant_DEFAULT_TEMPO,
@@ -126,4 +128,15 @@ export function createGrooveData(config = {}) {
     grooveDBAuthoring: config.grooveDBAuthoring ?? false,
     viewMode: config.viewMode ?? true,
   };
+}
+
+/**
+ * The exercise number as it may be written: digits only, at most three.
+ * @param {string} value what was typed, or found in a link
+ * @returns {string}
+ */
+export function cleanExerciseNumber(value) {
+  return String(value || '')
+    .replace(/\D/g, '')
+    .slice(0, 3);
 }

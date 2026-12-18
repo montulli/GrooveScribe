@@ -1,7 +1,9 @@
-// Lines the player bar up with the top bar (computers, with the sidebar showing): BPM and SWING start
-// under the CLICK group's OFF button, and the sliders run all the way to the right edge of the
-// hamburger menu button, leading the eye to it. Measured rather than set in CSS, so it stays true
-// whatever the fonts or the window width.
+// Lines the top bar and the player bar up with each other (computers, with the sidebar showing; Mike's
+// design): the metronome icon ends where the time's digits (0:00) end, 1/4 starts where BPM starts (16px
+// after the time's box), BPM and SWING start under 1/4, and the sliders run all the way to the right edge
+// of the hamburger menu button, leading the eye to it. Measured rather than set in CSS, so it stays true
+// whatever the fonts or the window width (the time's digits are measured as they stand then, not as
+// they count, so nothing moves while a groove plays).
 
 /** @param {HTMLElement} el */
 function box(el) {
@@ -10,9 +12,31 @@ function box(el) {
 
 export function initPlayerAlign() {
   var sidebar = document.getElementById('divisionSidebar');
-  var off = document.getElementById('metronomeOff');
+  var off = document.getElementById('metronome4ths');
   var menu = document.getElementById('hamburgerButton');
   if (!sidebar || !off) return;
+
+  var clickGroup = /** @type {HTMLElement} */ (off.parentElement);
+  var icon = document.getElementById('metronomeLabel');
+
+  // the right edge of the time's digits (its box is wider, to hold 10:00)
+  function digitsRight(time) {
+    var range = document.createRange();
+    range.selectNodeContents(time);
+    return range.getBoundingClientRect().right;
+  }
+
+  // the metronome icon over the end of the time's digits, 1/4 over BPM's place (16px after the time)
+  function alignTopBar(time) {
+    if (!icon) return;
+    clickGroup.style.marginLeft = '';
+    icon.style.marginRight = '';
+    var shift = digitsRight(time) - box(icon).right;
+    clickGroup.style.marginLeft =
+      (parseFloat(getComputedStyle(clickGroup).marginLeft) || 0) + shift + 'px';
+    var gap = box(time).right + 16 - box(off).left;
+    icon.style.marginRight = (parseFloat(getComputedStyle(icon).marginRight) || 0) + gap + 'px';
+  }
 
   function align() {
     var block = /** @type {HTMLElement|null} */ (
@@ -22,8 +46,19 @@ export function initPlayerAlign() {
     block.style.marginLeft = '';
     block.style.flex = '';
     block.style.width = '';
-    if (getComputedStyle(sidebar).display === 'none') return; // phones and view mode: as before
-    var start = box(off).left;
+    if (getComputedStyle(sidebar).display === 'none') {
+      // phones and view mode: as before
+      clickGroup.style.marginLeft = '';
+      if (icon) icon.style.marginRight = '';
+      return;
+    }
+    var time = /** @type {HTMLElement|null} */ (
+      document.querySelector('#midiPlayer .MIDIPlayTime')
+    );
+    if (time && box(time).width) alignTopBar(time);
+    // under 1/4 where there is room; never over the time (0:00) before it: at least 16px after it
+    var afterTime = time && box(time).width ? box(time).right + 16 : 0;
+    var start = Math.max(box(off).left, afterTime);
     block.style.marginLeft = start - box(block).left + 'px';
     var end = menu && box(menu).width ? box(menu).right : 0;
     if (end > start) {

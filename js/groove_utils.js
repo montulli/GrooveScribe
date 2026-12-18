@@ -78,6 +78,7 @@ import {
   get_top_ABC_BoilerPlate as _get_top_ABC_BoilerPlate,
   create_ABC_from_snare_HH_kick_arrays as _create_ABC_from_snare_HH_kick_arrays,
   createABCFromGrooveData as _createABCFromGrooveData,
+  drawExerciseNumber,
 } from './abcNotation.js';
 import {
   parseTimeSigString as _parseTimeSigString,
@@ -688,7 +689,8 @@ function GrooveUtils() {
     kick_stems_up,
     timeSigTop,
     timeSigBottom,
-    renderWidth
+    renderWidth,
+    exerciseNumber
   ) {
     return _get_top_ABC_BoilerPlate(
       root,
@@ -701,7 +703,8 @@ function GrooveUtils() {
       kick_stems_up,
       timeSigTop,
       timeSigBottom,
-      renderWidth
+      renderWidth,
+      exerciseNumber
     );
   };
 
@@ -952,7 +955,7 @@ function GrooveUtils() {
 
     root.abc_obj.tosvg('SOURCE', abc_source);
     return {
-      svg: abcToSVGCallback.abc_svg_output,
+      svg: drawExerciseNumber(abcToSVGCallback.abc_svg_output), // its circle (abc2svg can't draw one)
       error_html: abcToSVGCallback.abc_error_output,
     };
   };

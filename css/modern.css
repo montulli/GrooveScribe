@@ -77,20 +77,30 @@ html {
   align-items: center;
   gap: 8px;
 }
+/* the metronome icon where the word CLICK was (index.html) */
 #metronomeLabel {
+  display: inline-flex;
+  align-items: center;
   height: auto;
-  margin: 0 6px 0 0;
+  margin: 0 4px 0 0;
   color: var(--ml-text);
-  font-size: 13px;
-  font-weight: 600;
-  letter-spacing: 1px;
-  text-transform: uppercase;
+}
+/* as tall as the click buttons: their 1.2 line of text plus the padding above and below (15px text, 10px
+ * padding here: 38px; each screen size below sets its own), the frame drawn tight to the metronome (16 x 20) */
+#metronomeLabel .metronomeIcon {
+  height: 38px;
+  width: 30.4px;
 }
 #metronomeContainer .metronomeButton {
+  /* the paddings: the click choices' shared width and the round full-screen button are built from them
+   * (each screen size below sets all three together) */
+  box-sizing: border-box;
   height: auto;
   margin: 0;
   padding: 10px 16px;
   border-radius: 14px;
+  line-height: 1.2; /* text, outlined Options and the icon button all come out the same height */
+  text-align: center;
   background: var(--ml-control);
   color: var(--ml-text);
   font-size: 15px;
@@ -108,18 +118,36 @@ html {
   color: var(--ml-paper);
   box-shadow: 0 6px 18px var(--ml-accent-glow);
 }
+/* the outline is drawn inside (a shadow, not a border), so it takes no room: Options and the full-screen
+ * button are exactly as tall as the click choices */
 #metronomeContainer .metronomeButton.Options {
   background: transparent;
-  border: 1.5px solid var(--ml-border-strong);
+  border: 0;
+  box-shadow: inset 0 0 0 1.5px var(--ml-border-strong);
   border-radius: 999px;
-  padding: 8.5px 18px;
+  padding: 10px 18px;
 }
 #metronomeContainer .metronomeButton.Options:hover {
   background: var(--ml-control);
 }
+/* the full-screen button: round, as wide as it is tall */
 #metronomeContainer .metronomeButton.Options.CountScreen {
-  padding-left: 0.8em;
-  padding-right: 0.8em;
+  width: calc(1.2em + 20px); /* the line, plus the padding above and below */
+  padding-left: 0;
+  padding-right: 0;
+}
+#metronomeContainer .metronomeButton i {
+  line-height: inherit;
+}
+/* 1/4, 1/8 and 1/16 share one width: the widest, "1/16" (1.8em), plus slim side padding (12px). The drum
+ * kits (Pop, Jazz, Rock, Pad) share theirs: "Rock" (2.6em) plus 16px a side. Options keeps its word and
+ * its own width. */
+#metronome4ths,
+#metronome8ths,
+#metronome16ths {
+  width: calc(1.8em + 24px);
+  padding-left: 0 !important;
+  padding-right: 0 !important;
 }
 
 /* the metronome and drum kit groups side by side */
@@ -147,7 +175,11 @@ html {
 }
 .drumKitButton {
   display: inline-block;
-  padding: 10px 16px;
+  box-sizing: border-box;
+  width: calc(2.6em + 32px); /* "Rock", the widest kit, plus 16px a side */
+  padding: 10px 0;
+  line-height: 1.2;
+  text-align: center;
   border-radius: 14px;
   background: var(--ml-control);
   color: var(--ml-text);
@@ -308,10 +340,11 @@ html {
   line-height: 1;
   vertical-align: baseline;
 }
-/* "Mixed / Division" is stacked on two lines to keep the sidebar narrow */
+/* "Mixed / Division" is stacked on two lines to keep the sidebar narrow. The More tiles' labels are
+ * 10px, the golden ratio under their 16px fractions (16 / 1.618), as the big tiles' 12 is under 20 */
 .sideLabel {
   margin-top: 2px;
-  font-size: 11px;
+  font-size: 10px;
   font-weight: 500;
   line-height: 1.15;
 }
@@ -342,6 +375,10 @@ html {
    * its right edge. In the top bar, CLICK (with the full-screen count button) + drum kit end at ~1150px,
    * so the whole top bar fits from 1240px wide (13" laptops are 1280px and up); narrower screens drop
    * the kit label, then the whole kit group (it is also in the Display menu). */
+  /* the sidebar has the subdivisions, so Groove Info leaves them out (phones, without it, keep them) */
+  body:has(#divisionSidebar[style*='block']) #grooveInfoSubdivisionRow {
+    display: none;
+  }
   body:has(#divisionSidebar[style*='block']) #metronomeContainer {
     margin-left: -4px;
   }
@@ -1155,6 +1192,7 @@ div.navMenu li.grooveListHeaderLI {
   color: var(--ml-text);
   font-family: 'Montserrat', 'Lato', 'Segoe UI', Roboto, sans-serif;
 }
+/* dialog titles: 20, with the labels under them on the golden ratio (20 / 1.618 = 12) */
 .navModalTitle {
   margin-bottom: 16px;
   font-size: 20px;
@@ -1164,7 +1202,7 @@ div.navMenu li.grooveListHeaderLI {
 .navModalLabel,
 .navModalRowStacked .navModalLabel {
   color: var(--ml-text-muted);
-  font-size: 14px;
+  font-size: 12px;
   font-weight: 500;
 }
 .navModal input[type='text'] {
@@ -1203,7 +1241,7 @@ div.navMenu li.grooveListHeaderLI {
   margin: 14px 0;
   border-color: var(--ml-border);
 }
-/* Groove Setup ends on the Comment field: space it from the buttons as the dropdown rows used to be */
+/* Groove Info ends on a text field (the exercise number): space it from the buttons as the dropdown rows used to be */
 .navModalRowStacked + .navModalButtons {
   margin-top: 18px;
 }
@@ -1354,7 +1392,7 @@ div.navMenu li.grooveListHeaderLI {
 
 /* ------------------------------------------------------------ small screens */
 /* no room for the sidebar on narrow screens, nor on short ones (a phone held sideways is 900px+ wide
- * but under 500px tall): the hamburger's Groove setup has the same choices */
+ * but under 500px tall): the hamburger's Groove info has the same choices */
 @media screen and (max-width: 900px), screen and (max-height: 500px) {
   #divisionSidebar {
     display: none !important;
@@ -1397,9 +1435,6 @@ div.navMenu li.grooveListHeaderLI {
     width: auto;
     height: 34px;
   }
-  #metronomeLabel {
-    display: none;
-  }
   #metronomeContainer {
     gap: 4px;
   }
@@ -1408,8 +1443,16 @@ div.navMenu li.grooveListHeaderLI {
     font-size: 13px;
     border-radius: 10px;
   }
+  #metronome4ths,
+  #metronome8ths,
+  #metronome16ths {
+    width: calc(1.8em + 16px);
+  }
+  #metronomeContainer .metronomeButton.Options.CountScreen {
+    width: calc(1.2em + 14px);
+  }
   #metronomeContainer .metronomeButton.Options {
-    padding: 5.5px 12px;
+    padding: 7px 12px;
   }
   #hamburgerButton {
     width: 40px;
@@ -1482,6 +1525,10 @@ div.navMenu li.grooveListHeaderLI {
 /* Mobile mode (where the sidebar hides): the notation and the note grid get as much of the screen as
  * possible, so on a phone held sideways both fit without scrolling. */
 @media screen and (max-width: 900px), screen and (max-height: 500px) {
+  /* no metronome icon on phones (Mike's choice): the click buttons start the row */
+  #metronomeLabel {
+    display: none;
+  }
   /* the sheet music loses most of the blank margin abc2svg leaves above its first line (~4% of its
    * width) and below its last (~2.5%); percentages follow its width, so every screen keeps the same */
   #RightHandContent .svgTarget svg:first-of-type {
@@ -1623,38 +1670,65 @@ div.navMenu li.grooveListHeaderLI {
     width: 52px;
   }
 }
+/* Phones held sideways (500px tall or less): the gaps between the player bar, the sheet music card and
+ * the note grid shrink again, so one measure's notation and its whole grid fit on one screen (an iPhone
+ * 15/16, and an iPhone SE). The grid's rows stay centred in their card (5px + 7px trimmed equally). */
+@media screen and (max-height: 500px) {
+  #RightHandContent {
+    padding-top: 4px;
+  }
+  #RightHandContent > .Printable {
+    padding: 3px;
+    margin-bottom: 4px;
+  }
+  #musicalInput {
+    padding-top: 5px;
+    padding-bottom: 7px;
+  }
+}
 /* Smaller phones held sideways: the grid's side padding shrinks, then the measure (rows, labels and
- * buttons) scales down a step at a time, so it still fits across, centred, with no sideways scrolling. A
- * 1/16-note measure is 781px wide; each step fits from (781 x zoom + 30)px. */
-@media screen and (max-width: 819px) and (max-height: 500px) {
+ * buttons) scales down a step at a time, so it still fits across, centred, with no sideways scrolling and
+ * the add-measure button whole. A 1/16-note measure is 781px wide, ~805px with the remove-measure button
+ * (two measures or more); with a little room, each step fits from (812 x zoom + 30)px. */
+@media screen and (max-width: 841px) and (max-height: 500px) {
   #musicalInput {
     padding-right: 4px;
     padding-left: 4px;
   }
 }
-@media screen and (max-width: 810px) and (max-height: 500px) {
+@media screen and (max-width: 841px) and (max-height: 500px) {
   #measureContainer {
     zoom: 0.95;
   }
 }
-@media screen and (max-width: 771px) and (max-height: 500px) {
+@media screen and (max-width: 800px) and (max-height: 500px) {
   #measureContainer {
     zoom: 0.9;
   }
 }
-@media screen and (max-width: 732px) and (max-height: 500px) {
+@media screen and (max-width: 759px) and (max-height: 500px) {
   #measureContainer {
     zoom: 0.85;
   }
 }
-@media screen and (max-width: 693px) and (max-height: 500px) {
+@media screen and (max-width: 719px) and (max-height: 500px) {
   #measureContainer {
     zoom: 0.8;
   }
 }
-@media screen and (max-width: 654px) and (max-height: 500px) {
+@media screen and (max-width: 678px) and (max-height: 500px) {
   #measureContainer {
     zoom: 0.75;
+  }
+}
+@media screen and (max-width: 638px) and (max-height: 500px) {
+  #measureContainer {
+    zoom: 0.7;
+  }
+}
+@media screen and (max-width: 597px) and (max-height: 500px) {
+  #measureContainer {
+    zoom: 0.65;
   }
 }
 /* Phones held sideways: slimmer bars (top bar 48px, player bar 44px instead of 60px + 56px) leave the
@@ -1685,8 +1759,16 @@ div.navMenu li.grooveListHeaderLI {
     font-size: 13px;
     border-radius: 9px;
   }
+  #metronome4ths,
+  #metronome8ths,
+  #metronome16ths {
+    width: calc(1.8em + 14px);
+  }
+  #metronomeContainer .metronomeButton.Options.CountScreen {
+    width: calc(1.2em + 10px);
+  }
   #metronomeContainer .metronomeButton.Options {
-    padding: 3.5px 10px;
+    padding: 5px 10px;
   }
   #hamburgerButton {
     width: 34px;
@@ -1786,8 +1868,16 @@ div.navMenu li.grooveListHeaderLI {
     font-size: 12px;
     border-radius: 8px;
   }
+  #metronome4ths,
+  #metronome8ths,
+  #metronome16ths {
+    width: calc(1.8em + 12px);
+  }
+  #metronomeContainer .metronomeButton.Options.CountScreen {
+    width: calc(1.2em + 12px);
+  }
   #metronomeContainer .metronomeButton.Options {
-    padding: 4.5px 8px;
+    padding: 6px 8px;
   }
   #upperRight {
     gap: 6px;
@@ -1809,8 +1899,16 @@ div.navMenu li.grooveListHeaderLI {
   #metronomeContainer .metronomeButton {
     padding: 6px 5px;
   }
+  #metronome4ths,
+  #metronome8ths,
+  #metronome16ths {
+    width: calc(1.8em + 8px);
+  }
+  #metronomeContainer .metronomeButton.Options.CountScreen {
+    width: calc(1.2em + 12px);
+  }
   #metronomeContainer .metronomeButton.Options {
-    padding: 4.5px 6px;
+    padding: 6px 6px;
   }
 }
 
@@ -1821,6 +1919,8 @@ div.navMenu li.grooveListHeaderLI {
     background: var(--ml-paper);
   }
   #RightHandContent {
+    /* on screen it starts under the top bar and the player (top: 136px); on paper, at the top */
+    top: 0;
     padding: 0;
     height: auto;
     left: 0 !important;
@@ -2212,6 +2312,42 @@ html.countScreenOpen body {
   }
 }
 
+/* ---------- Muted rows ---------- */
+/* A muted row (a row label's Mute) ends with a quiet speaker-off icon, to click to unmute
+ * (js/viewHtml.js, MUTE_ICON), and its notes fade back, so it is plain what won't play. The
+ * mute button shows while it has the inline style display: inline-block (muteInstrument). */
+.muteIcon {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 22px;
+  height: 22px;
+  transform: translate(-50%, -50%);
+  color: var(--ml-text-muted);
+}
+.muteIcon svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.unmuteHHButton:hover,
+.unmuteSnareButton:hover,
+.unmuteKickButton:hover,
+.unmuteTom1Button:hover,
+.unmuteTom4Button:hover {
+  opacity: 1;
+}
+[class^='unmute']:hover .muteIcon {
+  color: var(--ml-text);
+}
+.hi-hat-container:has(> .unmuteHHButton[style*='inline-block']) > .hi-hat,
+.snare-container:has(> .unmuteSnareButton[style*='inline-block']) > .snare,
+.kick-container:has(> .unmuteKickButton[style*='inline-block']) > .kick,
+.toms-container:has(> .unmuteTom1Button[style*='inline-block']) > .tom,
+.toms-container:has(> .unmuteTom4Button[style*='inline-block']) > .tom {
+  opacity: 0.28;
+}
+
 /* ---------- Note grid help (js/gridHelp.js) ---------- */
 /* a faint preview of the note the pointer is over (computers only; never read as a note) */
 @media (hover: hover) and (pointer: fine) {
@@ -2287,15 +2423,11 @@ html.countScreenOpen body {
 .gridHelp.open {
   display: block;
 }
-/* phones held sideways: a smaller "?" tucked into the corner, clear of the add-measure button, and
- * the legend in the middle of the screen, so it all shows */
+/* phones held sideways: no "?" (Mike's choice: the grid gets the room; Help in the menu explains it), and
+ * the legend, should it open, in the middle of the screen, so it all shows */
 @media screen and (max-height: 500px) {
   .gridHelpButton {
-    top: 6px;
-    right: 6px;
-    width: 22px;
-    height: 22px;
-    font-size: 12px;
+    display: none;
   }
   .gridHelp {
     position: fixed;

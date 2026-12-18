@@ -59,7 +59,7 @@ test.describe('hamburger menu', () => {
     await openMenu(page);
     expect(await visibleMenuLabels(page)).toEqual([
       'View mode',
-      'Groove setup',
+      'Groove info',
       'Templates',
       'Edit',
       'Display',
@@ -74,7 +74,7 @@ test.describe('hamburger menu', () => {
     await openMenu(page);
     expect(await visibleMenuLabels(page)).toEqual([
       'Edit mode',
-      'Groove setup',
+      'Groove info',
       'Display',
       'Drum kit',
       'Permutations',
@@ -163,7 +163,7 @@ test.describe('hamburger menu', () => {
     await expect(page.locator('#drumKitContextMenu')).toBeVisible();
     await expect(page.locator('#hamburgerMenu')).toBeVisible();
     expect(await visibleEntries(page, 'drumKitContextMenu')).toEqual([
-      'Standard',
+      'Pop', // the standard kit (id and links still say standard)
       'Jazz',
       'Rock',
       'Pad',
@@ -403,6 +403,21 @@ test.describe('Groove Setup dialog', () => {
     await expect(clear).toBeHidden();
   });
 
+  test('is called Groove Info, and leaves the subdivision to the sidebar where it shows', async ({
+    page,
+  }) => {
+    await expect(page.locator('#grooveSetupItem .menuLabel')).toHaveText('Groove info');
+    await openGrooveSetup(page);
+    await expect(page.locator('#grooveSetupModalTitle')).toHaveText('Groove Info');
+    await expect(page.locator('#divisionSidebar')).toBeVisible();
+    await expect(page.locator('#subdivisionSelect')).toBeHidden();
+    await expect(page.locator('#timeSigPopupTimeSigTop')).toBeVisible(); // only here: it stays
+    // a phone held sideways has no sidebar, so the dialog keeps the subdivisions
+    await page.setViewportSize({ width: 852, height: 393 });
+    await expect(page.locator('#divisionSidebar')).toBeHidden();
+    await expect(page.locator('#subdivisionSelect')).toBeVisible();
+  });
+
   test('a time signature that rules a subdivision out disables it', async ({ page }) => {
     await openGrooveSetup(page);
     await page.selectOption('#timeSigPopupTimeSigBottom', '8');
@@ -415,6 +430,48 @@ test.describe('Groove Setup dialog', () => {
   test('the legend is no longer in the dialog (it moved to Display)', async ({ page }) => {
     await openGrooveSetup(page);
     await expect(page.locator('#grooveSetupModal #showLegend')).toHaveCount(0);
+  });
+});
+
+test.describe('printing', () => {
+  test('the page prints from the top of the paper, without the room the top bars take on screen', async ({
+    page,
+  }) => {
+    await page.emulateMedia({ media: 'print' });
+    const top = await page.evaluate(
+      () => document.getElementById('svgTarget').getBoundingClientRect().top + window.scrollY
+    );
+    expect(top).toBeLessThan(20);
+    // the screen keeps it under the top bar and the player
+    await page.emulateMedia({ media: 'screen' });
+    const screenTop = await page.evaluate(
+      () => document.getElementById('RightHandContent').getBoundingClientRect().top
+    );
+    expect(screenTop).toBeGreaterThan(80);
+  });
+});
+
+test.describe('phones held sideways: the add-measure button', () => {
+  test('shows whole, with one measure or several, from the iPhone SE up', async ({ page }) => {
+    const row = '|x-x-x-x-x-x-x-x-|';
+    for (const measures of [1, 4]) {
+      await loadGroove(
+        page,
+        grooveUrl(
+          `?TimeSig=4/4&Div=16&Measures=${measures}&H=${row.repeat(measures).replace(/\|\|/g, '|')}`
+        )
+      );
+      for (const width of [568, 600, 667, 700, 734, 780, 814, 852]) {
+        await page.setViewportSize({ width, height: 375 });
+        const fit = await page.evaluate(() => ({
+          plus: document.getElementById('addMeasureButton').getBoundingClientRect().right,
+          card: document.getElementById('musicalInput').getBoundingClientRect().right,
+          sideways: document.documentElement.scrollWidth > window.innerWidth,
+        }));
+        expect(fit.plus, `${measures} measure(s) at ${width}px`).toBeLessThanOrEqual(fit.card);
+        expect(fit.sideways, `${measures} measure(s) at ${width}px`).toBe(false);
+      }
+    }
   });
 });
 
@@ -485,11 +542,18 @@ test.describe('top bar', () => {
     const background = (id) =>
       page.evaluate((i) => getComputedStyle(document.getElementById(i)).backgroundColor, id);
     // poll: the pills fade between colours (a short CSS transition)
-    await expect.poll(() => background('metronomeOff')).toBe(ACCENT_BLUE);
+    // no click to start: none is lit (there is no OFF button)
+    await expect(page.locator('#metronomeContainer .metronomeButton.buttonSelected')).toHaveCount(
+      0
+    );
     await page.click('#metronome8ths');
     await page.mouse.move(5, 400);
     await expect.poll(() => background('metronome8ths')).toBe(ACCENT_BLUE);
-    await expect.poll(() => background('metronomeOff')).not.toBe(ACCENT_BLUE);
+    // a tap on the one that is on turns the click off
+    await page.click('#metronome8ths');
+    await page.mouse.move(5, 400);
+    await expect.poll(() => background('metronome8ths')).not.toBe(ACCENT_BLUE);
+    expect(await page.evaluate(() => window.myGrooveWriter.getMetronomeFrequency())).toBe(0);
   });
 });
 
@@ -1347,9 +1411,10 @@ test.describe('quintuplets', () => {
     expect(new URL(page.url()).searchParams.get('Div')).toBe('20');
   });
 
-  test('Groove Setup offers 1/16 quintuplets right after 1/16 notes', async ({ page }) => {
+  test('Groove Info offers 1/16 quintuplets right after 1/16 notes', async ({ page }) => {
     const options = await page.locator('#subdivisionSelect option').allTextContents();
     expect(options.indexOf('1/16 quintuplets')).toBe(options.indexOf('1/16 notes') + 1);
+    await page.setViewportSize({ width: 852, height: 393 }); // a phone: no sidebar, so the dialog has them
     await page.click('#hamburgerButton');
     await page.click('#grooveSetupItem');
     await page.selectOption('#subdivisionSelect', '20');
@@ -1550,7 +1615,7 @@ test.describe('drum kit', () => {
   });
 });
 
-test.describe('the starter groove, then a blank grid', () => {
+test.describe('the starter groove, and links without notes', () => {
   const notes = (page) => {
     const params = new URL(page.url()).searchParams;
     return ['H', 'S', 'K'].map((voice) => params.get(voice));
@@ -1576,14 +1641,14 @@ test.describe('the starter groove, then a blank grid', () => {
     expect(notes(page)).toEqual(blank(6));
   });
 
-  test('untouched, another subdivision is blank, and 1/16 notes bring the starter back', async ({
+  test('the starter groove carries over to other subdivisions, and 1/16 notes bring it all back', async ({
     page,
   }) => {
     await openEditor(page);
-    await clickSideDivision(page, 12);
-    expect(notes(page)).toEqual(blank(12));
+    await clickSideDivision(page, 12); // the beats
+    expect(notes(page)).toEqual(['|X--X--X--X--|', '|---O-----O--|', '|o-----o-----|']);
     await page.click('#sideDivision8');
-    expect(notes(page)).toEqual(blank(8));
+    expect(notes(page)).toEqual(['|XxXxXxXx|', '|--O---O-|', '|o---o---|']);
     await page.click('#sideDivision16');
     expect(notes(page)).toEqual(STARTER);
   });
@@ -1597,12 +1662,12 @@ test.describe('the starter groove, then a blank grid', () => {
     expect(notes(page)).toEqual(['|X--X--X--X--|', '|---O-----O--|', '|o-----o-----|']);
   });
 
-  test('a note written on a blank subdivision carries over too', async ({ page }) => {
+  test('a note written on another subdivision joins the starter groove', async ({ page }) => {
     await openEditor(page);
     await clickSideDivision(page, 12);
-    await page.click('#snare3'); // beat 2 in 8th triplets
+    await page.click('#kick3'); // a kick on beat 2 in 8th triplets
     await page.click('#sideDivision16');
-    expect(notes(page)).toEqual(blank(16).map((v, i) => (i === 1 ? '|----O-----------|' : v)));
+    expect(notes(page)).toEqual([STARTER[0], STARTER[1], '|o---o---o-------|']);
   });
 
   test('clearing the starter groove is a change: it does not come back', async ({ page }) => {
@@ -1721,7 +1786,14 @@ test.describe('player bar lines up with the top bar', () => {
       const m = await page.evaluate(() => {
         const r = (s) => document.querySelector(s).getBoundingClientRect();
         return {
-          off: Math.round(r('#metronomeOff').left),
+          off: Math.round(r('#metronome4ths').left), // the CLICK group's first button
+          timeEnd: Math.round(r('#midiPlayer .MIDIPlayTime').right),
+          icon: Math.round(r('#metronomeLabel').right),
+          digitsEnd: (() => {
+            const range = document.createRange();
+            range.selectNodeContents(document.querySelector('#midiPlayer .MIDIPlayTime'));
+            return Math.round(range.getBoundingClientRect().right);
+          })(),
           menu: Math.round(r('#hamburgerButton').right),
           bpm: Math.round(r('#midiPlayer .tempoLabel').left),
           swing: Math.round(r('#midiPlayer .swingLabel').left),
@@ -1729,8 +1801,13 @@ test.describe('player bar lines up with the top bar', () => {
           swingEnd: Math.round(r('#midiPlayer .swingInput').right),
         };
       });
-      expect(m.bpm, `at ${width}px`).toBe(m.off);
-      expect(m.swing, `at ${width}px`).toBe(m.off);
+      // under 1/4 where there is room, else 16px after the time (0:00), never over it
+      expect(m.bpm, `at ${width}px`).toBe(Math.max(m.off, m.timeEnd + 16));
+      expect(m.swing, `at ${width}px`).toBe(m.bpm);
+      // and the top bar lines up with it: the metronome icon ends where the time's digits end, 1/4 at BPM
+      expect(Math.abs(m.icon - m.digitsEnd), `at ${width}px`).toBeLessThanOrEqual(1);
+      expect(m.off, `at ${width}px`).toBe(m.bpm);
+      expect(m.bpm, `at ${width}px`).toBeGreaterThan(m.timeEnd);
       expect(Math.abs(m.tempoEnd - m.menu), `at ${width}px`).toBeLessThanOrEqual(1);
       expect(Math.abs(m.swingEnd - m.menu), `at ${width}px`).toBeLessThanOrEqual(1);
     }
@@ -2353,20 +2430,21 @@ test.describe('note grid help', () => {
   });
 });
 
-test.describe('note grid help on phones', () => {
-  test.use({ viewport: { width: 852, height: 393 }, isMobile: true, hasTouch: true });
-  test('the legend speaks of taps, fits the screen, and the ? stays clear of the + button', async ({
-    page,
-  }) => {
+test.describe('note grid help on touch screens', () => {
+  test.use({ viewport: { width: 1024, height: 768 }, isMobile: true, hasTouch: true });
+  test('on a tablet the legend speaks of taps and fits the screen', async ({ page }) => {
     await loadGroove(page, '/index.html');
-    const help = await page.locator('#gridHelpButton').boundingBox();
-    const plus = await page.locator('#addMeasureButton').boundingBox();
-    expect(help.y + help.height).toBeLessThan(plus.y);
     await page.tap('#gridHelpButton');
     await expect(page.locator('#gridHelp')).toContainText('Double-tap a note');
     const legend = await page.locator('#gridHelp').boundingBox();
     expect(legend.y).toBeGreaterThanOrEqual(0);
-    expect(legend.y + legend.height).toBeLessThanOrEqual(393);
+    expect(legend.y + legend.height).toBeLessThanOrEqual(768);
+  });
+
+  test('held sideways: there is no ? (the grid gets the room)', async ({ page }) => {
+    await page.setViewportSize({ width: 852, height: 393 });
+    await loadGroove(page, '/index.html');
+    await expect(page.locator('#gridHelpButton')).toBeHidden();
   });
 });
 
@@ -2424,5 +2502,23 @@ test.describe('bottom row', () => {
     const colour = (id) =>
       page.evaluate((id) => getComputedStyle(document.getElementById(id)).color, id);
     expect(await colour('bottomClearAll')).not.toBe(await colour('bottomShare'));
+  });
+});
+
+test.describe('muted rows', () => {
+  test('a muted row ends with a quiet speaker-off icon, its notes fade back, and the icon unmutes it', async ({
+    page,
+  }) => {
+    await page.evaluate(() => window.myGrooveWriter.muteInstrument('snare', 1, true));
+    const button = page.locator('#unmutesnareButton1');
+    await expect(button.locator('.muteIcon svg')).toBeVisible();
+    await expect(page.locator('.fa-ban')).toHaveCount(0); // not the old red "no" sign
+    const opacity = (selector) =>
+      page.evaluate((s) => getComputedStyle(document.querySelector(s)).opacity, selector);
+    expect(await opacity('#snare0')).toBe('0.28');
+    expect(await opacity('#kick0')).toBe('1'); // the other rows are untouched
+    await button.click();
+    await expect(button).toBeHidden();
+    expect(await opacity('#snare0')).toBe('1');
   });
 });

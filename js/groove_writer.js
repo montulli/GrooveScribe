@@ -24,6 +24,7 @@
 // GrooveUtils and the drum-notation / MIDI constants come from groove_utils.js.
 // Vendored libraries (Midi, MIDI, Pablo, ShareButton) remain window globals
 // provided by the classic <script> tags loaded before this module.
+import { cleanExerciseNumber } from './grooveData.js';
 import { GrooveUtils } from './groove_utils.js';
 import {
   constant_ABC_HH_Accent,
@@ -772,7 +773,7 @@ function GrooveWriter() {
       case 0:
       /* falls through */
       default:
-        id = 'metronomeOff';
+        // no click: id stays '', so none of 1/4, 1/8, 1/16 is lit (there is no OFF button)
         if (root.myGrooveUtils.getMetronomeSolo()) {
           // turn off solo if we are turning off the metronome
           root.metronomeOptionsMenuPopupClick('Solo');
@@ -788,9 +789,14 @@ function GrooveWriter() {
       unselectButton(thisButton);
     }
 
-    selectButton(document.getElementById(id));
+    if (id) selectButton(document.getElementById(id));
 
     root.myGrooveUtils.midiNoteHasChanged(); // pretty likely the case
+  };
+
+  // the top bar's 1/4, 1/8, 1/16: a tap turns that click on; a tap on the one that is on turns the click off
+  root.metronomeButtonClick = function (frequency) {
+    root.setMetronomeFrequency(root.class_metronome_frequency === frequency ? 0 : frequency);
   };
 
   root.class_metronome_frequency = 0;
@@ -2181,6 +2187,7 @@ function GrooveWriter() {
     myGrooveData.title = document.getElementById('tuneTitle').value;
     myGrooveData.author = document.getElementById('tuneAuthor').value;
     myGrooveData.comments = document.getElementById('tuneComments').value;
+    myGrooveData.exerciseNumber = exerciseNumberFromField();
     myGrooveData.showLegend = document.getElementById('showLegend').checked;
     myGrooveData.swingPercent = root.myGrooveUtils.getSwing();
     myGrooveData.tempo = root.myGrooveUtils.getTempo();
@@ -2488,6 +2495,12 @@ function GrooveWriter() {
     }
   };
 
+  // the exercise number box (Groove Setup), as the sheet music and links take it: digits, up to three
+  function exerciseNumberFromField() {
+    var field = document.getElementById('tuneExercise');
+    return field ? cleanExerciseNumber(/** @type {HTMLInputElement} */ (field).value) : '';
+  }
+
   function generate_ABC(renderWidth) {
     var Sticking_Array = get_empty_note_array_in_32nds();
     var HH_Array = get_empty_note_array_in_32nds();
@@ -2514,6 +2527,7 @@ function GrooveWriter() {
     var tuneTitle = document.getElementById('tuneTitle').value;
     var tuneAuthor = document.getElementById('tuneAuthor').value;
     var tuneComments = document.getElementById('tuneComments').value;
+    var exerciseNumber = exerciseNumberFromField();
     var showLegend = document.getElementById('showLegend').checked;
     root.myGrooveUtils.isLegendVisable = showLegend;
 
@@ -2534,7 +2548,8 @@ function GrooveWriter() {
           false,
           class_num_beats_per_measure,
           class_note_value_per_measure,
-          renderWidth
+          renderWidth,
+          exerciseNumber
         );
         root.myGrooveUtils.note_mapping_array = [];
 
@@ -2587,7 +2602,8 @@ function GrooveWriter() {
           false,
           class_num_beats_per_measure,
           class_note_value_per_measure,
-          renderWidth
+          renderWidth,
+          exerciseNumber
         );
         root.myGrooveUtils.note_mapping_array = [];
 
@@ -2650,7 +2666,8 @@ function GrooveWriter() {
           true,
           class_num_beats_per_measure,
           class_note_value_per_measure,
-          renderWidth
+          renderWidth,
+          exerciseNumber
         );
         root.myGrooveUtils.note_mapping_array = [];
 
@@ -2760,47 +2777,80 @@ function GrooveWriter() {
     root.myGrooveUtils.abcNoteNumCurrentlyHighlighted = -1;
   };
 
-  // Render an SVG that is good for download.
-  // Constant size at 2000x200
+  /**
+   * The sheet music as one picture for download: abc2svg draws each line of music (the title
+   * with the first) as its own <svg>, so they are stacked, top to bottom, in one <svg> of the
+   * given width, each scaled to it whole, as they show on the page, with some room on the left and
+   * right so the bar lines at the edges aren't cut off.
+   * @param {string} svgText abc2svg's output: one or more <svg> elements
+   * @param {number} width the music's width in pixels
+   * @param {number} sidePadding empty pixels on the left and on the right of the music
+   * @returns {string}
+   */
+  function stackSVGLines(svgText, width, sidePadding) {
+    var pictureWidth = width + 2 * sidePadding;
+    var lines = svgText.split('</svg>');
+    var top = 0;
+    var inner = '';
+    // the split leaves whatever follows the last </svg> (nothing) as its last part
+    for (var i = 0; i < lines.length - 1; i++) {
+      var openTag = lines[i].match(/<svg[^>]*>/);
+      var viewBox = openTag && openTag[0].match(/viewBox="([^"]*)"/);
+      if (!viewBox) continue;
+      var box = viewBox[1]
+        .trim()
+        .split(/[\s,]+/)
+        .map(Number);
+      var height = Math.round((width * box[3]) / box[2]);
+      var placed = openTag[0]
+        .replace(/\s(x|y|width|height)="[^"]*"/g, '')
+        .replace(
+          '<svg',
+          '<svg x="' +
+            sidePadding +
+            '" y="' +
+            top +
+            '" width="' +
+            width +
+            '" height="' +
+            height +
+            '"'
+        );
+      inner += lines[i].replace(openTag[0], placed) + '</svg>\n';
+      top += height;
+    }
+    return (
+      '<svg xmlns="http://www.w3.org/2000/svg" version="1.1" xmlns:xlink="http://www.w3.org/1999/xlink"' +
+      ' width="' +
+      pictureWidth +
+      'px" height="' +
+      top +
+      'px" viewBox="0 0 ' +
+      pictureWidth +
+      ' ' +
+      top +
+      '">\n' +
+      inner +
+      '</svg>'
+    );
+  }
+
+  // The sheet music as one picture, 2000px wide with 30px of room on each side (2060px in all),
+  // to download as an SVG or PNG file.
   function downloadImages(imageType) {
     var abc_source = generate_ABC(800);
     var svg_obj = root.myGrooveUtils.renderABCtoSVG(abc_source);
-    var filename;
     var tune_title = document.getElementById('tuneTitle').value;
+    var filename = (tune_title.length == 0 ? 'notation' : tune_title) + '.' + imageType;
 
-    if (tune_title.length == 0) {
-      filename = 'notation.';
-    } else {
-      filename = tune_title;
-    }
-    filename += imageType;
-
-    var svg_images = svg_obj.svg.split('</svg>');
-    // that split should always create at least 2 since it will match that </svg> if there is only one
-    // since the split creates an extra one reduce the length by 1
-    for (var i = 0; i < svg_images.length - 1; i++) {
-      var myPablo = Pablo(svg_images[i] + '</svg>');
-      var width = parseFloat(myPablo.attr('width'));
-      var height = parseFloat(myPablo.attr('height'));
-      var imageRatio = height / width;
-      var newWidth = 2000;
-      var newHeight = Math.round(newWidth * imageRatio);
-      var newBoxWidth = Math.round(newWidth * 0.8);
-      var newBoxHeight = Math.round(newHeight * 0.8);
-      myPablo.attr('width', newWidth + 'px');
-      myPablo.attr('height', newHeight + 'px');
-      myPablo.attr('viewBox', '0 0 ' + newBoxWidth + ' ' + newBoxHeight);
-      myPablo.children('g').attr('transform', 'scale(2)');
-
-      myPablo.download(imageType, filename, function (result) {
-        if (result.error) {
-          showMessage(
-            'Download PNG images',
-            'An error occurred when trying to convert the sheet music to a PNG file.'
-          );
-        }
-      });
-    }
+    Pablo(stackSVGLines(svg_obj.svg, 2000, 30)).download(imageType, filename, function (result) {
+      if (result.error) {
+        showMessage(
+          'Download PNG images',
+          'An error occurred when trying to convert the sheet music to a PNG file.'
+        );
+      }
+    });
   }
 
   root.PNGSaveAs = function () {
@@ -2983,7 +3033,6 @@ function GrooveWriter() {
   // brings back the groove that was there.
   root.startBlankGroove = function (numberOfMeasures) {
     root.myGrooveUtils.hideContextMenu(document.getElementById('templatesContextMenu'));
-    class_starter_groove_state = false;
     root.permutationPopupClick('none', true);
     class_permutation_options_by_type = {};
     class_note_memory = null;
@@ -2992,6 +3041,8 @@ function GrooveWriter() {
     // usually the person writing), as are the tempo, swing, drum kit and metronome
     /** @type {HTMLInputElement} */ (document.getElementById('tuneTitle')).value = '';
     /** @type {HTMLInputElement} */ (document.getElementById('tuneComments')).value = '';
+    var exerciseField = /** @type {HTMLInputElement} */ (document.getElementById('tuneExercise'));
+    if (exerciseField) exerciseField.value = '';
     root.expandAuthoringViewWhenNecessary(class_notes_per_measure, class_number_of_measures);
     var empty = root.myGrooveUtils.GetEmptyGroove(
       class_notes_per_measure,
@@ -3004,7 +3055,6 @@ function GrooveWriter() {
   // clear all the notes on all measures
   root.clearAllNotes = function () {
     class_note_memory = null;
-    class_starter_groove_state = false;
     for (var i = 0; i < class_number_of_measures * class_notes_per_measure; i++) {
       set_sticking_state(i, 'off');
       set_hh_state(i, 'off');
@@ -3104,7 +3154,13 @@ function GrooveWriter() {
     } else {
       // open a new window just for printing   (new method)
       var win = window.open('', class_app_title + ' Print');
-      win.document.body.innerHTML = '<title>' + class_app_title + '</title>\n<center>\n';
+      // the music is drawn wider than a page (9.67in for one 4/4 line), so scale it down to fit
+      win.document.body.innerHTML =
+        '<title>' +
+        class_app_title +
+        '</title>\n' +
+        '<style>@page { margin: 0.5in; } body { margin: 0; } svg { max-width: 100%; height: auto; }</style>\n' +
+        '<center>\n';
       win.document.body.innerHTML += document.getElementById('svgTarget').innerHTML;
       win.document.body.innerHTML += '\n</center>';
       win.print();
@@ -4001,12 +4057,6 @@ function GrooveWriter() {
   };
   var NOTE_VOICES = ['Stickings', 'H', 'S', 'K', 'T1', 'T2', 'T3', 'T4'];
 
-  // While nothing has been written yet: 'starter' on the starter groove (1/16 notes), 'blank' on the
-  // empty grid of another subdivision chosen from it; false once anything changes (see
-  // starterGrooveIsUntouched).
-  /** @type {false | 'starter' | 'blank'} */
-  var class_starter_groove_state = false;
-
   // A link with no notes in it opens on the starter groove when it is the bare editor (4/4, 1/16
   // notes, one measure), and otherwise on an empty grid, ready to write into, rather than the
   // default groove the URL parser fills in for missing voices.
@@ -4019,7 +4069,6 @@ function GrooveWriter() {
     var grooveData = gu.getGrooveDataFromUrlString(encodedURLData);
     var query = encodedURLData && encodedURLData !== '?' ? encodedURLData + '&' : '?';
     if (isBareEditorShape(grooveData, grooveData.timeDivision == 16)) {
-      class_starter_groove_state = 'starter';
       return query + 'H=' + STARTER_GROOVE.H + '&S=' + STARTER_GROOVE.S + '&K=' + STARTER_GROOVE.K;
     }
     var empty = gu.GetEmptyGroove(grooveData.notesPerMeasure, grooveData.numberOfMeasures);
@@ -4034,36 +4083,6 @@ function GrooveWriter() {
       grooveData.numberOfMeasures == 1 &&
       isSixteenths
     );
-  }
-
-  // The starter groove counts as untouched until the notes differ from it. Until then a new
-  // subdivision opens blank (and 1/16 notes, with nothing written, brings the starter back); after
-  // any change, subdivisions carry the notes across as usual.
-  function starterGrooveIsUntouched() {
-    if (!class_starter_groove_state) return false;
-    var gu = root.myGrooveUtils;
-    var url = get_FullURLForPage();
-    var grooveData = gu.getGrooveDataFromUrlString(url);
-    var notes = {};
-    NOTE_VOICES.forEach(function (voice) {
-      notes[voice] = gu.getQueryVariableFromString(voice, '', url);
-    });
-    var isRest = function (voice) {
-      return /^[|-]*$/.test(notes[voice]);
-    };
-    var isStarter =
-      class_starter_groove_state == 'starter' &&
-      isBareEditorShape(grooveData, class_time_division == 16) &&
-      ['H', 'S', 'K'].every(function (voice) {
-        return notes[voice] === STARTER_GROOVE[voice];
-      }) &&
-      ['Stickings', 'T1', 'T2', 'T3', 'T4'].every(isRest);
-    var isBlank =
-      class_starter_groove_state == 'blank' &&
-      isBareEditorShape(grooveData, true) &&
-      NOTE_VOICES.every(isRest);
-    if (!isStarter && !isBlank) class_starter_groove_state = false;
-    return isStarter || isBlank;
   }
 
   // applyPermutation: also take the permutation mode from the link (page load, undo/redo); grooves
@@ -4107,6 +4126,9 @@ function GrooveWriter() {
     document.getElementById('tuneAuthor').value = myGrooveData.author;
 
     document.getElementById('tuneComments').value = myGrooveData.comments;
+
+    var exerciseField = /** @type {HTMLInputElement} */ (document.getElementById('tuneExercise'));
+    if (exerciseField) exerciseField.value = myGrooveData.exerciseNumber || '';
 
     root.myGrooveUtils.setTempo(myGrooveData.tempo);
 
@@ -4352,28 +4374,6 @@ function GrooveWriter() {
     return strings;
   }
 
-  // the untouched starter groove changing subdivision: 1/16 notes show the starter groove, any other
-  // subdivision a blank grid (nothing is carried across, and there is no note memory to keep)
-  function showStarterOrBlankForDivision(newDivision) {
-    var empty = root.myGrooveUtils.GetEmptyGroove(
-      root.myGrooveUtils.calc_notes_per_measure(
-        newDivision,
-        class_num_beats_per_measure,
-        class_note_value_per_measure
-      ),
-      class_number_of_measures
-    );
-    var starter = newDivision == 16 ? STARTER_GROOVE : { H: empty, S: empty, K: empty };
-
-    class_note_memory = null;
-    class_starter_groove_state = newDivision == 16 ? 'starter' : 'blank';
-    if (fullGridDivision() !== root.myGrooveUtils.fullGridDivision(newDivision))
-      root.resetMetronomeOptionsMenuOffsetClick();
-    root.expandAuthoringViewWhenNecessary(newDivision, class_number_of_measures);
-    changeDivisionWithNotes(newDivision, empty, starter.H, empty, empty, starter.S, starter.K);
-    updateSheetMusic();
-  }
-
   root.changeDivision = function (newDivision) {
     if (newDivision == 48 && !have_shown_mixed_division_message) {
       have_shown_mixed_division_message = true;
@@ -4425,11 +4425,6 @@ function GrooveWriter() {
           tupletName.toLowerCase() +
           '.'
       );
-      return;
-    }
-
-    if (starterGrooveIsUntouched()) {
-      showStarterOrBlankForDivision(newDivision);
       return;
     }
 

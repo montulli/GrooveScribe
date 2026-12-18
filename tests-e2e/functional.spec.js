@@ -62,8 +62,9 @@ test.describe('grid editing', () => {
 });
 
 test.describe('division & structure', () => {
-  test('changing the subdivision in Groove Setup updates notes-per-measure', async ({ page }) => {
+  test('changing the subdivision in Groove Info updates notes-per-measure', async ({ page }) => {
     expect((await grooveData(page)).notesPerMeasure).toBe(16);
+    await page.setViewportSize({ width: 852, height: 393 }); // a phone: no sidebar, so the dialog has them
 
     await openGrooveSetup(page);
     await page.selectOption('#subdivisionSelect', '8');

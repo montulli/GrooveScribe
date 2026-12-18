@@ -492,12 +492,6 @@ body {
 .unmuteTom4Button:hover {
   opacity: 0.6;
 }
-.unmuteHHStack {
-  margin-top: 9px;
-}
-.unmuteStack {
-  margin-top: -3px;
-}
 .tom_circle {
   position: absolute;
   top: 1px;

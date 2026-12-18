@@ -49,9 +49,9 @@ function syncDisabledSubdivisions() {
 // The Groove Setup dialog only stages changes: Done applies them and Cancel discards them.
 // Changing the time signature re-lays-out the measure and drops notes that no longer fit (4/4 ->
 // 3/4 loses a beat for good), so it must not commit on every dropdown change.
-const TEXT_FIELD_IDS = ['tuneTitle', 'tuneAuthor', 'tuneComments'];
+const TEXT_FIELD_IDS = ['tuneTitle', 'tuneAuthor', 'tuneComments', 'tuneExercise'];
 
-// what the title / author / comment fields held when the dialog opened
+// what the title / author / comment / exercise number fields held when the dialog opened
 function readTextFields() {
   const values = {};
   TEXT_FIELD_IDS.forEach((id) => (values[id] = document.getElementById(id).value));
@@ -83,7 +83,7 @@ function applyStagedChoices(valuesOnOpen) {
     relaidOut = false;
   }
 
-  // the title, author and comment are read from their fields whenever the sheet music is rebuilt, which a
+  // the title, author, comment and exercise number are read from their fields whenever the sheet music is rebuilt, which a
   // relayout already did
   const now = readTextFields();
   if (!relaidOut && Object.keys(now).some((key) => now[key] !== valuesOnOpen[key])) {
@@ -207,6 +207,14 @@ export function initHamburgerMenu() {
       wrap.classList.toggle('empty', !wrap.querySelector('input').value);
     });
   setupModal.addEventListener('input', syncClearButtons);
+  // the exercise number box keeps digits only, up to three
+  const exerciseField = document.getElementById('tuneExercise');
+  if (exerciseField) {
+    exerciseField.addEventListener('input', () => {
+      const clean = exerciseField.value.replace(/\D/g, '').slice(0, 3);
+      if (clean !== exerciseField.value) exerciseField.value = clean;
+    });
+  }
   setupModal.addEventListener('click', (e) => {
     const clear = e.target.closest('.navModalClear');
     if (!clear) return;
