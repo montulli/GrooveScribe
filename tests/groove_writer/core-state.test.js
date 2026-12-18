@@ -243,6 +243,34 @@ describe('GrooveWriter core state & undo/redo', () => {
     });
   });
 
+  describe('metronomeIconClick (the metronome icon)', () => {
+    beforeEach(() => {
+      document.body.innerHTML =
+        '<span id="metronomeLabel"></span>' +
+        '<button id="metronome4ths" class="metronomeButton"></button>' +
+        '<button id="metronome8ths" class="metronomeButton"></button>' +
+        '<button id="metronome16ths" class="metronomeButton"></button>';
+      gw.updateCurrentURL = vi.fn();
+      gw.setMetronomeFrequency(0);
+    });
+
+    it('turns on the 1/4 click, and turns any click off, lighting the icon while there is one', () => {
+      const icon = document.getElementById('metronomeLabel');
+      gw.metronomeIconClick();
+      expect(gw.getMetronomeFrequency()).toBe(4);
+      expect(icon.classList.contains('clickOn')).toBe(true);
+      expect(icon.getAttribute('aria-pressed')).toBe('true');
+      gw.metronomeIconClick();
+      expect(gw.getMetronomeFrequency()).toBe(0);
+      expect(icon.classList.contains('clickOn')).toBe(false);
+
+      gw.metronomeButtonClick(16); // a 1/16 click: the icon still turns it off
+      expect(icon.classList.contains('clickOn')).toBe(true);
+      gw.metronomeIconClick();
+      expect(gw.getMetronomeFrequency()).toBe(0);
+    });
+  });
+
   describe("metronomeButtonClick (the top bar's 1/4, 1/8, 1/16)", () => {
     beforeEach(() => {
       document.body.innerHTML =

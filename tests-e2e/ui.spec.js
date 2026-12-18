@@ -537,6 +537,20 @@ test.describe('top bar', () => {
     expect(heights[0]).toBe(heights[1]);
   });
 
+  test('the metronome icon turns on the 1/4 click, and any click off', async ({ page }) => {
+    const click = () => page.evaluate(() => window.myGrooveWriter.getMetronomeFrequency());
+    await page.click('#metronomeLabel');
+    expect(await click()).toBe(4);
+    await expect(page.locator('#metronome4ths')).toHaveClass(/buttonSelected/);
+    await expect(page.locator('#metronomeLabel')).toHaveClass(/clickOn/);
+    await page.click('#metronomeLabel');
+    expect(await click()).toBe(0);
+    await page.click('#metronome16ths');
+    await page.click('#metronomeLabel');
+    expect(await click()).toBe(0);
+    await expect(page.locator('#metronomeLabel')).not.toHaveClass(/clickOn/);
+  });
+
   test('the selected metronome interval is the blue pill', async ({ page }) => {
     // modern.css: the selected interval is a solid accent-blue pill (--brand-blue in theme.css)
     const background = (id) =>

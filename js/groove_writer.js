@@ -791,7 +791,20 @@ function GrooveWriter() {
 
     if (id) selectButton(document.getElementById(id));
 
+    // the metronome icon is lit (blue) while there is a click
+    var icon = document.getElementById('metronomeLabel');
+    if (icon) {
+      icon.classList.toggle('clickOn', Boolean(id));
+      icon.setAttribute('aria-pressed', id ? 'true' : 'false');
+    }
+
     root.myGrooveUtils.midiNoteHasChanged(); // pretty likely the case
+  };
+
+  // the metronome icon (Mike): with no click, a tap turns on the 1/4-note click; with any click, a tap turns
+  // it off
+  root.metronomeIconClick = function () {
+    root.setMetronomeFrequency(root.class_metronome_frequency > 0 ? 0 : 4);
   };
 
   // the top bar's 1/4, 1/8, 1/16: a tap turns that click on; a tap on the one that is on turns the click off

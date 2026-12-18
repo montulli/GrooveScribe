@@ -84,6 +84,20 @@ html {
   height: auto;
   margin: 0 4px 0 0;
   color: var(--ml-text);
+  cursor: pointer; /* a button: a tap turns the 1/4 click on, or any click off */
+  border-radius: 6px;
+  transition: color 0.15s ease;
+}
+#metronomeLabel:hover {
+  color: var(--ml-accent-hover);
+}
+/* lit while there is a click, like the 1/4, 1/8 or 1/16 that is on */
+#metronomeLabel.clickOn {
+  color: var(--ml-accent);
+}
+#metronomeLabel:focus-visible {
+  outline: 2px solid var(--ml-accent);
+  outline-offset: 2px;
 }
 /* as tall as the click buttons: their 1.2 line of text plus the padding above and below (15px text, 10px
  * padding here: 38px; each screen size below sets its own), the frame drawn tight to the metronome (16 x 20) */
