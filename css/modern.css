@@ -2421,15 +2421,11 @@ html.countScreenOpen body {
 .gridHelp.open {
   display: block;
 }
-/* phones held sideways: a smaller "?" tucked into the corner, clear of the add-measure button, and
- * the legend in the middle of the screen, so it all shows */
+/* phones held sideways: no "?" (Mike's choice: the grid gets the room; Help in the menu explains it), and
+ * the legend, should it open, in the middle of the screen, so it all shows */
 @media screen and (max-height: 500px) {
   .gridHelpButton {
-    top: 6px;
-    right: 6px;
-    width: 22px;
-    height: 22px;
-    font-size: 12px;
+    display: none;
   }
   .gridHelp {
     position: fixed;

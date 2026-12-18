@@ -171,7 +171,7 @@ Pure / low-coupling core (extracted from the two big files, imported back):
   (`(hover: hover) and (pointer: fine)`) hovering an empty note gives it the class `previewNote` (a faint fill,
   CSS only: the grid is read from the parts' inline colours, so a preview is never a note), and resting 700ms
   shows a tip (`#gridTip`, "Click to add · Right-click: ...") until the user has right-clicked a note once
-  (`localStorage` `gsKnowsNoteMenu`); a "?" in the grid card's corner (`#gridHelpButton`) opens a short legend
+  (`localStorage` `gsKnowsNoteMenu`); a "?" in the grid card's corner (`#gridHelpButton`; not on phones held sideways, Mike's choice) opens a short legend
   (`#gridHelp`, mouse or touch wording; centred on short screens). Styling in `modern.css` ("Note grid help").
 - `playerAlign.js` — lines the player bar up with the top bar (`initPlayerAlign` in main.js, after the player is
   built; computers, with the sidebar showing): BPM and SWING start under the CLICK group's OFF button and the sliders

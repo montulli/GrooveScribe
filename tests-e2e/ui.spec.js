@@ -2411,20 +2411,21 @@ test.describe('note grid help', () => {
   });
 });
 
-test.describe('note grid help on phones', () => {
-  test.use({ viewport: { width: 852, height: 393 }, isMobile: true, hasTouch: true });
-  test('the legend speaks of taps, fits the screen, and the ? stays clear of the + button', async ({
-    page,
-  }) => {
+test.describe('note grid help on touch screens', () => {
+  test.use({ viewport: { width: 1024, height: 768 }, isMobile: true, hasTouch: true });
+  test('on a tablet the legend speaks of taps and fits the screen', async ({ page }) => {
     await loadGroove(page, '/index.html');
-    const help = await page.locator('#gridHelpButton').boundingBox();
-    const plus = await page.locator('#addMeasureButton').boundingBox();
-    expect(help.y + help.height).toBeLessThan(plus.y);
     await page.tap('#gridHelpButton');
     await expect(page.locator('#gridHelp')).toContainText('Double-tap a note');
     const legend = await page.locator('#gridHelp').boundingBox();
     expect(legend.y).toBeGreaterThanOrEqual(0);
-    expect(legend.y + legend.height).toBeLessThanOrEqual(393);
+    expect(legend.y + legend.height).toBeLessThanOrEqual(768);
+  });
+
+  test('held sideways: there is no ? (the grid gets the room)', async ({ page }) => {
+    await page.setViewportSize({ width: 852, height: 393 });
+    await loadGroove(page, '/index.html');
+    await expect(page.locator('#gridHelpButton')).toBeHidden();
   });
 });
 
