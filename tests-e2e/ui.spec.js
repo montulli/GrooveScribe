@@ -1117,6 +1117,39 @@ test.describe('desktop', () => {
   });
 });
 
+test.describe('Clear all', () => {
+  test('clears the notes and the title, author, comment and exercise number; Undo brings them back', async ({
+    page,
+  }) => {
+    await page.goto(
+      '/index.html?TimeSig=4/4&Div=16&Title=Trading%20Fills&Author=Mike&Comments=Test%20Groove&Exercise=3' +
+        '&Measures=1&H=|x-x-x-x-x-x-x-x-|&S=|----O-------O---|&K=|o-------o-------|'
+    );
+    const fields = () =>
+      page.evaluate(() =>
+        ['tuneTitle', 'tuneAuthor', 'tuneComments', 'tuneExercise'].map(
+          (id) => /** @type {HTMLInputElement} */ (document.getElementById(id)).value
+        )
+      );
+    const svgText = () => page.locator('#svgTarget').innerText();
+    expect(await fields()).toEqual(['Trading Fills', 'Mike', 'Test Groove', '3']);
+    await expect(page.locator('#svgTarget')).toContainText('Trading Fills');
+
+    await page.evaluate(() => window.myGrooveWriter.clearAllNotes());
+    expect(await fields()).toEqual(['', '', '', '']);
+    const params = new URL(page.url()).searchParams;
+    for (const key of ['Title', 'Author', 'Comments', 'Exercise'])
+      expect(params.get(key) || '').toBe('');
+    expect(params.get('S')).toBe('|' + '-'.repeat(16) + '|');
+    expect(await svgText()).not.toContain('Trading Fills');
+    expect(await svgText()).not.toContain('Test Groove');
+
+    await page.evaluate(() => window.myGrooveWriter.undoCommand());
+    expect(await fields()).toEqual(['Trading Fills', 'Mike', 'Test Groove', '3']);
+    expect(new URL(page.url()).searchParams.get('S')).toBe('|----O-------O---|');
+  });
+});
+
 test.describe('two measures on one line', () => {
   // every subdivision keeps a 2-bar groove on one line of sheet music (Mike's choice: 32nds, septuplets and
   // Mixed Division used to give each measure its own line)

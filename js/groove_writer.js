@@ -3062,9 +3062,14 @@ function GrooveWriter() {
     updateSheetMusic();
   };
 
-  // clear all the notes on all measures
+  // clear everything the sheet music shows: the notes on all measures, and the title, author, comment and
+  // exercise number (Mike: Clear all used to leave the words behind). Undo brings it all back.
   root.clearAllNotes = function () {
     class_note_memory = null;
+    ['tuneTitle', 'tuneAuthor', 'tuneComments', 'tuneExercise'].forEach(function (id) {
+      var field = /** @type {HTMLInputElement|null} */ (document.getElementById(id));
+      if (field) field.value = '';
+    });
     for (var i = 0; i < class_number_of_measures * class_notes_per_measure; i++) {
       set_sticking_state(i, 'off');
       set_hh_state(i, 'off');
