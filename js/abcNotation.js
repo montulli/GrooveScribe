@@ -710,8 +710,9 @@ function snare_HH_kick_ABC_for_quads(
 const HEADER_FONT = 'system-ui,-apple-system,BlinkMacSystemFont,Arial,sans-serif';
 const HEADER_GREY = '#6e6e73';
 const HEADER_TITLE_SIZE = 24;
-const HEADER_AUTHOR_SIZE = 16;
-const HEADER_COMMENT_SIZE = 17;
+// the author and the comment: the title's size over the golden ratio (24 / 1.618 = 15)
+const HEADER_AUTHOR_SIZE = 15;
+const HEADER_COMMENT_SIZE = 15;
 const HEADER_LETTER_WIDTH = 0.55; // a generous average letter width, in font sizes
 const HEADER_GAP = 40; // the least room between the title and the author
 

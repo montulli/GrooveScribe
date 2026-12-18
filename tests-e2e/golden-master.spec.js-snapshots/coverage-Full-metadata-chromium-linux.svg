@@ -3,9 +3,9 @@
 .fill {fill: currentColor}
 .stroke {stroke: currentColor; fill: none; stroke-width: .7}
 .f1_1 {font:bold 24px system-ui,-apple-system,BlinkMacSystemFont,Arial,sans-serif}
-.f2_1 {font:16px system-ui,-apple-system,BlinkMacSystemFont,Arial,sans-serif;fill:#6e6e73}
+.f2_1 {font:15px system-ui,-apple-system,BlinkMacSystemFont,Arial,sans-serif;fill:#6e6e73}
 .f3_1 {font:16px serif}
-.f4_1 {font:24px system-ui,-apple-system,BlinkMacSystemFont,Arial,sans-serif;fill:#6e6e73;font-size:17px}
+.f4_1 {font:24px system-ui,-apple-system,BlinkMacSystemFont,Arial,sans-serif;fill:#6e6e73;font-size:15px}
 </style><defs>
 <path id="pclef" class="stroke" style="stroke-width:1.4" d="m-4 10h5.4v-20h-5.4v20"></path>
 <ellipse id="hd" rx="4.1" ry="2.9" transform="rotate(-20)" class="fill"></ellipse>

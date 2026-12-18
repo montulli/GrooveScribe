@@ -92,8 +92,8 @@ describe('GrooveUtils ABC notation generation', () => {
         480
       );
       expect(abc).toContain('sans-serif-Bold 15\n');
-      expect(abc).toContain(';fill:#6e6e73 10\n'); // the author: 16 * 15/24
-      expect(abc).toContain(';font-size:11px 15\n'); // the comment: 17 * 15/24
+      expect(abc).toContain(';fill:#6e6e73 9\n'); // the author: 15 * 15/24
+      expect(abc).toContain(';font-size:9px 15\n'); // the comment: 15 * 15/24
     });
 
     it('omits C:/P: lines, uses stretchlast 0, clamps small renderWidth, and skips the legend when disabled', () => {
@@ -142,8 +142,8 @@ describe('GrooveUtils ABC notation generation', () => {
           '%%topspace 10px\n' +
           '%%titleformat T-1 C1, P-1\n' +
           '%%titlefont system-ui,-apple-system,BlinkMacSystemFont,Arial,sans-serif-Bold 24\n' +
-          '%%composerfont system-ui,-apple-system,BlinkMacSystemFont,Arial,sans-serif;fill:#6e6e73 16\n' +
-          '%%partsfont system-ui,-apple-system,BlinkMacSystemFont,Arial,sans-serif;fill:#6e6e73;font-size:17px 24\n' +
+          '%%composerfont system-ui,-apple-system,BlinkMacSystemFont,Arial,sans-serif;fill:#6e6e73 15\n' +
+          '%%partsfont system-ui,-apple-system,BlinkMacSystemFont,Arial,sans-serif;fill:#6e6e73;font-size:15px 24\n' +
           '%%gchordfont serif 16\n' +
           '%%annotationfont calibri 16\n' +
           '%%infofont calibri 16\n' +
@@ -355,8 +355,8 @@ describe('GrooveUtils ABC notation generation', () => {
           '%%topspace 10px\n' +
           '%%titleformat T-1 C1, P-1\n' +
           '%%titlefont system-ui,-apple-system,BlinkMacSystemFont,Arial,sans-serif-Bold 24\n' +
-          '%%composerfont system-ui,-apple-system,BlinkMacSystemFont,Arial,sans-serif;fill:#6e6e73 16\n' +
-          '%%partsfont system-ui,-apple-system,BlinkMacSystemFont,Arial,sans-serif;fill:#6e6e73;font-size:17px 24\n' +
+          '%%composerfont system-ui,-apple-system,BlinkMacSystemFont,Arial,sans-serif;fill:#6e6e73 15\n' +
+          '%%partsfont system-ui,-apple-system,BlinkMacSystemFont,Arial,sans-serif;fill:#6e6e73;font-size:15px 24\n' +
           '%%gchordfont serif 16\n' +
           '%%annotationfont calibri 16\n' +
           '%%infofont calibri 16\n' +

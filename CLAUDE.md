@@ -295,8 +295,8 @@ Entry/support: `main.js` (index.html bootstrap, wires `window.myGrooveWriter` et
   Mike's pick over the old red "no" sign. The Tom1 / Tom4 / Snare / Kick buttons are left unclosed in the markup, so the
   row's `end_note_space` sits inside them, as it always has: keep that, or the rows' widths change.
 - **The title block** (sheet music, print and downloads; Mike's design): a bold title at the left with the author at
-  the right of its line, in grey, and the comment under the title in grey, in the device's own font (`system-ui`).
-  abc2svg lays it out from `%%titleformat` (`get_top_ABC_BoilerPlate` in `abcNotation.js`); its font names go into
+  the right of its line, in grey, and the comment under the title in grey (sizes 24 and 15: the golden ratio), in the
+  device's own font (`system-ui`). abc2svg lays it out from `%%titleformat` (`get_top_ABC_BoilerPlate` in `abcNotation.js`); its font names go into
   the SVG's CSS as they are, so they carry the grey (`;fill:`) and the comment's size (`;font-size:`, its line spaced
   by the title's size). abc2svg can't measure text, so widths are guessed from the letters: when the title and the
   author won't share a line, the author goes on the comment's line; a title wider than the music shrinks to fit, the
