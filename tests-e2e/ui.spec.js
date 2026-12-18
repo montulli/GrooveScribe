@@ -843,9 +843,9 @@ test.describe('phones', () => {
     });
     const sounds = () => page.evaluate(() => window.__sounds.slice());
 
-    await page.tap('#snare1'); // a single tap: the snare accent, after the double-tap wait
+    await page.tap('#snare1'); // a single tap: a normal snare stroke, after the double-tap wait
     expect(await sounds()).toEqual([]);
-    await expect.poll(sounds, { timeout: 2000 }).toEqual([22]); // constant_OUR_MIDI_SNARE_ACCENT
+    await expect.poll(sounds, { timeout: 2000 }).toEqual([38]); // constant_OUR_MIDI_SNARE_NORMAL
 
     await page.waitForTimeout(500);
     await page.evaluate(() => (window.__sounds.length = 0));
@@ -1670,9 +1670,9 @@ test.describe('the starter groove, and links without notes', () => {
 
   test('once a note changes, the groove carries over as usual', async ({ page }) => {
     await openEditor(page);
-    await page.click('#snare6'); // add a snare on the "&" of 2
+    await page.click('#snare6'); // add a snare on the "&" of 2 (a normal stroke)
     await page.click('#sideDivision8');
-    expect(notes(page)).toEqual(['|XxXxXxXx|', '|--OO--O-|', '|o---o---|']);
+    expect(notes(page)).toEqual(['|XxXxXxXx|', '|--Oo--O-|', '|o---o---|']);
     await clickSideDivision(page, 12); // the beats
     expect(notes(page)).toEqual(['|X--X--X--X--|', '|---O-----O--|', '|o-----o-----|']);
   });
@@ -2213,7 +2213,7 @@ test.describe('switching subdivision remembers the notes written', () => {
       window.myGrooveWriter.noteLeftClick(null, 'kick', 0); // take the kick off 1
     });
     await division(page, '16');
-    expect(notes(page)).toEqual([ORIGINAL[0], '|----O--gO---O-g-|', '|------o-o--o----|']);
+    expect(notes(page)).toEqual([ORIGINAL[0], '|----O--go---O-g-|', '|------o-o--o----|']);
   });
 
   test('undo and redo keep the memory of each step; Clear all forgets it', async ({ page }) => {

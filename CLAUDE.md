@@ -302,6 +302,9 @@ Entry/support: `main.js` (index.html bootstrap, wires `window.myGrooveWriter` et
   land up to ~20ms late. `GrooveUtils.midiFilePasses` (from `noteMidiFileBuilt`, picked up by `loadMIDIFromURL`)
   folds the player's percent-complete back to one pass for the highlights, and counts repeats per pass.
   `tests/groove_utils/metronome-gap-click.test.js` decodes the MIDI to check it. Not saved in links.
+- **A click on a note** adds a normal stroke on every row, the snare included (`onState` in `INSTRUMENTS`,
+  groove_writer.js; Mike's choice, the snare used to start as an accent); accents and the other strokes are in the
+  note's menu. The starter groove's snares on 2 and 4 are still accents.
 - **Muted rows** (a row label's Mute, per measure: `muteInstrument`, whose `unmute*Button` shows while its inline
   style is `display: inline-block`) end with a quiet grey speaker-off icon (`MUTE_ICON` in `viewHtml.js`, an inline SVG
   in the text colour; click to unmute), and the muted row's notes fade to 28% (`modern.css`, "Muted rows", by `:has`).

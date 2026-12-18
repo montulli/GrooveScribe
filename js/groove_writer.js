@@ -624,7 +624,7 @@ function GrooveWriter() {
       urlKey: 'S',
       set: set_snare_state,
       isOn: is_snare_on,
-      onState: 'accent',
+      onState: 'normal', // a plain stroke (Mike's choice; accents are in the note's menu)
     },
     kick: {
       labelKey: 'kick',
