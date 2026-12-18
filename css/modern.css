@@ -1946,6 +1946,28 @@ div.navMenu li.grooveListHeaderLI {
     display: none;
   }
 }
+/* phones held sideways (Mike's pick): the click pill, the round buttons and the kit pill all fit on the top line
+ * again, the kits right after the gear as on a computer, without their label, at the click pill's phone size
+ * (13px, "Rock" plus the click buttons' 14px). Held upright there is no room: the kit is in the menu. */
+@media screen and (max-height: 500px) and (min-width: 640px) {
+  #drumKitContainer {
+    display: flex;
+    flex: none;
+    margin-left: 20px;
+  }
+  #drumKitLabel {
+    display: none;
+  }
+  .drumKitButton {
+    flex: none;
+    width: calc(2.6em + 14px);
+    font-size: 13px;
+  }
+  #kitPill .drumKitButton {
+    padding-top: 2px;
+    padding-bottom: 2px;
+  }
+}
 @media screen and (max-width: 660px) {
   #midiPlayer .MIDIPlayTime {
     display: none;

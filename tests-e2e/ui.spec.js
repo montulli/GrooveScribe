@@ -976,6 +976,40 @@ test.describe('phones', () => {
 test.describe('phones held sideways', () => {
   test.use({ hasTouch: true, isMobile: true });
 
+  test('the drum kit pill is back on the top line, right after the gear, at every sideways phone size', async ({
+    page,
+  }) => {
+    for (const [width, height] of [
+      [932, 430],
+      [852, 393],
+      [812, 375],
+      [667, 375],
+    ]) {
+      await page.setViewportSize({ width, height });
+      const m = await page.evaluate(() => {
+        const r = (id) => document.getElementById(id).getBoundingClientRect();
+        const kit = r('kitPill');
+        return {
+          shown: kit.width > 0,
+          sameHeight: Math.round(kit.height) === Math.round(r('clickPill').height),
+          sameLine: Math.abs(kit.top - r('clickPill').top) < 1,
+          afterGear: Math.round(kit.left - r('metronomeOptionsAnchor').right),
+          roomBeforeMenu: r('hamburgerButton').left - kit.right,
+        };
+      });
+      expect(m, `at ${width}x${height}`).toMatchObject({
+        shown: true,
+        sameHeight: true,
+        sameLine: true,
+        afterGear: 20,
+      });
+      expect(m.roomBeforeMenu, `at ${width}x${height}`).toBeGreaterThan(40);
+    }
+    // held upright there is no room: the kit is chosen in the menu
+    await page.setViewportSize({ width: 393, height: 852 });
+    await expect(page.locator('#kitPill')).toBeHidden();
+  });
+
   // the space between the grey card's edge and its content: the row bars (drawn by each row's ::before)
   // on three sides and the add-measure button on the right
   const margins = (page) =>
