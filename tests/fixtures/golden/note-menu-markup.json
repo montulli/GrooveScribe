@@ -180,12 +180,12 @@
   {
    "id": null,
    "onclick": "myGrooveWriter.noteLabelPopupClick(\"stickings\",\"doubles\");",
-   "text": "Doubles (RRLL)"
+   "text": "Doubles"
   },
   {
    "id": null,
    "onclick": "myGrooveWriter.noteLabelPopupClick(\"stickings\",\"paradiddles\");",
-   "text": "Paradiddles (RLRR LRLL)"
+   "text": "Paradiddles"
   },
   {
    "id": null,

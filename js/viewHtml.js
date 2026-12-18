@@ -693,8 +693,8 @@ const NOTE_LABEL_MENUS = {
   stickings: [
     ['all_off', 'All off'],
     ['alternate', 'Alternate R/L'],
-    ['doubles', 'Doubles (RRLL)'],
-    ['paradiddles', 'Paradiddles (RLRR LRLL)'],
+    ['doubles', 'Doubles'],
+    ['paradiddles', 'Paradiddles'],
     ['all_right', 'All R'],
     ['all_left', 'All L'],
     ['all_count', 'Counts'],
