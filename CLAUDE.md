@@ -62,6 +62,10 @@ Lou Montulli (`montulli`) owns the repository, reviews and merges.
   https://mikeslessons.github.io/GrooveScribe/ for his testers. He updates it himself with **Sync fork → Update branch**
   on GitHub; after a push, remind him to sync (or to `git pull` in his Codespace, where he previews with
   `python3 -m http.server 8000`, reopening the preview from the **Ports** tab, and refreshes with Disable cache).
+- **Less is more:** GrooveScribe began (with Lou, about a decade ago) as notation for drummers that doesn't scare
+  them off the way Sibelius or Finale do. Lean toward leaving things out; when proposing a feature, count "keep it as
+  it is" as a real option. (He turned down options on the full-screen count for this reason: they're in the player's
+  Options menu.)
 - **Design changes:** show PNG mock-ups first (screenshots of the real page, laptop and an iPhone held sideways),
   2-3 options with a recommendation, then build the one he picks. He often fine-tunes in small steps afterwards.
   Designs are his own: never copy another app's look.
