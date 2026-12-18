@@ -910,6 +910,9 @@ export function get_top_ABC_BoilerPlate(
 
   fullABC +=
     '%%flatbeams 1\n' +
+    // let busy lines squeeze their notes all the way (abc2svg's default stops at 65%), so two measures of
+    // 32nds, septuplets or Mixed Division stay on one line instead of wrapping (Mike's choice)
+    '%%maxshrink 1\n' +
     '%%ornament up\n' +
     '%%pagewidth ' +
     renderWidth +
@@ -1040,6 +1043,8 @@ export function create_ABC_from_snare_HH_kick_arrays(
 
   if (notes_per_measure >= 28) {
     // Only put one measure per line for septuplets, 32nd notes and above because of width issues
+    // (the editor writes one measure per call and lays out its own lines, two to a line in every
+    // subdivision; this still sets the embed player's lines, which pass whole-measure 32nd grids: one a line)
     numberOfMeasuresPerLine = 1;
   }
 

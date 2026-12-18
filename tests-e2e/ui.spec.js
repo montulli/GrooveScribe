@@ -1117,6 +1117,39 @@ test.describe('desktop', () => {
   });
 });
 
+test.describe('two measures on one line', () => {
+  // every subdivision keeps a 2-bar groove on one line of sheet music (Mike's choice: 32nds, septuplets and
+  // Mixed Division used to give each measure its own line)
+  // hats on every place (Mixed Division: every other place, as in a real exercise; all 96 can't share a line)
+  for (const [division, hat] of [
+    ['16', 'x'.repeat(16)],
+    ['32', 'x'.repeat(32)],
+    ['28', 'x'.repeat(28)],
+    ['48', 'x-'.repeat(24)],
+  ]) {
+    test(`Div=${division}`, async ({ page }) => {
+      const bar = (c) =>
+        '|' +
+        (c === 'x' ? hat : c.repeat(hat.length)) +
+        '|' +
+        (c === 'x' ? hat : c.repeat(hat.length)) +
+        '|';
+      await page.goto(
+        `/index.html?TimeSig=4/4&Div=${division}&Measures=2&H=${bar('x')}&S=${bar('-')}&K=${bar('-')}`
+      );
+      const rows = await page.evaluate(() => {
+        const tops = new Set();
+        document.querySelectorAll('#svgTarget svg path.stroke').forEach((e) => {
+          if (/h\d{3}/.test(e.getAttribute('d')))
+            tops.add(Math.round(e.getBoundingClientRect().top));
+        });
+        return tops.size;
+      });
+      expect(rows).toBe(1);
+    });
+  }
+});
+
 test.describe('info pages', () => {
   for (const [file, heading, sections] of [
     ['/gscribe_about.html', 'About GrooveScribe', 6],

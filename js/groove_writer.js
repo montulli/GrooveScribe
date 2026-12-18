@@ -2685,13 +2685,9 @@ function GrooveWriter() {
         );
         root.myGrooveUtils.note_mapping_array = [];
 
+        // two measures per line in every subdivision (Mike's choice: a 2-bar exercise stays on one line)
         var numberOfMeasuresPerLine = 2;
         var addon_abc;
-
-        if (class_notes_per_measure >= 28) {
-          // Only put one measure per line for septuplets, 32nd notes and above because of width issues
-          numberOfMeasuresPerLine = 1;
-        }
 
         for (i = 0; i < class_number_of_measures; i++) {
           // we already go the array states above, don't get it again.

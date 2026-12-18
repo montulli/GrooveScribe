@@ -135,6 +135,7 @@ describe('GrooveUtils ABC notation generation', () => {
           'L:1/32\n' +
           '%%stretchlast 0\n' +
           '%%flatbeams 1\n' +
+          '%%maxshrink 1\n' +
           '%%ornament up\n' +
           '%%pagewidth 300px\n' +
           '%%leftmargin 0cm\n' +
@@ -348,6 +349,7 @@ describe('GrooveUtils ABC notation generation', () => {
           'L:1/32\n' +
           '%%stretchlast 1\n' +
           '%%flatbeams 1\n' +
+          '%%maxshrink 1\n' +
           '%%ornament up\n' +
           '%%pagewidth 675px\n' +
           '%%leftmargin 0cm\n' +

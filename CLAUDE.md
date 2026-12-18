@@ -21,7 +21,7 @@ build step). A groove is encoded in the URL, rendered to sheet music as SVG
 | Command                | Expectation                                                                                                                                                                                                                                                                                                                |
 | ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `npm test`             | Vitest unit suite — **887 pass**                                                                                                                                                                                                                                                                                           |
-| `npm run test:e2e`     | Playwright golden-master + UI flows — **262 pass**. Byte-identical SVG+MIDI snapshots; this is the real proof that a refactor changed nothing functional. Finishes in <5 min by design. The `playback.spec.js` timing tests can fail on a busy or audio-less machine (no notes heard); rerun them before blaming a change. |
+| `npm run test:e2e`     | Playwright golden-master + UI flows — **266 pass**. Byte-identical SVG+MIDI snapshots; this is the real proof that a refactor changed nothing functional. Finishes in <5 min by design. The `playback.spec.js` timing tests can fail on a busy or audio-less machine (no notes heard); rerun them before blaming a change. |
 | `npm run lint`         | ESLint — **0 errors** (~29 SonarJS _warnings_ are an accepted refactor backlog, not failures)                                                                                                                                                                                                                              |
 | `npm run typecheck`    | `tsc --noEmit` checkJs via JSDoc — ~220 known errors baseline; changes should be typecheck-**neutral**                                                                                                                                                                                                                     |
 | `npm run knip`         | no unused exports/files                                                                                                                                                                                                                                                                                                    |
@@ -278,7 +278,7 @@ Entry/support: `main.js` (index.html bootstrap, wires `window.myGrooveWriter` et
   choice; it used to open other subdivisions blank until a note changed). The odd tuplets share
   one ABC writer (`snare_HH_kick_ABC_for_odd_tuplets`: one `(5:4:5` / `(7:4:7` per beat; `%%tuplets 1 0 2` hides
   the brackets on the stickings voice), MIDI steps rounded per beat from the running total (26/25 and 18/19,
-  exactly 128 per beat), counts "1 e & a ga" / "1 & a 1 & a ga", one measure per line from 28 notes, and no
+  exactly 128 per beat), counts "1 e & a ga" / "1 & a 1 & a ga", and no
   swing, permutations or offset metronome click.
 - **MIDI times are whole ticks** (128 per quarter note). jsmidgen drops the fraction of every delay it
   writes, so never feed it a fractional step: `midiFile.js` gives triplet places (128/12 = 10.666 ticks),
@@ -318,6 +318,12 @@ Entry/support: `main.js` (index.html bootstrap, wires `window.myGrooveWriter` et
   by the title's size). abc2svg can't measure text, so widths are guessed from the letters: when the title and the
   author won't share a line, the author goes on the comment's line; a title wider than the music shrinks to fit, the
   author and the comment with it.
+- **Two measures on a line** in the editor, in every subdivision (Mike's choice: 32nds, septuplets and Mixed
+  Division used to get a line per measure; groove_writer.js lays out its own lines), with `%%maxshrink 1` so busy
+  lines squeeze their notes rather than wrap (a line that already fits looks the same). Septuplets on the smallest
+  phones, or a line with a note on every 1/48, can still wrap. The embed player keeps one measure per line
+  (`create_ABC_from_snare_HH_kick_arrays`, given whole 32-place measures); changing it would re-flow every
+  embedded groove on Mike's lesson pages.
 - **Even beams** (Mike's rule): every beam on a line of music sits at the height of its tallest one. abc2svg places
   each beat's beam by that beat's highest note, so `evenBeamHeights` (abcNotation.js, called by
   `GrooveUtils.renderABCtoSVG`: screen, print, downloads and the embed player) raises the lower beam groups, grows
