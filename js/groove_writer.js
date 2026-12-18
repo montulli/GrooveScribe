@@ -2763,12 +2763,15 @@ function GrooveWriter() {
   /**
    * The sheet music as one picture for download: abc2svg draws each line of music (the title
    * with the first) as its own <svg>, so they are stacked, top to bottom, in one <svg> of the
-   * given width, each scaled to it whole, as they show on the page.
+   * given width, each scaled to it whole, as they show on the page, with some room on the left and
+   * right so the bar lines at the edges aren't cut off.
    * @param {string} svgText abc2svg's output: one or more <svg> elements
-   * @param {number} width the picture's width in pixels
+   * @param {number} width the music's width in pixels
+   * @param {number} sidePadding empty pixels on the left and on the right of the music
    * @returns {string}
    */
-  function stackSVGLines(svgText, width) {
+  function stackSVGLines(svgText, width, sidePadding) {
+    var pictureWidth = width + 2 * sidePadding;
     var lines = svgText.split('</svg>');
     var top = 0;
     var inner = '';
@@ -2786,7 +2789,15 @@ function GrooveWriter() {
         .replace(/\s(x|y|width|height)="[^"]*"/g, '')
         .replace(
           '<svg',
-          '<svg x="0" y="' + top + '" width="' + width + '" height="' + height + '"'
+          '<svg x="' +
+            sidePadding +
+            '" y="' +
+            top +
+            '" width="' +
+            width +
+            '" height="' +
+            height +
+            '"'
         );
       inner += lines[i].replace(openTag[0], placed) + '</svg>\n';
       top += height;
@@ -2794,11 +2805,11 @@ function GrooveWriter() {
     return (
       '<svg xmlns="http://www.w3.org/2000/svg" version="1.1" xmlns:xlink="http://www.w3.org/1999/xlink"' +
       ' width="' +
-      width +
+      pictureWidth +
       'px" height="' +
       top +
       'px" viewBox="0 0 ' +
-      width +
+      pictureWidth +
       ' ' +
       top +
       '">\n' +
@@ -2807,14 +2818,15 @@ function GrooveWriter() {
     );
   }
 
-  // The sheet music as one picture, 2000px wide, to download as an SVG or PNG file.
+  // The sheet music as one picture, 2000px wide with 30px of room on each side (2060px in all),
+  // to download as an SVG or PNG file.
   function downloadImages(imageType) {
     var abc_source = generate_ABC(800);
     var svg_obj = root.myGrooveUtils.renderABCtoSVG(abc_source);
     var tune_title = document.getElementById('tuneTitle').value;
     var filename = (tune_title.length == 0 ? 'notation' : tune_title) + '.' + imageType;
 
-    Pablo(stackSVGLines(svg_obj.svg, 2000)).download(imageType, filename, function (result) {
+    Pablo(stackSVGLines(svg_obj.svg, 2000, 30)).download(imageType, filename, function (result) {
       if (result.error) {
         showMessage(
           'Download PNG images',

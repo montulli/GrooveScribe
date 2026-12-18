@@ -463,10 +463,10 @@ describe('GrooveWriter url-export (js/groove_writer.js)', () => {
 
       expect(PabloFn).toHaveBeenCalledTimes(1); // one file, not one per line
       const svg = PabloFn.lastArg;
-      // 2000px wide; each line scaled to that width keeping its shape: 200px, then 400px under it
-      expect(svg).toMatch(/^<svg [^>]*width="2000px" height="600px" viewBox="0 0 2000 600"/);
-      expect(svg).toContain('<svg x="0" y="0" width="2000" height="200" xmlns=');
-      expect(svg).toContain('<svg x="0" y="200" width="2000" height="400" xmlns=');
+      // 2000px wide with 30px on each side; each line scaled to 2000 keeping its shape: 200px, then 400px under it
+      expect(svg).toMatch(/^<svg [^>]*width="2060px" height="600px" viewBox="0 0 2060 600"/);
+      expect(svg).toContain('<svg x="30" y="0" width="2000" height="200" xmlns=');
+      expect(svg).toContain('<svg x="30" y="200" width="2000" height="400" xmlns=');
       expect(svg).not.toContain('9.67in');
     });
 
