@@ -319,8 +319,8 @@ Entry/support: `main.js` (index.html bootstrap, wires `window.myGrooveWriter` et
   `drawExerciseNumber` (abcNotation.js, called by `GrooveUtils.renderABCtoSVG`, so screen, print, downloads and the
   embed player all have it) swaps that text for the circle. Templates clear it, with the title and comment.
 - **The top bar's buttons:** in place of the word CLICK, a metronome icon (`#metronomeLabel`, an old-school pyramid
-  metronome drawn for GrooveScribe as an inline SVG, Mike's pick; shown on phones too), as tall as the click buttons
-  at every screen size (set beside each size's button padding in modern.css). There is no OFF button (Mike's choice): 1/4, 1/8 and 1/16 turn the click on, and a tap
+  metronome drawn for GrooveScribe as an inline SVG, Mike's pick; not on phones, where the sidebar hides: Mike's choice), as tall as the
+  click buttons (38px). There is no OFF button (Mike's choice): 1/4, 1/8 and 1/16 turn the click on, and a tap
   on the lit one turns it off (`GrooveWriter.metronomeButtonClick`); with no click none is lit. They share one slim
   width ("1/16", 1.8em, plus 12px a side); the drum kits (Pop, Jazz, Rock, Pad; Standard was renamed Pop) share
   theirs ("Rock", 2.6em, plus 16px a side). Every button there, Options and the round full-screen button included,

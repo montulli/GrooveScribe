@@ -1435,10 +1435,6 @@ div.navMenu li.grooveListHeaderLI {
     width: auto;
     height: 34px;
   }
-  /* the metronome icon stays (it is small), a little closer */
-  #metronomeLabel {
-    margin-right: 2px;
-  }
   #metronomeContainer {
     gap: 4px;
   }
@@ -1454,10 +1450,6 @@ div.navMenu li.grooveListHeaderLI {
   }
   #metronomeContainer .metronomeButton.Options.CountScreen {
     width: calc(1.2em + 14px);
-  }
-  #metronomeLabel .metronomeIcon {
-    height: 29.6px;
-    width: 23.68px;
   }
   #metronomeContainer .metronomeButton.Options {
     padding: 7px 12px;
@@ -1533,6 +1525,10 @@ div.navMenu li.grooveListHeaderLI {
 /* Mobile mode (where the sidebar hides): the notation and the note grid get as much of the screen as
  * possible, so on a phone held sideways both fit without scrolling. */
 @media screen and (max-width: 900px), screen and (max-height: 500px) {
+  /* no metronome icon on phones (Mike's choice): the click buttons start the row */
+  #metronomeLabel {
+    display: none;
+  }
   /* the sheet music loses most of the blank margin abc2svg leaves above its first line (~4% of its
    * width) and below its last (~2.5%); percentages follow its width, so every screen keeps the same */
   #RightHandContent .svgTarget svg:first-of-type {
@@ -1771,10 +1767,6 @@ div.navMenu li.grooveListHeaderLI {
   #metronomeContainer .metronomeButton.Options.CountScreen {
     width: calc(1.2em + 10px);
   }
-  #metronomeLabel .metronomeIcon {
-    height: 25.6px;
-    width: 20.48px;
-  }
   #metronomeContainer .metronomeButton.Options {
     padding: 5px 10px;
   }
@@ -1884,10 +1876,6 @@ div.navMenu li.grooveListHeaderLI {
   #metronomeContainer .metronomeButton.Options.CountScreen {
     width: calc(1.2em + 12px);
   }
-  #metronomeLabel .metronomeIcon {
-    height: 26.4px;
-    width: 21.12px;
-  }
   #metronomeContainer .metronomeButton.Options {
     padding: 6px 8px;
   }
@@ -1918,10 +1906,6 @@ div.navMenu li.grooveListHeaderLI {
   }
   #metronomeContainer .metronomeButton.Options.CountScreen {
     width: calc(1.2em + 12px);
-  }
-  #metronomeLabel .metronomeIcon {
-    height: 26.4px;
-    width: 21.12px;
   }
   #metronomeContainer .metronomeButton.Options {
     padding: 6px 6px;
