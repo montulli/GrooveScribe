@@ -349,7 +349,8 @@ Entry/support: `main.js` (index.html bootstrap, wires `window.myGrooveWriter` et
   full-screen button, which comes before it), lit blue, ring and all, while any of its options is on (`.selected`). Every button there, the round ones included,
   is one height (line-height 1.2; the outlines are inset shadows, not borders). On computers (sidebar showing)
   `playerAlign.js` lines the two bars up (Mike's design): the metronome icon ends where the time's digits (0:00)
-  end, the pill starts 16px after the time's box, and BPM and SWING start under it.
+  end, the gear stays where the row puts it, and the pill and the full-screen button sit evenly between them
+  (three equal gaps, Mike's design; `evenOutClickRow`); BPM and SWING start 16px after the time's box.
 - **The look, app-wide (Mike's design pass):** blue (`--ml-accent`) marks what is on everywhere: check marks in the
   menus, the Auto Speed Up sliders and summary, the permutation tick boxes (green is only for go: play and add
   measure). Icons are thin outline SVGs (stroke 1.3 to 1.6, `currentColor`) in outline circles where they are round

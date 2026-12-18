@@ -1867,7 +1867,7 @@ test.describe('top bar layout', () => {
 });
 
 test.describe('player bar lines up with the top bar', () => {
-  test('BPM and SWING start under the click pill, and the sliders end under the menu button', async ({
+  test('the click row is evenly spaced, BPM and SWING clear the time, and the sliders end under the menu button', async ({
     page,
   }) => {
     for (const width of [1920, 1440, 1280, 1150, 1000]) {
@@ -1888,18 +1888,25 @@ test.describe('player bar lines up with the top bar', () => {
             return Math.round(range.getBoundingClientRect().right);
           })(),
           menu: Math.round(r('#hamburgerButton').right),
+          gaps: [
+            r('#clickPill').left - r('#metronomeLabel').right,
+            r('#countScreenButton').left - r('#clickPill').right,
+            r('#metronomeOptionsAnchor').left - r('#countScreenButton').right,
+          ],
           bpm: Math.round(r('#midiPlayer .tempoLabel').left),
           swing: Math.round(r('#midiPlayer .swingLabel').left),
           tempoEnd: Math.round(r('#midiPlayer .tempoInput').right),
           swingEnd: Math.round(r('#midiPlayer .swingInput').right),
         };
       });
-      // under the pill where there is room, else 16px after the time (0:00), never over it
+      // under the pill where it reaches that far, else 16px after the time (0:00), never over it
       expect(m.bpm, `at ${width}px`).toBe(Math.max(m.off, m.timeEnd + 16));
       expect(m.swing, `at ${width}px`).toBe(m.bpm);
-      // and the top bar lines up with it: the metronome icon ends where the time's digits end, the pill at BPM
+      // and the top bar lines up with it: the metronome icon ends where the time's digits end, and the pill and
+      // the full-screen button sit evenly between it and the gear (three equal gaps; Mike's design)
       expect(Math.abs(m.icon - m.digitsEnd), `at ${width}px`).toBeLessThanOrEqual(1);
-      expect(m.off, `at ${width}px`).toBe(m.bpm);
+      expect(Math.max(...m.gaps) - Math.min(...m.gaps), `at ${width}px`).toBeLessThan(1);
+      expect(Math.min(...m.gaps), `at ${width}px`).toBeGreaterThan(8);
       expect(m.bpm, `at ${width}px`).toBeGreaterThan(m.timeEnd);
       expect(Math.abs(m.tempoEnd - m.menu), `at ${width}px`).toBeLessThanOrEqual(1);
       expect(Math.abs(m.swingEnd - m.menu), `at ${width}px`).toBeLessThanOrEqual(1);
