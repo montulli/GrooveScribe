@@ -336,8 +336,9 @@ Entry/support: `main.js` (index.html bootstrap, wires `window.myGrooveWriter` et
   between sections are tighter. Across, a 1/16-note measure and its add-measure button fit from ~830px wide
   (no sideways scrolling): an 80px label column, notes 3px closer (`.bg-highlight` 32px to match), 12px gaps
   between beats, and smaller remove / add measure buttons; the rows and the add button sit in the middle of the
-  grey card (13px above and below, equal sides). Smaller phones held sideways (under 820px wide, 500px tall or
-  less) scale `#measureContainer` with CSS `zoom` in steps (0.95 ... 0.75) so the measure still fits, centred.
+  grey card (13px above and below, equal sides). Smaller phones held sideways (under 842px wide, 500px tall or
+  less) scale `#measureContainer` with CSS `zoom` in steps (0.95 ... 0.65, sized for a measure with its remove button) so
+  the measure and the whole add-measure button still fit, centred.
   The practice counter (`#totalPlayTime`) is hidden. Phones held sideways (500px tall or less) also get slimmer
   bars: a 48px top bar and a 44px player bar with BPM and Swing on one row (content from 92px, not 116px).
   `ui.spec.js` ("phones", "phones held sideways") checks it.

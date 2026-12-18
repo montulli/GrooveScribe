@@ -451,6 +451,30 @@ test.describe('printing', () => {
   });
 });
 
+test.describe('phones held sideways: the add-measure button', () => {
+  test('shows whole, with one measure or several, from the iPhone SE up', async ({ page }) => {
+    const row = '|x-x-x-x-x-x-x-x-|';
+    for (const measures of [1, 4]) {
+      await loadGroove(
+        page,
+        grooveUrl(
+          `?TimeSig=4/4&Div=16&Measures=${measures}&H=${row.repeat(measures).replace(/\|\|/g, '|')}`
+        )
+      );
+      for (const width of [568, 600, 667, 700, 734, 780, 814, 852]) {
+        await page.setViewportSize({ width, height: 375 });
+        const fit = await page.evaluate(() => ({
+          plus: document.getElementById('addMeasureButton').getBoundingClientRect().right,
+          card: document.getElementById('musicalInput').getBoundingClientRect().right,
+          sideways: document.documentElement.scrollWidth > window.innerWidth,
+        }));
+        expect(fit.plus, `${measures} measure(s) at ${width}px`).toBeLessThanOrEqual(fit.card);
+        expect(fit.sideways, `${measures} measure(s) at ${width}px`).toBe(false);
+      }
+    }
+  });
+});
+
 test.describe('top bar', () => {
   test('the View / Edit menu item names the mode it switches to', async ({ page }) => {
     await expect(page.locator('#view-edit-switch')).toHaveText('View mode');

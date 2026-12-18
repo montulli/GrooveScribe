@@ -1666,37 +1666,48 @@ div.navMenu li.grooveListHeaderLI {
   }
 }
 /* Smaller phones held sideways: the grid's side padding shrinks, then the measure (rows, labels and
- * buttons) scales down a step at a time, so it still fits across, centred, with no sideways scrolling. A
- * 1/16-note measure is 781px wide; each step fits from (781 x zoom + 30)px. */
-@media screen and (max-width: 819px) and (max-height: 500px) {
+ * buttons) scales down a step at a time, so it still fits across, centred, with no sideways scrolling and
+ * the add-measure button whole. A 1/16-note measure is 781px wide, ~805px with the remove-measure button
+ * (two measures or more); with a little room, each step fits from (812 x zoom + 30)px. */
+@media screen and (max-width: 841px) and (max-height: 500px) {
   #musicalInput {
     padding-right: 4px;
     padding-left: 4px;
   }
 }
-@media screen and (max-width: 810px) and (max-height: 500px) {
+@media screen and (max-width: 841px) and (max-height: 500px) {
   #measureContainer {
     zoom: 0.95;
   }
 }
-@media screen and (max-width: 771px) and (max-height: 500px) {
+@media screen and (max-width: 800px) and (max-height: 500px) {
   #measureContainer {
     zoom: 0.9;
   }
 }
-@media screen and (max-width: 732px) and (max-height: 500px) {
+@media screen and (max-width: 759px) and (max-height: 500px) {
   #measureContainer {
     zoom: 0.85;
   }
 }
-@media screen and (max-width: 693px) and (max-height: 500px) {
+@media screen and (max-width: 719px) and (max-height: 500px) {
   #measureContainer {
     zoom: 0.8;
   }
 }
-@media screen and (max-width: 654px) and (max-height: 500px) {
+@media screen and (max-width: 678px) and (max-height: 500px) {
   #measureContainer {
     zoom: 0.75;
+  }
+}
+@media screen and (max-width: 638px) and (max-height: 500px) {
+  #measureContainer {
+    zoom: 0.7;
+  }
+}
+@media screen and (max-width: 597px) and (max-height: 500px) {
+  #measureContainer {
+    zoom: 0.65;
   }
 }
 /* Phones held sideways: slimmer bars (top bar 48px, player bar 44px instead of 60px + 56px) leave the
