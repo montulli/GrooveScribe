@@ -433,6 +433,24 @@ test.describe('Groove Setup dialog', () => {
   });
 });
 
+test.describe('printing', () => {
+  test('the page prints from the top of the paper, without the room the top bars take on screen', async ({
+    page,
+  }) => {
+    await page.emulateMedia({ media: 'print' });
+    const top = await page.evaluate(
+      () => document.getElementById('svgTarget').getBoundingClientRect().top + window.scrollY
+    );
+    expect(top).toBeLessThan(20);
+    // the screen keeps it under the top bar and the player
+    await page.emulateMedia({ media: 'screen' });
+    const screenTop = await page.evaluate(
+      () => document.getElementById('RightHandContent').getBoundingClientRect().top
+    );
+    expect(screenTop).toBeGreaterThan(80);
+  });
+});
+
 test.describe('top bar', () => {
   test('the View / Edit menu item names the mode it switches to', async ({ page }) => {
     await expect(page.locator('#view-edit-switch')).toHaveText('View mode');

@@ -1890,6 +1890,8 @@ div.navMenu li.grooveListHeaderLI {
     background: var(--ml-paper);
   }
   #RightHandContent {
+    /* on screen it starts under the top bar and the player (top: 136px); on paper, at the top */
+    top: 0;
     padding: 0;
     height: auto;
     left: 0 !important;
