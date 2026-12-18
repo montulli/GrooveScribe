@@ -342,6 +342,10 @@ html {
    * its right edge. In the top bar, CLICK (with the full-screen count button) + drum kit end at ~1150px,
    * so the whole top bar fits from 1240px wide (13" laptops are 1280px and up); narrower screens drop
    * the kit label, then the whole kit group (it is also in the Display menu). */
+  /* the sidebar has the subdivisions, so Groove Info leaves them out (phones, without it, keep them) */
+  body:has(#divisionSidebar[style*='block']) #grooveInfoSubdivisionRow {
+    display: none;
+  }
   body:has(#divisionSidebar[style*='block']) #metronomeContainer {
     margin-left: -4px;
   }
@@ -1203,7 +1207,7 @@ div.navMenu li.grooveListHeaderLI {
   margin: 14px 0;
   border-color: var(--ml-border);
 }
-/* Groove Setup ends on the Comment field: space it from the buttons as the dropdown rows used to be */
+/* Groove Info ends on a text field (the exercise number): space it from the buttons as the dropdown rows used to be */
 .navModalRowStacked + .navModalButtons {
   margin-top: 18px;
 }
@@ -1354,7 +1358,7 @@ div.navMenu li.grooveListHeaderLI {
 
 /* ------------------------------------------------------------ small screens */
 /* no room for the sidebar on narrow screens, nor on short ones (a phone held sideways is 900px+ wide
- * but under 500px tall): the hamburger's Groove setup has the same choices */
+ * but under 500px tall): the hamburger's Groove info has the same choices */
 @media screen and (max-width: 900px), screen and (max-height: 500px) {
   #divisionSidebar {
     display: none !important;

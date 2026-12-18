@@ -101,10 +101,10 @@
 				</span>
 			</div>
 			<!-- Time signature + subdivision sidebar (wide screens; css/modern.css hides it below 900px, where
-			     the hamburger's Groove setup covers the same choices). js/sidebarNav.js wires it: the
+			     the hamburger's Groove info covers the same choices). js/sidebarNav.js wires it: the
 			     subdivision buttons call changeDivision and mirror the selected / disabled state that
 			     groove_writer.js keeps on the <option id="subdivision_*"> elements; the time signature tile
-			     shows #timeSigLabel and opens Groove Setup (js/hamburgerMenu.js). Edit mode only. -->
+			     shows #timeSigLabel and opens Groove Info (js/hamburgerMenu.js). Edit mode only. -->
 			<nav id="divisionSidebar" class="edit-block" aria-label="Time signature and subdivision">
 				<button type="button" id="sideTimeSig" title="Change the time signature"><span id="sideTimeSigValue" class="sideFraction"><sup>4</sup>/<sub>4</sub></span><span class="sideLabel">Time</span></button>
 				<button type="button" class="sideDivision sidePrimary" id="sideDivision8" data-division="8" title="1/8 notes"><span class="sideFraction">1/8</span><span class="sideLabel">Notes</span></button>
@@ -123,7 +123,7 @@
 			<div id="hamburgerMenu">
 				<!-- View mode / Edit mode: filled in by js/main.js (not in GrooveDB authoring) -->
 				<span id="viewEditSwitchSlot"></span>
-				<span class="menuItem" id="grooveSetupItem"><span class="menuIcon"><i class="fa fa-sliders"></i></span><span class="menuLabel">Groove setup</span><span class="menuValue"><span id="timeSigLabel"><sup>4</sup>/<sub>4</sub></span></span></span>
+				<span class="menuItem" id="grooveSetupItem"><span class="menuIcon"><i class="fa fa-sliders"></i></span><span class="menuLabel">Groove info</span><span class="menuValue"><span id="timeSigLabel"><sup>4</sup>/<sub>4</sub></span></span></span>
 				<span class="menuItem menuCascade edit-block" id="templatesAnchor" onclick="myGrooveWriter.menuGroupClick('templatesContextMenu', 'templatesAnchor');"><span class="menuIcon"><i class="fa fa-clone"></i></span><span class="menuLabel">Templates</span></span>
 				<span class="menuItem menuCascade edit-block" id="editAnchor" onclick="myGrooveWriter.menuGroupClick('editContextMenu', 'editAnchor');"><span class="menuIcon"><i class="fa fa-pencil"></i></span><span class="menuLabel">Edit</span></span>
 				<span class="menuItem menuCascade" id="displayAnchor" onclick="myGrooveWriter.menuGroupClick('displayContextMenu', 'displayAnchor');"><span class="menuIcon"><i class="fa fa-eye"></i></span><span class="menuLabel">Display</span></span>
@@ -343,15 +343,16 @@
 		<!-- The grooves menu is built by js/main.js (was document.write). -->
 		<div id="grooveListWrapper" class="navMenu"></div>
 
-		<!-- "Groove setup" dialog (opened from the hamburger menu), hidden by default: title, author, comment,
-		     time signature and subdivision. Choices are staged and only applied by Done (Cancel discards
+		<!-- "Groove Info" dialog (opened from the hamburger menu; its ids still say grooveSetup), hidden by
+		     default: time signature, subdivision, title, author, comment and exercise number. The subdivision
+		     row hides while the sidebar shows (computers, edit mode: modern.css), which has the same choices. Choices are staged and only applied by Done (Cancel discards
 		     them); .navModalStrict = tapping the backdrop does not close it.
 		     The inputs keep their original ids: groove_writer.js reads them when it builds the ABC. The
 		     <option id="subdivision_*"> ids are driven by groove_writer.js (disabled / buttonSelected classes);
 		     js/hamburgerMenu.js mirrors that state into the dropdowns each time the dialog opens. -->
 		<div id="grooveSetupModal" class="navModal navModalStrict">
 			<div id="grooveSetupModalCard" class="navModalCard">
-				<div id="grooveSetupModalTitle" class="navModalTitle">Groove Setup</div>
+				<div id="grooveSetupModalTitle" class="navModalTitle">Groove Info</div>
 				<div class="navModalRow">
 					<label class="navModalLabel" for="timeSigPopupTimeSigTop">Time Signature</label>
 					<span class="navModalControl">
@@ -379,7 +380,7 @@
 					</select>
 					</span>
 				</div>
-				<div class="navModalRow">
+				<div class="navModalRow" id="grooveInfoSubdivisionRow">
 					<label class="navModalLabel" for="subdivisionSelect">Subdivision</label>
 					<span class="navModalControl">
 					<select id="subdivisionSelect">

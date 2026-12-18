@@ -132,7 +132,8 @@ Pure / low-coupling core (extracted from the two big files, imported back):
   (`class_permutation_options_by_type`, per straight/triplet grid) and come back when it is chosen again, until a
   different groove or a template is loaded.
 - `viewHtml.js` — pure HTML string builders (staff container, permutation-options menu, the note/row-label context menus that `main.js` fills into `#noteMenusSlot`).
-- `hamburgerMenu.js` — the top-bar hamburger menu and its dialogs (Groove Setup, Auto Speed Up): open/close,
+- `hamburgerMenu.js` — the top-bar hamburger menu and its dialogs (Groove Info, ids `grooveSetup*`, whose subdivision
+  row hides while the sidebar shows; Auto Speed Up): open/close,
   staged Done/Cancel, and mirroring GrooveWriter state into the dropdowns. Markup lives in `index.html`,
   styling in `css/nav.css`. On computers its cascading items also open their submenus when the pointer rests on them
   for 150ms (`addSubmenuHover`). Its Templates submenu (edit mode) calls `GrooveWriter.startBlankGroove(n)`: a blank
@@ -145,7 +146,7 @@ Pure / low-coupling core (extracted from the two big files, imported back):
   the **More** button (`#sideMore`, open state remembered in `localStorage` `gsSideMoreOpen`), and the selected one
   always shows even while it is closed. Its buttons call `changeDivision`; it keeps no state, mirroring the `buttonSelected` / `disabled` classes
   groove_writer.js keeps on the `<option id="subdivision_*">` elements and `#timeSigLabel`. Its time
-  signature tile opens Groove Setup (wired in `hamburgerMenu.js`).
+  signature tile opens Groove Info (wired in `hamburgerMenu.js`).
 - `countScreen.js` — the full-screen count (the expand button after the metronome Options, `#countScreenButton`;
   `initCountScreen` in main.js after `runsOnPageLoad`): the beat being played as one giant Roboto Mono number, a dot
   per beat (beat 1's green), a 1/4 · 1/8 · 1/16 click switch at the top (`setMetronomeFrequency`), TAP (amber,
@@ -241,7 +242,7 @@ Entry/support: `main.js` (index.html bootstrap, wires `window.myGrooveWriter` et
   Embeds load theme + player (via `groove_display.js`). `tests/theme.test.js` fails on an unused stylesheet.
   Popup menus opened from the hamburger menu / metronome Options carry the class `navMenu`.
   Dialogs are `.navModal` (open while they have the class `open`; `hamburgerMenu.js` closes them on Done / Cancel /
-  backdrop): Groove Setup, Auto Speed Up, Share Your Groove (`#fullURLPopup`) and the message box (`#messageModal`).
+  backdrop): Groove Info, Auto Speed Up, Share Your Groove (`#fullURLPopup`) and the message box (`#messageModal`).
   Show a notice with `showMessage(title, text)` in groove_writer.js, not `alert()` (it falls back to `alert()` on a
   page without the box, as in the unit-test fixtures).
 - **Colours live in `css/theme.css` only.** Our stylesheets contain no colour values: they use the
@@ -301,7 +302,7 @@ Entry/support: `main.js` (index.html bootstrap, wires `window.myGrooveWriter` et
   by the title's size). abc2svg can't measure text, so widths are guessed from the letters: when the title and the
   author won't share a line, the author goes on the comment's line; a title wider than the music shrinks to fit, the
   author and the comment with it.
-- **The exercise number** (Groove Setup's Exercise number box, `#tuneExercise`: digits, up to three,
+- **The exercise number** (Groove Info's Exercise number box, `#tuneExercise`: digits, up to three,
   `cleanExerciseNumber` in `grooveData.js`; `grooveData.exerciseNumber`; links `&Exercise=3`, left out when empty):
   white on a solid black circle under the comment (a pill for three digits; Mike's pick). abc2svg writes it as the A:
   field on a row of its own (`%%titleformat ..., A-1`, spaced by `%%infofont`, whose CSS carries `--gs-exercise`), and

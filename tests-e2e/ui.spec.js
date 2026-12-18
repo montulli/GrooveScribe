@@ -59,7 +59,7 @@ test.describe('hamburger menu', () => {
     await openMenu(page);
     expect(await visibleMenuLabels(page)).toEqual([
       'View mode',
-      'Groove setup',
+      'Groove info',
       'Templates',
       'Edit',
       'Display',
@@ -74,7 +74,7 @@ test.describe('hamburger menu', () => {
     await openMenu(page);
     expect(await visibleMenuLabels(page)).toEqual([
       'Edit mode',
-      'Groove setup',
+      'Groove info',
       'Display',
       'Drum kit',
       'Permutations',
@@ -401,6 +401,21 @@ test.describe('Groove Setup dialog', () => {
     await clear.click();
     expect(await page.inputValue('#tuneTitle')).toBe('');
     await expect(clear).toBeHidden();
+  });
+
+  test('is called Groove Info, and leaves the subdivision to the sidebar where it shows', async ({
+    page,
+  }) => {
+    await expect(page.locator('#grooveSetupItem .menuLabel')).toHaveText('Groove info');
+    await openGrooveSetup(page);
+    await expect(page.locator('#grooveSetupModalTitle')).toHaveText('Groove Info');
+    await expect(page.locator('#divisionSidebar')).toBeVisible();
+    await expect(page.locator('#subdivisionSelect')).toBeHidden();
+    await expect(page.locator('#timeSigPopupTimeSigTop')).toBeVisible(); // only here: it stays
+    // a phone held sideways has no sidebar, so the dialog keeps the subdivisions
+    await page.setViewportSize({ width: 852, height: 393 });
+    await expect(page.locator('#divisionSidebar')).toBeHidden();
+    await expect(page.locator('#subdivisionSelect')).toBeVisible();
   });
 
   test('a time signature that rules a subdivision out disables it', async ({ page }) => {
@@ -1347,9 +1362,10 @@ test.describe('quintuplets', () => {
     expect(new URL(page.url()).searchParams.get('Div')).toBe('20');
   });
 
-  test('Groove Setup offers 1/16 quintuplets right after 1/16 notes', async ({ page }) => {
+  test('Groove Info offers 1/16 quintuplets right after 1/16 notes', async ({ page }) => {
     const options = await page.locator('#subdivisionSelect option').allTextContents();
     expect(options.indexOf('1/16 quintuplets')).toBe(options.indexOf('1/16 notes') + 1);
+    await page.setViewportSize({ width: 852, height: 393 }); // a phone: no sidebar, so the dialog has them
     await page.click('#hamburgerButton');
     await page.click('#grooveSetupItem');
     await page.selectOption('#subdivisionSelect', '20');
