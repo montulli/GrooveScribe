@@ -21,6 +21,7 @@ EXTRA_DB = {'jazz': {
     'Snare Accent': 5.0,  # the jazz accent was recorded at the normal stroke's level
     'Kick': 6.0,  # Mike: just under the snare accent (2 dB below its peak level)
     'Snare Flam': 5.5,  # Mike: as loud as the accent (the same loudness)
+    'Snare Cross Stick': 8.4,  # Mike: as loud as the Pop (Standard) kit's cross stick (the same loudness)
 }, 'rock': {
     'Snare Accent': 2.9,  # Mike: his fourth take, as loud as the accent it replaced (the same loudness)
     'Kick': 1.6,  # Mike: his second kick take, peaking at -2.5 dBFS (2 dB over his third accent take's peak)
