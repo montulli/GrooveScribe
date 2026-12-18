@@ -268,7 +268,9 @@ Entry/support: `main.js` (index.html bootstrap, wires `window.myGrooveWriter` et
   (`class_note_memory` in groove_writer.js: the notes at 840 places per quarter note, which every division divides).
   So 16ths -> 8th triplets shows the beats, and back to 16ths brings the whole 16th groove back, with any edits
   made meanwhile. Undo/redo keep each step's memory (`class_note_memory_by_url`); adding/removing measures carries
-  it along; loading a groove, Clear all and Templates drop it; it is not saved in links. The bare editor (a link with
+  it along; a new time signature (`applyTimeSignature`) keeps each measure's notes in place, reading them before
+  the signature changes (`noteMemoryInTimeSignature`): a shorter measure loses those past its end, a longer one
+  gains empty space (Mike's report: notes used to stretch or slide across the bar lines); loading a groove, Clear all and Templates drop it; it is not saved in links. The bare editor (a link with
   no notes in 4/4, 1/16 notes, one measure; also the g logo) opens on a **starter groove**
   (accented 8th hats, snare on 2 and 4, kick on 1 and 3; other links without notes open blank:
   `withBlankGrooveIfNoNotes`). The starter groove carries across subdivisions like any written groove (Mike's

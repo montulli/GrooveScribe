@@ -3876,6 +3876,15 @@ function GrooveWriter() {
     var newTimeSigTop = document.getElementById('timeSigPopupTimeSigTop').value;
     var newTimeSigBottom = document.getElementById('timeSigPopupTimeSigBottom').value;
 
+    // the notes as written, read while the grid is still in the old time signature: each measure keeps
+    // its notes where they are; a shorter measure loses those past its end, a longer one gains empty
+    // space at its end (Mike)
+    var notesInNewTimeSignature = noteMemoryInTimeSignature(
+      noteMemoryAfterView(),
+      newTimeSigTop,
+      newTimeSigBottom
+    );
+
     var division = class_time_division;
     if (newDivision && divisionFitsTimeSignature(newDivision, newTimeSigTop, newTimeSigBottom)) {
       division = newDivision;
@@ -3890,12 +3899,10 @@ function GrooveWriter() {
       class_num_beats_per_measure,
       class_note_value_per_measure
     );
-    // If new_notes_per_measure is greater it will cause the changeDivision code to error
-    // as it tries to read the notes from the UI.   Setting it lower will allow the code to truncate
-    // the groove properly to something smaller rather than interpolating the groove into something weird
     if (new_notes_per_measure < class_notes_per_measure)
       class_notes_per_measure = new_notes_per_measure;
-    root.changeDivision(division); // use this function because it will relayout everything
+    // relays out everything, with the notes read above (not read again from the old grid)
+    root.changeDivision(division, notesInNewTimeSignature);
 
     if (callback) {
       callback();
@@ -4356,6 +4363,31 @@ function GrooveWriter() {
     return memory;
   }
 
+  // The note memory moved to another time signature: every note keeps its place within its measure (in
+  // time: places are 840 per quarter note whatever the signature), and those past the end of a shorter
+  // measure are dropped. Call before class_num_beats_per_measure / class_note_value_per_measure change.
+  function noteMemoryInTimeSignature(memory, newTop, newBottom) {
+    var oldPerMeasure = (3360 * memory.numBeats) / memory.noteValue;
+    var newPerMeasure = (3360 * newTop) / newBottom;
+    var moved = {
+      numBeats: newTop,
+      noteValue: newBottom,
+      numberOfMeasures: memory.numberOfMeasures,
+      voices: {},
+    };
+    Object.keys(memory.voices).forEach(function (voice) {
+      var notes = {};
+      Object.keys(memory.voices[voice]).forEach(function (key) {
+        var measure = Math.floor(Number(key) / oldPerMeasure);
+        var place = Number(key) - measure * oldPerMeasure;
+        if (place < newPerMeasure)
+          notes[measure * newPerMeasure + place] = memory.voices[voice][key];
+      });
+      moved.voices[voice] = notes;
+    });
+    return moved;
+  }
+
   // Rebuild the note memory measure by measure as the measures are added or removed: new measure
   // n takes the memory of old measure fromMeasures[n]. Call before class_number_of_measures changes.
   function rearrangeNoteMemory(fromMeasures) {
@@ -4410,7 +4442,9 @@ function GrooveWriter() {
     return strings;
   }
 
-  root.changeDivision = function (newDivision) {
+  // noteMemory: the notes to lay out, when the caller has them (a time signature change reads them before
+  // the time signature changes); otherwise they are read from the grid as it is now
+  root.changeDivision = function (newDivision, noteMemory) {
     if (newDivision == 48 && !have_shown_mixed_division_message) {
       have_shown_mixed_division_message = true;
       showMessage(
@@ -4467,7 +4501,7 @@ function GrooveWriter() {
     // The new division shows every note written that it has a place for, including notes from an
     // earlier division that the current one could not show (16ths -> 8th triplets -> 16ths keeps
     // the whole 16th-note groove): see noteMemoryAfterView.
-    class_note_memory = noteMemoryAfterView();
+    class_note_memory = noteMemory || noteMemoryAfterView();
     var carried = notesFromMemory(
       class_note_memory,
       root.myGrooveUtils.calc_notes_per_measure(
