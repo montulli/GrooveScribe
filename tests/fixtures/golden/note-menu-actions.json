@@ -4226,6 +4226,254 @@
   "call": [
    "noteLabelPopupClick",
    "stickings",
+   "doubles"
+  ],
+  "shown": {
+   "top": "70px",
+   "left": "65px"
+  },
+  "hh": [
+   false,
+   false,
+   false,
+   false,
+   false,
+   false,
+   false,
+   false,
+   false,
+   false,
+   false,
+   false,
+   false,
+   false,
+   false,
+   false
+  ],
+  "snare": [
+   false,
+   false,
+   false,
+   false,
+   false,
+   false,
+   false,
+   false,
+   false,
+   false,
+   false,
+   false,
+   false,
+   false,
+   false,
+   false
+  ],
+  "kick": [
+   "F",
+   false,
+   false,
+   "F",
+   false,
+   false,
+   "^d,",
+   false,
+   false,
+   "[F^d,]",
+   false,
+   false,
+   false,
+   false,
+   false,
+   false
+  ],
+  "toms": [
+   [
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   [],
+   [],
+   [
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false
+   ]
+  ],
+  "sticking": [
+   "\"R\"x",
+   "\"R\"x",
+   "\"L\"x",
+   "\"L\"x",
+   "\"R\"x",
+   "\"R\"x",
+   "\"L\"x",
+   "\"L\"x",
+   "\"R\"x",
+   "\"R\"x",
+   "\"L\"x",
+   "\"L\"x",
+   "\"R\"x",
+   "\"R\"x",
+   "\"L\"x",
+   "\"L\"x"
+  ],
+  "sounds": []
+ },
+ "stickingsLabelContextMenu#3": {
+  "call": [
+   "noteLabelPopupClick",
+   "stickings",
+   "paradiddles"
+  ],
+  "shown": {
+   "top": "70px",
+   "left": "65px"
+  },
+  "hh": [
+   false,
+   false,
+   false,
+   false,
+   false,
+   false,
+   false,
+   false,
+   false,
+   false,
+   false,
+   false,
+   false,
+   false,
+   false,
+   false
+  ],
+  "snare": [
+   false,
+   false,
+   false,
+   false,
+   false,
+   false,
+   false,
+   false,
+   false,
+   false,
+   false,
+   false,
+   false,
+   false,
+   false,
+   false
+  ],
+  "kick": [
+   "F",
+   false,
+   false,
+   "F",
+   false,
+   false,
+   "^d,",
+   false,
+   false,
+   "[F^d,]",
+   false,
+   false,
+   false,
+   false,
+   false,
+   false
+  ],
+  "toms": [
+   [
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   [],
+   [],
+   [
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false,
+    false
+   ]
+  ],
+  "sticking": [
+   "\"R\"x",
+   "\"L\"x",
+   "\"R\"x",
+   "\"R\"x",
+   "\"L\"x",
+   "\"R\"x",
+   "\"L\"x",
+   "\"L\"x",
+   "\"R\"x",
+   "\"L\"x",
+   "\"R\"x",
+   "\"R\"x",
+   "\"L\"x",
+   "\"R\"x",
+   "\"L\"x",
+   "\"L\"x"
+  ],
+  "sounds": []
+ },
+ "stickingsLabelContextMenu#4": {
+  "call": [
+   "noteLabelPopupClick",
+   "stickings",
    "all_right"
   ],
   "shown": {
@@ -4346,7 +4594,7 @@
   ],
   "sounds": []
  },
- "stickingsLabelContextMenu#3": {
+ "stickingsLabelContextMenu#5": {
   "call": [
    "noteLabelPopupClick",
    "stickings",
@@ -4470,7 +4718,7 @@
   ],
   "sounds": []
  },
- "stickingsLabelContextMenu#4": {
+ "stickingsLabelContextMenu#6": {
   "call": [
    "noteLabelPopupClick",
    "stickings",

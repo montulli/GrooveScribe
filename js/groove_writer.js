@@ -1472,6 +1472,12 @@ function GrooveWriter() {
     if (grid) grid.classList.toggle('steppedHatsMode', hidesHiHatFoot());
   }
 
+  // the Stickings row menu's rudiments (Mike's request), repeating from the start of each measure
+  var STICKING_PATTERNS = {
+    doubles: ['right', 'right', 'left', 'left'], // R R L L
+    paradiddles: ['right', 'left', 'right', 'right', 'left', 'right', 'left', 'left'], // R L R R  L R L L
+  };
+
   root.noteLabelPopupClick = function (instrument, action) {
     var labelInfo = INSTRUMENTS_BY_LABEL[instrument];
     if (!labelInfo) {
@@ -1504,6 +1510,16 @@ function GrooveWriter() {
             break;
           case 'alternate':
             set_sticking_state(i, i % 2 === 0 ? 'right' : 'left', i == startIndex);
+            break;
+          case 'doubles':
+            set_sticking_state(i, STICKING_PATTERNS.doubles[(i - startIndex) % 4], i == startIndex);
+            break;
+          case 'paradiddles':
+            set_sticking_state(
+              i,
+              STICKING_PATTERNS.paradiddles[(i - startIndex) % 8],
+              i == startIndex
+            );
             break;
           case 'all_count':
             set_sticking_state(i, 'count', i == startIndex);

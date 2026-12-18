@@ -363,7 +363,8 @@ Entry/support: `main.js` (index.html bootstrap, wires `window.myGrooveWriter` et
   buttons: the metronome, the gear, a measure's remove button (`CLOSE_ICON`, viewHtml.js), the count screen's close
   and the clear buttons in Groove Info; the embed player has the same metronome and gear (equal heights). The bottom
   row's icons are thin outlines too, except Toms, which keeps its three dots (Mike's choice). Row label menus read in
-  sentence case without the row's name or a "cancel" (`NOTE_LABEL_MENUS`). The help and About pages (`info.css`)
+  sentence case without the row's name or a "cancel" (`NOTE_LABEL_MENUS`). The Stickings row's menu also fills a measure
+  with Doubles (RRLL) or Paradiddles (RLRR LRLL), repeating from the measure's start (`STICKING_PATTERNS`, Mike's request). The help and About pages (`info.css`)
   use the app's near-black, cards, Montserrat and blue.
 - **The bottom action row** (`#bottomActionRow`, under the note grid) is evenly spaced: Toms, Stickings, Download,
   Print, Share, then a dimmer Clear all (`.bottomActionDanger`), last, so it is hard to hit by accident. Clear all

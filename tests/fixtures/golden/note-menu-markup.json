@@ -179,6 +179,16 @@
   },
   {
    "id": null,
+   "onclick": "myGrooveWriter.noteLabelPopupClick(\"stickings\",\"doubles\");",
+   "text": "Doubles (RRLL)"
+  },
+  {
+   "id": null,
+   "onclick": "myGrooveWriter.noteLabelPopupClick(\"stickings\",\"paradiddles\");",
+   "text": "Paradiddles (RLRR LRLL)"
+  },
+  {
+   "id": null,
    "onclick": "myGrooveWriter.noteLabelPopupClick(\"stickings\",\"all_right\");",
    "text": "All R"
   },
