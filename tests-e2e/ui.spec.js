@@ -498,6 +498,41 @@ test.describe('top bar', () => {
     expect(edges.contentTop).toBe(edges.playerBottom);
   });
 
+  test('the click options button is a round gear that lights blue while an option is on', async ({
+    page,
+  }) => {
+    const look = () =>
+      page.evaluate(() => {
+        const gear = document.getElementById('metronomeOptionsAnchor');
+        const box = gear.getBoundingClientRect();
+        const full = document.getElementById('countScreenButton').getBoundingClientRect();
+        return {
+          round: Math.round(box.width) === Math.round(box.height),
+          sameAsFullScreen:
+            Math.round(box.width) === Math.round(full.width) &&
+            Math.round(box.height) === Math.round(full.height),
+          gear: gear.querySelector('svg.gearIcon') !== null && gear.textContent.trim() === '',
+          color: getComputedStyle(gear).color,
+          accent: getComputedStyle(document.documentElement).getPropertyValue('--ml-accent').trim(),
+        };
+      });
+    const off = await look();
+    expect(off).toMatchObject({ round: true, sameAsFullScreen: true, gear: true });
+    await page.click('#metronomeOptionsAnchor');
+    await page.click('#metronomeOptionsContextMenuCountIn');
+    const on = await look();
+    expect(on.color).not.toBe(off.color);
+    const probe = await page.evaluate((accent) => {
+      const el = document.createElement('span');
+      el.style.color = accent;
+      document.body.appendChild(el);
+      const c = getComputedStyle(el).color;
+      el.remove();
+      return c;
+    }, on.accent);
+    expect(on.color).toBe(probe);
+  });
+
   test('the metronome row never runs into the hamburger button, at any width', async ({ page }) => {
     for (const width of [1280, 800, 700, 661, 660, 600, 521, 480, 390, 360]) {
       await page.setViewportSize({ width, height: 600 });

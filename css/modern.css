@@ -144,8 +144,8 @@ html {
 #metronomeContainer .metronomeButton.Options:hover {
   background: var(--ml-control);
 }
-/* the full-screen button: round, as wide as it is tall */
-#metronomeContainer .metronomeButton.Options.CountScreen {
+/* the click options (a gear, Mike's pick) and full-screen buttons: round, as wide as they are tall */
+#metronomeContainer .metronomeButton.Options.Round {
   width: calc(1.2em + 20px); /* the line, plus the padding above and below */
   padding-left: 0;
   padding-right: 0;
@@ -153,9 +153,21 @@ html {
 #metronomeContainer .metronomeButton i {
   line-height: inherit;
 }
+/* the gear: thin lines, like the metronome icon */
+#metronomeContainer .gearIcon {
+  width: 1.45em;
+  height: 1.45em;
+  display: block;
+  margin: -0.125em auto; /* exactly the line's height, so the button stays as tall as the others */
+}
+/* the gear lights blue, ring and all, while one of its options is on (as the metronome icon does for the click) */
+#metronomeContainer .metronomeButton.Options.selected {
+  color: var(--ml-accent);
+  background: transparent;
+  box-shadow: inset 0 0 0 1.5px var(--ml-accent);
+}
 /* 1/4, 1/8 and 1/16 share one width: the widest, "1/16" (1.8em), plus slim side padding (12px). The drum
- * kits (Pop, Jazz, Rock, Pad) share theirs: "Rock" (2.6em) plus 16px a side. Options keeps its word and
- * its own width. */
+ * kits (Pop, Jazz, Rock, Pad) share theirs: "Rock" (2.6em) plus 16px a side. */
 #metronome4ths,
 #metronome8ths,
 #metronome16ths {
@@ -1462,7 +1474,7 @@ div.navMenu li.grooveListHeaderLI {
   #metronome16ths {
     width: calc(1.8em + 16px);
   }
-  #metronomeContainer .metronomeButton.Options.CountScreen {
+  #metronomeContainer .metronomeButton.Options.Round {
     width: calc(1.2em + 14px);
   }
   #metronomeContainer .metronomeButton.Options {
@@ -1778,7 +1790,7 @@ div.navMenu li.grooveListHeaderLI {
   #metronome16ths {
     width: calc(1.8em + 14px);
   }
-  #metronomeContainer .metronomeButton.Options.CountScreen {
+  #metronomeContainer .metronomeButton.Options.Round {
     width: calc(1.2em + 10px);
   }
   #metronomeContainer .metronomeButton.Options {
@@ -1887,7 +1899,7 @@ div.navMenu li.grooveListHeaderLI {
   #metronome16ths {
     width: calc(1.8em + 12px);
   }
-  #metronomeContainer .metronomeButton.Options.CountScreen {
+  #metronomeContainer .metronomeButton.Options.Round {
     width: calc(1.2em + 12px);
   }
   #metronomeContainer .metronomeButton.Options {
@@ -1918,7 +1930,7 @@ div.navMenu li.grooveListHeaderLI {
   #metronome16ths {
     width: calc(1.8em + 8px);
   }
-  #metronomeContainer .metronomeButton.Options.CountScreen {
+  #metronomeContainer .metronomeButton.Options.Round {
     width: calc(1.2em + 12px);
   }
   #metronomeContainer .metronomeButton.Options {
