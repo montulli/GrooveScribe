@@ -4545,8 +4545,6 @@ function GrooveWriter() {
     var texts = [
       ['#snareContextMenu li[onclick*="normal"]', word + ' Normal'],
       ['#snareContextMenu li[onclick*="accent"]', word + ' Accent'],
-      ['#snareLabelContextMenu li[onclick*="all_off"]', 'all ' + word + 's <b>Off</b>'],
-      ['#mute_snare_menu_item', 'mute ' + word.toLowerCase() + ' sound'],
     ];
     texts.forEach(function (t) {
       var el = document.querySelector(t[0]);

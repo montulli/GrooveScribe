@@ -642,8 +642,7 @@ html {
   overflow: hidden;
 }
 /* Permutation Options (Permutations menu): a card like the note grid, titled like the dialogs,
-   with rows split by thin lines and green tick boxes (green, like the play button, for some colour
-   variety next to the blue notes) */
+   with rows split by thin lines and blue tick boxes (blue, the app's colour for what is on; Mike's choice) */
 #PermutationOptions.displayed {
   box-sizing: border-box;
   margin-bottom: 20px;
@@ -724,8 +723,8 @@ html {
   content: '';
 }
 #PermutationOptions .myCheckbox:checked + label:before {
-  background: var(--ml-go);
-  border-color: var(--ml-go);
+  background: var(--ml-accent);
+  border-color: var(--ml-accent);
   color: var(--ml-paper);
   content: '\f00c';
 }
@@ -1018,16 +1017,29 @@ html {
   padding-top: 15px;
   text-align: center;
 }
-/* its circle drawn the size of the Snare / Kick note circles (26px: the icon's circle is 6/7 of
-   its font size), level with the middle of the Hi-hat row */
-.closeMeasureButton[title] .fa {
-  display: block;
+/* a thin X in an outline circle, like the top bar's round buttons (Mike's pick), the size of the Snare /
+   Kick note circles (26px), level with the middle of the Hi-hat row */
+.closeMeasureIcon {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
   height: 26px;
-  font-size: 30.33px;
-  line-height: 26px;
+  margin: 0 auto;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1.5px var(--ml-border-strong);
+  transition: background 0.15s ease;
+}
+.closeMeasureIcon svg {
+  width: 16px;
+  height: 16px;
 }
 .closeMeasureButton:hover {
   color: var(--ml-text);
+}
+.closeMeasureButton:hover .closeMeasureIcon {
+  background: var(--ml-control);
 }
 
 /* ------------------------------------------------------ bottom action row */
@@ -1077,6 +1089,11 @@ html {
 }
 .bottomAction .fa {
   font-size: 18px;
+}
+.bottomIcon {
+  flex: none;
+  width: 22px;
+  height: 22px;
 }
 .bottomTomsIcon .fa {
   font-size: 9px;
@@ -1147,7 +1164,7 @@ body:has(#stickingsButton.ClickToHide) #bottomStickings {
   color: var(--ml-text);
 }
 #advancedEditAnchor.buttonSelected:after {
-  color: var(--ml-go);
+  color: var(--ml-accent); /* blue: on, like every check mark */
 }
 
 /* the menus the hamburger opens (Edit, Display, Grooves, Share & Export, Help, metronome Options) */
@@ -1176,13 +1193,13 @@ div.navMenu li,
   background: var(--ml-accent);
   color: var(--ml-paper);
 }
-/* the metronome Options menus: the check mark on an option that is on is the app's green (white on the
-   highlighted row, where green on blue would be hard to see) */
+/* the metronome Options menus: the check mark on an option that is on is blue, the app's colour for what is
+   on (white on the highlighted row, where it would vanish) */
 #metronomeOptionsContextMenu .menuChecked:before,
 #metronomeOptionsGapClickContextMenu .menuChecked:before,
 #metronomeOptionsOffsetClickContextMenu .menuChecked:before,
 #metronomeOptionsOffsetClickForTripletsContextMenu .menuChecked:before {
-  color: var(--ml-go-hover);
+  color: var(--ml-accent);
 }
 #metronomeOptionsContextMenu .menuChecked:hover:before,
 #metronomeOptionsGapClickContextMenu .menuChecked:hover:before,
@@ -2209,10 +2226,22 @@ html.countScreenOpen body {
 .countRound:hover {
   background: var(--ml-control-hover);
 }
+/* close: an outline circle with a thin X, like the top bar's round buttons (Mike's pick) */
 .countClose {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   width: 52px;
   height: 52px;
-  font-size: 24px;
+  background: transparent;
+  box-shadow: inset 0 0 0 1.5px var(--ml-border-strong);
+}
+.countClose:hover {
+  background: var(--ml-control);
+}
+.countClose svg {
+  width: 24px;
+  height: 24px;
 }
 .countPill {
   padding: 18px 26px;
@@ -2370,7 +2399,10 @@ html.countScreenOpen body {
   .countClose {
     width: 40px;
     height: 40px;
-    font-size: 18px;
+  }
+  .countClose svg {
+    width: 18px;
+    height: 18px;
   }
   .countBeat {
     font-size: min(60vh, 74vw);

@@ -347,6 +347,14 @@ Entry/support: `main.js` (index.html bootstrap, wires `window.myGrooveWriter` et
   is one height (line-height 1.2; the outlines are inset shadows, not borders). On computers (sidebar showing)
   `playerAlign.js` lines the two bars up (Mike's design): the metronome icon ends where the time's digits (0:00)
   end, the pill starts 16px after the time's box, and BPM and SWING start under it.
+- **The look, app-wide (Mike's design pass):** blue (`--ml-accent`) marks what is on everywhere: check marks in the
+  menus, the Auto Speed Up sliders and summary, the permutation tick boxes (green is only for go: play and add
+  measure). Icons are thin outline SVGs (stroke 1.3 to 1.6, `currentColor`) in outline circles where they are round
+  buttons: the metronome, the gear, a measure's remove button (`CLOSE_ICON`, viewHtml.js), the count screen's close
+  and the clear buttons in Groove Info; the embed player has the same metronome and gear (equal heights). The bottom
+  row's icons are thin outlines too, except Toms, which keeps its three dots (Mike's choice). Row label menus read in
+  sentence case without the row's name or a "cancel" (`NOTE_LABEL_MENUS`). The help and About pages (`info.css`)
+  use the app's near-black, cards, Montserrat and blue.
 - **The bottom action row** (`#bottomActionRow`, under the note grid) is evenly spaced: Toms, Stickings, Download,
   Print, Share, then a dimmer Clear all (`.bottomActionDanger`), last, so it is hard to hit by accident.
 - **Measures that don't fit side by side wrap** one under another in the note grid (`#musicalInput` is

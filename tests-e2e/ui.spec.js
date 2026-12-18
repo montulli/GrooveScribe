@@ -1094,9 +1094,18 @@ test.describe('info pages', () => {
       await page.goto(file);
       await expect(page.locator('h1')).toHaveText(heading);
       await expect(page.locator('main section')).toHaveCount(sections);
-      // the shared stylesheet is applied: the app's dark background
-      const bg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
-      expect(bg).toBe('rgb(57, 57, 57)');
+      // the shared stylesheet is applied: the app's own near-black page (--ml-bg) and Montserrat
+      const look = await page.evaluate(() => {
+        const probe = document.createElement('span');
+        probe.style.color = 'var(--ml-bg)';
+        document.body.appendChild(probe);
+        const appBg = getComputedStyle(probe).color;
+        probe.remove();
+        const body = getComputedStyle(document.body);
+        return { bg: body.backgroundColor, appBg, font: body.fontFamily };
+      });
+      expect(look.bg).toBe(look.appBg);
+      expect(look.font).toContain('Montserrat');
       const overflow = await page.evaluate(
         () => document.documentElement.scrollWidth > window.innerWidth
       );
@@ -1622,7 +1631,7 @@ test.describe('drum kit', () => {
     await expect(label).toHaveText('Pad');
     await expect(page.locator('#snareContextMenu li').nth(1)).toHaveText('Pad Normal');
     await expect(page.locator('#snareContextMenu li').nth(2)).toHaveText('Pad Accent');
-    await expect(page.locator('#mute_snare_menu_item')).toHaveText('mute pad sound');
+    await expect(page.locator('#mute_snare_menu_item')).toHaveText('Mute'); // the row's own name is left out
     // a new measure keeps the name
     await page.click('#addMeasureButton');
     await expect(page.locator('.snare-label')).toHaveText(['Pad', 'Pad']);

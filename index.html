@@ -168,17 +168,17 @@
 					<div id="measureContainer"></div>
 				</div>
 
-				<!-- Bottom action row: shortcuts to actions that also live in the hamburger menu (Edit, Display,
+				<!-- Bottom action row (thin outline icons, like the metronome and gear; Toms keeps its three dots): shortcuts to actions that also live in the hamburger menu (Edit, Display,
 				     Share & Export). Same handlers; the ids are new because the menu items own the old ones.
 				     Toms / Stickings show as "on" from the menu items' ClickToHide state (css/modern.css). -->
 				<div id="bottomActionRow" class="fullWidthEle">
 					<button type="button" class="bottomAction edit-block" id="bottomToms" onclick="myGrooveWriter.showHideToms(false, false);"><span class="bottomTomsIcon"><i class="fa fa-circle"></i><i class="fa fa-circle-o"></i><i class="fa fa-circle-o"></i></span><span>Toms</span></button>
-					<button type="button" class="bottomAction grooveDB_hidden" id="bottomStickings" onclick="myGrooveWriter.stickingsShowHideToggle();"><i class="fa fa-expand"></i><span>Stickings</span></button>
-					<button type="button" class="bottomAction grooveDB_hidden" id="bottomDownload" onclick="gsBottomRow.openDownloadMenu(event);"><i class="fa fa-download"></i><span>Download</span></button>
-					<button type="button" class="bottomAction grooveDB_hidden" id="bottomPrint" onclick="myGrooveWriter.printMusic();"><i class="fa fa-print"></i><span>Print</span></button>
-					<button type="button" class="bottomAction grooveDB_hidden" id="bottomShare" onclick="myGrooveWriter.show_FullURLPopup();"><i class="fa fa-share"></i><span>Share</span></button>
+					<button type="button" class="bottomAction grooveDB_hidden" id="bottomStickings" onclick="myGrooveWriter.stickingsShowHideToggle();"><svg class="bottomIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><text x="12" y="16.5" text-anchor="middle" font-size="11" font-weight="700" fill="currentColor" stroke="none" font-family="Montserrat, sans-serif">RL</text></svg><span>Stickings</span></button>
+					<button type="button" class="bottomAction grooveDB_hidden" id="bottomDownload" onclick="gsBottomRow.openDownloadMenu(event);"><svg class="bottomIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 19.5h14"/></svg><span>Download</span></button>
+					<button type="button" class="bottomAction grooveDB_hidden" id="bottomPrint" onclick="myGrooveWriter.printMusic();"><svg class="bottomIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 9V4h10v5M7 17H5v-7h14v7h-2"/><path d="M7 14h10v6H7z"/></svg><span>Print</span></button>
+					<button type="button" class="bottomAction grooveDB_hidden" id="bottomShare" onclick="myGrooveWriter.show_FullURLPopup();"><svg class="bottomIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4M8 8l4-4 4 4M6 12v8h12v-8"/></svg><span>Share</span></button>
 					<!-- Clear all last, and a little dimmer, so it is hard to hit by accident -->
-					<button type="button" class="bottomAction bottomActionDanger edit-block" id="bottomClearAll" onclick="myGrooveWriter.clearAllNotes();"><i class="fa fa-trash-o"></i><span>Clear all</span></button>
+					<button type="button" class="bottomAction bottomActionDanger edit-block" id="bottomClearAll" onclick="myGrooveWriter.clearAllNotes();"><svg class="bottomIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 7h14M10 7V5h4v2M7 7l1 13h8l1-13"/></svg><span>Clear all</span></button>
 				</div>
 
 
@@ -404,20 +404,20 @@
 				<div class="navModalDivider"></div>
 				<div class="navModalRow navModalRowStacked">
 					<label class="navModalLabel" for="tuneTitle">Title</label>
-					<span class="navModalInputWrap"><input class="sheetMusicInputField" id="tuneTitle" type="text"><button type="button" class="navModalClear" aria-label="Clear title"><i class="fa fa-times-circle"></i></button></span>
+					<span class="navModalInputWrap"><input class="sheetMusicInputField" id="tuneTitle" type="text"><button type="button" class="navModalClear" aria-label="Clear title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M7 7 17 17M17 7 7 17"/></svg></button></span>
 				</div>
 				<div class="navModalRow navModalRowStacked">
 					<label class="navModalLabel" for="tuneAuthor">Author</label>
-					<span class="navModalInputWrap"><input class="sheetMusicInputField" id="tuneAuthor" type="text"><button type="button" class="navModalClear" aria-label="Clear author"><i class="fa fa-times-circle"></i></button></span>
+					<span class="navModalInputWrap"><input class="sheetMusicInputField" id="tuneAuthor" type="text"><button type="button" class="navModalClear" aria-label="Clear author"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M7 7 17 17M17 7 7 17"/></svg></button></span>
 				</div>
 				<div class="navModalRow navModalRowStacked">
 					<label class="navModalLabel" for="tuneComments">Comment</label>
-					<span class="navModalInputWrap"><input class="sheetMusicInputField" id="tuneComments" type="text"><button type="button" class="navModalClear" aria-label="Clear comment"><i class="fa fa-times-circle"></i></button></span>
+					<span class="navModalInputWrap"><input class="sheetMusicInputField" id="tuneComments" type="text"><button type="button" class="navModalClear" aria-label="Clear comment"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M7 7 17 17M17 7 7 17"/></svg></button></span>
 				</div>
 				<!-- shown circled under the comment (js/abcNotation.js, drawExerciseNumber) -->
 				<div class="navModalRow navModalRowStacked">
 					<label class="navModalLabel" for="tuneExercise">Exercise number</label>
-					<span class="navModalInputWrap navModalInputShort"><input class="sheetMusicInputField" id="tuneExercise" type="text" inputmode="numeric" maxlength="3" autocomplete="off"><button type="button" class="navModalClear" aria-label="Clear exercise number"><i class="fa fa-times-circle"></i></button></span>
+					<span class="navModalInputWrap navModalInputShort"><input class="sheetMusicInputField" id="tuneExercise" type="text" inputmode="numeric" maxlength="3" autocomplete="off"><button type="button" class="navModalClear" aria-label="Clear exercise number"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M7 7 17 17M17 7 7 17"/></svg></button></span>
 				</div>
 				<div class="navModalButtons">
 					<button type="button" id="grooveSetupModalCancel" class="navModalCancel">Cancel</button>

@@ -170,172 +170,142 @@
   {
    "id": null,
    "onclick": "myGrooveWriter.noteLabelPopupClick(\"stickings\",\"all_off\");",
-   "text": "all Off"
+   "text": "All off"
   },
   {
    "id": null,
    "onclick": "myGrooveWriter.noteLabelPopupClick(\"stickings\",\"alternate\");",
-   "text": "alternate R/L"
+   "text": "Alternate R/L"
   },
   {
    "id": null,
    "onclick": "myGrooveWriter.noteLabelPopupClick(\"stickings\",\"all_right\");",
-   "text": "all Rs"
+   "text": "All R"
   },
   {
    "id": null,
    "onclick": "myGrooveWriter.noteLabelPopupClick(\"stickings\",\"all_left\");",
-   "text": "all Ls"
+   "text": "All L"
   },
   {
    "id": null,
    "onclick": "myGrooveWriter.noteLabelPopupClick(\"stickings\",\"all_count\");",
    "text": "Counts"
-  },
-  {
-   "id": null,
-   "onclick": "myGrooveWriter.noteLabelPopupClick(\"stickings\",\"cancel\");",
-   "text": "cancel"
   }
  ],
  "hhLabelContextMenu": [
   {
    "id": null,
    "onclick": "myGrooveWriter.noteLabelPopupClick(\"hh\",\"all_off\");",
-   "text": "all Hi-Hats Off"
+   "text": "All off"
   },
   {
    "id": null,
    "onclick": "myGrooveWriter.noteLabelPopupClick(\"hh\",\"all_on\");",
-   "text": "all Hi-Hats On"
+   "text": "All on"
   },
   {
    "id": null,
    "onclick": "myGrooveWriter.noteLabelPopupClick(\"hh\",\"downbeats\");",
-   "text": "downbeats"
+   "text": "Downbeats"
   },
   {
    "id": null,
    "onclick": "myGrooveWriter.noteLabelPopupClick(\"hh\",\"upbeats\");",
-   "text": "upbeats"
+   "text": "Upbeats"
   },
   {
    "id": "mute_hh_menu_item",
    "onclick": "myGrooveWriter.noteLabelPopupClick(\"hh\",\"mute\");",
-   "text": "mute HH sound"
-  },
-  {
-   "id": null,
-   "onclick": "myGrooveWriter.noteLabelPopupClick(\"hh\",\"cancel\");",
-   "text": "cancel"
+   "text": "Mute"
   }
  ],
  "tom1LabelContextMenu": [
   {
    "id": null,
    "onclick": "myGrooveWriter.noteLabelPopupClick(\"tom1\",\"all_off\");",
-   "text": "all Toms Off"
+   "text": "All off"
   },
   {
    "id": null,
    "onclick": "myGrooveWriter.noteLabelPopupClick(\"tom1\",\"all_on\");",
-   "text": "all Toms On"
+   "text": "All on"
   },
   {
    "id": "mute_tom1_menu_item",
    "onclick": "myGrooveWriter.noteLabelPopupClick(\"tom1\",\"mute\");",
-   "text": "mute tom sound"
-  },
-  {
-   "id": null,
-   "onclick": "myGrooveWriter.noteLabelPopupClick(\"tom1\",\"cancel\");",
-   "text": "cancel"
+   "text": "Mute"
   }
  ],
  "tom4LabelContextMenu": [
   {
    "id": null,
    "onclick": "myGrooveWriter.noteLabelPopupClick(\"tom4\",\"all_off\");",
-   "text": "all Floor Off"
+   "text": "All off"
   },
   {
    "id": null,
    "onclick": "myGrooveWriter.noteLabelPopupClick(\"tom4\",\"all_on\");",
-   "text": "all Floor On"
+   "text": "All on"
   },
   {
    "id": "mute_tom4_menu_item",
    "onclick": "myGrooveWriter.noteLabelPopupClick(\"tom4\",\"mute\");",
-   "text": "mute floor sound"
-  },
-  {
-   "id": null,
-   "onclick": "myGrooveWriter.noteLabelPopupClick(\"tom4\",\"cancel\");",
-   "text": "cancel"
+   "text": "Mute"
   }
  ],
  "snareLabelContextMenu": [
   {
    "id": null,
    "onclick": "myGrooveWriter.noteLabelPopupClick(\"snare\",\"all_off\");",
-   "text": "all Snares Off"
+   "text": "All off"
   },
   {
    "id": null,
    "onclick": "myGrooveWriter.noteLabelPopupClick(\"snare\",\"all_on\");",
-   "text": "all Accented"
+   "text": "All accents"
   },
   {
    "id": null,
    "onclick": "myGrooveWriter.noteLabelPopupClick(\"snare\",\"all_on_normal\");",
-   "text": "all Normal"
+   "text": "All normal"
   },
   {
    "id": null,
    "onclick": "myGrooveWriter.noteLabelPopupClick(\"snare\",\"all_on_ghost\");",
-   "text": "all Ghosts"
+   "text": "All ghost notes"
   },
   {
    "id": "mute_snare_menu_item",
    "onclick": "myGrooveWriter.noteLabelPopupClick(\"snare\",\"mute\");",
-   "text": "mute snare sound"
-  },
-  {
-   "id": null,
-   "onclick": "myGrooveWriter.noteLabelPopupClick(\"snare\",\"cancel\");",
-   "text": "cancel"
+   "text": "Mute"
   }
  ],
  "kickLabelContextMenu": [
   {
    "id": null,
    "onclick": "myGrooveWriter.noteLabelPopupClick(\"kick\",\"all_off\");",
-   "text": "all Kicks Off"
+   "text": "All off"
   },
   {
    "id": null,
    "onclick": "myGrooveWriter.noteLabelPopupClick(\"kick\",\"all_on\");",
-   "text": "all Kicks On"
+   "text": "All on"
   },
   {
    "id": null,
    "onclick": "myGrooveWriter.noteLabelPopupClick(\"kick\",\"hh_foot_nums_on\");",
-   "text": "HH foot #'s On"
+   "text": "Hi-Hat foot on the beats"
   },
   {
    "id": null,
    "onclick": "myGrooveWriter.noteLabelPopupClick(\"kick\",\"hh_foot_ands_on\");",
-   "text": "HH foot &'s On"
+   "text": "Hi-Hat foot on the &s"
   },
   {
    "id": "mute_kick_menu_item",
    "onclick": "myGrooveWriter.noteLabelPopupClick(\"kick\",\"mute\");",
-   "text": "mute kick sound"
-  },
-  {
-   "id": null,
-   "onclick": "myGrooveWriter.noteLabelPopupClick(\"kick\",\"cancel\");",
-   "text": "cancel"
+   "text": "Mute"
   }
  ]
 }
