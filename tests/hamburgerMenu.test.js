@@ -13,6 +13,7 @@ function buildDom() {
         <input id="tuneTitle" value="Old title">
         <input id="tuneAuthor" value="">
         <input id="tuneComments" value="">
+        <input id="tuneExercise" value="">
         <select id="timeSigPopupTimeSigTop">${[2, 3, 4, 5, 6, 7]
           .map((n) => `<option value="${n}">${n}</option>`)
           .join('')}</select>
@@ -134,6 +135,15 @@ describe('Groove Setup dialog: choices are staged until Done', () => {
     reopen();
     expect(top().value).toBe('4');
     expect(subdivision().value).toBe('16');
+  });
+
+  it('the exercise number box keeps digits only, up to three, and Cancel puts it back', () => {
+    const box = document.getElementById('tuneExercise');
+    box.value = '4x5b67';
+    box.dispatchEvent(new Event('input', { bubbles: true }));
+    expect(box.value).toBe('456');
+    document.getElementById('grooveSetupModalCancel').click();
+    expect(box.value).toBe('');
   });
 
   it('tapping the backdrop does NOT close it: the user must choose Done or Cancel', () => {

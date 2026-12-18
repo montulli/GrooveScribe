@@ -24,6 +24,7 @@
 // GrooveUtils and the drum-notation / MIDI constants come from groove_utils.js.
 // Vendored libraries (Midi, MIDI, Pablo, ShareButton) remain window globals
 // provided by the classic <script> tags loaded before this module.
+import { cleanExerciseNumber } from './grooveData.js';
 import { GrooveUtils } from './groove_utils.js';
 import {
   constant_ABC_HH_Accent,
@@ -2181,6 +2182,7 @@ function GrooveWriter() {
     myGrooveData.title = document.getElementById('tuneTitle').value;
     myGrooveData.author = document.getElementById('tuneAuthor').value;
     myGrooveData.comments = document.getElementById('tuneComments').value;
+    myGrooveData.exerciseNumber = exerciseNumberFromField();
     myGrooveData.showLegend = document.getElementById('showLegend').checked;
     myGrooveData.swingPercent = root.myGrooveUtils.getSwing();
     myGrooveData.tempo = root.myGrooveUtils.getTempo();
@@ -2488,6 +2490,12 @@ function GrooveWriter() {
     }
   };
 
+  // the exercise number box (Groove Setup), as the sheet music and links take it: digits, up to three
+  function exerciseNumberFromField() {
+    var field = document.getElementById('tuneExercise');
+    return field ? cleanExerciseNumber(/** @type {HTMLInputElement} */ (field).value) : '';
+  }
+
   function generate_ABC(renderWidth) {
     var Sticking_Array = get_empty_note_array_in_32nds();
     var HH_Array = get_empty_note_array_in_32nds();
@@ -2514,6 +2522,7 @@ function GrooveWriter() {
     var tuneTitle = document.getElementById('tuneTitle').value;
     var tuneAuthor = document.getElementById('tuneAuthor').value;
     var tuneComments = document.getElementById('tuneComments').value;
+    var exerciseNumber = exerciseNumberFromField();
     var showLegend = document.getElementById('showLegend').checked;
     root.myGrooveUtils.isLegendVisable = showLegend;
 
@@ -2534,7 +2543,8 @@ function GrooveWriter() {
           false,
           class_num_beats_per_measure,
           class_note_value_per_measure,
-          renderWidth
+          renderWidth,
+          exerciseNumber
         );
         root.myGrooveUtils.note_mapping_array = [];
 
@@ -2587,7 +2597,8 @@ function GrooveWriter() {
           false,
           class_num_beats_per_measure,
           class_note_value_per_measure,
-          renderWidth
+          renderWidth,
+          exerciseNumber
         );
         root.myGrooveUtils.note_mapping_array = [];
 
@@ -2650,7 +2661,8 @@ function GrooveWriter() {
           true,
           class_num_beats_per_measure,
           class_note_value_per_measure,
-          renderWidth
+          renderWidth,
+          exerciseNumber
         );
         root.myGrooveUtils.note_mapping_array = [];
 
@@ -3024,6 +3036,8 @@ function GrooveWriter() {
     // usually the person writing), as are the tempo, swing, drum kit and metronome
     /** @type {HTMLInputElement} */ (document.getElementById('tuneTitle')).value = '';
     /** @type {HTMLInputElement} */ (document.getElementById('tuneComments')).value = '';
+    var exerciseField = /** @type {HTMLInputElement} */ (document.getElementById('tuneExercise'));
+    if (exerciseField) exerciseField.value = '';
     root.expandAuthoringViewWhenNecessary(class_notes_per_measure, class_number_of_measures);
     var empty = root.myGrooveUtils.GetEmptyGroove(
       class_notes_per_measure,
@@ -4107,6 +4121,9 @@ function GrooveWriter() {
     document.getElementById('tuneAuthor').value = myGrooveData.author;
 
     document.getElementById('tuneComments').value = myGrooveData.comments;
+
+    var exerciseField = /** @type {HTMLInputElement} */ (document.getElementById('tuneExercise'));
+    if (exerciseField) exerciseField.value = myGrooveData.exerciseNumber || '';
 
     root.myGrooveUtils.setTempo(myGrooveData.tempo);
 

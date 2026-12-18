@@ -80,11 +80,11 @@ describe('GrooveUtils ABC notation generation', () => {
         );
       // room for both: the title at the left, the author at the right of the same line
       let abc = header('Trading Fills in 4/4', 'Mike Johnston', 1162);
-      expect(abc).toContain('%%titleformat T-1 C1, P-1\n');
+      expect(abc).toContain('%%titleformat T-1 C1, P-1, A-1\n');
       expect(abc).toContain('sans-serif-Bold 24\n');
       // a phone held sideways (its music is 360px wide): the author moves to the comment's line
       abc = header('Trading Fills With the Ride', 'Mike Johnston', 480);
-      expect(abc).toContain('%%titleformat T-1, P-1 C1\n');
+      expect(abc).toContain('%%titleformat T-1, P-1 C1, A-1\n');
       // a title wider than the music is drawn smaller (here 15), and the author and comment with it
       abc = header(
         'A Very Long Exercise Title For Linear Sixteenth Note Fills',
@@ -140,13 +140,13 @@ describe('GrooveUtils ABC notation generation', () => {
           '%%leftmargin 0cm\n' +
           '%%rightmargin 0cm\n' +
           '%%topspace 10px\n' +
-          '%%titleformat T-1 C1, P-1\n' +
+          '%%titleformat T-1 C1, P-1, A-1\n' +
           '%%titlefont system-ui,-apple-system,BlinkMacSystemFont,Arial,sans-serif-Bold 24\n' +
           '%%composerfont system-ui,-apple-system,BlinkMacSystemFont,Arial,sans-serif;fill:#6e6e73 15\n' +
           '%%partsfont system-ui,-apple-system,BlinkMacSystemFont,Arial,sans-serif;fill:#6e6e73;font-size:15px 24\n' +
           '%%gchordfont serif 16\n' +
           '%%annotationfont calibri 16\n' +
-          '%%infofont calibri 16\n' +
+          '%%infofont system-ui,-apple-system,BlinkMacSystemFont,Arial,sans-serif;font-size:15px;--gs-exercise:1 30\n' +
           '%%textfont calibri 16\n' +
           '%%deco (. 0 a 5 1 1 "@-8,-3("\n' +
           '%%deco ). 0 a 5 1 1 "@4,-3)"\n' +
@@ -353,13 +353,13 @@ describe('GrooveUtils ABC notation generation', () => {
           '%%leftmargin 0cm\n' +
           '%%rightmargin 0cm\n' +
           '%%topspace 10px\n' +
-          '%%titleformat T-1 C1, P-1\n' +
+          '%%titleformat T-1 C1, P-1, A-1\n' +
           '%%titlefont system-ui,-apple-system,BlinkMacSystemFont,Arial,sans-serif-Bold 24\n' +
           '%%composerfont system-ui,-apple-system,BlinkMacSystemFont,Arial,sans-serif;fill:#6e6e73 15\n' +
           '%%partsfont system-ui,-apple-system,BlinkMacSystemFont,Arial,sans-serif;fill:#6e6e73;font-size:15px 24\n' +
           '%%gchordfont serif 16\n' +
           '%%annotationfont calibri 16\n' +
-          '%%infofont calibri 16\n' +
+          '%%infofont system-ui,-apple-system,BlinkMacSystemFont,Arial,sans-serif;font-size:15px;--gs-exercise:1 30\n' +
           '%%textfont calibri 16\n' +
           '%%deco (. 0 a 5 1 1 "@-8,-3("\n' +
           '%%deco ). 0 a 5 1 1 "@4,-3)"\n' +

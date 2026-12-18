@@ -301,6 +301,12 @@ Entry/support: `main.js` (index.html bootstrap, wires `window.myGrooveWriter` et
   by the title's size). abc2svg can't measure text, so widths are guessed from the letters: when the title and the
   author won't share a line, the author goes on the comment's line; a title wider than the music shrinks to fit, the
   author and the comment with it.
+- **The exercise number** (Groove Setup's Exercise number box, `#tuneExercise`: digits, up to three,
+  `cleanExerciseNumber` in `grooveData.js`; `grooveData.exerciseNumber`; links `&Exercise=3`, left out when empty):
+  white on a solid black circle under the comment (a pill for three digits; Mike's pick). abc2svg writes it as the A:
+  field on a row of its own (`%%titleformat ..., A-1`, spaced by `%%infofont`, whose CSS carries `--gs-exercise`), and
+  `drawExerciseNumber` (abcNotation.js, called by `GrooveUtils.renderABCtoSVG`, so screen, print, downloads and the
+  embed player all have it) swaps that text for the circle. Templates clear it, with the title and comment.
 - **The bottom action row** (`#bottomActionRow`, under the note grid) is evenly spaced: Toms, Stickings, Download,
   Print, Share, then a dimmer Clear all (`.bottomActionDanger`), last, so it is hard to hit by accident.
 - **Measures that don't fit side by side wrap** one under another in the note grid (`#musicalInput` is

@@ -369,6 +369,10 @@ div.navMenu li {
 .navModalClear:hover {
   color: var(--gray-13);
 }
+/* a box for a few characters (the exercise number) */
+.navModalInputShort {
+  max-width: 120px;
+}
 /* nothing to clear */
 .navModalInputWrap.empty .navModalClear {
   display: none;

@@ -715,6 +715,51 @@ const HEADER_AUTHOR_SIZE = 15;
 const HEADER_COMMENT_SIZE = 15;
 const HEADER_LETTER_WIDTH = 0.55; // a generous average letter width, in font sizes
 const HEADER_GAP = 40; // the least room between the title and the author
+const EXERCISE_MARK = '--gs-exercise'; // marks the exercise number's font in the SVG's CSS
+const EXERCISE_RADIUS = 13; // the circle round the number (a pill for three digits)
+
+/**
+ * Draws the exercise number (Mike's design) as white on a solid black circle, under the comment:
+ * abc2svg writes it as plain text (the A: field, see get_top_ABC_BoilerPlate), found here by its
+ * font's mark. Three digits get a pill instead of a circle. An SVG without one comes back as it is.
+ * @param {string} svg abc2svg's output
+ * @returns {string}
+ */
+export function drawExerciseNumber(svg) {
+  var font = svg.match(new RegExp('\\.(f\\d+_\\d+) \\{[^}]*' + EXERCISE_MARK));
+  if (!font) return svg;
+  var text = new RegExp(
+    '<text class="' + font[1] + '" x="([-\\d.]+)" y="([-\\d.]+)"[^>]*>(\\d+)</text>'
+  );
+  return svg.replace(text, function (all, x, y, number) {
+    var r = EXERCISE_RADIUS;
+    var width = number.length > 2 ? number.length * 9 + 14 : 2 * r;
+    var cx = Number(x) + width / 2;
+    var cy = Number(y) - 5; // the middle of a 15px number on its baseline
+    return (
+      '<rect class="fill" x="' +
+      x +
+      '" y="' +
+      (cy - r) +
+      '" width="' +
+      width +
+      '" height="' +
+      2 * r +
+      '" rx="' +
+      r +
+      '"></rect>\n' +
+      '<text x="' +
+      cx +
+      '" y="' +
+      y +
+      '" text-anchor="middle" style="font:bold 15px ' +
+      HEADER_FONT +
+      ';fill:white">' +
+      number +
+      '</text>'
+    );
+  });
+}
 
 export function get_top_ABC_BoilerPlate(
   gu,
@@ -727,7 +772,8 @@ export function get_top_ABC_BoilerPlate(
   kick_stems_up,
   timeSigTop,
   timeSigBottom,
-  renderWidth
+  renderWidth,
+  exerciseNumber = ''
 ) {
   // boiler plate
   var fullABC = '%abc\n%%fullsvg _' + gu.grooveUtilsUniqueIndex + '\nX:6\n';
@@ -779,7 +825,8 @@ export function get_top_ABC_BoilerPlate(
     '%%topspace 10px\n' +
     // the title block (Mike's design): a bold title at the left, the author at the right on its
     // line, in grey, and the comment under the title in grey; in the device's own font
-    (authorFits ? '%%titleformat T-1 C1, P-1\n' : '%%titleformat T-1, P-1 C1\n') +
+    // the exercise number (A:, abc2svg's "area" field) gets a row of its own under the comment
+    (authorFits ? '%%titleformat T-1 C1, P-1, A-1\n' : '%%titleformat T-1, P-1 C1, A-1\n') +
     '%%titlefont ' +
     HEADER_FONT +
     '-Bold ' +
@@ -805,7 +852,13 @@ export function get_top_ABC_BoilerPlate(
     '\n' +
     '%%gchordfont serif 16\n' +
     '%%annotationfont calibri 16\n' +
-    '%%infofont calibri 16\n' +
+    // the exercise number: its row spaced for the circle drawn round it (drawExerciseNumber), the
+    // number itself at 15; the custom property marks its text for drawExerciseNumber to find
+    '%%infofont ' +
+    HEADER_FONT +
+    ';font-size:15px;' +
+    EXERCISE_MARK +
+    ':1 30\n' +
     '%%textfont calibri 16\n' +
     '%%deco (. 0 a 5 1 1 "@-8,-3("\n' +
     '%%deco ). 0 a 5 1 1 "@4,-3)"\n' +
@@ -835,6 +888,11 @@ export function get_top_ABC_BoilerPlate(
   if (tuneComments !== '') {
     fullABC += 'P: ' + tuneComments + '\n';
     fullABC += '%%musicspace 20px\n'; // add some more space
+  }
+
+  if (exerciseNumber !== '') {
+    fullABC += 'A: ' + exerciseNumber + '\n';
+    if (tuneAuthor === '' && tuneComments === '') fullABC += '%%musicspace 20px\n'; // as they add
   }
 
   // the K ends the header;
@@ -1008,7 +1066,8 @@ export function createABCFromGrooveData(gu, myGrooveData, renderWidth) {
     myGrooveData.kickStemsUp,
     myGrooveData.numBeats,
     myGrooveData.noteValue,
-    renderWidth
+    renderWidth,
+    myGrooveData.exerciseNumber
   );
 
   fullABC += gu.create_ABC_from_snare_HH_kick_arrays(

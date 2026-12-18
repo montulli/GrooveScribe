@@ -407,6 +407,11 @@
 					<label class="navModalLabel" for="tuneComments">Comment</label>
 					<span class="navModalInputWrap"><input class="sheetMusicInputField" id="tuneComments" type="text"><button type="button" class="navModalClear" aria-label="Clear comment"><i class="fa fa-times-circle"></i></button></span>
 				</div>
+				<!-- shown circled under the comment (js/abcNotation.js, drawExerciseNumber) -->
+				<div class="navModalRow navModalRowStacked">
+					<label class="navModalLabel" for="tuneExercise">Exercise number</label>
+					<span class="navModalInputWrap navModalInputShort"><input class="sheetMusicInputField" id="tuneExercise" type="text" inputmode="numeric" maxlength="3" autocomplete="off"><button type="button" class="navModalClear" aria-label="Clear exercise number"><i class="fa fa-times-circle"></i></button></span>
+				</div>
 				<div class="navModalButtons">
 					<button type="button" id="grooveSetupModalCancel" class="navModalCancel">Cancel</button>
 					<button type="button" id="grooveSetupModalDone" class="navModalDone">Done</button>
