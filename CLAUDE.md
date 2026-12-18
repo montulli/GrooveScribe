@@ -337,14 +337,16 @@ Entry/support: `main.js` (index.html bootstrap, wires `window.myGrooveWriter` et
   metronome drawn for GrooveScribe as an inline SVG, Mike's pick; not on phones, where the sidebar hides: Mike's choice), as tall as the
   click buttons (38px). It is a button (`GrooveWriter.metronomeIconClick`): with no click a tap turns on the 1/4
   click, with any click a tap turns it off; it is lit (blue, `.clickOn`) while there is a click. There is no OFF button (Mike's choice): 1/4, 1/8 and 1/16 turn the click on, and a tap
-  on the lit one turns it off (`GrooveWriter.metronomeButtonClick`); with no click none is lit. They share one slim
+  on the lit one turns it off (`GrooveWriter.metronomeButtonClick`); with no click none is lit. They sit in one pill
+  (`#clickPill`, Mike's design: a dark track, the chosen one blue, a thin line between two unchosen ones; its buttons
+  lose 3px of padding above and below, so it is as tall as the round buttons). They share one slim
   width ("1/16", 1.8em, plus 12px a side); the drum kits (Pop, Jazz, Rock, Pad; Standard was renamed Pop) share
   theirs ("Rock", 2.6em, plus 16px a side). The click options button is a round gear (Mike's pick over the word
   Options: an inline SVG drawn with the metronome icon's thin lines, `.gearIcon`; class `Round`, shared with the
-  full-screen button), lit blue, ring and all, while any of its options is on (`.selected`). Every button there, the round ones included,
+  full-screen button, which comes before it), lit blue, ring and all, while any of its options is on (`.selected`). Every button there, the round ones included,
   is one height (line-height 1.2; the outlines are inset shadows, not borders). On computers (sidebar showing)
   `playerAlign.js` lines the two bars up (Mike's design): the metronome icon ends where the time's digits (0:00)
-  end, 1/4 starts 16px after the time's box, and BPM and SWING start under 1/4.
+  end, the pill starts 16px after the time's box, and BPM and SWING start under it.
 - **The bottom action row** (`#bottomActionRow`, under the note grid) is evenly spaced: Toms, Stickings, Download,
   Print, Share, then a dimmer Clear all (`.bottomActionDanger`), last, so it is hard to hit by accident.
 - **Measures that don't fit side by side wrap** one under another in the note grid (`#musicalInput` is

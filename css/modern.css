@@ -166,6 +166,43 @@ html {
   background: transparent;
   box-shadow: inset 0 0 0 1.5px var(--ml-accent);
 }
+/* the click choices in one pill (Mike's design): a dark track, 3px round them, and the chosen one blue. The
+ * buttons inside lose those 3px from their own padding above and below, so the pill is exactly as tall as the
+ * round buttons beside it; a thin line parts two choices that aren't chosen. */
+#clickPill {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--ml-control);
+}
+#metronomeContainer #clickPill .metronomeButton {
+  position: relative;
+  padding-top: 7px;
+  padding-bottom: 7px;
+  border-radius: 999px;
+  background: transparent;
+}
+#metronomeContainer #clickPill .metronomeButton:hover {
+  background: var(--ml-control-hover);
+}
+#metronomeContainer #clickPill .metronomeButton.buttonSelected {
+  background: var(--ml-accent);
+  color: var(--ml-paper);
+  box-shadow: none;
+}
+#clickPill .metronomeButton + .metronomeButton::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 25%;
+  height: 50%;
+  border-left: 1px solid var(--ml-border-strong);
+}
+#clickPill .metronomeButton.buttonSelected::before,
+#clickPill .buttonSelected + .metronomeButton::before {
+  display: none;
+}
 /* 1/4, 1/8 and 1/16 share one width: the widest, "1/16" (1.8em), plus slim side padding (12px). The drum
  * kits (Pop, Jazz, Rock, Pad) share theirs: "Rock" (2.6em) plus 16px a side. */
 #metronome4ths,
@@ -1469,6 +1506,10 @@ div.navMenu li.grooveListHeaderLI {
     font-size: 13px;
     border-radius: 10px;
   }
+  #metronomeContainer #clickPill .metronomeButton {
+    padding-top: 4px;
+    padding-bottom: 4px;
+  }
   #metronome4ths,
   #metronome8ths,
   #metronome16ths {
@@ -1785,6 +1826,10 @@ div.navMenu li.grooveListHeaderLI {
     font-size: 13px;
     border-radius: 9px;
   }
+  #metronomeContainer #clickPill .metronomeButton {
+    padding-top: 2px;
+    padding-bottom: 2px;
+  }
   #metronome4ths,
   #metronome8ths,
   #metronome16ths {
@@ -1894,6 +1939,10 @@ div.navMenu li.grooveListHeaderLI {
     font-size: 12px;
     border-radius: 8px;
   }
+  #metronomeContainer #clickPill .metronomeButton {
+    padding-top: 3px;
+    padding-bottom: 3px;
+  }
   #metronome4ths,
   #metronome8ths,
   #metronome16ths {
@@ -1924,6 +1973,10 @@ div.navMenu li.grooveListHeaderLI {
   }
   #metronomeContainer .metronomeButton {
     padding: 6px 5px;
+  }
+  #metronomeContainer #clickPill .metronomeButton {
+    padding-top: 3px;
+    padding-bottom: 3px;
   }
   #metronome4ths,
   #metronome8ths,

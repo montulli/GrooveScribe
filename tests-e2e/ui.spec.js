@@ -1824,7 +1824,7 @@ test.describe('top bar layout', () => {
 });
 
 test.describe('player bar lines up with the top bar', () => {
-  test('BPM and SWING start under OFF, and the sliders end under the menu button', async ({
+  test('BPM and SWING start under the click pill, and the sliders end under the menu button', async ({
     page,
   }) => {
     for (const width of [1920, 1440, 1280, 1150, 1000]) {
@@ -1836,7 +1836,7 @@ test.describe('player bar lines up with the top bar', () => {
       const m = await page.evaluate(() => {
         const r = (s) => document.querySelector(s).getBoundingClientRect();
         return {
-          off: Math.round(r('#metronome4ths').left), // the CLICK group's first button
+          off: Math.round(r('#clickPill').left), // the click choices' pill (1/4 · 1/8 · 1/16)
           timeEnd: Math.round(r('#midiPlayer .MIDIPlayTime').right),
           icon: Math.round(r('#metronomeLabel').right),
           digitsEnd: (() => {
@@ -1851,10 +1851,10 @@ test.describe('player bar lines up with the top bar', () => {
           swingEnd: Math.round(r('#midiPlayer .swingInput').right),
         };
       });
-      // under 1/4 where there is room, else 16px after the time (0:00), never over it
+      // under the pill where there is room, else 16px after the time (0:00), never over it
       expect(m.bpm, `at ${width}px`).toBe(Math.max(m.off, m.timeEnd + 16));
       expect(m.swing, `at ${width}px`).toBe(m.bpm);
-      // and the top bar lines up with it: the metronome icon ends where the time's digits end, 1/4 at BPM
+      // and the top bar lines up with it: the metronome icon ends where the time's digits end, the pill at BPM
       expect(Math.abs(m.icon - m.digitsEnd), `at ${width}px`).toBeLessThanOrEqual(1);
       expect(m.off, `at ${width}px`).toBe(m.bpm);
       expect(m.bpm, `at ${width}px`).toBeGreaterThan(m.timeEnd);

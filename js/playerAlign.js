@@ -12,11 +12,14 @@ function box(el) {
 
 export function initPlayerAlign() {
   var sidebar = document.getElementById('divisionSidebar');
-  var off = document.getElementById('metronome4ths');
+  // the click choices' pill (1/4 · 1/8 · 1/16), whose left edge lines up with BPM
+  var off = document.getElementById('clickPill') || document.getElementById('metronome4ths');
   var menu = document.getElementById('hamburgerButton');
   if (!sidebar || !off) return;
 
-  var clickGroup = /** @type {HTMLElement} */ (off.parentElement);
+  var clickGroup = /** @type {HTMLElement} */ (
+    document.getElementById('metronomeContainer') || off.parentElement
+  );
   var icon = document.getElementById('metronomeLabel');
 
   // the right edge of the time's digits (its box is wider, to hold 10:00)
