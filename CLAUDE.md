@@ -85,7 +85,8 @@ Lou Montulli (`montulli`) owns the repository, reviews and merges.
   under the names `build_kit.py` expects, and `python3 soundfont/NewDrumSamples/build_kit.py <kit> "<folder>"` rebuilds
   the kit. Level by loudness: keep a kit's normal stroke where it was (`GAIN_DB` per kit), keep the balance he
   recorded between strokes, nothing over full scale, and per-sound tweaks he asks for in `EXTRA_DB` with a comment.
-  Check that only the intended sounds changed, run the drum kit tests, and send him a short MP3 demo.
+  Check that only the intended sounds changed, run the drum kit tests, and send him a short MP3 demo. The Rock kit's cross stick is the Pop (Standard) kit's
+  sample (Mike's choice; `SKIP` in build_kit.py keeps a rebuild from replacing it).
 - **Keep it shippable:** run the verify loop, commit and push to `feature/mike_design_ideas` after each change he
   approves (he likes to try things right away), and undo with a revert commit, not a force push.
 

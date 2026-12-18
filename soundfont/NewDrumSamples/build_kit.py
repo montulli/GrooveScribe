@@ -29,7 +29,9 @@ EXTRA_DB = {'jazz': {
 }, 'pad': {
     'Pad Cross Stick': -3.0,  # Mike: 3 dB down (it was recorded about as loud as the accent)
 }}
-SKIP = {}  # e.g. {'rock': {'Crash': 'why'}}: recordings left out for now (their notes keep what they have)
+SKIP = {  # recordings left out (their notes keep what they have)
+    'rock': {'Snare Cross Stick': "Mike: the Rock kit uses the Pop (Standard) kit's cross stick"},
+}
 NOTES = {  # recording -> soundfont note (the notes GrooveScribe plays; the metronome is never replaced)
     'Kick': 'B1', 'Snare Normal': 'D2', 'Snare Accent': 'Bb0', 'Snare Ghost': 'A0',
     'Snare Cross Stick': 'Db2', 'Snare Buzz': 'Ab7', 'Snare Flam': 'B7',
