@@ -1099,6 +1099,7 @@ function GrooveWriter() {
           );
         } else {
           class_metronome_auto_speed_up_active = true;
+          root.restartAutoSpeedUp(); // turned on again: a new climb from the tempo now
           addOrRemoveKeywordFromClassById(
             'metronomeOptionsContextMenuSpeedUp',
             'menuChecked',
@@ -3376,9 +3377,17 @@ function GrooveWriter() {
   // called right before the midi reloads for the next replay
   // set the new tempo based on the delta required for the time interval
   var class_our_midi_start_time = null;
-  var class_our_midi_start_tempo = 0;
+  var class_our_midi_start_tempo = 0; // the tempo the climb started from: the goal is this + the amount
   var class_our_last_midi_tempo_increase_time = null;
   var class_our_last_midi_tempo_increase_remainder = 0;
+  // what the climb last left the tempo at, and the settings it climbed with: the climb (and its goal)
+  // carries on through a pause or a replay, and starts afresh only when the tempo was changed by hand,
+  // the settings changed, or Auto speed up was turned on again (Mike: once at the goal, it stays there)
+  var class_speed_up_last_tempo = null;
+  var class_speed_up_settings = '';
+  root.restartAutoSpeedUp = function () {
+    class_speed_up_last_tempo = null;
+  };
   root.metronomeAutoSpeedUpTempoUpdate = function () {
     var totalTempoIncreaseAmount = 1;
     if (document.getElementById('metronomeAutoSpeedupTempoIncreaseAmount'))
@@ -3403,14 +3412,24 @@ function GrooveWriter() {
 
     var curTempo = root.myGrooveUtils.getTempo();
 
+    // a fresh climb (and goal) from here: the first time, after a change by hand or of the settings
+    var settings =
+      totalTempoIncreaseAmount + '/' + tempoIncreaseInterval + '/' + keepIncreasingForever;
+    if (class_speed_up_last_tempo !== curTempo || class_speed_up_settings !== settings) {
+      class_our_midi_start_tempo = curTempo;
+      class_speed_up_settings = settings;
+    }
+
     var midiStartTime = root.myGrooveUtils.getMidiStartTime();
     if (class_our_midi_start_time != midiStartTime) {
+      // play was pressed (a start, or a resume after a pause): the timing starts again, the goal stays
       class_our_midi_start_time = midiStartTime;
       class_our_last_midi_tempo_increase_remainder = 0;
       class_our_last_midi_tempo_increase_time = new Date(0);
-      class_our_midi_start_tempo = curTempo;
+      class_speed_up_last_tempo = curTempo;
     } else if (!keepIncreasingForever) {
       if (curTempo >= class_our_midi_start_tempo + totalTempoIncreaseAmount) {
+        class_speed_up_last_tempo = curTempo;
         return; // don't increase any more after we have gone up the total amount
       }
     }
@@ -3435,7 +3454,11 @@ function GrooveWriter() {
       }
     }
 
+    // never past the BPM slider's top (300), even when it keeps increasing
+    if (curTempo + tempoDiffInt > 300) tempoDiffInt = 300 - curTempo;
+
     if (tempoDiffInt > 0) root.myGrooveUtils.setTempo(root.myGrooveUtils.getTempo() + tempoDiffInt);
+    class_speed_up_last_tempo = root.myGrooveUtils.getTempo();
   };
 
   // takes a string of notes encoded in a serialized string and sets the notes on or off

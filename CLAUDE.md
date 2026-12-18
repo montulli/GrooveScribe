@@ -318,6 +318,11 @@ Entry/support: `main.js` (index.html bootstrap, wires `window.myGrooveWriter` et
   field on a row of its own (`%%titleformat ..., A-1`, spaced by `%%infofont`, whose CSS carries `--gs-exercise`), and
   `drawExerciseNumber` (abcNotation.js, called by `GrooveUtils.renderABCtoSVG`, so screen, print, downloads and the
   embed player all have it) swaps that text for the circle. Templates clear it, with the title and comment.
+- **Auto Speed Up (editor):** the tempo climbs by the amount over the interval to a goal (start + amount) and holds
+  it (Mike: 80 to 90 over 2 minutes stays at 90); "Keep increasing after reaching the goal" (unticked by default)
+  climbs on, up to 300. The goal survives a pause or a replay; a tempo change by hand, new settings or turning it
+  on again (`restartAutoSpeedUp`) start a new climb (`metronomeAutoSpeedUpTempoUpdate` in groove_writer.js). The
+  embed player's Auto Speed Up still only keeps increasing.
 - **The top bar's buttons:** in place of the word CLICK, a metronome icon (`#metronomeLabel`, an old-school pyramid
   metronome drawn for GrooveScribe as an inline SVG, Mike's pick; not on phones, where the sidebar hides: Mike's choice), as tall as the
   click buttons (38px). There is no OFF button (Mike's choice): 1/4, 1/8 and 1/16 turn the click on, and a tap

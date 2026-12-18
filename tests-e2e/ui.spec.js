@@ -767,12 +767,13 @@ test.describe('metronome options', () => {
     test('Cancel restores the settings and turns Auto speed up back off', async ({ page }) => {
       await open(page);
       await setAmount(page, 30);
-      await page.uncheck('#metronomeAutoSpeedUpKeepGoingForever');
+      await page.check('#metronomeAutoSpeedUpKeepGoingForever');
       await page.click('#metronomeAutoSpeedupConfiguration .navModalCancel');
 
       await expect(page.locator('#metronomeAutoSpeedupConfiguration')).toBeHidden();
       expect(await page.inputValue('#metronomeAutoSpeedupTempoIncreaseAmount')).toBe('5');
-      await expect(page.locator('#metronomeAutoSpeedUpKeepGoingForever')).toBeChecked();
+      // stopping at the goal is the default (Mike), and Cancel puts it back
+      await expect(page.locator('#metronomeAutoSpeedUpKeepGoingForever')).not.toBeChecked();
       await expect(page.locator('#metronomeOptionsContextMenuSpeedUp')).not.toHaveClass(
         /menuChecked/
       );
