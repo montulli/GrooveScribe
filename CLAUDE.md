@@ -74,6 +74,11 @@ Lou Montulli (`montulli`) owns the repository, reviews and merges.
 - **Design changes:** show PNG mock-ups first (screenshots of the real page, laptop and an iPhone held sideways),
   2-3 options with a recommendation, then build the one he picks. He often fine-tunes in small steps afterwards.
   Designs are his own: never copy another app's look.
+- **Label every picture:** each PNG shown to Mike (mock-ups, screenshots, before / after, downloads) carries the
+  device in a strip across its top, burned into the image: "iPhone (sideways)", "Laptop", "iPad", "Desktop" (with
+  the option or "Before" / "After" where it helps), so he knows what he is looking at even when he saves or
+  forwards it. A crop of one part (a dialog, the sidebar) still names the device it was taken on.
+  `python3 scripts/label-png.py in.png out.png "Laptop"` adds the strip.
 - **Talking to him:** plain language, no jargon or code; say what he'll see or hear, and how to check it. Ask one clear
   question when a choice is his. Finished screenshots or audio demos are welcome.
 - **Drum recordings:** he uploads WAVs (often as `... - Side 1.wav`); they go in `soundfont/NewDrumSamples/<Kit> WAV/`
