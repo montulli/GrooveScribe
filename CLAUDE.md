@@ -318,12 +318,14 @@ Entry/support: `main.js` (index.html bootstrap, wires `window.myGrooveWriter` et
   field on a row of its own (`%%titleformat ..., A-1`, spaced by `%%infofont`, whose CSS carries `--gs-exercise`), and
   `drawExerciseNumber` (abcNotation.js, called by `GrooveUtils.renderABCtoSVG`, so screen, print, downloads and the
   embed player all have it) swaps that text for the circle. Templates clear it, with the title and comment.
-- **The top bar's buttons:** CLICK has no OFF button (Mike's choice): 1/4, 1/8 and 1/16 turn the click on, and a tap
+- **The top bar's buttons:** in place of the word CLICK, a metronome icon (`#metronomeLabel`, an old-school pyramid
+  metronome drawn for GrooveScribe as an inline SVG, Mike's pick; shown on phones too), as tall as the click buttons
+  at every screen size (set beside each size's button padding in modern.css). There is no OFF button (Mike's choice): 1/4, 1/8 and 1/16 turn the click on, and a tap
   on the lit one turns it off (`GrooveWriter.metronomeButtonClick`); with no click none is lit. They share one slim
   width ("1/16", 1.8em, plus 12px a side); the drum kits (Pop, Jazz, Rock, Pad; Standard was renamed Pop) share
   theirs ("Rock", 2.6em, plus 16px a side). Every button there, Options and the round full-screen button included,
   is one height (line-height 1.2; the outlines are inset shadows, not borders). `playerAlign.js` lines BPM and SWING
-  up under 1/4.
+  up under 1/4 where there is room, never closer than 16px after the time (0:00).
 - **The bottom action row** (`#bottomActionRow`, under the note grid) is evenly spaced: Toms, Stickings, Download,
   Print, Share, then a dimmer Clear all (`.bottomActionDanger`), last, so it is hard to hit by accident.
 - **Measures that don't fit side by side wrap** one under another in the note grid (`#musicalInput` is

@@ -77,14 +77,19 @@ html {
   align-items: center;
   gap: 8px;
 }
+/* the metronome icon where the word CLICK was (index.html) */
 #metronomeLabel {
+  display: inline-flex;
+  align-items: center;
   height: auto;
-  margin: 0 6px 0 0;
+  margin: 0 4px 0 0;
   color: var(--ml-text);
-  font-size: 13px;
-  font-weight: 600;
-  letter-spacing: 1px;
-  text-transform: uppercase;
+}
+/* as tall as the click buttons: their 1.2 line of text plus the padding above and below (15px text, 10px
+ * padding here: 38px; each screen size below sets its own), the frame drawn tight to the metronome (16 x 20) */
+#metronomeLabel .metronomeIcon {
+  height: 38px;
+  width: 30.4px;
 }
 #metronomeContainer .metronomeButton {
   /* the paddings: the click choices' shared width and the round full-screen button are built from them
@@ -1430,8 +1435,9 @@ div.navMenu li.grooveListHeaderLI {
     width: auto;
     height: 34px;
   }
+  /* the metronome icon stays (it is small), a little closer */
   #metronomeLabel {
-    display: none;
+    margin-right: 2px;
   }
   #metronomeContainer {
     gap: 4px;
@@ -1448,6 +1454,10 @@ div.navMenu li.grooveListHeaderLI {
   }
   #metronomeContainer .metronomeButton.Options.CountScreen {
     width: calc(1.2em + 14px);
+  }
+  #metronomeLabel .metronomeIcon {
+    height: 29.6px;
+    width: 23.68px;
   }
   #metronomeContainer .metronomeButton.Options {
     padding: 7px 12px;
@@ -1761,6 +1771,10 @@ div.navMenu li.grooveListHeaderLI {
   #metronomeContainer .metronomeButton.Options.CountScreen {
     width: calc(1.2em + 10px);
   }
+  #metronomeLabel .metronomeIcon {
+    height: 25.6px;
+    width: 20.48px;
+  }
   #metronomeContainer .metronomeButton.Options {
     padding: 5px 10px;
   }
@@ -1870,6 +1884,10 @@ div.navMenu li.grooveListHeaderLI {
   #metronomeContainer .metronomeButton.Options.CountScreen {
     width: calc(1.2em + 12px);
   }
+  #metronomeLabel .metronomeIcon {
+    height: 26.4px;
+    width: 21.12px;
+  }
   #metronomeContainer .metronomeButton.Options {
     padding: 6px 8px;
   }
@@ -1900,6 +1918,10 @@ div.navMenu li.grooveListHeaderLI {
   }
   #metronomeContainer .metronomeButton.Options.CountScreen {
     width: calc(1.2em + 12px);
+  }
+  #metronomeLabel .metronomeIcon {
+    height: 26.4px;
+    width: 21.12px;
   }
   #metronomeContainer .metronomeButton.Options {
     padding: 6px 6px;

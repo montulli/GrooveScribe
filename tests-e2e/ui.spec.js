@@ -1787,6 +1787,7 @@ test.describe('player bar lines up with the top bar', () => {
         const r = (s) => document.querySelector(s).getBoundingClientRect();
         return {
           off: Math.round(r('#metronome4ths').left), // the CLICK group's first button
+          timeEnd: Math.round(r('#midiPlayer .MIDIPlayTime').right),
           menu: Math.round(r('#hamburgerButton').right),
           bpm: Math.round(r('#midiPlayer .tempoLabel').left),
           swing: Math.round(r('#midiPlayer .swingLabel').left),
@@ -1794,8 +1795,10 @@ test.describe('player bar lines up with the top bar', () => {
           swingEnd: Math.round(r('#midiPlayer .swingInput').right),
         };
       });
-      expect(m.bpm, `at ${width}px`).toBe(m.off);
-      expect(m.swing, `at ${width}px`).toBe(m.off);
+      // under 1/4 where there is room, else 16px after the time (0:00), never over it
+      expect(m.bpm, `at ${width}px`).toBe(Math.max(m.off, m.timeEnd + 16));
+      expect(m.swing, `at ${width}px`).toBe(m.bpm);
+      expect(m.bpm, `at ${width}px`).toBeGreaterThan(m.timeEnd);
       expect(Math.abs(m.tempoEnd - m.menu), `at ${width}px`).toBeLessThanOrEqual(1);
       expect(Math.abs(m.swingEnd - m.menu), `at ${width}px`).toBeLessThanOrEqual(1);
     }
