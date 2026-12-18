@@ -1159,9 +1159,10 @@ div.navMenu li.grooveListHeaderLI {
   color: var(--ml-text);
   font-family: 'Montserrat', 'Lato', 'Segoe UI', Roboto, sans-serif;
 }
+/* the golden ratio over the 14px labels (14 x 1.618 = 23), as the sheet music's title is over its details */
 .navModalTitle {
   margin-bottom: 16px;
-  font-size: 20px;
+  font-size: 23px;
   font-weight: 600;
   text-align: left;
 }
