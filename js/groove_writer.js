@@ -2760,47 +2760,68 @@ function GrooveWriter() {
     root.myGrooveUtils.abcNoteNumCurrentlyHighlighted = -1;
   };
 
-  // Render an SVG that is good for download.
-  // Constant size at 2000x200
+  /**
+   * The sheet music as one picture for download: abc2svg draws each line of music (the title
+   * with the first) as its own <svg>, so they are stacked, top to bottom, in one <svg> of the
+   * given width, each scaled to it whole, as they show on the page.
+   * @param {string} svgText abc2svg's output: one or more <svg> elements
+   * @param {number} width the picture's width in pixels
+   * @returns {string}
+   */
+  function stackSVGLines(svgText, width) {
+    var lines = svgText.split('</svg>');
+    var top = 0;
+    var inner = '';
+    // the split leaves whatever follows the last </svg> (nothing) as its last part
+    for (var i = 0; i < lines.length - 1; i++) {
+      var openTag = lines[i].match(/<svg[^>]*>/);
+      var viewBox = openTag && openTag[0].match(/viewBox="([^"]*)"/);
+      if (!viewBox) continue;
+      var box = viewBox[1]
+        .trim()
+        .split(/[\s,]+/)
+        .map(Number);
+      var height = Math.round((width * box[3]) / box[2]);
+      var placed = openTag[0]
+        .replace(/\s(x|y|width|height)="[^"]*"/g, '')
+        .replace(
+          '<svg',
+          '<svg x="0" y="' + top + '" width="' + width + '" height="' + height + '"'
+        );
+      inner += lines[i].replace(openTag[0], placed) + '</svg>\n';
+      top += height;
+    }
+    return (
+      '<svg xmlns="http://www.w3.org/2000/svg" version="1.1" xmlns:xlink="http://www.w3.org/1999/xlink"' +
+      ' width="' +
+      width +
+      'px" height="' +
+      top +
+      'px" viewBox="0 0 ' +
+      width +
+      ' ' +
+      top +
+      '">\n' +
+      inner +
+      '</svg>'
+    );
+  }
+
+  // The sheet music as one picture, 2000px wide, to download as an SVG or PNG file.
   function downloadImages(imageType) {
     var abc_source = generate_ABC(800);
     var svg_obj = root.myGrooveUtils.renderABCtoSVG(abc_source);
-    var filename;
     var tune_title = document.getElementById('tuneTitle').value;
+    var filename = (tune_title.length == 0 ? 'notation' : tune_title) + '.' + imageType;
 
-    if (tune_title.length == 0) {
-      filename = 'notation.';
-    } else {
-      filename = tune_title;
-    }
-    filename += imageType;
-
-    var svg_images = svg_obj.svg.split('</svg>');
-    // that split should always create at least 2 since it will match that </svg> if there is only one
-    // since the split creates an extra one reduce the length by 1
-    for (var i = 0; i < svg_images.length - 1; i++) {
-      var myPablo = Pablo(svg_images[i] + '</svg>');
-      var width = parseFloat(myPablo.attr('width'));
-      var height = parseFloat(myPablo.attr('height'));
-      var imageRatio = height / width;
-      var newWidth = 2000;
-      var newHeight = Math.round(newWidth * imageRatio);
-      var newBoxWidth = Math.round(newWidth * 0.8);
-      var newBoxHeight = Math.round(newHeight * 0.8);
-      myPablo.attr('width', newWidth + 'px');
-      myPablo.attr('height', newHeight + 'px');
-      myPablo.attr('viewBox', '0 0 ' + newBoxWidth + ' ' + newBoxHeight);
-      myPablo.children('g').attr('transform', 'scale(2)');
-
-      myPablo.download(imageType, filename, function (result) {
-        if (result.error) {
-          showMessage(
-            'Download PNG images',
-            'An error occurred when trying to convert the sheet music to a PNG file.'
-          );
-        }
-      });
-    }
+    Pablo(stackSVGLines(svg_obj.svg, 2000)).download(imageType, filename, function (result) {
+      if (result.error) {
+        showMessage(
+          'Download PNG images',
+          'An error occurred when trying to convert the sheet music to a PNG file.'
+        );
+      }
+    });
   }
 
   root.PNGSaveAs = function () {

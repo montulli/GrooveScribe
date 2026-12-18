@@ -438,15 +438,36 @@ describe('GrooveWriter url-export (js/groove_writer.js)', () => {
 
       expect(PabloFn).toHaveBeenCalledTimes(1);
       expect(PabloFn.lastArg).toContain('<svg');
-      // Quirk (observed): the filename is `tune_title + imageType` with NO
-      // separator when a title is set (so "MyTune" + "svg" = "MyTunesvg"),
-      // unlike the untitled-case default "notation." (which already has a
-      // trailing dot baked in).
       expect(PabloFn.lastChain.download).toHaveBeenCalledWith(
         'svg',
-        'MyTunesvg',
+        'MyTune.svg',
         expect.any(Function)
       );
+    });
+
+    it('downloads music of several lines as ONE picture, the lines stacked top to bottom', async () => {
+      installAbcGlobal();
+      const PabloFn = installPabloStub(true);
+      const gw = await newGrooveWriter();
+      buildGridDOM(gw, 1);
+      const line = (h) =>
+        '<svg xmlns="http://www.w3.org/2000/svg" width="9.67in" height="1in" viewBox="0 0 700 ' +
+        h +
+        '"><g></g></svg>';
+      gw.myGrooveUtils.renderABCtoSVG = () => ({
+        svg: line(70) + '\n' + line(140),
+        error_html: '',
+      });
+
+      gw.SVGSaveAs();
+
+      expect(PabloFn).toHaveBeenCalledTimes(1); // one file, not one per line
+      const svg = PabloFn.lastArg;
+      // 2000px wide; each line scaled to that width keeping its shape: 200px, then 400px under it
+      expect(svg).toMatch(/^<svg [^>]*width="2000px" height="600px" viewBox="0 0 2000 600"/);
+      expect(svg).toContain('<svg x="0" y="0" width="2000" height="200" xmlns=');
+      expect(svg).toContain('<svg x="0" y="200" width="2000" height="400" xmlns=');
+      expect(svg).not.toContain('9.67in');
     });
 
     it('SVGSaveAs falls back to "notation.svg" as the filename when no title is set', async () => {
@@ -476,7 +497,7 @@ describe('GrooveWriter url-export (js/groove_writer.js)', () => {
       expect(PabloFn.support.image.png).toHaveBeenCalledTimes(1);
       expect(PabloFn.lastChain.download).toHaveBeenCalledWith(
         'png',
-        'MyTunepng',
+        'MyTune.png',
         expect.any(Function)
       );
     });
