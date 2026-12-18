@@ -341,7 +341,7 @@ Entry/support: `main.js` (index.html bootstrap, wires `window.myGrooveWriter` et
   (`#clickPill`, Mike's design: a dark track, the chosen one blue, a thin line between two unchosen ones; its buttons
   lose 3px of padding above and below, so it is as tall as the round buttons). They share one slim
   width ("1/16", 1.8em, plus 12px a side); the drum kits (Pop, Jazz, Rock, Pad; Standard was renamed Pop) share
-  theirs ("Rock", 2.6em, plus 16px a side). The click options button is a round gear (Mike's pick over the word
+  theirs ("Rock", 2.6em, plus 16px a side), in a matching pill (`#kitPill`, Mike's pick), the playing kit blue. The click options button is a round gear (Mike's pick over the word
   Options: an inline SVG drawn with the metronome icon's thin lines, `.gearIcon`; class `Round`, shared with the
   full-screen button, which comes before it), lit blue, ring and all, while any of its options is on (`.selected`). Every button there, the round ones included,
   is one height (line-height 1.2; the outlines are inset shadows, not borders). On computers (sidebar showing)

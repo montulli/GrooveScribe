@@ -260,6 +260,42 @@ html {
   color: var(--ml-paper);
   box-shadow: 0 6px 18px var(--ml-accent-glow);
 }
+/* the kits in one pill, like the click choices (Mike's design): a dark track, the playing kit blue, a thin line
+ * between two others; the buttons lose 3px above and below, so the pill is as tall as the click pill */
+#kitPill {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--ml-control);
+}
+#kitPill .drumKitButton {
+  position: relative;
+  padding-top: 7px;
+  padding-bottom: 7px;
+  border-radius: 999px;
+  background: transparent;
+}
+#kitPill .drumKitButton:hover {
+  background: var(--ml-control-hover);
+}
+#kitPill .drumKitButton.buttonSelected {
+  background: var(--ml-accent);
+  color: var(--ml-paper);
+  box-shadow: none;
+}
+#kitPill .drumKitButton + .drumKitButton::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 25%;
+  height: 50%;
+  border-left: 1px solid var(--ml-border-strong);
+}
+#kitPill .drumKitButton.buttonSelected::before,
+#kitPill .buttonSelected + .drumKitButton::before {
+  display: none;
+}
 /* the kits in the Drum kit menu: a check mark on the one playing, the others lined up with it */
 .drumKitMenuItem:before {
   font-family: FontAwesome;

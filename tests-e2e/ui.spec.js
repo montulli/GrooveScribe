@@ -1657,7 +1657,7 @@ test.describe('drum kit', () => {
       const gap = await page.evaluate(() => {
         const r = (id) => document.getElementById(id).getBoundingClientRect();
         const kitShown = r('drumKitContainer').width > 0;
-        const lastRight = kitShown ? r('drumKit_pad').right : r('countScreenButton').right;
+        const lastRight = kitShown ? r('kitPill').right : r('metronomeOptionsAnchor').right;
         return r('hamburgerButton').left - lastRight;
       });
       expect(gap, `at ${width}px wide`).toBeGreaterThan(0);

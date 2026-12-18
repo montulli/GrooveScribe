@@ -93,10 +93,13 @@
 					<!-- drum kit (js/drumKit.js via myGrooveWriter.setDrumKit; also in the Display menu for narrow screens) -->
 					<span id="drumKitContainer">
 						<span id="drumKitLabel">Drum kit:</span>
-						<span class="drumKitButton buttonSelected" id="drumKit_standard" role="button" onclick="myGrooveWriter.setDrumKit('standard');">Pop</span>
-						<span class="drumKitButton" id="drumKit_jazz" role="button" onclick="myGrooveWriter.setDrumKit('jazz');">Jazz</span>
-						<span class="drumKitButton" id="drumKit_rock" role="button" onclick="myGrooveWriter.setDrumKit('rock');">Rock</span>
-						<span class="drumKitButton" id="drumKit_pad" role="button" title="A practice pad in place of the snare" onclick="myGrooveWriter.setDrumKit('pad');">Pad</span>
+						<!-- the kits, one pill like the click choices (Mike's design) -->
+						<span id="kitPill" role="group" aria-label="Drum kit">
+							<span class="drumKitButton buttonSelected" id="drumKit_standard" role="button" onclick="myGrooveWriter.setDrumKit('standard');">Pop</span>
+							<span class="drumKitButton" id="drumKit_jazz" role="button" onclick="myGrooveWriter.setDrumKit('jazz');">Jazz</span>
+							<span class="drumKitButton" id="drumKit_rock" role="button" onclick="myGrooveWriter.setDrumKit('rock');">Rock</span>
+							<span class="drumKitButton" id="drumKit_pad" role="button" title="A practice pad in place of the snare" onclick="myGrooveWriter.setDrumKit('pad');">Pad</span>
+						</span>
 					</span>
 				</span>
 				<span id="upperRight">
