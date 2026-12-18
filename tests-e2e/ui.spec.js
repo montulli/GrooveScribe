@@ -163,7 +163,7 @@ test.describe('hamburger menu', () => {
     await expect(page.locator('#drumKitContextMenu')).toBeVisible();
     await expect(page.locator('#hamburgerMenu')).toBeVisible();
     expect(await visibleEntries(page, 'drumKitContextMenu')).toEqual([
-      'Standard',
+      'Pop', // the standard kit (id and links still say standard)
       'Jazz',
       'Rock',
       'Pad',

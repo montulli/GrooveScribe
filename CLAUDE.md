@@ -178,8 +178,8 @@ Pure / low-coupling core (extracted from the two big files, imported back):
   run to the hamburger menu button's right edge (the cards' right edge too). Measured on load, font load, resize and
   top-bar size changes, so fonts can't throw it off.
   The play button lines up with the cards' left edge (`modern.css`, the player's 24px padding).
-- `drumKit.js` — drum kit switching (Standard / Jazz / Rock / Pad: Mike's practice pad in place of the snare, the
-  Standard kit's other sounds, for sticking and rudiments; with the Pad kit `<html>` has
+- `drumKit.js` — drum kit switching (Pop / Jazz / Rock / Pad; Pop is shown for the standard kit, whose id, files and
+  links still say `standard`. Pad: Mike's practice pad in place of the snare, the standard kit's other sounds, for sticking and rudiments; with the Pad kit `<html>` has
   the class `padKit`, and the snare row and its menus say "Pad": `relabelSnareForKit`; the pad has every snare sound, Cross Stick included): `setDrumKit` loads `soundfont/kits/<kit>-ogg|mp3.js`
   on first use and swaps the sounds in place (the `reloadInstrument` patch below); `applyDrumKit` runs once
   MIDI.js is ready. The kit is `grooveData.drumKit`, in links as `&Kit=jazz|rock|pad` (left out for standard; an old `&Kit=pad2`, from when the pad had two sides, plays the Pad kit).
@@ -318,6 +318,10 @@ Entry/support: `main.js` (index.html bootstrap, wires `window.myGrooveWriter` et
   field on a row of its own (`%%titleformat ..., A-1`, spaced by `%%infofont`, whose CSS carries `--gs-exercise`), and
   `drawExerciseNumber` (abcNotation.js, called by `GrooveUtils.renderABCtoSVG`, so screen, print, downloads and the
   embed player all have it) swaps that text for the circle. Templates clear it, with the title and comment.
+- **The top bar's buttons** (CLICK's OFF, 1/4, 1/8, 1/16 and the drum kits Pop, Jazz, Rock, Pad) share one width,
+  the widest word ("Rock", 2.6em) plus the side padding (`--click-pad-x`), and every button there, Options and the
+  round full-screen button included, one height (line-height 1.2; the outlines are inset shadows, not borders).
+  Mike's choice: Standard was renamed Pop so the kits could match.
 - **The bottom action row** (`#bottomActionRow`, under the note grid) is evenly spaced: Toms, Stickings, Download,
   Print, Share, then a dimmer Clear all (`.bottomActionDanger`), last, so it is hard to hit by accident.
 - **Measures that don't fit side by side wrap** one under another in the note grid (`#musicalInput` is
