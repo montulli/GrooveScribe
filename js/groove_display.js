@@ -28,10 +28,16 @@
 // libraries and CSS are still injected at load time (below) so this file remains
 // a drop-in embed: a page only needs <script type="module" src="groove_display.js">.
 import { GrooveUtils } from './groove_utils.js';
+import { constant_ABC_STICK_R, constant_ABC_STICK_L } from './constants.js';
+import { addMetronomeOptionsMenu } from './embedMetronomeOptions.js';
+import { getQueryVariableFromString } from './urlSerialization.js';
+import { setDrumKit } from './drumKit.js';
 
 // GrooveDisplay class.   The only one in this file.
 // singleton
 if (typeof GrooveDisplay === 'undefined') {
+  // singleton declared inside the guard on purpose; it is exported below
+  // eslint-disable-next-line sonarjs/block-scoped-var
   var GrooveDisplay = {};
 
   (function () {
@@ -111,8 +117,14 @@ if (typeof GrooveDisplay === 'undefined') {
 
     // stylesheet
     root.loadjscssfile('https://fonts.googleapis.com/css?family=Lato:400,700,300', 'css');
-    root.loadjscssfile('../font-awesome/4.3.0/css/font-awesome.min.css', 'css');
-    root.loadjscssfile('../css/groove_display.css', 'css');
+    // the player's font, as in the editor
+    root.loadjscssfile(
+      'https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=swap',
+      'css'
+    );
+    root.loadjscssfile('../font-awesome/4.7.0/css/font-awesome.min.css', 'css');
+    root.loadjscssfile('../css/theme.css', 'css'); // the colours every stylesheet uses
+    root.loadjscssfile('../css/player.css', 'css');
 
     root.GrooveDisplayUniqueCounter = 1;
 
@@ -291,6 +303,10 @@ if (typeof GrooveDisplay === 'undefined') {
 
       // load the groove from the URL data if it was passed in.
       var GrooveData = myGrooveUtils.getGrooveDataFromUrlString(GrooveDefinition);
+      // the embed's metronome starts on (1/4 notes) unless the link says otherwise:
+      // &MetronomeFreq=8 / 16 picks the note value, &MetronomeFreq=0 starts it off
+      if (getQueryVariableFromString('MetronomeFreq', null, GrooveDefinition) === null)
+        GrooveData.metronomeFrequency = 4;
       // console.log(GrooveData);
 
       var layoutFunction = function () {
@@ -310,6 +326,7 @@ if (typeof GrooveDisplay === 'undefined') {
             svgReturn.svg +
             '</a>';
         else svgTarget.innerHTML = svgReturn.svg;
+        matchPlayerToMusic(svgTargetId, midiPlayerTargetId);
       };
 
       layoutFunction();
@@ -323,19 +340,96 @@ if (typeof GrooveDisplay === 'undefined') {
         //console.log(GrooveData);
 
         myGrooveUtils.AddMidiPlayerToPage(midiPlayerTargetId, GrooveData.notesPerMeasure, true);
-        myGrooveUtils.expandOrRetractMIDI_playback(true, expandPlayer); // make it small
+        // always the full player: it has no expand / collapse button (expandPlayer is ignored)
+        myGrooveUtils.expandOrRetractMIDI_playback(true, true);
         myGrooveUtils.setTempo(GrooveData.tempo);
         myGrooveUtils.setSwing(GrooveData.swingPercent);
         myGrooveUtils.setMetronomeFrequencyDisplay(GrooveData.metronomeFrequency);
+        // the link's drum kit (&Kit=jazz / rock / pad), now and whenever this player starts: one page can
+        // hold several embeds, which share the one set of drum sounds
+        setDrumKit(GrooveData.drumKit);
+        var playEvent = myGrooveUtils.playEventCallback;
+        myGrooveUtils.playEventCallback = function () {
+          setDrumKit(GrooveData.drumKit);
+          if (playEvent) playEvent();
+        };
         myGrooveUtils.oneTimeInitializeMidi();
+        addMetronomeOptionsMenu(myGrooveUtils, GrooveData);
+        addReverseStickingsButton(myGrooveUtils, GrooveData, layoutFunction);
+        keepPlayerMatchedToMusic(svgTargetId, midiPlayerTargetId);
       }
     };
+
+    // The player bar spans exactly the drawn music (its staff lines), so the two line up at any width. The
+    // music can be narrower than the page: in a frame its height is capped (css/player.css), and it keeps its
+    // shape. The bar is never narrower than its controls need; its layout follows its own width (container
+    // queries in css/player.css).
+    var PLAYER_MIN_WIDTH = 330;
+    function matchPlayerToMusic(svgTargetId, midiPlayerTargetId) {
+      var svgTarget = document.getElementById(svgTargetId);
+      var player = document.getElementById(midiPlayerTargetId);
+      if (!svgTarget || !player || !player.firstElementChild) return;
+      var left = Infinity;
+      var right = -Infinity;
+      svgTarget.querySelectorAll('svg path, svg text, svg use').forEach(function (drawn) {
+        var box = drawn.getBoundingClientRect();
+        if (!box.width && !box.height) return;
+        left = Math.min(left, box.left);
+        right = Math.max(right, box.right);
+      });
+      var area = player.parentElement.getBoundingClientRect();
+      if (!isFinite(left) || !area.width) {
+        player.style.width = '';
+        player.style.marginLeft = '';
+        return;
+      }
+      var musicWidth = right - left;
+      var width = Math.min(area.width, Math.max(PLAYER_MIN_WIDTH, musicWidth));
+      // centred on the music when the controls need more room than it has, and kept inside the page
+      var offset = left - area.left - (width - musicWidth) / 2;
+      player.style.width = width + 'px';
+      player.style.marginLeft = Math.max(0, Math.min(offset, area.width - width)) + 'px';
+    }
+    function keepPlayerMatchedToMusic(svgTargetId, midiPlayerTargetId) {
+      var match = function () {
+        matchPlayerToMusic(svgTargetId, midiPlayerTargetId);
+      };
+      match();
+      window.addEventListener('resize', match);
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(match);
+      if (typeof ResizeObserver === 'function')
+        new ResizeObserver(match).observe(document.getElementById(svgTargetId));
+    }
+
+    // The player's reverse-stickings button, for a groove with R/L stickings: each click swaps
+    // every R and L in the stickings and redraws the music; the button is lit while reversed.
+    function addReverseStickingsButton(myGrooveUtils, GrooveData, layoutFunction) {
+      var button = document.getElementById(
+        'midiReverseStickings' + myGrooveUtils.grooveUtilsUniqueIndex
+      );
+      var stickings = GrooveData.sticking_array || [];
+      var hasRightsOrLefts = stickings.some(function (sticking) {
+        return sticking === constant_ABC_STICK_R || sticking === constant_ABC_STICK_L;
+      });
+      if (!button || !hasRightsOrLefts) return;
+
+      button.classList.add('available');
+      button.addEventListener('click', function () {
+        GrooveData.sticking_array = GrooveData.sticking_array.map(function (sticking) {
+          if (sticking === constant_ABC_STICK_R) return constant_ABC_STICK_L;
+          if (sticking === constant_ABC_STICK_L) return constant_ABC_STICK_R;
+          return sticking;
+        });
+        button.classList.toggle('selected');
+        layoutFunction();
+      });
+    }
 
     // Add a groove to a page
     // URLEncodedGrooveData:  The URL Search data from the Groove Scribe application looks like ?TimeSig=4/4&Div=16&Title=Test...
     // showPlayer:  true/false   true to add the sound player to the page along with the sheet music
     // linkToEditor: true/false  true to add a link back to Groove Scribe on the sheet music
-    // expandPlayer: true/false  true to have the sound player be full width by default.
+    // expandPlayer: no longer used (the player is always full width); kept so old pages still work
     root.AddGrooveDisplayToPage = function (
       URLEncodedGrooveData,
       showPlayer,

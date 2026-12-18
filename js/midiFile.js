@@ -44,6 +44,7 @@ import {
   constant_OUR_MIDI_KICK_NORMAL,
   constant_OUR_MIDI_METRONOME_1,
   constant_OUR_MIDI_METRONOME_NORMAL,
+  constant_OUR_MIDI_METRONOME_SILENT,
   constant_OUR_MIDI_SNARE_ACCENT,
   constant_OUR_MIDI_SNARE_BUZZ,
   constant_OUR_MIDI_SNARE_DRAG,
@@ -59,7 +60,11 @@ import {
   constant_OUR_MIDI_VELOCITY_GHOST,
   constant_OUR_MIDI_VELOCITY_NORMAL,
 } from './constants.js';
-import { isTripletDivisionFromNotesPerMeasure, scaleNoteArrayToFullSize } from './musicMath.js';
+import {
+  isTripletDivisionFromNotesPerMeasure,
+  oddTupletSizeFromNotesPerMeasure,
+  scaleNoteArrayToFullSize,
+} from './musicMath.js';
 
 export function MIDI_build_midi_url_count_in_track(gu, timeSigTop, timeSigBottom) {
   var midiFile = new Midi.File();
@@ -97,6 +102,24 @@ export function MIDI_build_midi_url_count_in_track(gu, timeSigTop, timeSigBottom
   return midi_url;
 }
 
+/**
+ * Where a place falls in time within one swing pair (a long note then a short one), in ticks
+ * from the pair's start: places in the pair's first half are stretched by the swing, those in
+ * its second half squeezed, so the pair keeps its length.
+ * @param {number} place 0 to 2 * placesPerUnit, the place within the pair
+ * @param {number} placesPerUnit places in each half of the pair
+ * @param {number} swing 0 to 1
+ * @param {number} ticksPerPlace the straight length of one place
+ * @returns {number}
+ */
+function swungTime(place, placesPerUnit, swing, ticksPerPlace) {
+  if (place <= placesPerUnit) return place * ticksPerPlace * (1 + swing);
+  return (
+    placesPerUnit * ticksPerPlace * (1 + swing) +
+    (place - placesPerUnit) * ticksPerPlace * (1 - swing)
+  );
+}
+
 export function MIDI_from_HH_Snare_Kick_Arrays(
   gu,
   midiTrack,
@@ -127,38 +150,74 @@ export function MIDI_from_HH_Snare_Kick_Arrays(
     midiTrack.addNoteOff(midi_channel, 60, 1); // add a blank note for spacing
   }
 
-  var isTriplets = isTripletDivisionFromNotesPerMeasure(num_notes, timeSigTop, timeSigBottom);
+  // Each call writes one bar. Count them in the track, for Gap Click: every other bar has no click you
+  // can hear. Its clicks become silent notes, so the beats still light up as the groove plays; a
+  // downloaded MIDI file (general_MIDI) leaves them out, as another player would sound them.
+  var barIndex = midiTrack.gsBarCount || 0;
+  midiTrack.gsBarCount = barIndex + 1;
+  var silentClicks = Boolean(gu.isMetronomeGapBar && gu.isMetronomeGapBar(barIndex));
+  if (silentClicks && midi_output_type == 'general_MIDI') metronome_frequency = 0;
+
+  // 5 for quintuplets, 7 for septuplets, 0 otherwise
+  var tupletSize = oddTupletSizeFromNotesPerMeasure(num_notes, timeSigTop, timeSigBottom);
+  var isTriplets =
+    !tupletSize && isTripletDivisionFromNotesPerMeasure(num_notes, timeSigTop, timeSigBottom);
   var offsetClickStartBeat = gu.getMetronomeOptionsOffsetClickStartRotation(isTriplets);
   var delay_for_next_note = 0;
+
+  if (tupletSize) {
+    // quintuplets and septuplets have no e / & / a to start an offset click on, and no swing
+    offsetClickStartBeat = '1';
+    swing_percentage = 0;
+  }
 
   for (var i = 0; i < num_notes; i++) {
     var duration = 0;
 
-    if (isTriplets) {
-      duration = 10.666; // "ticks"   16 for 32nd notes.  10.66 for 48th triplets
+    if (tupletSize) {
+      // 128 ticks per quarter note over five places = 25.6 ticks (seven: 18.29). MIDI times are whole
+      // ticks, so use the rounded running total (26, 25, 26, 25, 26 / 18, 19, 18, 18, 19, 18, 18):
+      // every beat is exactly 128 ticks, no drift.
+      var place_in_beat = i % tupletSize;
+      duration =
+        Math.round(((place_in_beat + 1) * 128) / tupletSize) -
+        Math.round((place_in_beat * 128) / tupletSize);
+    } else if (isTriplets) {
+      // 48th-note triplets: 128 ticks per quarter note over 12 places = 10.666 ticks. MIDI times are
+      // whole ticks, and jsmidgen drops the fraction of every delay it writes (10.666 -> 10, 42.66 -> 42),
+      // which made each beat 126 ticks instead of 128 and triplet grooves play ~1.6% fast. Use the
+      // rounded running total instead (11, 10, 11, 11, 10, 11, ...): every beat is exactly 128 ticks.
+      var triplet_place = i % 12;
+      duration =
+        Math.round(((triplet_place + 1) * 128) / 12) - Math.round((triplet_place * 128) / 12);
     } else {
       duration = 16;
     }
 
-    if (swing_percentage !== 0) {
+    if (swing_percentage !== 0 && !isTriplets) {
       // swing effects the note placement of the e and the a.  (1e&a)
       // swing increases the distance between the 1 and the e ad shortens the distance between the e and the &
       // likewise the distance between the & and the a is increased and the a and the 1 is shortened
       //  So it sounds like this:   1-e&-a2-e&-a3-e&-a4-e&-a
+      // MIDI times are whole ticks (jsmidgen drops fractions, which made every swung pair a tick or
+      // two short and swing grooves play fast), so use the rounded running total within each pair:
+      // every pair, and so every beat, keeps its exact length.
       var scaler = num_notes / num_notes_for_swing;
-      var val = i % (4 * scaler);
+      var place_in_pair = i % (2 * scaler);
+      duration =
+        Math.round(swungTime(place_in_pair + 1, scaler, swing_percentage, duration)) -
+        Math.round(swungTime(place_in_pair, scaler, swing_percentage, duration));
+    } else if (swing_percentage !== 0) {
+      var tripletScaler = num_notes / num_notes_for_swing;
+      var val = i % (4 * tripletScaler);
 
-      if (val < scaler) {
-        // this is the 1, increase the distance between this note and the e
+      if (val < tripletScaler) {
         duration += duration * swing_percentage;
-      } else if (val < scaler * 2) {
-        // this is the e, shorten the distance between this note and the &
+      } else if (val < tripletScaler * 2) {
         duration -= duration * swing_percentage;
-      } else if (val < scaler * 3) {
-        // this is the &, increase the distance between this note and the a
+      } else if (val < tripletScaler * 3) {
         duration += duration * swing_percentage;
-      } else if (val < scaler * 4) {
-        // this is the a, shorten the distance between this note and the 2
+      } else if (val < tripletScaler * 4) {
         duration -= duration * swing_percentage;
       }
     }
@@ -169,7 +228,14 @@ export function MIDI_from_HH_Snare_Kick_Arrays(
     if (metronome_frequency > 0) {
       var quarterNoteFrequency = isTriplets ? 12 : 8;
       var eighthNoteFrequency = isTriplets ? 6 : 4;
-      var sixteenthNoteFrequency = isTriplets ? 2 : 2;
+      var sixteenthNoteFrequency = 2;
+      if (tupletSize) {
+        // there is no 1/8 note place in a quintuplet or septuplet: 8th clicks fall on the beats,
+        // and the 16th setting clicks every note of the group
+        quarterNoteFrequency = tupletSize;
+        eighthNoteFrequency = tupletSize;
+        sixteenthNoteFrequency = 1;
+      }
 
       var metronome_specific_index = i;
       switch (offsetClickStartBeat) {
@@ -237,7 +303,12 @@ export function MIDI_from_HH_Snare_Kick_Arrays(
       if (metronome_note !== false) {
         //if(prev_metronome_note != false)
         //	midiTrack.addNoteOff(midi_channel, prev_metronome_note, 0);
-        midiTrack.addNoteOn(midi_channel, metronome_note, delay_for_next_note, metronome_velocity);
+        midiTrack.addNoteOn(
+          midi_channel,
+          silentClicks ? constant_OUR_MIDI_METRONOME_SILENT : metronome_note,
+          delay_for_next_note,
+          metronome_velocity
+        );
         delay_for_next_note = 0; // zero the delay
         //prev_metronome_note = metronome_note;
       }
@@ -456,8 +527,72 @@ export function MIDI_from_HH_Snare_Kick_Arrays(
     delay_for_next_note += duration;
   }
 
-  if (delay_for_next_note) midiTrack.addNoteOff(0, 60, delay_for_next_note - 1); // add a blank note for spacing
+  // a blank note for spacing: the rest of the bar after its last note. The whole of it -- the file's
+  // first note comes one tick late (the blank the player needs, above), and endMidiTrack takes that tick
+  // back once, from the file's last bar. (Taking it from every bar made each bar of a multi-bar groove one
+  // tick short: 1023 ticks for two 4/4 bars, about 0.2% fast.)
+  midiTrack.gsTrailingTicks = delay_for_next_note;
+  if (delay_for_next_note) midiTrack.addNoteOff(0, 60, delay_for_next_note);
 } // end of function
+
+/**
+ * After the last bar is written: the file's last blank note one tick shorter, so that with the one-tick
+ * blank at its start the file is exactly its bars long and every bar starts exactly a bar after the last,
+ * across the loop too.
+ * @param {any} midiTrack
+ */
+export function endMidiTrack(midiTrack) {
+  var trailing = midiTrack.gsTrailingTicks;
+  if (typeof trailing !== 'number' || trailing <= 1) return;
+  midiTrack.events.pop(); // the bar's blank note, added last by MIDI_from_HH_Snare_Kick_Arrays
+  midiTrack.addNoteOff(0, 60, trailing - 1);
+  midiTrack.gsTrailingTicks = trailing - 1;
+}
+
+/**
+ * Swing moves the notes between the beat and the "&": at 1/16 notes that is the "e" and the "a".
+ * A groove written at 1/16 notes with nothing smaller than 8th notes has no "e" or "a", so it
+ * would not swing at all: such a groove swings its 8th notes (the "&"s) instead, as a drummer
+ * means by swing. This says whether every note sits on an 8th-note place.
+ *
+ * @param {Array<Array<any>>} noteArrays full-size note arrays (any number of measures each);
+ *   a place with no note is falsy
+ * @param {number} notesPerMeasure places per measure in those arrays (32 for 4/4)
+ * @param {number} numBeats the time signature's top number
+ * @param {number} noteValue the time signature's bottom number
+ * @returns {boolean}
+ */
+export function notesAreAllEighths(noteArrays, notesPerMeasure, numBeats, noteValue) {
+  var step = notesPerMeasure / ((8 * numBeats) / noteValue); // places per 8th note
+  if (step < 1 || step !== Math.floor(step)) return false;
+  return noteArrays.every(function (notes) {
+    for (var i = 0; i < notes.length; i++) {
+      if (notes[i] && (i % notesPerMeasure) % step !== 0) return false;
+    }
+    return true;
+  });
+}
+
+// The places per measure that swing counts in: the groove's division (16th notes at 1/16), or
+// 8th notes for a 1/16 groove with no notes smaller than 8th notes (see notesAreAllEighths).
+function swingPlacesPerMeasure(myGrooveData, fullArrays, measure_notes, swing_percentage) {
+  if (swing_percentage <= 0 || myGrooveData.timeDivision < 16) return myGrooveData.timeDivision;
+  var allNotes = fullArrays.slice();
+  for (var t = 0; t < constant_NUMBER_OF_TOMS; t++) {
+    allNotes.push(
+      scaleNoteArrayToFullSize(
+        myGrooveData.toms_array[t],
+        myGrooveData.numberOfMeasures,
+        myGrooveData.notesPerMeasure,
+        myGrooveData.numBeats,
+        myGrooveData.noteValue
+      )
+    );
+  }
+  return notesAreAllEighths(allNotes, measure_notes, myGrooveData.numBeats, myGrooveData.noteValue)
+    ? (8 * myGrooveData.numBeats) / myGrooveData.noteValue
+    : myGrooveData.timeDivision;
+}
 
 /**
  * Build a base64 data: URL for the MIDI rendering of a groove.
@@ -504,39 +639,55 @@ export function create_MIDIURLFromGrooveData(gu, myGrooveData, MIDI_type) {
   // the midi functions expect just one measure at a time to work correctly
   // call once for each measure
   var measure_notes = FullNoteHHArray.length / myGrooveData.numberOfMeasures;
-  for (var measureIndex = 0; measureIndex < myGrooveData.numberOfMeasures; measureIndex++) {
-    var FullNoteTomsArray = [];
-    for (var i = 0; i < constant_NUMBER_OF_TOMS; i++) {
-      var orig_measure_notes = myGrooveData.notesPerMeasure;
-      FullNoteTomsArray[i] = scaleNoteArrayToFullSize(
-        myGrooveData.toms_array[i].slice(
-          orig_measure_notes * measureIndex,
-          orig_measure_notes * (measureIndex + 1)
-        ),
-        1,
-        myGrooveData.notesPerMeasure,
+
+  var num_notes_for_swing = swingPlacesPerMeasure(
+    myGrooveData,
+    [FullNoteHHArray, FullNoteSnareArray, FullNoteKickArray],
+    measure_notes,
+    swing_percentage
+  );
+  var passes = 1;
+  for (var pass = 1; pass <= passes; pass++) {
+    for (var measureIndex = 0; measureIndex < myGrooveData.numberOfMeasures; measureIndex++) {
+      var FullNoteTomsArray = [];
+      for (var i = 0; i < constant_NUMBER_OF_TOMS; i++) {
+        var orig_measure_notes = myGrooveData.notesPerMeasure;
+        FullNoteTomsArray[i] = scaleNoteArrayToFullSize(
+          myGrooveData.toms_array[i].slice(
+            orig_measure_notes * measureIndex,
+            orig_measure_notes * (measureIndex + 1)
+          ),
+          1,
+          myGrooveData.notesPerMeasure,
+          myGrooveData.numBeats,
+          myGrooveData.noteValue
+        );
+      }
+
+      gu.MIDI_from_HH_Snare_Kick_Arrays(
+        midiTrack,
+        FullNoteHHArray.slice(measure_notes * measureIndex, measure_notes * (measureIndex + 1)),
+        FullNoteSnareArray.slice(measure_notes * measureIndex, measure_notes * (measureIndex + 1)),
+        FullNoteKickArray.slice(measure_notes * measureIndex, measure_notes * (measureIndex + 1)),
+        FullNoteTomsArray,
+        MIDI_type,
+        myGrooveData.metronomeFrequency,
+        measure_notes,
+        num_notes_for_swing,
+        swing_percentage,
         myGrooveData.numBeats,
         myGrooveData.noteValue
       );
     }
-
-    gu.MIDI_from_HH_Snare_Kick_Arrays(
-      midiTrack,
-      FullNoteHHArray.slice(measure_notes * measureIndex, measure_notes * (measureIndex + 1)),
-      FullNoteSnareArray.slice(measure_notes * measureIndex, measure_notes * (measureIndex + 1)),
-      FullNoteKickArray.slice(measure_notes * measureIndex, measure_notes * (measureIndex + 1)),
-      FullNoteTomsArray,
-      MIDI_type,
-      myGrooveData.metronomeFrequency,
-      measure_notes,
-      myGrooveData.timeDivision,
-      swing_percentage,
-      myGrooveData.numBeats,
-      myGrooveData.noteValue
-    );
+    // Gap Click: write the measures again until the file holds whole click / silence cycles, so it loops
+    // without being rebuilt
+    if (pass === 1 && gu.metronomeGapClickPasses)
+      passes = gu.metronomeGapClickPasses(midiTrack.gsBarCount);
   }
 
+  endMidiTrack(midiTrack);
   var midi_url = 'data:audio/midi;base64,' + btoa(midiFile.toBytes());
+  if (gu.noteMidiFileBuilt) gu.noteMidiFileBuilt(midi_url, passes);
 
   return midi_url;
 }

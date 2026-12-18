@@ -32,6 +32,7 @@ import {
   constant_DEFAULT_TEMPO,
   constant_OUR_MIDI_METRONOME_1,
   constant_OUR_MIDI_METRONOME_NORMAL,
+  constant_OUR_MIDI_METRONOME_SILENT,
   constant_OUR_MIDI_HIHAT_NORMAL,
   constant_OUR_MIDI_HIHAT_OPEN,
   constant_OUR_MIDI_HIHAT_ACCENT,
@@ -55,9 +56,11 @@ import {
   constant_OUR_MIDI_TOM3_NORMAL,
   constant_OUR_MIDI_TOM4_NORMAL,
 } from './constants.js';
+import { applyDrumKit } from './drumKit.js';
 import {
   getBrowserInfo as _getBrowserInfo,
   is_touch_device as _is_touch_device,
+  is_mobile_phone as _is_mobile_phone,
 } from './browserInfo.js';
 import { createGrooveData } from './grooveData.js';
 import {
@@ -69,6 +72,7 @@ import {
   MIDI_build_midi_url_count_in_track as _MIDI_build_midi_url_count_in_track,
   MIDI_from_HH_Snare_Kick_Arrays as _MIDI_from_HH_Snare_Kick_Arrays,
   create_MIDIURLFromGrooveData as _create_MIDIURLFromGrooveData,
+  endMidiTrack as _endMidiTrack,
 } from './midiFile.js';
 import {
   get_top_ABC_BoilerPlate as _get_top_ABC_BoilerPlate,
@@ -80,6 +84,8 @@ import {
   calc_notes_per_measure as _calc_notes_per_measure,
   isTripletDivision as _isTripletDivision,
   isTripletDivisionFromNotesPerMeasure as _isTripletDivisionFromNotesPerMeasure,
+  oddTupletSize as _oddTupletSize,
+  fullGridDivision as _fullGridDivision,
   noteGroupingSize as _noteGroupingSize,
   notesPerMeasureInFullSizeArray as _notesPerMeasureInFullSizeArray,
   getNoteScaler as _getNoteScaler,
@@ -115,6 +121,7 @@ var global_midiInitialized = false;
 var global_current_midi_start_time = 0;
 var global_last_midi_update_time = 0;
 var global_total_midi_play_time_msecs = 0;
+var global_last_total_text_write = 0; // when the "Total Play Time" text was last rewritten
 var global_total_midi_notes = 0;
 var global_total_midi_repeats = 0;
 
@@ -154,6 +161,17 @@ function GrooveUtils() {
   root.metronomeOffsetClickStart = '1';
   // start with last in the rotation so the next rotation brings it to '1'
   root.metronomeOffsetClickStartRotation = 0;
+  // Gap Click: the metronome clicks for a bar, then is silent for a bar, on and on across loop passes.
+  // Every other bar of the MIDI file has no click (MIDI_from_HH_Snare_Kick_Arrays writes one bar and
+  // counts them in the track). A groove with an odd number of bars is written into the file twice, so
+  // the file holds both halves of the pattern and loops as it is, never rebuilt between passes (that
+  // would make the bar lines land late); midiFilePasses then tells the player the file is two passes.
+  root.metronomeGapClick = false;
+  // Click volume, in % (0 to 200; 100 as recorded): scales the metronome's sounds only, at once, through
+  // the MIDI.noteVolume patch in MIDI.js/js/MIDI/Plugin.js (the MIDI file is not changed)
+  root.metronomeVolume = 100;
+  root.midiFilePasses = 1; // passes of the groove in the MIDI file being played
+  var lastBuiltMidiFile = { url: '', passes: 1 };
 
   root.isLegendVisable = false;
 
@@ -163,7 +181,9 @@ function GrooveUtils() {
   root.repeatCallback = null; //triggered when a groove is going to be repeated
   root.tempoChangeCallback = null; //triggered when the tempo changes.  ARG1 is the new Tempo integer (needs to be very fast, it can get called a lot of times from the slider)
 
-  root.visible_context_menu = false; // a single context menu can be visible at a time.
+  root.visible_context_menu = false; // a single context menu can be visible at a time...
+  /** @type {HTMLElement | false} */
+  root.visible_context_menu_parent = false; // ...plus the parent it cascaded from, if any
 
   // grooveDataNew builds a fresh GrooveData. The canonical shape and defaults
   // now live in grooveData.js (createGrooveData); this wrapper just threads
@@ -203,6 +223,11 @@ function GrooveUtils() {
     return _is_touch_device();
   };
 
+  // is the browser running on a phone (touch device with a phone user agent or screen size)
+  root.is_mobile_phone = function () {
+    return _is_mobile_phone();
+  };
+
   // the notes per measure is calculated from the note division and the time signature
   // in 4/4 time the division is the division (as well as any time signature x/x)
   // in 4/8 the num notes is half as many, etc
@@ -218,9 +243,16 @@ function GrooveUtils() {
     }
   };
 
-  root.showContextMenu = function (contextMenu) {
-    // if there is another context menu open, close it
-    if (root.visible_context_menu) {
+  // parentMenu is optional: pass the currently visible menu to open contextMenu as a cascading
+  // submenu. The parent then stays up beside it, and both close together.
+  root.showContextMenu = function (contextMenu, parentMenu) {
+    if (parentMenu && parentMenu === root.visible_context_menu) {
+      // the click that chose the parent's item is still bubbling to document.onclick, which would
+      // close the new menu right away; clear it (the timeout below puts it back)
+      document.onclick = null;
+      root.visible_context_menu_parent = parentMenu;
+    } else if (root.visible_context_menu) {
+      // if there is another context menu open, close it
       root.hideContextMenu(root.visible_context_menu);
     }
 
@@ -228,19 +260,46 @@ function GrooveUtils() {
     root.visible_context_menu = contextMenu;
 
     // Check for screen visibility of the bottom of the menu
-    if (contextMenu.offsetTop + contextMenu.clientHeight > document.documentElement.clientHeight) {
+    if (contextMenu.offsetTop + contextMenu.offsetHeight > document.documentElement.clientHeight) {
       // the menu has gone off the bottom of the screen
       contextMenu.style.top =
-        document.documentElement.clientHeight - contextMenu.clientHeight + 'px';
+        document.documentElement.clientHeight - contextMenu.offsetHeight + 'px';
+    }
+    // ... or off its right edge (a menu sized to its longest item can be wider than its caller allowed for)
+    var menuRect = contextMenu.getBoundingClientRect();
+    var screenWidth = document.documentElement.clientWidth;
+    if (menuRect.width && menuRect.right > screenWidth - 4) {
+      contextMenu.style.left = Math.max(4, screenWidth - 4 - menuRect.width) + 'px';
     }
 
-    // use a timeout to setup the onClick handler.
-    // otherwise the click that opened the menu will close it
-    // right away.  :(
+    armDocumentClickToCloseContextMenu();
+  };
+
+  // use a timeout to setup the onClick handler.
+  // otherwise the click that opened the menu will close it
+  // right away.  :(
+  function armDocumentClickToCloseContextMenu() {
     setTimeout(function () {
       document.onclick = root.documentOnClickHanderCloseContextMenu;
       document.body.style.cursor = 'pointer'; // make document.onclick work on iPad
     }, 100);
+  }
+
+  // Close just the cascaded submenu, leaving the menu it cascaded from open (and now the one a
+  // click outside will close). Returns false if there was no cascaded submenu to close.
+  root.hideCascadedContextMenu = function () {
+    var parentMenu = root.visible_context_menu_parent;
+    if (!parentMenu || !root.visible_context_menu) return false;
+
+    root.visible_context_menu.style.display = 'none';
+    root.visible_context_menu = parentMenu;
+    root.visible_context_menu_parent = false;
+
+    // the click that got us here is still bubbling to document.onclick, which would close the
+    // parent too; clear it (re-armed below)
+    document.onclick = null;
+    armDocumentClickToCloseContextMenu();
+    return true;
   };
 
   root.hideContextMenu = function (contextMenu) {
@@ -250,6 +309,10 @@ function GrooveUtils() {
     if (contextMenu) {
       contextMenu.style.display = 'none';
     }
+    if (root.visible_context_menu_parent) {
+      root.visible_context_menu_parent.style.display = 'none';
+      root.visible_context_menu_parent = false;
+    }
     root.visible_context_menu = false;
   };
 
@@ -257,6 +320,17 @@ function GrooveUtils() {
   // Triplets only support 4/4 and 2/4 time signatures for now
   root.isTripletDivision = function (division) {
     return _isTripletDivision(division);
+  };
+
+  // quintuplets / septuplets: 20 / 28, five / seven 1/16 notes per quarter note, x/4 time only.
+  // The notes per beat: 5, 7, or 0 for every other division.
+  root.oddTupletSize = function (division) {
+    return _oddTupletSize(division);
+  };
+
+  // the division of the full-size grid a subdivision is stored on: 32, 48 (triplets), 20 / 28 (quintuplets / septuplets)
+  root.fullGridDivision = function (division) {
+    return _fullGridDivision(division);
   };
 
   // figure out if it is triplets from the number of notes (implied division)
@@ -303,9 +377,10 @@ function GrooveUtils() {
   root.getMetronomeOptionsOffsetClickStartRotation = function (isTriplets) {
     if (root.getMetronomeOffsetClickStartIsRotating()) {
       // constrain the rotation
-      if (isTriplets && root.metronomeOffsetClickStartRotation > 2)
-        root.metronomeOffsetClickStartRotation = 0;
-      else if (root.metronomeOffsetClickStartRotation > 3)
+      if (
+        (isTriplets && root.metronomeOffsetClickStartRotation > 2) ||
+        root.metronomeOffsetClickStartRotation > 3
+      )
         root.metronomeOffsetClickStartRotation = 0;
 
       switch (root.metronomeOffsetClickStartRotation) {
@@ -325,9 +400,75 @@ function GrooveUtils() {
     }
   };
 
+  root.getMetronomeGapClick = function () {
+    return root.metronomeGapClick;
+  };
+
+  root.getMetronomeVolume = function () {
+    return root.metronomeVolume;
+  };
+
+  root.setMetronomeVolume = function (percent) {
+    root.metronomeVolume = Math.max(5, Math.min(200, Number(percent) || 0)); // 5%: never quite silent
+    if (typeof MIDI === 'undefined') return;
+    MIDI.noteVolume = MIDI.noteVolume || {};
+    MIDI.noteVolume[constant_OUR_MIDI_METRONOME_1] = root.metronomeVolume / 100;
+    MIDI.noteVolume[constant_OUR_MIDI_METRONOME_NORMAL] = root.metronomeVolume / 100;
+  };
+
+  // Gap Click's pattern: bars of click, then bars of silence ('1+1', '2+2' or '3+1')
+  root.metronomeGapClickPattern = '1+1';
+
+  root.setMetronomeGapClick = function (trueElseFalse) {
+    root.metronomeGapClick = trueElseFalse;
+  };
+
+  root.getMetronomeGapClickPattern = function () {
+    return root.metronomeGapClickPattern;
+  };
+
+  root.setMetronomeGapClickPattern = function (pattern) {
+    if (/^[1-9]\+[1-9]$/.test(pattern)) root.metronomeGapClickPattern = pattern;
+  };
+
+  function gapClickBars() {
+    var parts = root.metronomeGapClickPattern.split('+');
+    return { on: Number(parts[0]), off: Number(parts[1]) };
+  }
+
+  // true if the click is silent in this bar of the MIDI file (barIndex counts from 0 in the file)
+  root.isMetronomeGapBar = function (barIndex) {
+    if (!root.metronomeGapClick) return false;
+    var bars = gapClickBars();
+    return barIndex % (bars.on + bars.off) >= bars.on;
+  };
+
+  // after one pass of the groove (barsInPass bars) is written: how many passes the file needs so that it
+  // holds whole Gap Click cycles and loops as it is (1 without Gap Click; e.g. 2 for a 1-bar groove with
+  // 1+1, 4 for a 1-bar groove with 3+1, 1 for a 4-bar groove with 2+2)
+  root.metronomeGapClickPasses = function (barsInPass) {
+    if (!root.metronomeGapClick || !barsInPass) return 1;
+    var bars = gapClickBars();
+    var cycle = bars.on + bars.off;
+    var a = barsInPass;
+    var b = cycle;
+    while (b) {
+      var t = b;
+      b = a % b;
+      a = t;
+    }
+    return cycle / a; // the cycle over gcd(bars in a pass, cycle)
+  };
+
+  // the MIDI builders say how many passes of the groove a file holds; loadMIDIFromURL picks it up
+  root.noteMidiFileBuilt = function (midiURL, passes) {
+    lastBuiltMidiFile = { url: midiURL, passes: passes };
+  };
+
   root.resetMetronomeOptionsOffsetClickStartRotation = function (value) {
     // start with last in the rotation so the next rotation brings it to '1'
-    return (root.metronomeOffsetClickStartRotation = 0);
+    root.metronomeOffsetClickStartRotation = 0;
+    return root.metronomeOffsetClickStartRotation;
   };
 
   // build a string that looks like this
@@ -506,33 +647,19 @@ function GrooveUtils() {
     return _urlBuild(myGrooveData, url_destination);
   };
 
-  function setupHotKeys() {
-    // isCtrl is reassigned by the onkeyup/onkeydown handlers below (used to be
-    // read by now-commented-out CTRL-S code); removing the declaration would
-    // make those handler assignments implicit globals, which throw under
-    // 'use strict'.
-    // eslint-disable-next-line no-unused-vars
-    var isCtrl = false;
-    document.onkeyup = function (e) {
-      if (e.which == 17) isCtrl = false;
-    };
+  // true for a field being typed into (a text input, a textarea, or editable text such as the
+  // swing amount), where the spacebar types a space rather than playing; sliders don't count
+  function isTypingIn(target) {
+    if (target.isContentEditable) return true;
+    var tag = target.tagName.toUpperCase();
+    return target.type != 'range' && (tag == 'INPUT' || tag == 'TEXTAREA');
+  }
 
+  function setupHotKeys() {
     document.onkeydown = function (e) {
-      if (e.which == 17) isCtrl = true;
-      /*
-			if(e.which == 83 && isCtrl == true) {
-			alert('CTRL-S pressed');
-			return false;
-			}
-			 */
       // only accept the event if it not going to an INPUT field
       // otherwise we can't use spacebar in text fields :(
-      if (
-        e.which == 32 &&
-        (e.target.type == 'range' ||
-          (e.target.tagName.toUpperCase() != 'INPUT' &&
-            e.target.tagName.toUpperCase() != 'TEXTAREA'))
-      ) {
+      if (e.which == 32 && !isTypingIn(e.target)) {
         // spacebar
         root.startOrStopMIDI_playback();
         return false;
@@ -870,6 +997,8 @@ function GrooveUtils() {
 
   // set note to -1 to unhighlight all notes
   root.highlightNoteInABCSVGByIndex = function (noteToHighlight) {
+    // several MIDI events (hi-hat + kick + metronome...) land on the same written note
+    if (noteToHighlight === root.abcNoteNumCurrentlyHighlighted) return;
     root.clearHighlightNoteInABCSVG();
 
     var myElements = document.querySelectorAll(
@@ -960,6 +1089,11 @@ function GrooveUtils() {
     };
     this.doesMidiDataNeedRefresh = function (root) {
       return root.midiEventCallbacks.noteHasChangedSinceLastDataLoad;
+    };
+    // true if the MIDI data is going to be rebuilt when this pass ends (e.g. the tempo is stepping
+    // up), so the player must not queue the next pass ahead of time. Override as needed.
+    this.loopWillReload = function (root) {
+      return false;
     };
     this.pauseEvent = function (root) {
       var icon = document.getElementById('midiPlayImage' + root.grooveUtilsUniqueIndex);
@@ -1055,15 +1189,22 @@ function GrooveUtils() {
     );
   };
 
+  // after the last MIDI_from_HH_Snare_Kick_Arrays call of a file (see midiFile.js)
+  root.endMidiTrack = function (midiTrack) {
+    _endMidiTrack(midiTrack);
+  };
+
   // returns a URL that is a MIDI track
   root.create_MIDIURLFromGrooveData = function (myGrooveData, MIDI_type) {
     return _create_MIDIURLFromGrooveData(root, myGrooveData, MIDI_type);
   };
 
   root.loadMIDIFromURL = function (midiURL) {
+    root.midiFilePasses = midiURL === lastBuiltMidiFile.url ? lastBuiltMidiFile.passes : 1;
     MIDI.Player.timeWarp = 1; // speed the song is played back
     MIDI.Player.BPM = root.getTempo();
-    MIDI.Player.loadFile(midiURL, midiLoaderCallback());
+    midiLoaderCallback(); // registers our listener; it returns nothing
+    MIDI.Player.loadFile(midiURL, undefined);
   };
 
   root.MIDISaveAs = function (midiURL) {
@@ -1074,6 +1215,7 @@ function GrooveUtils() {
   root.pauseMIDI_playback = function () {
     if (root.isMIDIPaused === false) {
       root.isMIDIPaused = true;
+      visualGeneration++;
       root.midiEventCallbacks.pauseEvent(root.midiEventCallbacks.classRoot);
       MIDI.Player.pause();
       root.midiEventCallbacks.notePlaying(root.midiEventCallbacks.classRoot, 'clear', -1);
@@ -1109,6 +1251,7 @@ function GrooveUtils() {
   root.stopMIDI_playback = function () {
     if (MIDI.Player.playing || root.isMIDIPaused) {
       root.isMIDIPaused = false;
+      visualGeneration++;
       MIDI.Player.stop();
       root.midiEventCallbacks.stopEvent(root.midiEventCallbacks.classRoot);
       root.midiEventCallbacks.notePlaying(root.midiEventCallbacks.classRoot, 'clear', -1);
@@ -1174,8 +1317,24 @@ function GrooveUtils() {
           MIDI.Player.ctx &&
           !MIDI.Player.unmuteController
         ) {
-          MIDI.Player.unmuteController = unmute(MIDI.Player.ctx);
+          // Keep playing when the window is in the background (another window or tab on top), until
+          // Stop is pressed or the page closes. Not on iPhone / iPad: there it would keep a silent track
+          // (and the lock-screen player) going even while stopped, so iOS still pauses in the background.
+          var ua = navigator.userAgent;
+          var isIOS =
+            /iPhone|iPad|iPod/.test(ua) || (/Mac OS X/.test(ua) && navigator.maxTouchPoints > 0);
+          MIDI.Player.unmuteController = unmute(MIDI.Player.ctx, !isIOS);
         }
+        // Let the player queue the next loop pass ahead of time (keeps repeats on the beat when the
+        // page is busy) -- but not when the MIDI is about to be rebuilt at the end of this pass
+        MIDI.Player.canScheduleLoopAhead = function () {
+          return (
+            !root.midiEventCallbacks.doesMidiDataNeedRefresh(root.midiEventCallbacks.classRoot) &&
+            !root.getMetronomeOffsetClickStartIsRotating() &&
+            !root.midiEventCallbacks.loopWillReload(root.midiEventCallbacks.classRoot)
+          );
+        };
+        applyDrumKit(); // a kit chosen before the player was ready (link or early click) takes effect now
         root.midiEventCallbacks.midiInitialized(root.midiEventCallbacks.classRoot);
       },
     });
@@ -1197,6 +1356,12 @@ function GrooveUtils() {
         global_last_midi_update_time = global_current_midi_start_time;
       var delta_time_diff = new Date(time_now - global_last_midi_update_time);
       global_total_midi_play_time_msecs += delta_time_diff.getTime();
+    }
+    // The totals are kept up to date on every call, but the text is only rewritten about once a
+    // second and only when it changed: this runs for every note, and each write forced a layout.
+    var nowMs = time_now.getTime();
+    if (TotalPlayTime && nowMs - global_last_total_text_write >= 1000) {
+      global_last_total_text_write = nowMs;
       var totalTime = new Date(global_total_midi_play_time_msecs);
       var time_string = '';
       if (totalTime.getUTCHours() > 0)
@@ -1206,7 +1371,7 @@ function GrooveUtils() {
         ':' +
         (totalTime.getSeconds() < 10 ? '0' : '') +
         totalTime.getSeconds();
-      TotalPlayTime.innerHTML =
+      var total_text =
         'Total Play Time: <span class="totalTimeNum">' +
         time_string +
         '</span> notes: <span class="totalTimeNum">' +
@@ -1214,6 +1379,10 @@ function GrooveUtils() {
         '</span> repetitions: <span class="totalTimeNum">' +
         global_total_midi_repeats +
         '</span>';
+      if (total_text !== TotalPlayTime.getAttribute('data-text')) {
+        TotalPlayTime.setAttribute('data-text', total_text);
+        TotalPlayTime.innerHTML = total_text;
+      }
     }
 
     global_last_midi_update_time = time_now;
@@ -1232,8 +1401,34 @@ function GrooveUtils() {
       totalTime.getSeconds();
 
     var MidiPlayTime = document.getElementById('MIDIPlayTime' + root.grooveUtilsUniqueIndex);
-    if (MidiPlayTime) MidiPlayTime.innerHTML = time_string;
+    // only touch the DOM when the text changes (it changes once a second, not once per note)
+    if (MidiPlayTime && MidiPlayTime.innerHTML !== time_string)
+      MidiPlayTime.innerHTML = time_string;
   };
+
+  // How long after the audio clock a sound is actually heard: the audio context's own buffering plus
+  // the device's output latency (0 where the browser does not report them).
+  function outputLatencyMs() {
+    var ctx = MIDI.Player && MIDI.Player.ctx;
+    if (!ctx) return 0;
+    var seconds = (ctx.baseLatency || 0) + (ctx.outputLatency || 0);
+    return Math.min(500, seconds * 1000);
+  }
+
+  // Run fn (a visual update) when the note being played is audible. Bumping visualGeneration
+  // (stop / pause) drops any updates still waiting, so nothing lights up after playback stopped.
+  var visualGeneration = 0;
+  function showWhenHeard(fn) {
+    var delay = outputLatencyMs();
+    if (delay < 8) {
+      fn();
+      return;
+    }
+    var generation = visualGeneration;
+    window.setTimeout(function () {
+      if (generation === visualGeneration) fn();
+    }, delay);
+  }
 
   //var class_midi_note_num = 0;  // global, but only used in this function
   // This is the function that the 3rd party midi library calls to give us events.
@@ -1241,6 +1436,8 @@ function GrooveUtils() {
   // do events.   (Double chaining)
   function ourMIDICallback(data) {
     var percentComplete = data.now / data.end;
+    // a file holding two passes of the groove (Gap Click): the place within the pass being played
+    if (root.midiFilePasses > 1) percentComplete = (percentComplete * root.midiFilePasses) % 1;
     root.midiEventCallbacks.percentProgress(
       root.midiEventCallbacks.classRoot,
       percentComplete * 100
@@ -1262,7 +1459,7 @@ function GrooveUtils() {
       root.midiEventCallbacks.notePlaying(root.midiEventCallbacks.classRoot, 'complete', 1);
 
       if (root.shouldMIDIRepeat) {
-        global_total_midi_repeats++;
+        global_total_midi_repeats += root.midiFilePasses; // a Gap Click file can hold two passes
 
         // regenerate the MIDI if the data needs refreshing or the OffsetClick is rotating every time
         // advanceMetronomeOptionsOffsetClickStartRotation will return false if not rotating
@@ -1283,6 +1480,7 @@ function GrooveUtils() {
         }
       } else {
         // not repeating, so stopping
+        visualGeneration++;
         MIDI.Player.stop();
         root.midiEventCallbacks.percentProgress(root.midiEventCallbacks.classRoot, 100);
         root.midiEventCallbacks.stopEvent(root.midiEventCallbacks.classRoot);
@@ -1294,7 +1492,8 @@ function GrooveUtils() {
     if (data.message == 144) {
       if (
         data.note == constant_OUR_MIDI_METRONOME_1 ||
-        data.note == constant_OUR_MIDI_METRONOME_NORMAL
+        data.note == constant_OUR_MIDI_METRONOME_NORMAL ||
+        data.note == constant_OUR_MIDI_METRONOME_SILENT // Gap Click: heard as nothing, shown as a click
       ) {
         note_type = 'metronome';
       } else if (
@@ -1335,15 +1534,19 @@ function GrooveUtils() {
       }
       if (note_type) {
         global_total_midi_notes++;
-        root.midiEventCallbacks.notePlaying(
-          root.midiEventCallbacks.classRoot,
-          note_type,
-          percentComplete
-        );
-        root.highlightNoteInABCSVGFromPercentComplete(percentComplete);
-        if (root.noteCallback) {
-          root.noteCallback(note_type);
-        }
+        // the sound reaches the speaker outputLatency after the audio clock says so (tens of ms on
+        // a phone, hundreds over Bluetooth), so show the note when it can actually be heard
+        showWhenHeard(function () {
+          root.midiEventCallbacks.notePlaying(
+            root.midiEventCallbacks.classRoot,
+            note_type,
+            percentComplete
+          );
+          root.highlightNoteInABCSVGFromPercentComplete(percentComplete);
+          if (root.noteCallback) {
+            root.noteCallback(note_type);
+          }
+        });
       }
     }
 
@@ -1491,9 +1694,7 @@ function GrooveUtils() {
   };
 
   root.doesDivisionSupportSwing = function (division) {
-    if (root.isTripletDivision(division) || division == 4) return false;
-
-    return true;
+    return !(root.isTripletDivision(division) || root.oddTupletSize(division) > 0 || division == 4);
   };
 
   root.setSwingSlider = function (newSetting) {
@@ -1529,6 +1730,9 @@ function GrooveUtils() {
   // used to update the on screen swing display
   // also the onClick handler for the swing slider
   root.swingUpdateText = function (swingAmount) {
+    var swingOutput = document.getElementById('swingOutput' + root.grooveUtilsUniqueIndex);
+    // it can only be typed into while this division can swing
+    if (swingOutput) swingOutput.contentEditable = root.swingIsEnabled ? 'true' : 'false';
     if (root.swingIsEnabled === false) {
       document.getElementById('swingOutput' + root.grooveUtilsUniqueIndex).innerHTML = 'N/A';
     } else {
@@ -1556,6 +1760,36 @@ function GrooveUtils() {
     }
   };
 
+  // the swing amount typed into its label: digits only, 0 to 50 (the slider's range), set on
+  // Enter or when the field loses focus; Escape puts the old amount back
+  function swingTypedEvents(swingOutput) {
+    if (!swingOutput) return;
+    swingOutput.addEventListener('focus', function () {
+      swingOutput.textContent = String(root.getSwing());
+      var range = document.createRange();
+      range.selectNodeContents(swingOutput);
+      var selection = window.getSelection();
+      if (selection) {
+        selection.removeAllRanges();
+        selection.addRange(range);
+      }
+    });
+    swingOutput.addEventListener('keydown', function (event) {
+      if (event.key === 'Enter') {
+        event.preventDefault();
+        swingOutput.blur();
+      } else if (event.key === 'Escape') {
+        swingOutput.textContent = String(root.getSwing());
+        swingOutput.blur();
+      }
+    });
+    swingOutput.addEventListener('blur', function () {
+      var typed = parseInt((swingOutput.textContent || '').replace(/\D/g, ''), 10);
+      if (isNaN(typed)) typed = root.getSwing();
+      root.setSwing(Math.max(0, Math.min(50, typed)));
+    });
+  }
+
   root.setMetronomeFrequencyDisplay = function (newFrequency) {
     var mm = document.getElementById('midiMetronomeMenu' + root.grooveUtilsUniqueIndex);
 
@@ -1576,10 +1810,13 @@ function GrooveUtils() {
     win.focus();
   };
 
+  // the note value the embed's metronome plays when turned on (its Options menu changes it)
+  root.metronomeFrequencyWhenOn = 4;
+
   // turn the metronome on and off
   root.metronomeMiniMenuClick = function () {
     if (root.myGrooveData.metronomeFrequency > 0) root.myGrooveData.metronomeFrequency = 0;
-    else root.myGrooveData.metronomeFrequency = 4;
+    else root.myGrooveData.metronomeFrequency = root.metronomeFrequencyWhenOn;
 
     root.setMetronomeFrequencyDisplay(root.myGrooveData.metronomeFrequency);
     root.midiNoteHasChanged();
@@ -1601,9 +1838,6 @@ function GrooveUtils() {
     var gsLogoLoadFullGSElement = document.getElementById(
       'midiGSLogo' + root.grooveUtilsUniqueIndex
     );
-    var midiExpandImageElement = document.getElementById(
-      'midiExpandImage' + root.grooveUtilsUniqueIndex
-    );
     var midiPlayTime = document.getElementById('MIDIPlayTime' + root.grooveUtilsUniqueIndex);
 
     if (playerControlElement.className.indexOf('small') > -1 || (force && expandElseContract)) {
@@ -1618,8 +1852,6 @@ function GrooveUtils() {
         midiMetronomeMenuElement.className.replace(' small', '') + ' large';
       gsLogoLoadFullGSElement.className =
         gsLogoLoadFullGSElement.className.replace(' small', '') + ' large';
-      midiExpandImageElement.className =
-        midiExpandImageElement.className.replace(' small', '') + ' large';
       midiPlayTime.className = midiPlayTime.className.replace(' small', '') + ' large';
     } else {
       // make small
@@ -1633,8 +1865,6 @@ function GrooveUtils() {
         tempoAndProgressElement.className.replace(' large', '') + ' small';
       gsLogoLoadFullGSElement.className =
         gsLogoLoadFullGSElement.className.replace(' large', '') + ' small';
-      midiExpandImageElement.className =
-        midiExpandImageElement.className.replace(' large', '') + ' small';
       midiPlayTime.className = midiPlayTime.className.replace(' large', '') + ' small';
     }
   };
@@ -1652,20 +1882,32 @@ function GrooveUtils() {
     );
   }
 
+  // "R" and "L" over a pair of swap arrows; colours from css/player.css
+  function reverseStickingsSVG() {
+    return (
+      '<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">' +
+      '<path class="reverseArrows" d="M4 8h15.5M16.5 5l3 3-3 3"/>' +
+      '<path class="reverseArrows" d="M20 16H4.5M7.5 13l-3 3 3 3"/>' +
+      '</svg>'
+    );
+  }
+
+  // the lone "g" logo; its colours come from css/player.css (--player-logo-* in css/theme.css). The
+  // viewBox is cropped to the g's own outline, so the size set in CSS is the size of the g.
   function addInLineGScribeLogoLoneGSVG() {
     return (
-      '<?xml version="1.0"?><svg width="20" heigth="30" viewBox="0 0 60 90" xmlns="http://www.w3.org/2000/svg" xmlns:svg="http://www.w3.org/2000/svg">' +
+      '<?xml version="1.0"?><svg width="19" height="30" viewBox="3.39 3.19 51.74 82.39" xmlns="http://www.w3.org/2000/svg" xmlns:svg="http://www.w3.org/2000/svg">' +
       ' <g>' +
       '  <title>Layer 1</title>' +
       '  <g id="svg_15">' +
-      '   <path fill="#000000" d="m27.467991,47.742001c-12.28299,0 -22.276001,-9.997009 -22.276001,-22.284c0,-12.27402 9.99402,-22.272 ' +
+      '   <path class="gsLogoG" d="m27.467991,47.742001c-12.28299,0 -22.276001,-9.997009 -22.276001,-22.284c0,-12.27402 9.99402,-22.272 ' +
       '22.276001,-22.272c12.278019,0 22.269009,9.99799 22.269009,22.272c-0.001011,12.286991 -9.992001,22.284 -22.269009,22.284zm0,-37.078001c-8.159,0 ' +
       '-14.794981,6.644011 -14.794981,14.79801c0,8.162979 6.63599,14.791981 14.794981,14.791981c8.157009,0 14.803009,-6.629002 14.803009,-14.791981c0,-8.153999 ' +
       '-6.646,-14.79801 -14.803009,-14.79801z" id="svg_16"/>' +
-      '   <path fill="#F7941E" d="m27.467991,33.90799c-4.665991,0 -8.445011,-3.786989 -8.445011,-8.446009c0,-4.653992 3.77902,-8.440981 8.445011,-8.440981c4.64999,0 ' +
+      '   <path class="gsLogoDot" d="m27.467991,33.90799c-4.665991,0 -8.445011,-3.786989 -8.445011,-8.446009c0,-4.653992 3.77902,-8.440981 8.445011,-8.440981c4.64999,0 ' +
       '8.444,3.786989 8.444,8.440981c0.001007,4.659029 -3.792999,8.446009 -8.444,8.446009z" id="svg_17"/>' +
       '   <g id="svg_18">' +
-      '	<path fill="#000000" d="m28.13699,85.571991c-5.79599,0 -24.746,-1.138 -24.746,-15.771004c0,-0.921997 0.125,-1.834976 0.39099,-2.791977l0.09399,-0.292999l9.21902,0l-0.151,0.517967c-0.198,0.701019 ' +
+      '	<path class="gsLogoG" d="m28.13699,85.571991c-5.79599,0 -24.746,-1.138 -24.746,-15.771004c0,-0.921997 0.125,-1.834976 0.39099,-2.791977l0.09399,-0.292999l9.21902,0l-0.151,0.517967c-0.198,0.701019 ' +
       '-0.311,1.417999 -0.311,2.137024c0,6.332001 7.898991,8.583977 15.29199,8.583977c3.610991,0 15.394989,-0.626007 15.394989,-8.687988c0,-4.349014 -3.515987,-6.41901 -11.064968,-6.52301c-6.87302,0 ' +
       '-11.539001,-0.159 -15.027012,-0.983002c-3.431,-0.807007 -4.132019,-1.12698 -6.926999,-2.752987c-3.63602,-2.385014 -5.39401,-5.328003 -5.39401,-8.99802c0,-3.687992 1.854,-6.860981 ' +
       '5.668,-9.716003c0.72501,-0.502987 1.51801,-0.750977 2.37802,-0.750977c1.92099,0 3.824981,1.311977 4.16199,2.865997c0.22501,1.028992 0.48801,0.685001 -0.84,1.881992c-0.85501,0.766968 -3.64001,2.702 ' +
@@ -1673,7 +1915,7 @@ function GrooveUtils() {
       '-24.427,16.415009l-0.00001,0.000031l0,-0.000031l0,0l0,-0.000008z" id="svg_19"/>' +
       '   </g>' +
       '   <g id="svg_20">' +
-      '	<path fill="#000000" d="m46.504002,15.08499c-0.225983,0 -0.423,-0.101009 -4.70599,-2.934999c-2.208023,-1.46399 -4.708023,-3.121 -5.758003,-3.72501l-1.31601,-0.75101l20.405003,0l0,5.715l-8.224003,1.370999c-0.006989,0.01501 ' +
+      '	<path class="gsLogoG" d="m46.504002,15.08499c-0.225983,0 -0.423,-0.101009 -4.70599,-2.934999c-2.208023,-1.46399 -4.708023,-3.121 -5.758003,-3.72501l-1.31601,-0.75101l20.405003,0l0,5.715l-8.224003,1.370999c-0.006989,0.01501 ' +
       '-0.006989,0.03802 -0.01498,0.05801l-0.104,0.263l-0.282009,0.004l-0.000019,0.00001l0.000011,0z" id="svg_21"/>' +
       '   </g>' +
       '  </g>' +
@@ -1707,6 +1949,12 @@ function GrooveUtils() {
         root.grooveUtilsUniqueIndex +
         '">' +
         addInlineMetronomeSVG() +
+        '       </span>' +
+        // shown by GrooveDisplay when the groove has R/L stickings
+        '       <span title="Reverse the sticking (rights become lefts)" class="midiReverseStickings" id="midiReverseStickings' +
+        root.grooveUtilsUniqueIndex +
+        '">' +
+        reverseStickingsSVG() +
         '       </span>';
 
     newHTML +=
@@ -1726,7 +1974,8 @@ function GrooveUtils() {
       '			</div>' +
       '			<div class="swingRow">' +
       '				<span class="swingLabel">SWING</span>' +
-      '				<span for="swingAmount" class="swingOutput" id="swingOutput' +
+      // click and type a swing amount, like the tempo (see swingTypedEvents)
+      '				<span for="swingAmount" class="swingOutput" contenteditable="true" inputmode="numeric" spellcheck="false" title="Click to type a swing amount" id="swingOutput' +
       root.grooveUtilsUniqueIndex +
       '">0% swing</span>' +
       '				<input type=range min=0 max=50 value=0 class="swingInput' +
@@ -1743,10 +1992,7 @@ function GrooveUtils() {
         root.grooveUtilsUniqueIndex +
         '">' +
         addInLineGScribeLogoLoneGSVG() +
-        '       </span>' +
-        '		<span title="Expand/Retract player" class="midiExpandImage" id="midiExpandImage' +
-        root.grooveUtilsUniqueIndex +
-        '"></span>';
+        '       </span>';
 
     newHTML += '</div>';
 
@@ -1775,6 +2021,8 @@ function GrooveUtils() {
       html_element.addEventListener('change', root.tempoUpdateFromTextField, false);
     }
 
+    swingTypedEvents(document.getElementById('swingOutput' + root.grooveUtilsUniqueIndex));
+
     html_element = document.getElementById('swingInput' + root.grooveUtilsUniqueIndex);
     if (html_element) {
       if (isIE10) html_element.addEventListener('click', root.swingUpdateEvent, false);
@@ -1784,11 +2032,6 @@ function GrooveUtils() {
     html_element = document.getElementById('midiRepeatImage' + root.grooveUtilsUniqueIndex);
     if (html_element) {
       html_element.addEventListener('click', root.repeatMIDI_playback, false);
-    }
-
-    html_element = document.getElementById('midiExpandImage' + root.grooveUtilsUniqueIndex);
-    if (html_element) {
-      html_element.addEventListener('click', root.expandOrRetractMIDI_playback, false);
     }
 
     html_element = document.getElementById('midiGSLogo' + root.grooveUtilsUniqueIndex);

@@ -4,6 +4,12 @@
 
 export const constant_MAX_MEASURES = 10;
 export const constant_DEFAULT_TEMPO = 80;
+
+// Drum kits the player can use (sound files: soundfont/kits/README.md). 'standard' is the original kit;
+// a groove's kit is saved in links as &Kit=jazz / &Kit=rock (left out for the standard kit).
+// 'pad': Mike's practice pad in place of the snare (the rest is the Standard kit), for sticking and rudiments
+export const constant_DRUM_KITS = ['standard', 'jazz', 'rock', 'pad'];
+export const constant_DEFAULT_DRUM_KIT = 'standard';
 export const constant_ABC_STICK_R = '"R"x';
 export const constant_ABC_STICK_L = '"L"x';
 export const constant_ABC_STICK_BOTH = '"R/L"x';
@@ -41,6 +47,9 @@ export const constant_OUR_MIDI_VELOCITY_ACCENT = 120;
 export const constant_OUR_MIDI_VELOCITY_GHOST = 50;
 export const constant_OUR_MIDI_METRONOME_1 = 76;
 export const constant_OUR_MIDI_METRONOME_NORMAL = 77;
+// Gap Click's silent bars: a metronome note no drum kit has a sound for (the kits cover 21-108), so the
+// player plays nothing but still reports it, and the editor lights up the beats as if it clicked
+export const constant_OUR_MIDI_METRONOME_SILENT = 120;
 export const constant_OUR_MIDI_HIHAT_NORMAL = 42;
 export const constant_OUR_MIDI_HIHAT_OPEN = 46;
 export const constant_OUR_MIDI_HIHAT_ACCENT = 108;
@@ -69,9 +78,9 @@ export const constant_OUR_MIDI_TOM4_NORMAL = 43;
 // color against these to recover its state; the note setters paint the matching
 // color (note-on/snare-accent are painted via their hex form, which the browser
 // normalizes to these rgb strings on readback).
-export const constant_note_on_color_rgb = 'rgb(0, 0, 0)'; // black
+export const constant_note_on_color_rgb = 'rgb(61, 155, 255)'; // brand blue #3D9BFF
 export const constant_snare_accent_on_color_rgb = 'rgb(255, 255, 255)';
-export const constant_sticking_right_on_color_rgb = 'rgb(36, 132, 192)';
-export const constant_sticking_left_on_color_rgb = 'rgb(57, 57, 57)';
-export const constant_sticking_both_on_color_rgb = 'rgb(57, 57, 57)';
-export const constant_sticking_count_on_color_rgb = 'rgb(57, 57, 57)';
+export const constant_sticking_right_on_color_rgb = 'rgb(61, 155, 255)';
+export const constant_sticking_left_on_color_rgb = 'rgb(242, 244, 247)';
+export const constant_sticking_both_on_color_rgb = 'rgb(242, 244, 247)';
+export const constant_sticking_count_on_color_rgb = 'rgb(242, 244, 247)';

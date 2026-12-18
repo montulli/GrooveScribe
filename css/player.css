@@ -1,0 +1,780 @@
+/* The MIDI player (play / tempo / swing / time) and the sheet-music display. Used by the editor
+ * (index.html, where the player is the bar under the top bar, #midiPlayer) and by the embed pages
+ * (groove_display.js). Colours come from the --player-* variables in theme.css: light for embeds,
+ * dark inside #midiPlayer. The "editor" section at the end holds the few size and layout differences. */
+
+/* ---- sheet music ---- */
+.warnings {
+  font-family: monospace;
+  display: none;
+}
+.Printable {
+  display: block;
+}
+.nonPrintable {
+  display: block;
+}
+.svgTarget {
+  width: 100%;
+}
+.svgTarget svg {
+  width: 100%;
+  height: calc(100%); /* hack, should really be auto, but that causes old webkit to go nuts */
+}
+.abcr {
+  /* rectangles enclosing notes in ABC SVG */
+  fill: transparent;
+  fill-opactity: 0.25;
+}
+.abcr.highlighted {
+  fill: var(--note-highlight) !important;
+  fill-opacity: var(--note-highlight-opacity);
+}
+button {
+  cursor: pointer;
+}
+
+/* ---- the player ---- */
+.playerControl {
+  display: inline-block;
+  background-color: var(--player-bg);
+  width: 100%; /* expand to the surounding element */
+  font-family: 'Lato', sans-serif;
+  white-space: nowrap;
+  border-radius: 5px;
+}
+/* the embed players: 10px above and below the controls (the editor's #midiPlayer sets its own) */
+.playerControl {
+  padding-top: 10px;
+  padding-bottom: 10px;
+}
+#midiPlayer .playerControl {
+  padding-top: 0;
+  padding-bottom: 0;
+}
+.playerControl.large {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  border: 1px solid var(--player-border);
+  padding-left: 0px;
+  margin: 0px 0px 0px 0px;
+}
+.playerControl.small {
+  width: fit-content;
+  border: 1px solid var(--player-border);
+  padding-left: 0px;
+}
+.playerControlsRow {
+  display: flex;
+  padding-left: 6px;
+  flex-flow: flex-start;
+  flex-wrap: nowrap;
+}
+.playerControlsRow.large,
+.playerControlsRow.small {
+  padding-left: 10px; /* room before the play button */
+  padding-right: 10px; /* and after the g logo */
+}
+.midiPlayImage,
+.midiRepeatImage,
+.midiGSLogo {
+  width: 40px;
+  height: 40px;
+  cursor: pointer;
+  flex: none;
+  margin: 4px 0px 4px 0px;
+  border: 0px solid var(--black);
+  color: var(--player-icon);
+  font-size: 20px;
+  font-family: FontAwesome;
+  text-align: center;
+  line-height: 40px;
+  vertical-align: middle;
+  border-radius: 50%;
+}
+.midiPlayImage,
+.midiRepeatImage {
+  background: var(--player-button-bg);
+  color: var(--player-button-text);
+  margin: 4px 4px 4px 4px;
+  box-shadow: 0 3px 10px var(--player-button-glow);
+}
+.midiPlayImage:hover,
+.midiRepeatImage:hover {
+  color: var(--white);
+  background: var(--player-button-bg-hover);
+}
+.midiPlayImage.Stopped::before,
+.midiPlayImage.Paused::before {
+  letter-spacing: -3px;
+  font-family: 'FontAwesome';
+  content: '\f04b';
+}
+.midiPlayImage.Playing::before {
+  font-family: 'FontAwesome';
+  content: '\f04c';
+}
+/* the "g" logo: the editor's g with its green dot */
+.midiGSLogo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  align-self: center;
+  width: 34px;
+  height: 34px;
+  margin: 0 4px;
+}
+/* exactly as tall as the two sliders' tracks, top of the BPM track to the bottom of the swing track */
+.midiGSLogo svg {
+  position: relative;
+  top: 1px; /* centring leaves it 1px above the tracks */
+  width: 19px;
+  height: 30px;
+}
+.midiGSLogo .gsLogoG {
+  fill: var(--player-logo-g);
+}
+.midiGSLogo .gsLogoDot {
+  fill: var(--player-logo-dot);
+}
+/* reverse stickings (embeds with R/L stickings): swaps every R and L; lit while reversed */
+.midiMetronomeMenu {
+  margin-left: 11px;
+}
+.midiReverseStickings {
+  display: none;
+  flex: none;
+  align-self: center;
+  width: 40px;
+  height: 40px;
+  margin: 0 2px 0 7px;
+  cursor: pointer;
+}
+.midiReverseStickings.available {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+/* a "swap" icon: two arrows pointing opposite ways */
+.midiReverseStickings svg {
+  width: 26px;
+  height: 26px;
+}
+.midiReverseStickings .reverseArrows {
+  fill: none;
+  stroke: var(--player-icon);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.midiReverseStickings.selected .reverseArrows {
+  stroke: var(--player-reverse-on);
+}
+/* metronome Options (embeds): a sliders icon right after the metronome; opens a menu upward */
+.midiMetronomeOptions {
+  position: relative;
+  flex: none;
+  align-self: center;
+  width: 30px;
+  height: 40px;
+  margin-left: 1px;
+  cursor: pointer;
+}
+.playerControl.small .midiMetronomeOptions {
+  display: none;
+}
+.midiMetronomeOptions svg {
+  display: block;
+  width: 30px;
+  height: 40px;
+}
+.midiMetronomeOptions .optionsLines {
+  fill: none;
+  stroke: var(--player-icon);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+}
+.midiMetronomeOptions .optionsKnob {
+  fill: var(--player-bg);
+  stroke: var(--player-icon);
+  stroke-width: 2.2;
+}
+.midiMetronomeOptions.selected .optionsLines,
+.midiMetronomeOptions.selected .optionsKnob {
+  stroke: var(--player-options-on);
+}
+.metronomeOptionsMenu {
+  display: none;
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: -10px;
+  z-index: 20;
+  box-sizing: border-box; /* placeMenu's max-height is the whole menu, padding and border included */
+  min-width: 180px;
+  padding: 4px 0;
+  border: 1px solid var(--player-menu-border);
+  border-radius: 10px;
+  background: var(--player-menu-bg);
+  box-shadow: 0 6px 20px var(--player-menu-shadow);
+  color: var(--player-menu-text);
+  font: 14px/1.2 sans-serif;
+  text-align: left;
+  cursor: default;
+}
+.metronomeOptionsMenu.below {
+  top: calc(100% + 6px);
+  bottom: auto;
+}
+.midiMetronomeOptions.open .metronomeOptionsMenu {
+  display: block;
+  overflow-y: auto;
+}
+.metronomeOptionsHeading {
+  padding: 3px 14px 6px;
+  color: var(--player-menu-heading);
+  font-size: 11px;
+  font-weight: bold;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+/* compact, so that the whole menu fits above the player in the Share box's 240px embed frame */
+.metronomeOptionsItem {
+  position: relative;
+  padding: 6px 14px 6px 34px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.metronomeOptionsItem:hover {
+  background: var(--player-menu-hover);
+}
+/* Gap Click and Auto Speed Up side by side, so the menu is no taller than it was with one of them */
+.metronomeOptionsToggles {
+  display: flex;
+}
+.metronomeOptionsToggles .metronomeOptionsItem {
+  flex: 1 1 auto;
+  padding-left: 30px;
+}
+.metronomeOptionsToggles .metronomeOptionsItem.checked::before {
+  left: 11px;
+}
+.metronomeFrequencyRow {
+  display: flex;
+  gap: 6px;
+  padding: 0 14px 4px;
+}
+.metronomeFrequency {
+  flex: 1;
+  padding: 6px 0;
+  border: 1px solid var(--player-menu-border);
+  border-radius: 7px;
+  text-align: center;
+  cursor: pointer;
+}
+.metronomeFrequency:hover {
+  background: var(--player-menu-hover);
+}
+.metronomeFrequency.checked {
+  border-color: var(--player-menu-check);
+  color: var(--player-menu-check);
+  font-weight: bold;
+}
+.metronomeOptionsItem.checked::before {
+  content: '\2713';
+  position: absolute;
+  left: 13px;
+  color: var(--player-menu-check);
+  font-weight: bold;
+}
+.metronomeOptionsDivider {
+  margin: 4px 0;
+  border-top: 1px solid var(--player-menu-border);
+}
+/* Click volume: the metronome louder or softer than the drums */
+.metronomeVolumeRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 14px 5px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.metronomeVolumeRow input {
+  flex: 1;
+  min-width: 70px;
+  margin: 0;
+  accent-color: var(--player-menu-check);
+}
+.metronomeVolumeRow output {
+  min-width: 38px;
+  text-align: right;
+}
+/* Auto Speed Up's amount and interval, shown while it is on */
+.metronomeSpeedUpSettings {
+  display: none;
+  padding: 2px 14px 8px 34px;
+  font-size: 13px;
+}
+.metronomeOptionsMenu.speedUpOn .metronomeSpeedUpSettings {
+  display: block;
+}
+.metronomeSpeedUpSettings label {
+  display: block;
+  margin-top: 4px;
+}
+.metronomeSpeedUpSettings input {
+  width: 100%;
+  margin: 4px 0;
+  accent-color: var(--player-menu-check);
+}
+.midiMetronomeImage {
+  margin-top: 9px;
+  width: 30px;
+  height: 30px;
+}
+.midiMetronomeImage path {
+  fill: var(--player-icon);
+}
+.midiMetronomeImage:hover path {
+  fill: var(--player-icon);
+}
+.midiMetronomeMenu.selected .midiMetronomeImage path {
+  fill: var(--blue-cyan);
+}
+.tempoAndProgress {
+  padding-top: 2px;
+  width: 100%;
+  height: 46px;
+  flex: 1;
+}
+.tempoAndProgress.small,
+.midiGSLogo.small,
+.midiMetronomeMenu.small {
+  display: none;
+}
+.tempoRow,
+.swingRow {
+  display: flex;
+  height: 22px;
+  flex-flow: flex-start;
+  flex-wrap: nowrap;
+}
+.tempoTextField {
+  margin: 2px 6px 0 6px;
+  color: var(--player-label);
+  background-color: var(--player-bg);
+  border: none;
+  width: 30px;
+  text-align: center;
+  font-size: 16px;
+  padding: 0;
+  height: 18px;
+}
+.tempoInput,
+.swingInput {
+  background-color: none;
+  padding: 0px;
+  margin-top: 4px;
+  margin-right: 2%;
+  color: var(--player-label);
+  width: 90%;
+  flex: 1;
+}
+.tempoLabel,
+.swingLabel {
+  text-align: right;
+  padding-top: 0px;
+  font-size: 16px;
+  width: 60px;
+  color: var(--player-label);
+}
+/* phones: drop the BPM / SWING words so the sliders get the room (the numbers stay) */
+@media (max-width: 540px) {
+  .tempoLabel,
+  .swingLabel {
+    display: none;
+  }
+}
+.tempoOutput,
+.swingOutput {
+  display: inline-block;
+  cursor: text;
+  text-align: left;
+  padding-top: 0px;
+  font-size: 16px;
+  color: var(--player-value);
+  padding-left: 8px;
+  width: 34px;
+  flex: none;
+}
+/* the swing amount can be clicked and typed into, like the tempo: the same focus ring, drawn
+   just around the number (its gaps are margins, not padding, so the ring leaves them out). Embed
+   player only: the editor's player keeps its own look (modern.css) */
+.playerControl.large .swingOutput {
+  padding-left: 0;
+  margin: 2px 6px 0 6px; /* placed like the tempo box above it */
+  width: 30px;
+  height: 18px;
+  line-height: 18px;
+  overflow: hidden; /* keeps the typing highlight inside the focus ring */
+  text-align: center;
+}
+.playerControl.large .swingOutput:focus {
+  /* the browser's own focus ring for text boxes, as the tempo box gets (its colour too: without
+     it the ring takes the white text colour and draws heavier) */
+  outline: -webkit-focus-ring-color auto 1px;
+}
+.MIDIPlayTime {
+  display: inline-block;
+  width: auto; /* just the time, so the gaps either side of it are the same */
+  font-variant-numeric: tabular-nums; /* equal-width digits: the gaps hold steady as it counts */
+  color: var(--player-value);
+  font-size: 30px;
+  margin-left: 12px;
+  margin-right: 0;
+  padding-top: 4px;
+  text-align: left;
+  line-height: 40px;
+  flex: none;
+}
+.MIDIPlayTime.small {
+  display: none;
+}
+
+/* ---- the sliders ---- */
+input[type='range'] {
+  -webkit-appearance: none;
+  width: 100%;
+  background-color: var(--player-slider-bg);
+}
+input[type='range']:before {
+  /* set this color for the runnable-track left of the thumb color */
+  color: var(--player-track-before);
+}
+input[type='range']:after {
+  /* set this color for the runnable-track right of the thumb color */
+  color: var(--player-track-after);
+}
+input[type='range']:focus {
+  outline: none;
+}
+input[type='range']::-webkit-slider-runnable-track {
+  width: 100%;
+  height: 8.4px;
+  cursor: pointer;
+  background: var(--player-track);
+  border-radius: 6px;
+  border: 0px solid var(--gray-00);
+}
+input[type='range']::-webkit-slider-thumb {
+  border: 1px solid var(--player-thumb-border);
+  height: 18px;
+  width: 18px;
+  border-radius: 20px;
+  background: var(--player-thumb);
+  cursor: pointer;
+  -webkit-appearance: none;
+  margin-top: -6px;
+}
+input[type='range']:focus::-webkit-slider-runnable-track {
+  background: var(--player-track-focus);
+}
+input[type='range']::-moz-range-track {
+  width: 100%;
+  height: 8.4px;
+  cursor: pointer;
+  background: var(--player-track);
+  border-radius: 6px;
+  border: 0px solid var(--gray-00);
+}
+input[type='range']::-moz-range-thumb {
+  border: 1px solid var(--player-thumb-border);
+  height: 18px;
+  width: 18px;
+  border-radius: 20px;
+  background: var(--player-thumb);
+  cursor: pointer;
+}
+input[type='range']:active::-moz-range-thumb {
+  background: var(--player-thumb-active);
+}
+input[type='range']:active::-webkit-slider-thumb {
+  background: var(--player-thumb-active);
+}
+
+/* ---- the editor's player bar (#midiPlayer): sizes and layout that differ from the embeds ---- */
+#midiPlayer .playerControl {
+  border-radius: 0;
+}
+#midiPlayer .playerControlsRow {
+  display: block;
+  height: 48px;
+}
+#midiPlayer .midiPlayImage,
+#midiPlayer .midiRepeatImage {
+  display: inline-block;
+  vertical-align: top;
+}
+#midiPlayer .midiPlayImage::before {
+  color: var(--red);
+  content: '\f05e';
+}
+#midiPlayer .midiPlayImage.Stopped::before,
+#midiPlayer .midiPlayImage.Paused::before {
+  color: var(--white);
+  content: '\f04b';
+}
+#midiPlayer .midiPlayImage.Playing::before {
+  color: var(--white);
+  content: '\f04c';
+}
+#midiPlayer .tempoAndProgress {
+  display: inline-block;
+  width: calc(100% - 190px);
+  padding-top: 0;
+  vertical-align: top;
+}
+#midiPlayer .tempoRow,
+#midiPlayer .swingRow {
+  height: 24px;
+  vertical-align: top;
+}
+#midiPlayer .tempoTextField {
+  margin-top: 1px;
+}
+#midiPlayer .tempoLabel,
+#midiPlayer .swingLabel {
+  vertical-align: top;
+  flex: none;
+}
+#midiPlayer .swingOutput {
+  vertical-align: top;
+}
+#midiPlayer .MIDIPlayTime {
+  width: 130px;
+  vertical-align: top;
+}
+
+/* the bar's BPM and Swing sliders: bright, high contrast, the same height as their row. The filled /
+ * unfilled track colours are read from the ::before / ::after `color` by updateRangeSlider() in
+ * groove_utils.js, which paints the track gradient, so the track itself is only given a size and outline. */
+#midiPlayer input[type='range'] {
+  border-radius: 8px;
+}
+#midiPlayer .tempoInput,
+#midiPlayer .swingInput {
+  box-sizing: border-box;
+  height: 24px; /* the same for both: the full height of their row */
+  margin: 0 10px 0 0;
+  padding: 0;
+  background: transparent;
+  color: var(--player-input-text);
+  vertical-align: top;
+  width: 100%;
+  cursor: pointer;
+}
+#midiPlayer input[type='range']::-webkit-slider-runnable-track {
+  height: 8px;
+  border: 1px solid var(--black);
+  border-radius: 5px;
+}
+#midiPlayer input[type='range']::-webkit-slider-thumb {
+  width: 20px;
+  height: 20px;
+  margin-top: -7px; /* centres the thumb on the track */
+  border: 3px solid var(--player-thumb-border);
+  border-radius: 50%;
+  box-shadow: 0 1px 4px var(--shadow-60);
+}
+#midiPlayer input[type='range'].touch::-webkit-slider-thumb {
+  width: 22px;
+  height: 22px;
+  margin-top: -8px;
+}
+#midiPlayer input[type='range']::-moz-range-track {
+  height: 8px;
+  border: 1px solid var(--black);
+  border-radius: 5px;
+}
+#midiPlayer input[type='range']::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border: 3px solid var(--player-thumb-border);
+  border-radius: 50%;
+  box-shadow: 0 1px 4px var(--shadow-60);
+}
+
+/* ---- the embed player (GrooveDisplay pages): the editor's look, compact ----
+ * The editor's player bar style (Montserrat, its green play button, small spaced-out BPM / SWING
+ * labels, blue sliders) in a shorter bar, with BPM and Swing side by side on one row. The bar is as wide as
+ * the music (js/groove_display.js), so its layout follows its own width: narrower than 760px BPM and Swing
+ * stack again; under 540px the labels and the time are left out and the controls sit closer, so the
+ * sliders keep their room. */
+.GrooveDisplay .nonPrintable > div {
+  container-type: inline-size;
+}
+.GrooveDisplay .playerControl.large {
+  box-sizing: border-box;
+  padding: 0;
+  background: var(--ml-bg);
+  border: 1px solid var(--ml-border);
+  border-radius: 14px;
+  font-family: 'Montserrat', 'Lato', 'Segoe UI', Roboto, sans-serif;
+  --player-track: var(--ml-control);
+  --player-track-focus: var(--ml-control-hover);
+  --player-track-before: var(--ml-accent);
+  --player-track-after: var(--ml-control);
+  --player-thumb: var(--ml-accent);
+  --player-thumb-border: var(--ml-paper);
+  --player-thumb-active: var(--ml-accent-hover);
+}
+.GrooveDisplay .playerControlsRow.large {
+  box-sizing: border-box;
+  align-items: center;
+  gap: 12px;
+  height: 52px;
+  padding: 0 12px;
+}
+.GrooveDisplay .midiPlayImage {
+  width: 36px;
+  height: 36px;
+  margin: 0;
+  line-height: 36px;
+  font-size: 14px;
+  color: var(--ml-paper);
+  background: var(--ml-go);
+  box-shadow: 0 4px 14px var(--ml-go-glow);
+}
+.GrooveDisplay .midiPlayImage:hover {
+  color: var(--ml-paper);
+  background: var(--ml-go-hover);
+}
+.GrooveDisplay .midiPlayImage.Stopped::before,
+.GrooveDisplay .midiPlayImage.Paused::before {
+  margin-left: 3px;
+  letter-spacing: 0;
+}
+.GrooveDisplay .MIDIPlayTime.large {
+  width: 58px;
+  margin: 0;
+  padding: 0;
+  color: var(--ml-text);
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1;
+}
+.GrooveDisplay .midiMetronomeMenu {
+  margin-left: 0;
+}
+.GrooveDisplay .midiReverseStickings {
+  margin: 0;
+}
+.GrooveDisplay .tempoAndProgress.large {
+  display: flex;
+  flex: 1;
+  flex-direction: row;
+  align-items: center;
+  gap: 20px;
+  width: auto;
+  height: auto;
+  min-width: 0;
+}
+.GrooveDisplay .tempoRow,
+.GrooveDisplay .swingRow {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 10px;
+  height: auto;
+  min-width: 0;
+}
+.GrooveDisplay .tempoLabel,
+.GrooveDisplay .swingLabel {
+  flex: none;
+  order: 1;
+  width: auto;
+  padding: 0;
+  color: var(--ml-text-muted);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 1px;
+  text-align: left;
+}
+.GrooveDisplay .tempoInput,
+.GrooveDisplay .swingInput {
+  flex: 1;
+  order: 2;
+  min-width: 0;
+  margin: 0;
+}
+.GrooveDisplay .tempoTextField,
+.GrooveDisplay .swingOutput {
+  flex: none;
+  order: 3;
+  width: 44px;
+  height: auto;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  color: var(--ml-text);
+  font-family: 'Montserrat', 'Lato', 'Segoe UI', Roboto, sans-serif;
+  font-size: 16px;
+  font-weight: 600;
+  text-align: left;
+}
+@container (max-width: 759px) {
+  .GrooveDisplay .tempoAndProgress.large {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 4px;
+  }
+}
+@container (max-width: 539px) {
+  .GrooveDisplay .MIDIPlayTime.large,
+  .GrooveDisplay .tempoLabel,
+  .GrooveDisplay .swingLabel {
+    display: none;
+  }
+  .GrooveDisplay .playerControlsRow.large {
+    gap: 6px;
+    padding: 0 8px;
+  }
+  .GrooveDisplay .midiReverseStickings {
+    width: 30px;
+  }
+  .GrooveDisplay .tempoRow,
+  .GrooveDisplay .swingRow {
+    gap: 8px;
+  }
+  .GrooveDisplay .tempoTextField,
+  .GrooveDisplay .swingOutput {
+    width: 34px;
+    font-size: 14px;
+  }
+}
+/* in a frame (the Share box's embed code is 240px tall) the music never grows so tall that it pushes
+   the player out of view: its height is capped to what the frame leaves after the player */
+.GrooveDisplay .svgTarget svg {
+  max-height: calc(100vh - 96px);
+}
+
+@media print {
+  /* keep at bottom so it overrides the styles above */
+  body {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background-color: transparent;
+  }
+  div.newpage {
+    page-break-before: always;
+  }
+  div.nobrk {
+    page-break-inside: avoid;
+  }
+
+  .nonPrintable {
+    display: none !important;
+  }
+}

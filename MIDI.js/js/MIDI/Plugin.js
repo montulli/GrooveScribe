@@ -179,6 +179,36 @@ if (window.AudioContext || window.webkitAudioContext) (function () {
 		masterVolume = volume;
 	};
 
+	// GrooveScribe patch: swap the samples of an already-loaded instrument (drum kits) in place, without
+	// a new AudioContext. Decodes every sound in MIDI.Soundfont[instrument], then replaces all the old
+	// buffers at once so a groove never plays a mix of two kits. Calls callback(true) when done, or
+	// callback(false) if a sound fails to decode (the old kit then stays in place).
+	root.reloadInstrument = function (instrument, callback) {
+		var instrumentId = MIDI.GeneralMIDI.byName[instrument].number;
+		var soundfont = MIDI.Soundfont[instrument];
+		var keys = Object.keys(soundfont).filter(function (key) { return soundfont[key]; });
+		var decoded = {};
+		var remaining = keys.length;
+		var failed = false;
+		var done = function () {
+			if (--remaining > 0) return;
+			if (!failed) {
+				for (var id in decoded) audioBuffers[id] = decoded[id];
+			}
+			if (callback) callback(!failed);
+		};
+		keys.forEach(function (key) {
+			var buffer = Base64Binary.decodeArrayBuffer(soundfont[key].split(",")[1]);
+			ctx.decodeAudioData(buffer, function (audioBuffer) {
+				decoded[instrumentId + "" + MIDI.keyToNote[key]] = audioBuffer;
+				done();
+			}, function () {
+				failed = true;
+				done();
+			});
+		});
+	};
+
 	root.programChange = function (channel, program) {
 		MIDI.channels[channel].instrument = program;
 	};
@@ -202,6 +232,11 @@ if (window.AudioContext || window.webkitAudioContext) (function () {
 			source.gainNode = ctx.createGainNode();
 		}
 		var value = (velocity / 127) * (masterVolume / 127) * 2 - 1;
+		// GrooveScribe patch: MIDI.noteVolume[note] (0 to 2; none = 1) scales one note's loudness, so the
+		// metronome's click volume is set apart from the drums. The source sounds both directly and
+		// through the gain node, so its loudness is 1 + gain: scale that.
+		var noteScale = MIDI.noteVolume && MIDI.noteVolume[note];
+		if (noteScale !== undefined) value = noteScale * (1 + value) - 1;
 		source.gainNode.connect(ctx.destination);
 		source.gainNode.gain.value = Math.max(-1, value);
 		source.connect(source.gainNode);

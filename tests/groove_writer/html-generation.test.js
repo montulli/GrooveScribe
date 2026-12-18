@@ -120,8 +120,8 @@ describe('HTMLforStaffContainer', () => {
       expect(html).toContain('class="kick-container"');
 
       // Row labels, each wired to noteLabelClick with this baseindex.
-      expect(html).toContain('>STICKINGS</div>');
-      expect(html).toContain('>Hi-hat</div>');
+      expect(html).toContain('>Stickings</div>');
+      expect(html).toContain('>Hi-Hat</div>');
       expect(html).toContain('id="tom1-label"');
       expect(html).toContain('>Snare</div>');
       expect(html).toContain('id="tom4-label"');
@@ -362,13 +362,22 @@ describe('HTMLforPermutationOptions', () => {
       expect(html).toContain('>Quads</label>');
       // Kick permutation does NOT add the snare-only "Use Accent Grid" option.
       expect(html).not.toContain('Use Accent Grid');
-      // Singles/Doubles/Triples default on (checked), Ostinato/UpsDowns/Quads/
-      // SkipSomeFirstNotes default off.
-      expect(html).toMatch(/checked type="checkbox"[^>]*id="PermuationOptionsSingles"/);
-      expect(html).toMatch(/checked type="checkbox"[^>]*id="PermuationOptionsDoubles"/);
-      expect(html).toMatch(/checked type="checkbox"[^>]*id="PermuationOptionsTriples"/);
-      expect(html).not.toMatch(/checked type="checkbox"[^>]*id="PermuationOptionsOstinato"/);
-      expect(html).not.toMatch(/checked type="checkbox"[^>]*id="PermuationOptionsQuads"/);
+      // Singles, Doubles and Downbeats/Upbeats start on (checked); the rest start off.
+      for (const id of [
+        'PermuationOptionsSingles',
+        'PermuationOptionsDoubles',
+        'PermuationOptionsUpsDowns',
+      ]) {
+        expect(html).toMatch(new RegExp('checked type="checkbox"[^>]*id="' + id + '"'));
+      }
+      for (const id of [
+        'PermuationOptionsSkipSomeFirstNotes',
+        'PermuationOptionsOstinato',
+        'PermuationOptionsTriples',
+        'PermuationOptionsQuads',
+      ]) {
+        expect(html).toMatch(new RegExp('<input {2}type="checkbox"[^>]*id="' + id + '"'));
+      }
     });
 
     it('drops SkipSomeFirstNotes/Downbeats-Upbeats/Quads and uses 3-way (not 4-way) sub-options when the division is triplet-based', async () => {

@@ -27,6 +27,9 @@ Readme for Groove Scribe
 
 ### Running and testing locally
 
+**On Windows?** Follow [WINDOWS_SETUP.md](WINDOWS_SETUP.md): it covers installing the tools
+(including Claude Code and GitHub Desktop), line endings, and the E2E tests that only run on Linux.
+
 Serve the app over HTTP — do **not** open `index.html` directly with a
 `file://` URL. The MIDI sound library fetches its soundfont with
 `XMLHttpRequest`, and browsers block that for `file://` pages (a CORS / null-origin
@@ -110,4 +113,5 @@ To edit this Readme:
 ### See also
 
 - [SOURCE_CODE_README.md](SOURCE_CODE_README.md)
+- [WINDOWS_SETUP.md](WINDOWS_SETUP.md) — development setup on Windows
 - [tests/README.md](tests/README.md) — automated test suite (Vitest)

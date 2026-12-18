@@ -26,17 +26,37 @@ export function calc_notes_per_measure(division, time_sig_top, time_sig_bottom) 
 }
 
 export function isTripletDivision(division) {
-  if (division % 12 === 0)
-    // we only support 12 & 24 & 48  1/8th, 1/16, & 1/32 note triplets
-    return true;
-
-  return false;
+  // we only support 12 & 24 & 48  1/8th, 1/16, & 1/32 note triplets
+  return division % 12 === 0;
 }
 
 export function isTripletDivisionFromNotesPerMeasure(notesPerMeasure, timeSigTop, timeSigBottom) {
   var division = (notesPerMeasure / timeSigTop) * timeSigBottom;
 
   return isTripletDivision(division);
+}
+
+// Odd tuplets: five or seven 1/16 notes per quarter-note beat. We support 20, 1/16 note quintuplets
+// (5 per beat) and 28, 1/16 note septuplets (7 per beat), x/4 time only. Each lives on its own
+// full-size grid of 20 or 28 notes per 4/4 measure (see fullGridDivision): five or seven notes per
+// beat fits neither the 32nd-note grid nor the 48 triplet grid.
+// oddTupletSize gives the notes per beat: 5, 7, or 0 for every other division.
+export function oddTupletSize(division) {
+  if (division % 20 === 0) return 5;
+  if (division % 28 === 0) return 7;
+  return 0;
+}
+
+export function oddTupletSizeFromNotesPerMeasure(notesPerMeasure, timeSigTop, timeSigBottom) {
+  return oddTupletSize((notesPerMeasure / timeSigTop) * timeSigBottom);
+}
+
+// The division of the full-size grid a subdivision is stored on: 32 (32nd notes) for 4, 8, 16, 32;
+// 48 for the triplet divisions 12, 24, 48; 20 for quintuplets; 28 for septuplets.
+export function fullGridDivision(division) {
+  if (oddTupletSize(division)) return 4 * oddTupletSize(division);
+  if (isTripletDivision(division)) return 48;
+  return 32;
 }
 
 export function noteGroupingSize(notes_per_measure, timeSigTop, timeSigBottom) {
@@ -47,7 +67,10 @@ export function noteGroupingSize(notes_per_measure, timeSigTop, timeSigBottom) {
     timeSigBottom
   );
 
-  if (usingTriplets) {
+  if (oddTupletSizeFromNotesPerMeasure(notes_per_measure, timeSigTop, timeSigBottom)) {
+    // quintuplets / septuplets: one group of five / seven per beat (x/4 time only)
+    note_grouping = notes_per_measure / (timeSigTop * (4 / timeSigBottom));
+  } else if (usingTriplets) {
     // triplets  ( we only support 2/4 here )
     if (timeSigTop != 2 && timeSigBottom != 4)
       console.log('Triplets are only supported in 2/4 and 4/4 time');
@@ -85,6 +108,9 @@ export function getNoteScaler(notes_per_measure, timeSigTop, timeSigBottom) {
   if (!timeSigTop || timeSigTop < 1 || timeSigTop > 36) {
     console.log('Error in getNoteScaler, out of range: ' + timeSigTop);
     scaler = 1;
+  } else if (oddTupletSizeFromNotesPerMeasure(notes_per_measure, timeSigTop, timeSigBottom)) {
+    var tupletSize = oddTupletSizeFromNotesPerMeasure(notes_per_measure, timeSigTop, timeSigBottom);
+    scaler = Math.ceil((4 * tupletSize * (timeSigTop / timeSigBottom)) / notes_per_measure);
   } else {
     if (isTripletDivisionFromNotesPerMeasure(notes_per_measure, timeSigTop, timeSigBottom))
       scaler = Math.ceil(

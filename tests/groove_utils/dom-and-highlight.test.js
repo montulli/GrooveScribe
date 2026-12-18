@@ -71,12 +71,12 @@ describe('GrooveUtils context menu handling', () => {
 
     it('repositions the menu when it would overflow the bottom of the (jsdom) viewport', () => {
       // jsdom leaves document.documentElement.clientHeight at 0, so any menu
-      // with offsetTop + clientHeight > 0 is considered "off the bottom" and
-      // gets repositioned to clientHeight - menuClientHeight (here, -200px).
+      // with offsetTop + offsetHeight > 0 is considered "off the bottom" and
+      // gets repositioned to clientHeight - the menu's offsetHeight (here, -200px).
       document.body.innerHTML = '<div id="menuC" style="display:none;"></div>';
       const menu = document.getElementById('menuC');
       Object.defineProperty(menu, 'offsetTop', { value: 700, configurable: true });
-      Object.defineProperty(menu, 'clientHeight', { value: 200, configurable: true });
+      Object.defineProperty(menu, 'offsetHeight', { value: 200, configurable: true });
 
       gu.showContextMenu(menu);
 
@@ -396,7 +396,6 @@ describe('GrooveUtils.expandOrRetractMIDI_playback', () => {
       <div id="tempoAndProgress${idx}" class="tempoAndProgress small"></div>
       <div id="midiMetronomeMenu${idx}" class="midiMetronomeMenu small"></div>
       <div id="midiGSLogo${idx}" class="midiGSLogo small"></div>
-      <div id="midiExpandImage${idx}" class="midiExpandImage small"></div>
       <div id="MIDIPlayTime${idx}" class="MIDIPlayTime small"></div>
     `;
   });
@@ -415,9 +414,6 @@ describe('GrooveUtils.expandOrRetractMIDI_playback', () => {
       'midiMetronomeMenu large'
     );
     expect(document.getElementById(`midiGSLogo${idx}`).className).toBe('midiGSLogo large');
-    expect(document.getElementById(`midiExpandImage${idx}`).className).toBe(
-      'midiExpandImage large'
-    );
     expect(document.getElementById(`MIDIPlayTime${idx}`).className).toBe('MIDIPlayTime large');
   });
 
@@ -426,9 +422,6 @@ describe('GrooveUtils.expandOrRetractMIDI_playback', () => {
     gu.expandOrRetractMIDI_playback(); // -> small
 
     expect(document.getElementById(`playerControl${idx}`).className).toBe('playerControl small');
-    expect(document.getElementById(`midiExpandImage${idx}`).className).toBe(
-      'midiExpandImage small'
-    );
   });
 
   it('forcing expansion while already large re-appends " large" (documents a duplicate-class quirk)', () => {
@@ -464,7 +457,7 @@ describe('GrooveUtils.AddMidiPlayerToPage', () => {
     expect(html).toContain('swingInput' + gu.grooveUtilsUniqueIndex);
     // expandable=true controls
     expect(html).toContain('midiMetronomeMenu' + gu.grooveUtilsUniqueIndex);
-    expect(html).toContain('midiExpandImage' + gu.grooveUtilsUniqueIndex);
+    expect(html).not.toContain('midiExpandImage'); // the player has no expand button
     expect(html).toContain('midiGSLogo' + gu.grooveUtilsUniqueIndex);
 
     // Real elements were attached, so the click/input listeners could bind
@@ -496,24 +489,6 @@ describe('GrooveUtils.AddMidiPlayerToPage', () => {
     slider.dispatchEvent(new Event('input', { bubbles: true }));
 
     expect(observedTempo).toBe('133');
-  });
-
-  it('wires the expand button click to expandOrRetractMIDI_playback', () => {
-    document.body.innerHTML = '<div id="target"></div>';
-    gu.AddMidiPlayerToPage('target', 16, true);
-
-    const idx = gu.grooveUtilsUniqueIndex;
-    const playerControl = document.getElementById('playerControl' + idx);
-    expect(playerControl.className).toBe('playerControl');
-
-    const expandBtn = document.getElementById('midiExpandImage' + idx);
-    expandBtn.dispatchEvent(new Event('click', { bubbles: true }));
-
-    // The freshly-inserted markup's class is just "playerControl" (no "small"
-    // or "large" token), so expandOrRetractMIDI_playback's
-    // `indexOf("small") > -1` check is false and it falls into the "make
-    // small" branch on this very first click.
-    expect(playerControl.className).toBe('playerControl small');
   });
 
   it('wires the metronome menu click to metronomeMiniMenuClick', () => {

@@ -1,31 +1,40 @@
 <!DOCTYPE html>
-<html unused_manifest="gscribe.manifest">
+<html lang="en">
 	<!-- HTML for the Groove Writer part of the Groove Scribe HTML application -->
 	<!--Copyright 2015-2020 Lou Montulli, Mike Johnston  GPL V2.0 Please See LICENSE.txt for more details -->
 
     <head>
 		<title>Groove Scribe</title>
 
+		<meta name="viewport" content="width=device-width, initial-scale=1">
 		<meta name="apple-mobile-web-app-capable" content="yes">
 		<meta name="mobile-web-app-capable" content="yes">
 		<link rel="icon" sizes="192x192" href="images/gscribe-icon-192.png">
 		<link rel="icon" sizes="96x96" href="images/gscribe-icon-96.png">
 		<link rel="apple-touch-icon" href="images/apple-touch-icon.png">
 
-		<!--meta property="og:image" content="https://mikeslessons.com/groove/images/GScribe_Logo_on_orange.png"> -->
+		<!-- link previews (Messages, Facebook, X, Slack...): a 1200x630 card, images/GrooveScribe_share.png -->
+		<meta name="description" content="Groove Scribe allows drummers to easily create grooves, listen, share, print sheet music, and more.">
+		<meta property="og:type" content="website">
+		<meta property="og:title" content="Groove Scribe">
 		<meta property="og:description" content="Groove Scribe allows drummers to easily create grooves, listen, share, print sheet music, and more. Use the Groove Scribe to create new grooves, figure out the groove to your favorite song, or write down the groove to your latest tune."/>
 		<meta property="og:site_name" content="GrooveScribe at MikesLessons.com"/>
-
-		<script>
-			document.write('<meta property="og:image" content="https://gscribe-png-image.herokuapp.com/' + window.location.search + '">');
-		</script>
-		<meta property="og:image" content="https://mikeslessons.com/groove/images/GScribe_Logo_on_orange.png">
+		<meta property="og:image" content="https://montulli.github.io/GrooveScribe/images/GrooveScribe_share.png">
+		<meta property="og:image:width" content="1200">
+		<meta property="og:image:height" content="630">
+		<meta property="og:image:alt" content="Groove Scribe: write it, hear it, share it. The free drum notation editor.">
+		<meta name="twitter:card" content="summary_large_image">
 
 		<link rel="stylesheet" type="text/css" href="font-awesome/4.7.0/css/font-awesome.min.css">
 		<link rel="stylesheet" type="text/css" href="css/share-button.min.css">
-	    <link rel="stylesheet" type="text/css" href="css/groove_writer_orange.css">
-		<link rel="stylesheet" type="text/css" href="css/groove_display_orange.css">
+		<link rel="stylesheet" type="text/css" href="css/theme.css">
+	    <link rel="stylesheet" type="text/css" href="css/editor.css">
+		<link rel="stylesheet" type="text/css" href="css/player.css">
+		<link rel="stylesheet" type="text/css" href="css/nav.css">
 		<link href='https://fonts.googleapis.com/css?family=Lato:400,700,300' rel='stylesheet' type='text/css'>
+		<link href='https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&family=Roboto+Mono:wght@700&display=swap' rel='stylesheet' type='text/css'>
+		<!-- MikesLessons.com look, layered over editor/player/nav (colours come from theme.css) -->
+		<link rel="stylesheet" type="text/css" href="css/modern.css">
 
 		<!--   Other peoples JS libraries    -->
 		<!-- <script src="./MIDI.js/js/MIDI/MIDI.JS.min.js" type="text/javascript"></script> -->
@@ -65,42 +74,64 @@
 
 	<div id="GrooveWriter">
 		<div class="nonPrintable">
-			<div id="LeftHandNav">
-				<span id="divisionButtonContainer">
-					<span id="logoInSubdivision" class="left-button-content"><img src="images/GScribe_Logo_lone_g.svg"></span>
-					<span class="left-button edit-block" id="timeLabel" onclick="myGrooveWriter.timeSigPopupOpen();"><span class="left-button-content"><span><span id="timeSigLabel" class="buttonFraction"><sup>4</sup>/<sub>4</sub></span><span id="timeSubLabel">TIME</span></span></span></span>
-					<span class="left-button subdivision edit-block" id="subdivision_8ths"  onclick="myGrooveWriter.changeDivision(8);"><span class="left-button-content"><span><span class="buttonFraction"><sup>1</sup>/<sub>8</sub></span>NOTES</span></span></span>
-					<span class="left-button subdivision edit-block" id="subdivision_16ths" onclick="myGrooveWriter.changeDivision(16);"><span class="left-button-content"><span><span class="buttonFraction"><sup>1</sup>/<sub>16</sub></span>NOTES</span></span></span>
-					<span class="left-button subdivision edit-block" id="subdivision_32ths" onclick="myGrooveWriter.changeDivision(32);"><span class="left-button-content"><span><span class="buttonFraction"><sup>1</sup>/<sub>32</sub></span>NOTES</span></span></span>
-					<span class="left-button subdivision edit-block" id="subdivision_12ths" onclick="myGrooveWriter.changeDivision(12);"><span class="left-button-content"><span><span class="buttonFraction"><sup>1</sup>/<sub>8</sub></span>TRIPLETS</span></span></span>
-					<span class="left-button subdivision edit-block" id="subdivision_24ths" onclick="myGrooveWriter.changeDivision(24);"><span class="left-button-content"><span><span class="buttonFraction"><sup>1</sup>/<sub>16</sub></span>TRIPLETS</span></span></span>
-					<span class="left-button subdivision edit-block" id="subdivision_48ths" onclick="myGrooveWriter.changeDivision(48);"><span class="left-button-content"><span>MIXED<br>Division</span></span></span>
-
-					<!-- Populated by js/main.js after load (was document.write). -->
-					<span id="viewEditSwitchSlot"></span>
-					<span id="advancedEditSlot"></span>
-
-					<span class="left-button edit-block" id="undoButton" onclick="myGrooveWriter.undoCommand();"><span class="left-button-content"><i class="fa fa-undo"></i>&nbsp;&nbsp;Undo</span></span>
-				</span>
-
-			</div>
 			<div id="TopNav" class="fullWidthEle">
-				<span id="logoTextUpperLeft"><img src="images/GScribe_Logo_word_stack.svg"></span>
+				<a id="logoIconUpperLeft" href="?" title="Start a new groove"><img src="images/GScribe_Logo_lone_g.svg" alt="GrooveScribe: start a new groove"></a>
+				<span id="logoTextUpperLeft"><img src="images/GScribe_Logo_word_stack_aligned.svg" alt="Groove Scribe"></span>
 				<span id="upperLeft">
 					<span id="metronomeContainer">
-						<span id="metronomeLabel">METRONOME:</span>
+						<span id="metronomeLabel">CLICK:</span>
 						<span class="metronomeButton" id="metronomeOff" onclick="myGrooveWriter.setMetronomeFrequency(0);">OFF</span>
-						<span class="metronomeButton" id="metronome4ths" onclick="myGrooveWriter.setMetronomeFrequency(4);">4th</span>
-						<span class="metronomeButton" id="metronome8ths" onclick="myGrooveWriter.setMetronomeFrequency(8);">8th</span>
-						<span class="metronomeButton" id="metronome16ths" onclick="myGrooveWriter.setMetronomeFrequency(16);">16th</span>
+						<span class="metronomeButton" id="metronome4ths" onclick="myGrooveWriter.setMetronomeFrequency(4);" title="A click on every 1/4 note">1/4</span>
+						<span class="metronomeButton" id="metronome8ths" onclick="myGrooveWriter.setMetronomeFrequency(8);" title="A click on every 1/8 note">1/8</span>
+						<span class="metronomeButton" id="metronome16ths" onclick="myGrooveWriter.setMetronomeFrequency(16);" title="A click on every 1/16 note">1/16</span>
 						<span class="metronomeButton Options grooveDB_hidden" id="metronomeOptionsAnchor" onclick="myGrooveWriter.metronomeOptionsAnchorClick(event);">Options</span>
+						<span class="metronomeButton Options CountScreen grooveDB_hidden" id="countScreenButton" role="button" title="Full-screen count" aria-label="Full-screen count" onclick="myGrooveWriter.openCountScreen();"><i class="fa fa-expand"></i></span>
+					</span>
+					<!-- drum kit (js/drumKit.js via myGrooveWriter.setDrumKit; also in the Display menu for narrow screens) -->
+					<span id="drumKitContainer">
+						<span id="drumKitLabel">Drum kit:</span>
+						<span class="drumKitButton buttonSelected" id="drumKit_standard" role="button" onclick="myGrooveWriter.setDrumKit('standard');">Standard</span>
+						<span class="drumKitButton" id="drumKit_jazz" role="button" onclick="myGrooveWriter.setDrumKit('jazz');">Jazz</span>
+						<span class="drumKitButton" id="drumKit_rock" role="button" onclick="myGrooveWriter.setDrumKit('rock');">Rock</span>
+						<span class="drumKitButton" id="drumKit_pad" role="button" title="A practice pad in place of the snare" onclick="myGrooveWriter.setDrumKit('pad');">Pad</span>
 					</span>
 				</span>
 				<span id="upperRight">
-					<span class="rightButtons grooveDB_hidden" id="permutationAnchor" onclick="myGrooveWriter.permutationAnchorClick(event);"><i class="fa fa-bars"></i> Permutations</span>
-					<span class="rightButtons" id="groovesAnchor" onclick="myGrooveWriter.groovesAnchorClick(event);"><i class="fa fa-bars"></i> Grooves</span>
-					<span class="rightButtons" id="helpAnchor" onclick="myGrooveWriter.helpAnchorClick(event);"><i class="fa fa-bars"></i> Help</span>
+					<span id="hamburgerButton" aria-label="Menu" role="button"><i class="fa fa-bars fa-lg"></i></span>
 				</span>
+			</div>
+			<!-- Time signature + subdivision sidebar (wide screens; css/modern.css hides it below 900px, where
+			     the hamburger's Groove setup covers the same choices). js/sidebarNav.js wires it: the
+			     subdivision buttons call changeDivision and mirror the selected / disabled state that
+			     groove_writer.js keeps on the <option id="subdivision_*"> elements; the time signature tile
+			     shows #timeSigLabel and opens Groove Setup (js/hamburgerMenu.js). Edit mode only. -->
+			<nav id="divisionSidebar" class="edit-block" aria-label="Time signature and subdivision">
+				<button type="button" id="sideTimeSig" title="Change the time signature"><span id="sideTimeSigValue" class="sideFraction"><sup>4</sup>/<sub>4</sub></span><span class="sideLabel">Time</span></button>
+				<button type="button" class="sideDivision sidePrimary" id="sideDivision8" data-division="8" title="1/8 notes"><span class="sideFraction">1/8</span><span class="sideLabel">Notes</span></button>
+				<button type="button" class="sideDivision sidePrimary" id="sideDivision12" data-division="12"><span class="sideFraction">1/8</span><span class="sideLabel">Triplets</span></button>
+				<button type="button" class="sideDivision sidePrimary" id="sideDivision16" data-division="16" title="1/16 notes"><span class="sideFraction">1/16</span><span class="sideLabel">Notes</span></button>
+				<button type="button" class="sideDivision sidePrimary" id="sideDivision24" data-division="24"><span class="sideFraction">1/16</span><span class="sideLabel">Triplets</span></button>
+				<!-- the less common subdivisions: behind "More" (js/sidebarNav.js); the selected one always shows -->
+				<div id="sideMoreGroup">
+					<button type="button" class="sideDivision" id="sideDivision20" data-division="20" title="1/16 quintuplets"><span class="sideFraction">1/16</span><span class="sideLabel">Quints</span></button>
+					<button type="button" class="sideDivision" id="sideDivision28" data-division="28" title="1/16 septuplets"><span class="sideFraction">1/16</span><span class="sideLabel">Septs</span></button>
+					<button type="button" class="sideDivision" id="sideDivision32" data-division="32" title="1/32 notes"><span class="sideFraction">1/32</span><span class="sideLabel">Notes</span></button>
+					<button type="button" class="sideDivision" id="sideDivision48" data-division="48"><span class="sideFraction">Mix</span><span class="sideLabel">Mixed<br>Division</span></button>
+				</div>
+				<button type="button" id="sideMore" aria-expanded="false" aria-controls="sideMoreGroup"><span class="sideMoreLabel">More</span><span class="sideLessLabel">Less</span><i class="fa fa-chevron-down"></i></button>
+			</nav>
+			<div id="hamburgerMenu">
+				<!-- View mode / Edit mode: filled in by js/main.js (not in GrooveDB authoring) -->
+				<span id="viewEditSwitchSlot"></span>
+				<span class="menuItem" id="grooveSetupItem"><span class="menuIcon"><i class="fa fa-sliders"></i></span><span class="menuLabel">Groove setup</span><span class="menuValue"><span id="timeSigLabel"><sup>4</sup>/<sub>4</sub></span></span></span>
+				<span class="menuItem menuCascade edit-block" id="templatesAnchor" onclick="myGrooveWriter.menuGroupClick('templatesContextMenu', 'templatesAnchor');"><span class="menuIcon"><i class="fa fa-clone"></i></span><span class="menuLabel">Templates</span></span>
+				<span class="menuItem menuCascade edit-block" id="editAnchor" onclick="myGrooveWriter.menuGroupClick('editContextMenu', 'editAnchor');"><span class="menuIcon"><i class="fa fa-pencil"></i></span><span class="menuLabel">Edit</span></span>
+				<span class="menuItem menuCascade" id="displayAnchor" onclick="myGrooveWriter.menuGroupClick('displayContextMenu', 'displayAnchor');"><span class="menuIcon"><i class="fa fa-eye"></i></span><span class="menuLabel">Display</span></span>
+				<span class="menuItem menuCascade" id="drumKitAnchor" onclick="myGrooveWriter.menuGroupClick('drumKitContextMenu', 'drumKitAnchor');"><span class="menuIcon"><i class="fa fa-volume-up"></i></span><span class="menuLabel">Drum kit</span></span>
+				<span class="menuItem menuCascade grooveDB_hidden" id="permutationAnchor" onclick="myGrooveWriter.permutationAnchorClick(event);"><span class="menuIcon"><i class="fa fa-random"></i></span><span class="menuLabel">Permutations</span></span>
+				<span class="menuItem menuCascade" id="groovesAnchor" onclick="myGrooveWriter.groovesAnchorClick(event);"><span class="menuIcon"><i class="fa fa-music"></i></span><span class="menuLabel">Grooves</span></span>
+				<span class="menuItem menuCascade grooveDB_hidden" id="shareExportAnchor" onclick="myGrooveWriter.menuGroupClick('shareExportContextMenu', 'shareExportAnchor');"><span class="menuIcon"><i class="fa fa-share-alt"></i></span><span class="menuLabel">Share &amp; Export</span></span>
+				<span class="menuItem menuCascade" id="helpAnchor" onclick="myGrooveWriter.helpAnchorClick(event);"><span class="menuIcon"><i class="fa fa-question-circle"></i></span><span class="menuLabel">Help</span></span>
 			</div>
 			<div id="midiPlayer" class="fullWidthEle"><!-- space for the midiplayer to be attached by the javascript --></div>
 		</div>
@@ -126,27 +157,24 @@
 				<div class="warnings" id="diverr">
 				</div>
 
-				<div id="sheetMusicTextFields" class="fullWidthEle grooveDB_hidden edit-block">
-					<span class="sheetMusicTextField"><b>Title:</b> <input class="sheetMusicInputField" id="tuneTitle" onchange="myGrooveWriter.refresh_ABC();" type="text"></span>
-					<span class="sheetMusicTextField"><b>Author:</b> <input class="sheetMusicInputField" id="tuneAuthor" onchange="myGrooveWriter.refresh_ABC();"  type="text"></span>
-					<span class="sheetMusicTextField"><b>Comment:</b> <input class="sheetMusicInputField" id="tuneComments" onchange="myGrooveWriter.refresh_ABC();"  type="text"></span>
-					<span id='KeyButton'><input type="checkbox" class="hiddenCheckbox" id="showLegend" onclick="myGrooveWriter.refresh_ABC();"><label id="LegendLabel" for="showLegend"><i class="fa fa-key"></i></label></span>
-				</div>
-
 				<div id="musicalInput" class="fullWidthEle edit-block">
 					<!-- The clickable note grid is built by js/main.js (was document.write). -->
 					<div id="measureContainer"></div>
 				</div>
 
-
-				<div id="bottomButtonRow" class="fullWidthEle">
-					<span class="pageBottomButton edit-block" id="clearAllNotesButton" onclick="event.preventDefault(); myGrooveWriter.clearAllNotes();"><span class="bottomButtonIcon"><i class="fa fa-trash fa-2x"></i></span><span class="bottomButtonLabel">CLEAR ALL</span></span>
-					<span class="pageBottomButton edit-block" id="showHideTomsButton" onclick="event.preventDefault(); myGrooveWriter.showHideToms(false, false);"><span class="bottomButtonIcon"><i id="icon-tom1" class="fa fa-circle"></i><i id="icon-tom2" class="fa fa-circle-o"></i><i id="icon-tom3" class="fa fa-circle-o"></i></span><span class="bottomButtonLabel">TOMS</span></span>
-					<span class=" grooveDB_hidden pageBottomButton" id="stickingsButton" onclick="myGrooveWriter.stickingsAnchorClick();"><span class="bottomButtonLabel">STICKINGS</span></span>
-					<span class=" grooveDB_hidden pageBottomButton" id="downloadButton" onclick="myGrooveWriter.DownloadAnchorClick();"><span class="bottomButtonIcon"><i class="fa fa-download fa-2x"></i></span><span class="bottomButtonLabel">DOWNLOAD</span></span>
-					<span class=" grooveDB_hidden pageBottomButton" id="printButton" onclick="myGrooveWriter.printMusic();"><span class="bottomButtonIcon"><i class="fa fa-print fa-2x"></i></span><span class="bottomButtonLabel">PRINT</span></span>
-					<span class=" grooveDB_hidden pageBottomButton" id="shareSaveButton" onclick="event.preventDefault(); myGrooveWriter.show_FullURLPopup();"><span class="bottomButtonIcon"><i class="fa fa-share fa-2x"></i></span><span class="bottomButtonLabel">SHARE</span></span>
+				<!-- Bottom action row: shortcuts to actions that also live in the hamburger menu (Edit, Display,
+				     Share & Export). Same handlers; the ids are new because the menu items own the old ones.
+				     Toms / Stickings show as "on" from the menu items' ClickToHide state (css/modern.css). -->
+				<div id="bottomActionRow" class="fullWidthEle">
+					<button type="button" class="bottomAction edit-block" id="bottomToms" onclick="myGrooveWriter.showHideToms(false, false);"><span class="bottomTomsIcon"><i class="fa fa-circle"></i><i class="fa fa-circle-o"></i><i class="fa fa-circle-o"></i></span><span>Toms</span></button>
+					<button type="button" class="bottomAction grooveDB_hidden" id="bottomStickings" onclick="myGrooveWriter.stickingsShowHideToggle();"><i class="fa fa-expand"></i><span>Stickings</span></button>
+					<button type="button" class="bottomAction grooveDB_hidden" id="bottomDownload" onclick="gsBottomRow.openDownloadMenu(event);"><i class="fa fa-download"></i><span>Download</span></button>
+					<button type="button" class="bottomAction grooveDB_hidden" id="bottomPrint" onclick="myGrooveWriter.printMusic();"><i class="fa fa-print"></i><span>Print</span></button>
+					<button type="button" class="bottomAction grooveDB_hidden" id="bottomShare" onclick="myGrooveWriter.show_FullURLPopup();"><i class="fa fa-share"></i><span>Share</span></button>
+					<!-- Clear all last, and a little dimmer, so it is hard to hit by accident -->
+					<button type="button" class="bottomAction bottomActionDanger edit-block" id="bottomClearAll" onclick="myGrooveWriter.clearAllNotes();"><i class="fa fa-trash-o"></i><span>Clear all</span></button>
 				</div>
+
 
 				<div id="midiTextOutput">
 				</div>
@@ -197,246 +225,255 @@
 
 		<!-- context menu that will pop up over notes in advaced edit mode or right click -->
 		<div class="noteContextMenu">
-			<ul id="metronomeOptionsContextMenu" class="list">
-				<li class="metronomeOptionsContextMenuItem" id="metronomeOptionsContextMenuSolo"      onclick='myGrooveWriter.metronomeOptionsMenuPopupClick("Solo");'  title="Just hear the metronome." >Solo</li>
+			<ul id="metronomeOptionsContextMenu" class="list navMenu">
+				<li class="metronomeOptionsContextMenuItem" id="metronomeOptionsContextMenuSolo"      onclick='event.stopPropagation(); myGrooveWriter.metronomeOptionsMenuPopupClick("Solo");'  title="Just hear the metronome." >Metronome only</li>
 				<li class="metronomeOptionsContextMenuItem" id="metronomeOptionsContextMenuSpeedUp"   onclick='myGrooveWriter.metronomeOptionsMenuPopupClick("SpeedUp");' title="Increase the tempo automatically" >Auto speed up</li>
-				<li class="metronomeOptionsContextMenuItem" id="metronomeOptionsContextMenuCountIn"   onclick='myGrooveWriter.metronomeOptionsMenuPopupClick("CountIn");' title="One measure of metronome count in at the start" >Count it in</li>
-				<li class="metronomeOptionsContextMenuItem" id="metronomeOptionsContextMenuOffTheOne" onclick='myGrooveWriter.metronomeOptionsMenuPopupClick("OffTheOne");' title="Click on the e, &, or a">Offset click</li>
+				<li class="metronomeOptionsContextMenuItem" id="metronomeOptionsContextMenuCountIn"   onclick='event.stopPropagation(); myGrooveWriter.metronomeOptionsMenuPopupClick("CountIn");' title="One measure of metronome count in at the start" >Count in</li>
+				<li class="metronomeOptionsContextMenuItem menuCascade" id="metronomeOptionsContextMenuGapClick" onclick='myGrooveWriter.metronomeOptionsMenuPopupClick("GapClick");' title="Bars of metronome, then bars without">Gap click</li>
+				<li class="metronomeOptionsContextMenuItem menuCascade" id="metronomeOptionsContextMenuOffTheOne" onclick='myGrooveWriter.metronomeOptionsMenuPopupClick("OffTheOne");' title="Click on the e, &, or a">Offset click</li>
+				<!-- a slider: clicks on it must not close the menu -->
+				<li class="metronomeVolumeItem" id="metronomeOptionsContextMenuVolume" onclick="event.stopPropagation();" title="How loud the click is, apart from the drums"><label for="metronomeVolumeSlider">Volume</label><input type="range" id="metronomeVolumeSlider" min="5" max="200" step="5" value="100" oninput="myGrooveWriter.setMetronomeVolume(this.value);"><output id="metronomeVolumeOutput" for="metronomeVolumeSlider">100%</output></li>
 				<!--
 				<li id="metronomeOptionsContextMenuDropper"   onclick='myGrooveWriter.metronomeOptionsMenuPopupClick("Dropper")'  >Beat Dropper</li>
 				-->
 			</ul>
 		</div>
 		<div class="noteContextMenu">
-			<ul id="metronomeOptionsOffsetClickContextMenu" class="list">
-				<li class="metronomeOptionsOffsetClickContextMenuItem menuChecked" id="metronomeOptionsOffsetClickContextMenuOnThe1"   onclick='myGrooveWriter.metronomeOptionsMenuOffsetClickPopupClick("1");'>Start on "<b>1</b>"</li>
-				<li class="metronomeOptionsOffsetClickContextMenuItem" id="metronomeOptionsOffsetClickContextMenuOnTheE"   onclick='myGrooveWriter.metronomeOptionsMenuOffsetClickPopupClick("E");'>Start on "<b>E</b>"</li>
-				<li class="metronomeOptionsOffsetClickContextMenuItem" id="metronomeOptionsOffsetClickContextMenuOnTheAND" onclick='myGrooveWriter.metronomeOptionsMenuOffsetClickPopupClick("AND");'>Start on "<b>&amp;</b>"</li>
-				<li class="metronomeOptionsOffsetClickContextMenuItem" id="metronomeOptionsOffsetClickContextMenuOnTheA"   onclick='myGrooveWriter.metronomeOptionsMenuOffsetClickPopupClick("A");'>Start on "<b>A</b>"</li>
-				<li class="metronomeOptionsOffsetClickContextMenuItem" id="metronomeOptionsOffsetClickContextMenuOnTheROTATE"  onclick='myGrooveWriter.metronomeOptionsMenuOffsetClickPopupClick("ROTATE");'>Rotate through</li>
+			<ul id="metronomeOptionsGapClickContextMenu" class="list navMenu">
+				<li class="metronomeOptionsGapClickContextMenuItem menuChecked" id="metronomeOptionsGapClickContextMenuOff" onclick='event.stopPropagation(); myGrooveWriter.metronomeOptionsMenuGapClickPopupClick("off");'>Off</li>
+				<li class="metronomeOptionsGapClickContextMenuItem" id="metronomeOptionsGapClickContextMenu1plus1" onclick='event.stopPropagation(); myGrooveWriter.metronomeOptionsMenuGapClickPopupClick("1+1");'>1 + 1 <span class="menuHint">1 bar on, 1 off</span></li>
+				<li class="metronomeOptionsGapClickContextMenuItem" id="metronomeOptionsGapClickContextMenu3plus1" onclick='event.stopPropagation(); myGrooveWriter.metronomeOptionsMenuGapClickPopupClick("3+1");'>3 + 1 <span class="menuHint">3 bars on, 1 off</span></li>
+				<li class="metronomeOptionsGapClickContextMenuItem" id="metronomeOptionsGapClickContextMenu2plus2" onclick='event.stopPropagation(); myGrooveWriter.metronomeOptionsMenuGapClickPopupClick("2+2");'>2 + 2 <span class="menuHint">2 bars on, 2 off</span></li>
 			</ul>
 		</div>
 		<div class="noteContextMenu">
-			<ul id="metronomeOptionsOffsetClickForTripletsContextMenu" class="list">
-				<li class="metronomeOptionsOffsetClickContextMenuItem menuChecked" id="metronomeOptionsOffsetClickContextMenuOnThe1Triplet"  onclick='myGrooveWriter.metronomeOptionsMenuOffsetClickPopupClick("1");'>Start on "<b>1</b>"</li>
-				<li class="metronomeOptionsOffsetClickContextMenuItem" id="metronomeOptionsOffsetClickContextMenuOnTheTI" onclick='myGrooveWriter.metronomeOptionsMenuOffsetClickPopupClick("TI");'>Start on "<b>&amp;</b>"</li>
-				<li class="metronomeOptionsOffsetClickContextMenuItem" id="metronomeOptionsOffsetClickContextMenuOnTheTA" onclick='myGrooveWriter.metronomeOptionsMenuOffsetClickPopupClick("TA");'>Start on "<b>A</b>"</li>
-				<li class="metronomeOptionsOffsetClickContextMenuItem" id="metronomeOptionsOffsetClickContextMenuOnTheROTATE"   onclick='myGrooveWriter.metronomeOptionsMenuOffsetClickPopupClick("ROTATE");'>Rotate through</li>
+			<ul id="metronomeOptionsOffsetClickContextMenu" class="list navMenu">
+				<li class="metronomeOptionsOffsetClickContextMenuItem menuChecked" id="metronomeOptionsOffsetClickContextMenuOnThe1"   onclick='event.stopPropagation(); myGrooveWriter.metronomeOptionsMenuOffsetClickPopupClick("1");'>Start on "<b>1</b>"</li>
+				<li class="metronomeOptionsOffsetClickContextMenuItem" id="metronomeOptionsOffsetClickContextMenuOnTheE"   onclick='event.stopPropagation(); myGrooveWriter.metronomeOptionsMenuOffsetClickPopupClick("E");'>Start on "<b>E</b>"</li>
+				<li class="metronomeOptionsOffsetClickContextMenuItem" id="metronomeOptionsOffsetClickContextMenuOnTheAND" onclick='event.stopPropagation(); myGrooveWriter.metronomeOptionsMenuOffsetClickPopupClick("AND");'>Start on "<b>&amp;</b>"</li>
+				<li class="metronomeOptionsOffsetClickContextMenuItem" id="metronomeOptionsOffsetClickContextMenuOnTheA"   onclick='event.stopPropagation(); myGrooveWriter.metronomeOptionsMenuOffsetClickPopupClick("A");'>Start on "<b>A</b>"</li>
+				<li class="metronomeOptionsOffsetClickContextMenuItem" id="metronomeOptionsOffsetClickContextMenuOnTheROTATE"  onclick='event.stopPropagation(); myGrooveWriter.metronomeOptionsMenuOffsetClickPopupClick("ROTATE");'>Rotate through</li>
 			</ul>
 		</div>
 		<div class="noteContextMenu">
-			<ul id="stickingContextMenu" class="list">
-				<li onclick='myGrooveWriter.notePopupClick("sticking", "off");'>Off</li>
-				<li onclick='myGrooveWriter.notePopupClick("sticking","right");'><b>R</b>ight</li>
-				<li onclick='myGrooveWriter.notePopupClick("sticking","left");'><b>L</b>eft</li>
-				<li onclick='myGrooveWriter.notePopupClick("sticking","both");'><b>R/L</b></li>
-				<li onclick='myGrooveWriter.notePopupClick("sticking", "count");'>Count</li>
+			<ul id="metronomeOptionsOffsetClickForTripletsContextMenu" class="list navMenu">
+				<li class="metronomeOptionsOffsetClickContextMenuItem menuChecked" id="metronomeOptionsOffsetClickContextMenuOnThe1Triplet"  onclick='event.stopPropagation(); myGrooveWriter.metronomeOptionsMenuOffsetClickPopupClick("1");'>Start on "<b>1</b>"</li>
+				<li class="metronomeOptionsOffsetClickContextMenuItem" id="metronomeOptionsOffsetClickContextMenuOnTheTI" onclick='event.stopPropagation(); myGrooveWriter.metronomeOptionsMenuOffsetClickPopupClick("TI");'>Start on "<b>&amp;</b>"</li>
+				<li class="metronomeOptionsOffsetClickContextMenuItem" id="metronomeOptionsOffsetClickContextMenuOnTheTA" onclick='event.stopPropagation(); myGrooveWriter.metronomeOptionsMenuOffsetClickPopupClick("TA");'>Start on "<b>A</b>"</li>
+				<li class="metronomeOptionsOffsetClickContextMenuItem" id="metronomeOptionsOffsetClickContextMenuOnTheROTATE"   onclick='event.stopPropagation(); myGrooveWriter.metronomeOptionsMenuOffsetClickPopupClick("ROTATE");'>Rotate through</li>
+			</ul>
+		</div>
+		<!-- note and row-label context menus (generated by buildNoteMenusHTML in js/viewHtml.js) -->
+		<div id="noteMenusSlot"></div>
+		<div class="noteContextMenu">
+			<ul id="permutationContextMenu" class="list navMenu">
+				<li onclick='myGrooveWriter.permutationPopupClick("none");'>None</li>
+				<li onclick='myGrooveWriter.permutationPopupClick("kick_16ths");'>Kick Drum</li>
+				<li onclick='myGrooveWriter.permutationPopupClick("snare_16ths");'>Snare Drum</li>
+				<li onclick='myGrooveWriter.permutationPopupClick("hhfoot_16ths");'>Hi-Hat Foot</li>
 			</ul>
 		</div>
 		<div class="noteContextMenu">
-			<ul id="hhContextMenu" class="list">
-				<li onclick='myGrooveWriter.notePopupClick("hh", "off");'>Off</li>
-				<li onclick='myGrooveWriter.notePopupClick("hh","normal");'>Hi-hat normal</li>
-				<li onclick='myGrooveWriter.notePopupClick("hh","open");'>Hi-hat open</li>
-				<!-- <li onclick='myGrooveWriter.notePopupClick("hh","close");'>Hi-hat closed</li> -->
-				<li onclick='myGrooveWriter.notePopupClick("hh","accent");'>Hi-hat accent</li>
-				<li onclick='myGrooveWriter.notePopupClick("hh","crash");'>Crash</li>
-				<li onclick='myGrooveWriter.notePopupClick("hh","ride");'>Ride</li>
-				<li onclick='myGrooveWriter.notePopupClick("hh","ride_bell");'>Ride Bell</li>
-				<li onclick='myGrooveWriter.notePopupClick("hh","cow_bell");'>Cow Bell</li>
-				<li onclick='myGrooveWriter.notePopupClick("hh","stacker");'>Stacker</li>
-				<li onclick='myGrooveWriter.notePopupClick("hh","metronome_normal");'>Click</li>
-				<li onclick='myGrooveWriter.notePopupClick("hh","metronome_accent");'>Click - accent</li>
+			<ul id="permutationDisabledContextMenu" class="list navMenu">
+				<li class="menuInfo">Permutations disabled if not in 4/4 time, or with quintuplets or septuplets</li>
 			</ul>
 		</div>
 		<div class="noteContextMenu">
-			<ul id="tom1ContextMenu" class="list">
-				<li onclick='myGrooveWriter.notePopupClick("tom1", "off");'>Off</li>
-				<li onclick='myGrooveWriter.notePopupClick("tom1", "normal");'>Tom Normal</li>
-			</ul>
-		</div>
-		<div class="noteContextMenu">
-			<ul id="tom4ContextMenu" class="list">
-				<li onclick='myGrooveWriter.notePopupClick("tom4", "off");'>Off</li>
-				<li onclick='myGrooveWriter.notePopupClick("tom4", "normal");'>Tom Normal</li>
-			</ul>
-		</div>
-		<div class="noteContextMenu">
-			<ul id="snareContextMenu" class="list">
-				<li onclick='myGrooveWriter.notePopupClick("snare", "off");'>Off</li>
-				<li onclick='myGrooveWriter.notePopupClick("snare", "normal");'>Snare Normal</li>
-				<li onclick='myGrooveWriter.notePopupClick("snare", "accent");'>Snare Accent</li>
-				<li onclick='myGrooveWriter.notePopupClick("snare", "ghost");'>Ghost Note</li>
-				<li onclick='myGrooveWriter.notePopupClick("snare", "xstick");'>Cross Stick</li>
-				<li onclick='myGrooveWriter.notePopupClick("snare", "buzz");'>Buzz Stroke</li>
-				<li onclick='myGrooveWriter.notePopupClick("snare", "flam");'>Flam</li>
-			</ul>
-		</div>
-		<div class="noteContextMenu">
-			<ul id="kickContextMenu" class="list">
-				<li onclick='myGrooveWriter.notePopupClick("kick", "off");'>Off</li>
-				<li onclick='myGrooveWriter.notePopupClick("kick", "normal");'>Kick Normal</li>
-				<li onclick='myGrooveWriter.notePopupClick("kick", "splash");'>Hi-hat foot</li>
-				<li onclick='myGrooveWriter.notePopupClick("kick", "kick_and_splash");'>Kick &amp; Hi-hat foot</li>
-			</ul>
-		</div>
-		<div class="noteContextMenu">
-			<ul id="stickingsLabelContextMenu" class="list">
-				<li onclick='myGrooveWriter.noteLabelPopupClick("stickings", "all_off");'>all <b>Off</b></li>
-				<li onclick='myGrooveWriter.noteLabelPopupClick("stickings", "alternate");'>alternate <b>R</b>/<b>L</b></li>
-				<li onclick='myGrooveWriter.noteLabelPopupClick("stickings", "all_right");'>all <b>R</b>s</li>
-				<li onclick='myGrooveWriter.noteLabelPopupClick("stickings", "all_left");'>all <b>L</b>s</li>
-				<li onclick='myGrooveWriter.noteLabelPopupClick("stickings", "all_count");'><b>C</b>ounts</li>
-				<li onclick='myGrooveWriter.noteLabelPopupClick("stickings", "cancel");'>cancel</li>
-			</ul>
-		</div>
-		<div class="noteContextMenu">
-			<ul id="hhLabelContextMenu" class="list">
-				<li onclick='myGrooveWriter.noteLabelPopupClick("hh", "all_off");'>all Hi-hats <b>Off</b></li>
-				<li onclick='myGrooveWriter.noteLabelPopupClick("hh", "all_on");'>all Hi-hats <b>On</b></li>
-				<li onclick='myGrooveWriter.noteLabelPopupClick("hh", "downbeats");'>downbeats</li>
-				<li onclick='myGrooveWriter.noteLabelPopupClick("hh", "upbeats");'>upbeats</li>
-				<li id='mute_hh_menu_item' onclick='myGrooveWriter.noteLabelPopupClick("hh", "mute");'>mute HH sound</li>
-				<li onclick='myGrooveWriter.noteLabelPopupClick("hh", "cancel");'>cancel</li>
-			</ul>
-		</div>
-		<div class="noteContextMenu">
-			<ul id="tom1LabelContextMenu" class="list">
-				<li onclick='myGrooveWriter.noteLabelPopupClick("tom1", "all_off");'>all Toms <b>Off</b></li>
-				<li onclick='myGrooveWriter.noteLabelPopupClick("tom1", "all_on");'>all Toms <b>On</b></li>
-				<li id='mute_tom1_menu_item' onclick='myGrooveWriter.noteLabelPopupClick("tom1", "mute");'>mute tom sound</li>
-				<li onclick='myGrooveWriter.noteLabelPopupClick("tom1", "cancel");'>cancel</li>
-			</ul>
-		</div>
-		<div class="noteContextMenu">
-			<ul id="tom4LabelContextMenu" class="list">
-				<li onclick='myGrooveWriter.noteLabelPopupClick("tom4", "all_off");'>all Toms <b>Off</b></li>
-				<li onclick='myGrooveWriter.noteLabelPopupClick("tom4", "all_on");'>all Toms <b>On</b></li>
-				<li id='mute_tom4_menu_item' onclick='myGrooveWriter.noteLabelPopupClick("tom4", "mute");'>mute tom sound</li>
-				<li onclick='myGrooveWriter.noteLabelPopupClick("tom4", "cancel");'>cancel</li>
-			</ul>
-		</div>
-		<div class="noteContextMenu">
-			<ul id="snareLabelContextMenu" class="list">
-				<li onclick='myGrooveWriter.noteLabelPopupClick("snare", "all_off");'>all Snares <b>Off</b></li>
-				<li onclick='myGrooveWriter.noteLabelPopupClick("snare", "all_on");'>all <b>Accented</b></li>
-				<li onclick='myGrooveWriter.noteLabelPopupClick("snare", "all_on_normal");'>all <b>Normal</b></li>
-				<li onclick='myGrooveWriter.noteLabelPopupClick("snare", "all_on_ghost");'>all <b>Ghosts</b></li>
-				<li id='mute_snare_menu_item' onclick='myGrooveWriter.noteLabelPopupClick("snare", "mute");'>mute snare sound</li>
-				<li onclick='myGrooveWriter.noteLabelPopupClick("snare", "cancel");'>cancel</li>
-			</ul>
-		</div>
-		<div class="noteContextMenu">
-			<ul id="kickLabelContextMenu" class="list">
-				<li onclick='myGrooveWriter.noteLabelPopupClick("kick", "all_off");'>all Kicks <b>Off</b></li>
-				<li onclick='myGrooveWriter.noteLabelPopupClick("kick", "all_on");'>all Kicks <b>On</b></li>
-				<li onclick='myGrooveWriter.noteLabelPopupClick("kick", "hh_foot_nums_on");'>HH foot #'s <b>On</b></li>
-				<li onclick='myGrooveWriter.noteLabelPopupClick("kick", "hh_foot_ands_on");'>HH foot &'s <b>On</b></li>
-				<li id='mute_kick_menu_item' onclick='myGrooveWriter.noteLabelPopupClick("kick", "mute");'>mute kick sound</li>
-				<li onclick='myGrooveWriter.noteLabelPopupClick("kick", "cancel");'>cancel</li>
-			</ul>
-		</div>
-		<div class="noteContextMenu">
-			<ul id="permutationContextMenu" class="list">
-				<li onclick='myGrooveWriter.permutationPopupClick("none");'><b>None</b></li>
-				<li onclick='myGrooveWriter.permutationPopupClick("kick_16ths");'><b>Kick</b> Permutation</li>
-				<li onclick='myGrooveWriter.permutationPopupClick("snare_16ths");'><b>Snare</b> Permutation</li>
-			</ul>
-		</div>
-		<div class="noteContextMenu">
-			<ul id="helpContextMenu" class="list">
-				<li onclick='myGrooveWriter.helpMenuPopupClick("undo");'>Undo (Ctrl-Z)</li>
-				<li onclick='myGrooveWriter.helpMenuPopupClick("redo");'>Redo (Ctrl-Y)</li>
+			<ul id="helpContextMenu" class="list navMenu">
 				<li onclick='myGrooveWriter.helpMenuPopupClick("help");'>Help</li>
 				<li onclick='myGrooveWriter.helpMenuPopupClick("about");'>About</li>
 			</ul>
 		</div>
+		<!-- Templates: start a blank groove this many bars long, keeping the time signature and subdivision -->
 		<div class="noteContextMenu">
-			<ul id="stickingsContextMenu" class="list" style="width: 200px;">
-				<li onclick='myGrooveWriter.stickingsShowHideToggle();'><b>Show or Hide stickings</b></li>
-				<li onclick='myGrooveWriter.stickingsReverseRL();'><b>Reverse stickings R/L</b></li>
+			<ul id="templatesContextMenu" class="list navMenu">
+				<li id="template1Bar" onclick="myGrooveWriter.startBlankGroove(1);">1 bar</li>
+				<li id="template2Bars" onclick="myGrooveWriter.startBlankGroove(2);">2 bars</li>
+				<li id="template4Bars" onclick="myGrooveWriter.startBlankGroove(4);">4 bars</li>
+				<li id="template8Bars" onclick="myGrooveWriter.startBlankGroove(8);">8 bars</li>
+				<li id="template12Bars" onclick="myGrooveWriter.startBlankGroove(12);">12 bars</li>
+				<li id="template16Bars" onclick="myGrooveWriter.startBlankGroove(16);">16 bars</li>
 			</ul>
 		</div>
 		<div class="noteContextMenu">
-			<ul id="downloadContextMenu" class="list" style="width: 200px;">
-				<li onclick='myGrooveWriter.SVGSaveAs();'><b>Download SVG Images</b></li>
-				<li onclick='myGrooveWriter.PNGSaveAs();'><b>Download PNG Images</b></li>
-				<li onclick='myGrooveWriter.MIDISaveAs();'><b>Download MIDI file</b></li>
+			<ul id="editContextMenu" class="list navMenu">
+				<li id="undoButton" onclick="myGrooveWriter.undoCommand();">Undo <span class="menuHint">Ctrl-Z</span></li>
+				<li id="redoButton" onclick="myGrooveWriter.redoCommand();">Redo <span class="menuHint">Ctrl-Y</span></li>
+				<li id="clearAllNotesButton" onclick="event.preventDefault(); myGrooveWriter.clearAllNotes();">Clear all</li>
+				<!-- Populated by js/main.js on touch devices (Advanced Edit). -->
+				<li id="advancedEditSlot"></li>
+			</ul>
+		</div>
+		<div class="noteContextMenu">
+			<ul id="displayContextMenu" class="list navMenu">
+				<li class="edit-block" id="showHideTomsButton" onclick="event.preventDefault(); myGrooveWriter.showHideToms(false, false);"><span class="stateShowLabel">Show toms</span><span class="stateHideLabel">Hide toms</span></li>
+				<li class="grooveDB_hidden" id="stickingsButton" onclick="myGrooveWriter.stickingsShowHideToggle();"><span class="stateShowLabel">Show stickings</span><span class="stateHideLabel">Hide stickings</span></li>
+				<!-- #showLegend is the (hidden) checkbox that holds the state; groove_writer.js reads it when it builds the ABC -->
+				<li id="legendButton" onclick="myGrooveWriter.toggleLegend();"><input type="checkbox" id="showLegend" hidden><span class="stateShowLabel">Show legend</span><span class="stateHideLabel">Hide legend</span></li>
+				<!-- native apps only (js/screenOrientation.js): lock to landscape / allow rotation -->
+				<li class="nativeOnly" id="screenRotationButton"><span class="stateShowLabel">Allow rotation</span><span class="stateHideLabel">Lock to landscape</span></li>
+				<li class="grooveDB_hidden" id="reverseStickingsButton" onclick="myGrooveWriter.stickingsReverseRL();">Reverse stickings R/L</li>
+			</ul>
+		</div>
+		<div class="noteContextMenu">
+			<ul id="drumKitContextMenu" class="list navMenu">
+				<li class="drumKitMenuItem menuChecked" id="drumKitMenu_standard" onclick="myGrooveWriter.setDrumKit('standard');">Standard</li>
+				<li class="drumKitMenuItem" id="drumKitMenu_jazz" onclick="myGrooveWriter.setDrumKit('jazz');">Jazz</li>
+				<li class="drumKitMenuItem" id="drumKitMenu_rock" onclick="myGrooveWriter.setDrumKit('rock');">Rock</li>
+				<li class="drumKitMenuItem" id="drumKitMenu_pad" onclick="myGrooveWriter.setDrumKit('pad');">Pad</li>
+			</ul>
+		</div>
+		<div class="noteContextMenu">
+			<ul id="shareExportContextMenu" class="list navMenu">
+				<li id="shareSaveButton" onclick="event.preventDefault(); myGrooveWriter.show_FullURLPopup();">Share link</li>
+				<li id="printButton" onclick="myGrooveWriter.printMusic();">Print</li>
+				<li id="downloadSVGButton" onclick="myGrooveWriter.SVGSaveAs();">Download SVG images</li>
+				<li id="downloadPNGButton" onclick="myGrooveWriter.PNGSaveAs();">Download PNG images</li>
+				<li id="downloadMIDIButton" onclick="myGrooveWriter.MIDISaveAs();">Download MIDI file</li>
+			</ul>
+		</div>
+		<!-- Download choices for the bottom row's Download button (same handlers as Share & Export) -->
+		<div class="noteContextMenu">
+			<ul id="downloadContextMenu" class="list navMenu">
+				<li onclick="myGrooveWriter.SVGSaveAs();">Download SVG images</li>
+				<li onclick="myGrooveWriter.PNGSaveAs();">Download PNG images</li>
+				<li onclick="myGrooveWriter.MIDISaveAs();">Download MIDI file</li>
 			</ul>
 		</div>
 		<!-- The grooves menu is built by js/main.js (was document.write). -->
-		<div id="grooveListWrapper"></div>
+		<div id="grooveListWrapper" class="navMenu"></div>
 
-		<!-- dialog for the TIME label, hidden by default -->
-		<div id="timeSigPopup">
-			<div id="timeSigPopupTitle">Choose a Time Signature</div>
-			<div id="timeSigPopupOptions">
-			 <select id="timeSigPopupTimeSigTop">
-			  <option value="2">2</option>
-			  <option value="3">3</option>
-			  <option selected value="4">4</option>
-			  <option value="5">5</option>
-			  <option value="6">6</option>
-			  <option value="7">7</option>
-			  <option value="8">8</option>
-			  <option value="9">9</option>
-			  <option value="10">10</option>
-			  <option value="11">11</option>
-			  <option value="12">12</option>
-			  <option value="13">13</option>
-			  <option value="14">14</option>
-			  <option value="15">15</option>
-			</select>
-			<b id="timeSigPopupSlash">/</b>
-			<select id="timeSigPopupTimeSigBottom">
-			  <option selected value="4">4</option>
-			  <option value="8">8</option>
-			  <option value="16">16</option>
-			</select>
-			</div>
-			<div id="timeSigPopupButtons">
-			<button id="timeSigPopupCancel" onclick="myGrooveWriter.timeSigPopupClose('cancel');">Cancel</button>
-			<button id="timeSigPopupOK" onclick="myGrooveWriter.timeSigPopupClose('ok');">Done</button>
+		<!-- "Groove setup" dialog (opened from the hamburger menu), hidden by default: title, author, comment,
+		     time signature and subdivision. Choices are staged and only applied by Done (Cancel discards
+		     them); .navModalStrict = tapping the backdrop does not close it.
+		     The inputs keep their original ids: groove_writer.js reads them when it builds the ABC. The
+		     <option id="subdivision_*"> ids are driven by groove_writer.js (disabled / buttonSelected classes);
+		     js/hamburgerMenu.js mirrors that state into the dropdowns each time the dialog opens. -->
+		<div id="grooveSetupModal" class="navModal navModalStrict">
+			<div id="grooveSetupModalCard" class="navModalCard">
+				<div id="grooveSetupModalTitle" class="navModalTitle">Groove Setup</div>
+				<div class="navModalRow">
+					<label class="navModalLabel" for="timeSigPopupTimeSigTop">Time Signature</label>
+					<span class="navModalControl">
+					<select id="timeSigPopupTimeSigTop">
+						<option value="2">2</option>
+						<option value="3">3</option>
+						<option value="4" selected>4</option>
+						<option value="5">5</option>
+						<option value="6">6</option>
+						<option value="7">7</option>
+						<option value="8">8</option>
+						<option value="9">9</option>
+						<option value="10">10</option>
+						<option value="11">11</option>
+						<option value="12">12</option>
+						<option value="13">13</option>
+						<option value="14">14</option>
+						<option value="15">15</option>
+					</select>
+					<b id="timeSigPopupSlash">/</b>
+					<select id="timeSigPopupTimeSigBottom">
+						<option selected value="4">4</option>
+						<option value="8">8</option>
+						<option value="16">16</option>
+					</select>
+					</span>
+				</div>
+				<div class="navModalRow">
+					<label class="navModalLabel" for="subdivisionSelect">Subdivision</label>
+					<span class="navModalControl">
+					<select id="subdivisionSelect">
+						<option id="subdivision_8ths" value="8">1/8 notes</option>
+						<option id="subdivision_12ths" value="12">1/8 triplets</option>
+						<option id="subdivision_16ths" value="16">1/16 notes</option>
+						<option id="subdivision_20ths" value="20">1/16 quintuplets</option>
+						<option id="subdivision_24ths" value="24">1/16 triplets</option>
+						<option id="subdivision_28ths" value="28">1/16 septuplets</option>
+						<option id="subdivision_32ths" value="32">1/32 notes</option>
+						<option id="subdivision_48ths" value="48">Mixed division</option>
+					</select>
+					</span>
+				</div>
+				<div class="navModalDivider"></div>
+				<div class="navModalRow navModalRowStacked">
+					<label class="navModalLabel" for="tuneTitle">Title</label>
+					<span class="navModalInputWrap"><input class="sheetMusicInputField" id="tuneTitle" type="text"><button type="button" class="navModalClear" aria-label="Clear title"><i class="fa fa-times-circle"></i></button></span>
+				</div>
+				<div class="navModalRow navModalRowStacked">
+					<label class="navModalLabel" for="tuneAuthor">Author</label>
+					<span class="navModalInputWrap"><input class="sheetMusicInputField" id="tuneAuthor" type="text"><button type="button" class="navModalClear" aria-label="Clear author"><i class="fa fa-times-circle"></i></button></span>
+				</div>
+				<div class="navModalRow navModalRowStacked">
+					<label class="navModalLabel" for="tuneComments">Comment</label>
+					<span class="navModalInputWrap"><input class="sheetMusicInputField" id="tuneComments" type="text"><button type="button" class="navModalClear" aria-label="Clear comment"><i class="fa fa-times-circle"></i></button></span>
+				</div>
+				<div class="navModalButtons">
+					<button type="button" id="grooveSetupModalCancel" class="navModalCancel">Cancel</button>
+					<button type="button" id="grooveSetupModalDone" class="navModalDone">Done</button>
+				</div>
 			</div>
 		</div>
 
-		<!-- this is used by the share/save button, and is hidden by default -->
-		<div id="fullURLPopup">
-			<span id="fullURLPopupCloseButton" onclick="myGrooveWriter.close_FullURLPopup();"><i class="fa fa-lg fa-times-circle"></i></span>
-			<div id="fullURLPopupTitle">Share Your Groove</div>
-			<div id="fullURLPopupSubTitle">Use this URL to share or save this groove</div>
-			<div id="fullURLPopupSubSubTitle">(You can also bookmark this page)</div>
-			<div id="fullURLPopupCheckboxes">
-				<span><label  id="shortURLLabel" class="fullURLPopupCheckboxLabel"><input type="checkbox" id="shortenerCheckbox" onchange="myGrooveWriter.shortenerCheckboxChanged();">Short URL</label></span>
-				<span><label id="embedCodeLabel" class="fullURLPopupCheckboxLabel"><input type="checkbox" id="embedCodeCheckbox" onchange="myGrooveWriter.embedCodeCheckboxChanged();">Embed Code</label></span>
+		<!-- "Share Your Groove" dialog (the Share button and Share & Export > Share link), hidden by default.
+		     Same look as the other dialogs (.navModal), open while it has the .open class; tapping the backdrop
+		     or the close (x) button closes it; Copy and Share keep it open. -->
+		<div id="fullURLPopup" class="navModal">
+			<div id="fullURLPopupCard" class="navModalCard">
+				<button type="button" id="fullURLPopupCloseButton" aria-label="Close" onclick="myGrooveWriter.close_FullURLPopup();"><i class="fa fa-times"></i></button>
+				<div id="fullURLPopupTitle" class="navModalTitle">Share Your Groove</div>
+				<div id="fullURLPopupSubTitle">Copy this link to share or save your groove. You can also bookmark this page.</div>
+				<div id="fullURLPopupTextFieldContainer"><input type="text" id="fullURLPopupTextField" aria-label="Link to this groove"></div>
+				<div id="fullURLPopupCheckboxes">
+					<label id="shortURLLabel" class="fullURLPopupCheckboxLabel"><input type="checkbox" id="shortenerCheckbox" onchange="myGrooveWriter.shortenerCheckboxChanged();">Short link</label>
+					<label id="embedCodeLabel" class="fullURLPopupCheckboxLabel"><input type="checkbox" id="embedCodeCheckbox" onchange="myGrooveWriter.embedCodeCheckboxChanged();">Embed code</label>
+				</div>
+				<div id="shareButtonContainer" class="navModalButtons">
+					<share-button id="shareButton"></share-button>
+					<button type="button" id="fullURLPopupCopyButton" onclick="myGrooveWriter.copyShareURLToClipboard();"><i class="fa fa-copy"></i> <span id="fullURLPopupCopyLabel">Copy</span></button>
+				</div>
 			</div>
-			<div id="fullURLPopupTextFieldContainer"><input type="text" id="fullURLPopupTextField"></div>
-			<br>
-			<div id="shareButtonContainer">
-				<button id="fullURLPopupCopyButton" onclick="myGrooveWriter.copyShareURLToClipboard();">&nbsp;<i class="fa fa-copy"></i> &nbsp;COPY&nbsp;</button>
-				&nbsp; &nbsp; &nbsp;
-				<share-button id="shareButton"></share-button>
+		</div>
+
+		<!-- Message box: GrooveScribe's notices (what Mixed Division does, a subdivision that does not fit
+		     the time signature, a failed PNG download) in the dialogs' look rather than the browser's alert().
+		     Filled and opened by showMessage() in groove_writer.js; OK or a tap on the backdrop closes it. -->
+		<div id="messageModal" class="navModal" role="alertdialog" aria-labelledby="messageModalTitle" aria-describedby="messageModalText">
+			<div id="messageModalCard" class="navModalCard">
+				<div id="messageModalTitle" class="navModalTitle"></div>
+				<div id="messageModalText"></div>
+				<div class="navModalButtons">
+					<button type="button" id="messageModalOK" class="navModalDone">OK</button>
+				</div>
 			</div>
 		</div>
 
 
-		<!-- this is used by the metronome auto speed up option menu, and is hidden by default -->
-		<div id="metronomeAutoSpeedupConfiguration">
-			<div id="metronomeAutoSpeedupOutputText">
-				Increase <span id="metronomeAutoSpeedupTempoIncreaseAmountOutput">5</span> bpm in
-				<span id="metronomeAutoSpeedupTempoIncreaseIntervalOutput">2</span> min
-			</div>
-			<div id="metronomeAutoSpeedupConfigurationKeepIncreasing">
-				<input type="checkbox" checked id="metronomeAutoSpeedUpKeepGoingForever"><label for="metronomeAutoSpeedUpKeepGoingForever">Keep increasing after the first interval</label>
-			</div>
-			<div id="metronomeAutoSpeedupConfigurationSliders">
-				<div id="metronomeAutoSpeedupConfigurationAmountLable">Amount in BPM</div>
-				<input type=range min=1 max=100 value=5 class="metronomeAutoSpeedUpRange" id="metronomeAutoSpeedupTempoIncreaseAmount" oninput="myGrooveWriter.updateRangeLabel(event, 'metronomeAutoSpeedupTempoIncreaseAmountOutput');">
-				<div id="metronomeAutoSpeedupConfigurationIntervalLable">Interval in Minutes</div>
-				<input type=range min=1 max=20 value=2 class="metronomeAutoSpeedUpRange" id="metronomeAutoSpeedupTempoIncreaseInterval" step="1" oninput="myGrooveWriter.updateRangeLabel(event, 'metronomeAutoSpeedupTempoIncreaseIntervalOutput');">
-			</div>
-			<div id="metronomeAutoSpeedupCloseButtonDiv">
-				<button id="metronomeAutoSpeedupConfigurationCloseButton" onclick="myGrooveWriter.close_MetronomeAutoSpeedupConfiguration('ok');">Done</button>
+		<!-- Metronome "Auto speed up" settings dialog (opened from the metronome Options menu), hidden by default.
+		     Same look as the other dialogs (.navModal); open/closed via the .open class.
+		     .navModalStrict: tapping the backdrop does not close it, the user must choose Done or Cancel. -->
+		<div id="metronomeAutoSpeedupConfiguration" class="navModal navModalStrict">
+			<div class="navModalCard">
+				<div class="navModalTitle">Auto Speed Up</div>
+				<div class="navModalSummary">
+					Increase <span id="metronomeAutoSpeedupTempoIncreaseAmountOutput">5</span> bpm in
+					<span id="metronomeAutoSpeedupTempoIncreaseIntervalOutput">2</span> min
+				</div>
+				<div class="navModalRow">
+					<label class="navModalLabel" for="metronomeAutoSpeedUpKeepGoingForever">Keep increasing after the first interval</label>
+					<input type="checkbox" checked id="metronomeAutoSpeedUpKeepGoingForever">
+				</div>
+				<div class="navModalRow navModalRowStacked">
+					<label class="navModalLabel" for="metronomeAutoSpeedupTempoIncreaseAmount">Amount in BPM</label>
+					<input type=range min=1 max=100 value=5 class="metronomeAutoSpeedUpRange" id="metronomeAutoSpeedupTempoIncreaseAmount" oninput="myGrooveWriter.updateRangeLabel(event, 'metronomeAutoSpeedupTempoIncreaseAmountOutput');">
+				</div>
+				<div class="navModalRow navModalRowStacked">
+					<label class="navModalLabel" for="metronomeAutoSpeedupTempoIncreaseInterval">Interval in Minutes</label>
+					<input type=range min=1 max=20 value=2 class="metronomeAutoSpeedUpRange" id="metronomeAutoSpeedupTempoIncreaseInterval" step="1" oninput="myGrooveWriter.updateRangeLabel(event, 'metronomeAutoSpeedupTempoIncreaseIntervalOutput');">
+				</div>
+				<div class="navModalButtons">
+					<button type="button" class="navModalCancel" onclick="myGrooveWriter.close_MetronomeAutoSpeedupConfiguration('cancel');">Cancel</button>
+					<button type="button" class="navModalDone" onclick="myGrooveWriter.close_MetronomeAutoSpeedupConfiguration('ok');">Done</button>
+				</div>
 			</div>
 		</div>
 

@@ -393,10 +393,30 @@ describe('GrooveWriter core state & undo/redo', () => {
       gw.changeDivision(48);
 
       expect(alertSpy).toHaveBeenCalledTimes(1);
-      expect(alertSpy.mock.calls[0][0]).toMatch(/MIXED subdivision/);
+      expect(alertSpy.mock.calls[0][0]).toMatch(/Mixed subdivision/);
       expect(gw.notesPerMeasure()).toBe(48); // the alert is informational only; it does not reject the change
 
       alertSpy.mockRestore();
+    });
+
+    it('on a page with the message box (#messageModal), the notice opens there instead of an alert()', () => {
+      document.body.insertAdjacentHTML(
+        'beforeend',
+        '<div id="messageModal" class="navModal"><div id="messageModalTitle"></div>' +
+          '<div id="messageModalText"></div><button id="messageModalOK"></button></div>'
+      );
+      const alertSpy = vi.spyOn(window, 'alert').mockImplementation(() => {});
+
+      gw.changeDivision(48);
+
+      expect(alertSpy).not.toHaveBeenCalled();
+      expect(document.getElementById('messageModal').classList.contains('open')).toBe(true);
+      expect(document.getElementById('messageModalTitle').textContent).toBe('Mixed Division');
+      expect(document.getElementById('messageModalText').textContent).toMatch(/Mixed subdivision/);
+      expect(gw.notesPerMeasure()).toBe(48);
+
+      alertSpy.mockRestore();
+      document.getElementById('messageModal').remove();
     });
 
     // The source also guards two genuinely-rejecting cases with alert() + early
@@ -432,16 +452,21 @@ describe('GrooveWriter core state & undo/redo', () => {
       expect(gw.myGrooveUtils.swingIsEnabled).toBe(false);
     });
 
-    it('preserves existing note state across a non-triplet -> non-triplet change, but resets to defaults across a triplet transition', () => {
+    it('preserves existing note state across a non-triplet -> non-triplet change, and keeps only the notes on the beats across a triplet transition', () => {
       gw.stickingsShowHide(true, true, true);
       gw.noteLeftClick(null, 'sticking', 0); // -> "right"
+      gw.noteLeftClick(null, 'sticking', 2); // the "&" of 1 -> "right"
       expect(gw.grooveDataFromClickableUI().sticking_array[0]).toBe('"R"x');
 
       gw.changeDivision(8); // 16ths(non-triplet) -> 8ths(non-triplet): usingTriplets() unchanged -> notes preserved
-      expect(gw.grooveDataFromClickableUI().sticking_array[0]).toBe('"R"x');
+      const eighths = gw.grooveDataFromClickableUI().sticking_array;
+      expect(eighths[0]).toBe('"R"x');
+      expect(eighths[1]).toBe('"R"x'); // the "&" of 1
 
-      gw.changeDivision(12); // 8ths(non-triplet) -> 12(triplet): usingTriplets() flips -> resets to the default groove
-      expect(gw.grooveDataFromClickableUI().sticking_array[0]).toBe('""x'); // constant_ABC_STICK_OFF
+      gw.changeDivision(12); // 8ths(non-triplet) -> 12(triplet): only the places both share (the beats) carry over
+      const triplets = gw.grooveDataFromClickableUI().sticking_array;
+      expect(triplets[0]).toBe('"R"x');
+      expect(triplets.slice(1, 3)).toEqual(['""x', '""x']); // constant_ABC_STICK_OFF: the "&" is gone
     });
   });
 });

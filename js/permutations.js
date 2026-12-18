@@ -109,656 +109,71 @@ function pre_ABC_for_section(section) {
   return abc;
 }
 
+// What ends each permutation section in the ABC: a bar line, a line continuation (the
+// next section shares the staff line) or a plain newline. The sections that end a
+// beat group of four (3, 7, 11) take a bar line only for triplets.
+const BAR = '|\n';
+const CONTINUE = '\\\n';
+const NEWLINE = '\n';
+const POST_ABC_BY_SECTION = [
+  BAR, // 0
+  CONTINUE, // 1
+  NEWLINE, // 2
+  null, // 3: triplet dependent
+  BAR, // 4
+  CONTINUE, // 5
+  NEWLINE, // 6
+  null, // 7: triplet dependent
+  BAR, // 8
+  CONTINUE, // 9
+  BAR, // 10
+  null, // 11: triplet dependent
+  NEWLINE, // 12
+  CONTINUE, // 13
+  BAR, // 14
+  BAR, // 15
+];
+
 export function get_permutation_post_ABC(section, usingTriplets, isLast) {
-  if (isLast) return '|\n';
-  var abc = '';
+  if (isLast) return BAR;
 
-  switch (section) {
-    case 0:
-      abc += '|\n';
-      break;
-    case 1:
-      abc += '\\\n';
-      break;
-    case 2:
-      abc += '\n';
-      break;
-    case 3:
-      if (usingTriplets) abc += '|\n';
-      else abc += '\\\n';
-      break;
-    case 4:
-      abc += '|\n';
-      break;
-    case 5:
-      abc += '\\\n';
-      break;
-    case 6:
-      abc += '\n';
-      break;
-    case 7:
-      if (usingTriplets) abc += '|\n';
-      else abc += '\\\n';
-      break;
-    case 8:
-      abc += '|\n';
-      break;
-    case 9:
-      abc += '\\\n';
-      break;
-    case 10:
-      abc += '|\n';
-      break;
-    case 11:
-      if (usingTriplets) abc += '|\n';
-      else abc += '\\\n';
-      break;
-    case 12:
-      abc += '\n';
-      break;
-    case 13:
-      abc += '\\\n';
-      break;
-    case 14:
-      abc += '|\n';
-      break;
-    case 15:
-      abc += '|\n';
-      break;
-    default:
-      abc += '\nT: Error: No index passed\n';
-      break;
-  }
-
+  const abc = POST_ABC_BY_SECTION[section];
+  if (abc === undefined) return '\nT: Error: No index passed\n';
+  if (abc === null) return usingTriplets ? BAR : CONTINUE;
   return abc;
 }
 
+// Kick patterns for the strait (non-triplet) permutation sections, one 32nd-note
+// pattern per section: 'F' is a hi-hat-foot kick, '.' is a rest. Section 15 is also
+// the fallback for any other section number.
+const MINUS_SOME_STRAIT_PATTERNS = [
+  '................................', // 0
+  'F.......F.......F.......F.......', // 1
+  '..F.......F.......F.......F.....', // 2
+  '....F.......F.......F.......F...', // 3
+  '......F.......F.......F.......F.', // 4
+  'F.F.....F.F.....F.F.....F.F.....', // 5
+  '..F.F.....F.F.....F.F.....F.F...', // 6
+  '....F.F.....F.F.....F.F.....F.F.', // 7
+  '......F.F.....F.F.....F.F.....F.', // 8
+  'F...F...F...F...F...F...F...F...', // 9
+  '..F...F...F...F...F...F...F...F.', // 10
+  'F.F.F...F.F.F...F.F.F...F.F.F...', // 11
+  '..F.F.F...F.F.F...F.F.F...F.F.F.', // 12
+  '....F.F.F...F.F.F...F.F.F...F.F.', // 13
+  '......F.F.F...F.F.F...F.F.F...F.', // 14
+  'F.F.F.F.F.F.F.F.F.F.F.F.F.F.F.F.', // 15
+];
+
 // Module-private generators — reached only via the two get_kick16th_* dispatchers.
+function kickArrayFromPattern(pattern) {
+  return [...pattern].map((c) => (c === 'F' ? 'F' : false));
+}
+
 function get_kick16th_minus_some_strait_permutation_array(section) {
-  var kick_array;
-
-  switch (section) {
-    case 0:
-      kick_array = [
-        false,
-        false,
-        false,
-        false,
-        false,
-        false,
-        false,
-        false,
-        false,
-        false,
-        false,
-        false,
-        false,
-        false,
-        false,
-        false,
-        false,
-        false,
-        false,
-        false,
-        false,
-        false,
-        false,
-        false,
-        false,
-        false,
-        false,
-        false,
-        false,
-        false,
-        false,
-        false,
-      ];
-      break;
-    case 1:
-      kick_array = [
-        'F',
-        false,
-        false,
-        false,
-        false,
-        false,
-        false,
-        false,
-        'F',
-        false,
-        false,
-        false,
-        false,
-        false,
-        false,
-        false,
-        'F',
-        false,
-        false,
-        false,
-        false,
-        false,
-        false,
-        false,
-        'F',
-        false,
-        false,
-        false,
-        false,
-        false,
-        false,
-        false,
-      ];
-      break;
-    case 2:
-      kick_array = [
-        false,
-        false,
-        'F',
-        false,
-        false,
-        false,
-        false,
-        false,
-        false,
-        false,
-        'F',
-        false,
-        false,
-        false,
-        false,
-        false,
-        false,
-        false,
-        'F',
-        false,
-        false,
-        false,
-        false,
-        false,
-        false,
-        false,
-        'F',
-        false,
-        false,
-        false,
-        false,
-        false,
-      ];
-      break;
-    case 3:
-      kick_array = [
-        false,
-        false,
-        false,
-        false,
-        'F',
-        false,
-        false,
-        false,
-        false,
-        false,
-        false,
-        false,
-        'F',
-        false,
-        false,
-        false,
-        false,
-        false,
-        false,
-        false,
-        'F',
-        false,
-        false,
-        false,
-        false,
-        false,
-        false,
-        false,
-        'F',
-        false,
-        false,
-        false,
-      ];
-      break;
-    case 4:
-      kick_array = [
-        false,
-        false,
-        false,
-        false,
-        false,
-        false,
-        'F',
-        false,
-        false,
-        false,
-        false,
-        false,
-        false,
-        false,
-        'F',
-        false,
-        false,
-        false,
-        false,
-        false,
-        false,
-        false,
-        'F',
-        false,
-        false,
-        false,
-        false,
-        false,
-        false,
-        false,
-        'F',
-        false,
-      ];
-      break;
-    case 5:
-      kick_array = [
-        'F',
-        false,
-        'F',
-        false,
-        false,
-        false,
-        false,
-        false,
-        'F',
-        false,
-        'F',
-        false,
-        false,
-        false,
-        false,
-        false,
-        'F',
-        false,
-        'F',
-        false,
-        false,
-        false,
-        false,
-        false,
-        'F',
-        false,
-        'F',
-        false,
-        false,
-        false,
-        false,
-        false,
-      ];
-      break;
-    case 6:
-      kick_array = [
-        false,
-        false,
-        'F',
-        false,
-        'F',
-        false,
-        false,
-        false,
-        false,
-        false,
-        'F',
-        false,
-        'F',
-        false,
-        false,
-        false,
-        false,
-        false,
-        'F',
-        false,
-        'F',
-        false,
-        false,
-        false,
-        false,
-        false,
-        'F',
-        false,
-        'F',
-        false,
-        false,
-        false,
-      ];
-      break;
-    case 7:
-      kick_array = [
-        false,
-        false,
-        false,
-        false,
-        'F',
-        false,
-        'F',
-        false,
-        false,
-        false,
-        false,
-        false,
-        'F',
-        false,
-        'F',
-        false,
-        false,
-        false,
-        false,
-        false,
-        'F',
-        false,
-        'F',
-        false,
-        false,
-        false,
-        false,
-        false,
-        'F',
-        false,
-        'F',
-        false,
-      ];
-      break;
-    case 8:
-      kick_array = [
-        false,
-        false,
-        false,
-        false,
-        false,
-        false,
-        'F',
-        false,
-        'F',
-        false,
-        false,
-        false,
-        false,
-        false,
-        'F',
-        false,
-        'F',
-        false,
-        false,
-        false,
-        false,
-        false,
-        'F',
-        false,
-        'F',
-        false,
-        false,
-        false,
-        false,
-        false,
-        'F',
-        false,
-      ];
-      break;
-    case 9: // downbeats
-      kick_array = [
-        'F',
-        false,
-        false,
-        false,
-        'F',
-        false,
-        false,
-        false,
-        'F',
-        false,
-        false,
-        false,
-        'F',
-        false,
-        false,
-        false,
-        'F',
-        false,
-        false,
-        false,
-        'F',
-        false,
-        false,
-        false,
-        'F',
-        false,
-        false,
-        false,
-        'F',
-        false,
-        false,
-        false,
-      ];
-      break;
-    case 10: // upbeats
-      kick_array = [
-        false,
-        false,
-        'F',
-        false,
-        false,
-        false,
-        'F',
-        false,
-        false,
-        false,
-        'F',
-        false,
-        false,
-        false,
-        'F',
-        false,
-        false,
-        false,
-        'F',
-        false,
-        false,
-        false,
-        'F',
-        false,
-        false,
-        false,
-        'F',
-        false,
-        false,
-        false,
-        'F',
-        false,
-      ];
-      break;
-    case 11:
-      kick_array = [
-        'F',
-        false,
-        'F',
-        false,
-        'F',
-        false,
-        false,
-        false,
-        'F',
-        false,
-        'F',
-        false,
-        'F',
-        false,
-        false,
-        false,
-        'F',
-        false,
-        'F',
-        false,
-        'F',
-        false,
-        false,
-        false,
-        'F',
-        false,
-        'F',
-        false,
-        'F',
-        false,
-        false,
-        false,
-      ];
-      break;
-    case 12:
-      kick_array = [
-        false,
-        false,
-        'F',
-        false,
-        'F',
-        false,
-        'F',
-        false,
-        false,
-        false,
-        'F',
-        false,
-        'F',
-        false,
-        'F',
-        false,
-        false,
-        false,
-        'F',
-        false,
-        'F',
-        false,
-        'F',
-        false,
-        false,
-        false,
-        'F',
-        false,
-        'F',
-        false,
-        'F',
-        false,
-      ];
-      break;
-    case 13:
-      kick_array = [
-        false,
-        false,
-        false,
-        false,
-        'F',
-        false,
-        'F',
-        false,
-        'F',
-        false,
-        false,
-        false,
-        'F',
-        false,
-        'F',
-        false,
-        'F',
-        false,
-        false,
-        false,
-        'F',
-        false,
-        'F',
-        false,
-        'F',
-        false,
-        false,
-        false,
-        'F',
-        false,
-        'F',
-        false,
-      ];
-      break;
-    case 14:
-      kick_array = [
-        false,
-        false,
-        false,
-        false,
-        false,
-        false,
-        'F',
-        false,
-        'F',
-        false,
-        'F',
-        false,
-        false,
-        false,
-        'F',
-        false,
-        'F',
-        false,
-        'F',
-        false,
-        false,
-        false,
-        'F',
-        false,
-        'F',
-        false,
-        'F',
-        false,
-        false,
-        false,
-        'F',
-        false,
-      ];
-      break;
-    case 15:
-    /* falls through */
-    default:
-      kick_array = [
-        'F',
-        false,
-        'F',
-        false,
-        'F',
-        false,
-        'F',
-        false,
-        'F',
-        false,
-        'F',
-        false,
-        'F',
-        false,
-        'F',
-        false,
-        'F',
-        false,
-        'F',
-        false,
-        'F',
-        false,
-        'F',
-        false,
-        'F',
-        false,
-        'F',
-        false,
-        'F',
-        false,
-        'F',
-        false,
-      ];
-      break;
-  }
-
-  return kick_array;
+  return kickArrayFromPattern(
+    MINUS_SOME_STRAIT_PATTERNS[section] ?? MINUS_SOME_STRAIT_PATTERNS[15]
+  );
 }
 
 function get_kick16th_strait_permutation_array(section) {
@@ -818,145 +233,13 @@ function get_kick16th_strait_permutation_array(section) {
         kick_array.push((index - 2) % 4 ? false : 'F');
         break;
       case 11:
-        return (kick_array = [
-          'F',
-          false,
-          'F',
-          false,
-          'F',
-          false,
-          false,
-          false,
-          'F',
-          false,
-          'F',
-          false,
-          'F',
-          false,
-          false,
-          false,
-          'F',
-          false,
-          'F',
-          false,
-          'F',
-          false,
-          false,
-          false,
-          'F',
-          false,
-          'F',
-          false,
-          'F',
-          false,
-          false,
-          false,
-        ]);
+        return kickArrayFromPattern('F.F.F...F.F.F...F.F.F...F.F.F...');
       case 12:
-        return (kick_array = [
-          false,
-          false,
-          'F',
-          false,
-          'F',
-          false,
-          'F',
-          false,
-          false,
-          false,
-          'F',
-          false,
-          'F',
-          false,
-          'F',
-          false,
-          false,
-          false,
-          'F',
-          false,
-          'F',
-          false,
-          'F',
-          false,
-          false,
-          false,
-          'F',
-          false,
-          'F',
-          false,
-          'F',
-          false,
-        ]);
+        return kickArrayFromPattern('..F.F.F...F.F.F...F.F.F...F.F.F.');
       case 13:
-        return (kick_array = [
-          'F',
-          false,
-          false,
-          false,
-          'F',
-          false,
-          'F',
-          false,
-          'F',
-          false,
-          false,
-          false,
-          'F',
-          false,
-          'F',
-          false,
-          'F',
-          false,
-          false,
-          false,
-          'F',
-          false,
-          'F',
-          false,
-          'F',
-          false,
-          false,
-          false,
-          'F',
-          false,
-          'F',
-          false,
-        ]);
+        return kickArrayFromPattern('F...F.F.F...F.F.F...F.F.F...F.F.');
       case 14:
-        return (kick_array = [
-          'F',
-          false,
-          'F',
-          false,
-          false,
-          false,
-          'F',
-          false,
-          'F',
-          false,
-          'F',
-          false,
-          false,
-          false,
-          'F',
-          false,
-          'F',
-          false,
-          'F',
-          false,
-          false,
-          false,
-          'F',
-          false,
-          'F',
-          false,
-          'F',
-          false,
-          false,
-          false,
-          'F',
-          false,
-        ]);
+        return kickArrayFromPattern('F.F...F.F.F...F.F.F...F.F.F...F.');
       case 15:
       /* falls through */
       default:
@@ -1101,6 +384,15 @@ export function get_snare_accent_with_diddle_permutation_array(section, usingTri
   return snare_array;
 }
 
+// Stepped hats: the kick permutation's patterns, played with the hi-hat foot (splash) instead of
+// the kick. simplify = the "Simplify multiple hi-hats" option (the kick's "minus some" patterns).
+export function get_stepped_hats_permutation_array(section, usingTriplets, simplify) {
+  var pattern = simplify
+    ? get_kick16th_permutation_array_minus_some(section, usingTriplets)
+    : get_kick16th_permutation_array(section, usingTriplets);
+  return pattern.map((note) => (note === false ? false : constant_ABC_KI_Splash));
+}
+
 export function get_numSectionsFor_permutation_array() {
   var numSections = 16;
 
@@ -1127,6 +419,14 @@ export function filter_kick_array_for_permutation(old_kick_array) {
   }
 
   return new_kick_array;
+}
+
+// Reduce a kick array to just its kicks, dropping the hi-hat foot notes (which the stepped-hats
+// permutation replaces): a kick & splash keeps its kick. Pure.
+export function filter_kick_array_for_stepped_hats(old_kick_array) {
+  return old_kick_array.map((note) =>
+    note == constant_ABC_KI_Normal || note == constant_ABC_KI_SandK ? constant_ABC_KI_Normal : false
+  );
 }
 
 // merge 2 kick arrays
@@ -1174,4 +474,54 @@ export function merge_kick_arrays(primary_kick_array, secondary_kick_array) {
   }
 
   return new_kick_array;
+}
+
+// ---- Permutation options in links (&PermOpts=) ----
+//
+// The ticked permutation options travel as one short code: a letter for each ticked option,
+// followed by the numbers of its ticked sub-options, joined with '.', e.g. "O.S124.D1234.U2.T1234"
+// = Ostinato, Singles on 1 e a, all Doubles, Upbeats only, all Triples. "-" means nothing ticked.
+const PERMUTATION_OPTION_LETTERS = {
+  PermuationOptionsSkipSomeFirstNotes: 'K',
+  PermuationOptionsAccentGrid: 'A',
+  PermuationOptionsOstinato: 'O',
+  PermuationOptionsSingles: 'S',
+  PermuationOptionsDoubles: 'D',
+  PermuationOptionsUpsDowns: 'U',
+  PermuationOptionsTriples: 'T',
+  PermuationOptionsQuads: 'Q',
+};
+
+/**
+ * @param {{id: string, on: boolean, subs: boolean[]}[]} options  Each option's checkbox id and state.
+ * @returns {string}
+ */
+export function encodePermutationOptions(options) {
+  const parts = [];
+  for (const option of options) {
+    const letter = PERMUTATION_OPTION_LETTERS[option.id];
+    if (!letter || !option.on) continue;
+    parts.push(letter + option.subs.map((on, i) => (on ? String(i + 1) : '')).join(''));
+  }
+  return parts.length ? parts.join('.') : '-';
+}
+
+/**
+ * The state a code gives each option: which are ticked and which of their sub-options (1-based).
+ * An option the code leaves out is unticked, with no sub-options.
+ * @param {string} code
+ * @returns {Object<string, {on: boolean, subs: number[]}>}  keyed by checkbox id
+ */
+export function decodePermutationOptions(code) {
+  /** @type {Object<string, {on: boolean, subs: number[]}>} */
+  const state = {};
+  for (const id of Object.keys(PERMUTATION_OPTION_LETTERS)) state[id] = { on: false, subs: [] };
+  for (const part of String(code).split('.')) {
+    const id = Object.keys(PERMUTATION_OPTION_LETTERS).find(
+      (key) => PERMUTATION_OPTION_LETTERS[key] === part.charAt(0)
+    );
+    if (!id) continue;
+    state[id] = { on: true, subs: [...part.slice(1)].map(Number).filter((n) => n >= 1) };
+  }
+  return state;
 }

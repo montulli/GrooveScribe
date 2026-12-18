@@ -1,0 +1,225 @@
+/* GrooveScribe colour theme -- the ONE place colours are defined.
+ *
+ * Every stylesheet (editor.css, player.css, nav.css, info.css) takes its colours from the variables below; none of them
+ * contains a colour value of its own. Load this file before them (index.html, the About and Help pages,
+ * the GrooveDB page, and groove_display.js for the embed pages do). tests/theme.test.js checks both.
+ *
+ * To restyle the app:
+ *   - change the values in "1. Palette" to re-colour everything that uses them, or
+ *   - repoint a name in "2. Roles" to change just that role (e.g. only the page background).
+ *
+ * NOT covered here (they are colours painted by JavaScript, not CSS): the on/off colours of the note grid
+ * in js/constants.js and js/groove_writer.js, the note-playing highlight in js/groove_writer.js, and the
+ * logo SVG in js/groove_utils.js. The grid colours are compared against what the browser reports, so
+ * change them together with the matching palette values below.
+ */
+:root {
+  /* ---------------------------------------------------------------- 1. Palette */
+
+  /* neutrals: --gray-N is N% lightness (95 = near white, 12 = near black) */
+  --white: #ffffff;
+  --black: #000000;
+  --gray-95: #f0f0f0;
+  --gray-93: #eeeeee;
+  --gray-87: #dddddd;
+  --gray-84: #d5d5d5;
+  --gray-82: #d0d0d0;
+  --gray-80: #cccccc;
+  --gray-79: #cacaca;
+  --gray-76: #c1c1c1;
+  --gray-71: #b5b5b5;
+  --gray-67: #aaaaaa;
+  --gray-60: #999999;
+  --gray-53: #888888;
+  --gray-47: #777777;
+  --gray-40: #666666;
+  --gray-33: #555555;
+  --gray-29: #4a4a4a;
+  --gray-27: #444444;
+  --gray-22: #393939;
+  --gray-17: #2b2b2b;
+  --gray-13: #222222;
+  --gray-12: #1f1f1f;
+  --gray-00: #010101;
+  /* greys with a blue cast (the embedded player's buttons) */
+  --slate-67: #a6a6b0;
+  --slate-55: #878795;
+  --white-blue: #eeeeff;
+
+  /* blues */
+  --blue: #2484c0; /* the accent colour */
+  --blue-light: #68c2ff;
+  --blue-sky: #66c0fe;
+  --blue-cyan: #1aa3d6;
+  --blue-deep: #0071ad;
+  --blue-dark: #28597a;
+  --blue-darker: #1b435e;
+  --blue-slate: #3b5166;
+  --blue-link: #6cb6e6;
+  --navy: #000099;
+  --navy-bright: #0000bb;
+
+  /* header teals */
+  --teal-dark: #243640;
+  --teal-mid: #2a404d;
+  --teal-darker: #1c2b33;
+
+  /* greens, reds, warm tints */
+  --green: #24bb8a; /* the logo's green: the same as --brand-green-light */
+  --green-light: #5ccca7;
+  --red: #dd4444;
+  --red-dark: #990000;
+  --cream: #f7f1cf;
+  --cream-orange: #ffe9b7;
+  --mint: #bdebdd;
+
+  /* translucent overlays */
+  --shadow-35: rgba(0, 0, 0, 0.35);
+  --shadow-50: rgba(0, 0, 0, 0.5);
+  --shadow-60: rgba(0, 0, 0, 0.6);
+  --scrim-65: rgba(0, 0, 0, 0.65);
+  --wash-15: rgba(255, 255, 255, 0.15);
+
+  /* MikesLessons.com look (css/modern.css): near-black "ink" surfaces, cool "mist" text greys,
+   * and the site's brand blue and green. --ink-N / --mist-N are N% lightness, like --gray-N. */
+  --ink-05: #0c0e11;
+  --ink-07: #121418;
+  --ink-10: #1a1d22;
+  --ink-15: #23262b;
+  --ink-16: #262a31;
+  --ink-19: #30353d;
+  --ink-20: #2c3139;
+  --ink-26: #3a414b;
+  --ink-33: #4a525e;
+  --mist-43: #6b7380;
+  --mist-65: #9aa3b0;
+  --mist-96: #f2f4f7;
+  --brand-blue: #1e90ff;
+  --brand-blue-light: #3d9bff;
+  --brand-green: #1fa67a;
+  --brand-green-light: #24bb8a;
+  --brand-amber: #fbb63e; /* the full-screen count's TAP button */
+  --brand-amber-light: #fcc76b;
+  --brand-blue-glow: rgba(30, 144, 255, 0.35);
+  /* a note the pointer is over, before it is added */
+  --brand-blue-preview: rgba(61, 155, 255, 0.4);
+  --brand-green-glow: rgba(31, 166, 122, 0.35);
+
+  /* ---------------------------------------------------------------- 2. Roles */
+
+  /* the editor (editor.css) */
+  --header-bg-color: var(--teal-dark);
+  --header-bg-start-color: var(--teal-mid);
+  --header-bg-end-color: var(--teal-darker);
+  --bpm-bg-color: var(--gray-13);
+  --side-bg-color: var(--gray-22);
+  --bottom-bg-color: var(--gray-22);
+  --side-highlight-bg-color: var(--blue);
+  --note-overlay-bg-color: var(--mint);
+  --highlight-color: var(--blue);
+  --highlight-color-on-white: var(--blue);
+  --muted-text-color: var(--gray-76);
+
+  /* the MIDI player and the sheet-music highlight (player.css): dark, in the editor's colours (the
+   * embed pages use these; the editor's own player bar, #midiPlayer, sets its own below) */
+  --player-bg: var(--ml-bg);
+  --player-border: var(--ml-border);
+  --player-icon: var(--ml-text-muted);
+  /* BPM and SWING: white like the time (the muted grey marks an icon that is off) */
+  --player-label: var(--ml-text);
+  --player-value: var(--ml-text);
+  --player-button-bg: var(--brand-green);
+  --player-button-text: var(--white);
+  --player-button-bg-hover: var(--brand-green-light);
+  --player-button-glow: var(--brand-green-glow);
+  --player-input-text: var(--ml-text);
+  --player-slider-bg: var(--ml-bg);
+  /* the unfilled part of the sliders: lighter than the editor's, to stand out on the embed's dark bar */
+  --player-track: var(--ink-33);
+  --player-track-focus: var(--ink-33);
+  --player-track-before: var(--ml-accent);
+  --player-track-after: var(--ink-33);
+  --player-thumb: var(--ml-accent);
+  --player-thumb-border: var(--ml-paper);
+  --player-thumb-active: var(--ml-accent-hover);
+  /* the "g" logo in the expanded embed player: the editor's white g and green dot */
+  --player-logo-g: var(--white);
+  --player-logo-dot: var(--green);
+  /* the reverse-stickings button: lit while the stickings are reversed */
+  --player-reverse-on: var(--brand-green);
+  /* the metronome Options button and its menu; ticks match the lit metronome */
+  --player-options-on: var(--blue-cyan);
+  --player-menu-bg: var(--ml-card);
+  --player-menu-border: var(--ml-border-strong);
+  --player-menu-text: var(--ml-text);
+  --player-menu-heading: var(--ml-text-dim);
+  --player-menu-hover: var(--ml-control-hover);
+  --player-menu-check: var(--blue-cyan);
+  --player-menu-shadow: var(--ml-shadow);
+  --note-highlight: var(--red-dark);
+  --note-highlight-opacity: 0.25;
+
+  /* the modern look (modern.css), layered over the editor, player and menus */
+  --ml-bg: var(--ink-05);
+  --ml-outside: var(--ink-15); /* screen beyond the app's maximum width */
+  --ml-card: var(--ink-10);
+  --ml-card-inner: var(--ink-07);
+  --ml-control: var(--ink-16);
+  --ml-control-hover: var(--ink-19);
+  --ml-border: var(--ink-20);
+  --ml-border-strong: var(--ink-26);
+  --ml-note-off: var(--ink-33);
+  --ml-text: var(--mist-96);
+  --ml-text-muted: var(--mist-65);
+  --ml-text-dim: var(--mist-43);
+  --ml-accent: var(--brand-blue);
+  --ml-accent-hover: var(--brand-blue-light);
+  --ml-accent-glow: var(--brand-blue-glow);
+  --ml-go: var(--brand-green);
+  --ml-go-hover: var(--brand-green-light);
+  --ml-go-glow: var(--brand-green-glow);
+  --ml-note-preview: var(--brand-blue-preview);
+  --ml-tap: var(--brand-amber);
+  --ml-tap-hover: var(--brand-amber-light);
+  --ml-tap-text: var(--ink-05);
+  --ml-logo-tile: var(--black);
+  --ml-paper: var(--white);
+  --ml-shadow: var(--shadow-50);
+
+  /* the About and Help pages (info.css) */
+  --page-bg: var(--gray-22);
+  --card-bg: var(--gray-17);
+  --card-border: var(--black);
+  --header-start: var(--teal-mid);
+  --header-end: var(--teal-darker);
+  --text: var(--gray-87);
+  --text-strong: var(--white);
+  --text-dim: var(--gray-60);
+  --link: var(--blue-link);
+}
+
+/* the editor's player bar is dark and uses the accent colour */
+#midiPlayer {
+  --player-bg: var(--gray-13);
+  --player-border: var(--navy);
+  --player-icon: var(--gray-80);
+  --player-label: var(--muted-text-color);
+  --player-value: var(--muted-text-color);
+  --player-button-bg: var(--gray-40);
+  --player-button-text: var(--gray-80);
+  --player-button-bg-hover: var(--gray-47);
+  --player-input-text: var(--blue-sky);
+  --player-slider-bg: var(--gray-53);
+  --player-track: var(--gray-27);
+  --player-track-focus: var(--gray-40);
+  --player-track-before: var(--blue);
+  --player-track-after: var(--gray-71);
+  --player-thumb: var(--green);
+  --player-thumb-border: var(--white);
+  --player-thumb-active: var(--green-light);
+}
+/* ...and so is the sheet-music highlight inside the editor */
+#GrooveWriter {
+  --note-highlight: var(--highlight-color);
+  --note-highlight-opacity: 0.2;
+}

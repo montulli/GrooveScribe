@@ -23,12 +23,12 @@ function installAbcGlobal() {
 
 // Builds the popup fixture used by fillInFullURLInFullURLPopup / show_.. /
 // close_.. / shortenerCheckboxChanged / embedCodeCheckboxChanged, matching the
-// ids in index.html (~line 441-453): #fullURLPopup, #shortenerCheckbox,
-// #embedCodeCheckbox, #fullURLPopupTextField.
+// ids in index.html (the "Share Your Groove" dialog): #fullURLPopup, #shortenerCheckbox,
+// #embedCodeCheckbox, #fullURLPopupTextField. The dialog is open while it has the .open class.
 function buildURLPopupDOM() {
   const div = document.createElement('div');
   div.innerHTML = `
-    <div id="fullURLPopup" style="display:none">
+    <div id="fullURLPopup" class="navModal">
       <input type="checkbox" id="shortenerCheckbox">
       <input type="checkbox" id="embedCodeCheckbox">
       <input type="text" id="fullURLPopupTextField">
@@ -115,7 +115,7 @@ describe('GrooveWriter url-export (js/groove_writer.js)', () => {
 
       gw.fillInFullURLInFullURLPopup();
 
-      expect(document.getElementById('fullURLPopup').style.display).toBe('block');
+      expect(document.getElementById('fullURLPopup').classList.contains('open')).toBe(true);
       expect(document.getElementById('fullURLPopupTextField').value).toContain('TimeSig=4/4');
       expect(document.getElementById('shortenerCheckbox').checked).toBe(false);
       expect(document.getElementById('embedCodeCheckbox').checked).toBe(false);
@@ -136,11 +136,11 @@ describe('GrooveWriter url-export (js/groove_writer.js)', () => {
       const gw = await newGrooveWriter();
       buildGridDOM(gw, 1);
       buildURLPopupDOM();
-      document.getElementById('fullURLPopup').style.display = 'block';
+      document.getElementById('fullURLPopup').classList.add('open');
 
       gw.close_FullURLPopup();
 
-      expect(document.getElementById('fullURLPopup').style.display).toBe('none');
+      expect(document.getElementById('fullURLPopup').classList.contains('open')).toBe(false);
     });
 
     it('close_FullURLPopup does not throw when the popup element is absent', async () => {
@@ -215,7 +215,7 @@ describe('GrooveWriter url-export (js/groove_writer.js)', () => {
 
       expect(instances).toHaveLength(0);
       expect(document.getElementById('fullURLPopupTextField').value).toContain('TimeSig=4/4');
-      expect(document.getElementById('fullURLPopup').style.display).toBe('block');
+      expect(document.getElementById('fullURLPopup').classList.contains('open')).toBe(true);
     });
 
     it('shortenerCheckboxChanged, when checked, POSTs to the firebasedynamiclinks shortener with the full URL', async () => {
@@ -490,7 +490,7 @@ describe('GrooveWriter url-export (js/groove_writer.js)', () => {
 
       gw.PNGSaveAs();
 
-      expect(alertSpy).toHaveBeenCalledWith("Sorry, this browser can't export PNG images");
+      expect(alertSpy).toHaveBeenCalledWith("Sorry, this browser can't export PNG images.");
       // Pablo(...) (the SVG-wrapping call) is never reached in this branch.
       expect(PabloFn).not.toHaveBeenCalled();
     });

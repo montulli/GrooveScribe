@@ -12,21 +12,68 @@ build step). A groove is encoded in the URL, rendered to sheet music as SVG
   (CORS on the `*-ogg.js` files).
 - No compile/bundle: source in `js/` is loaded directly as native ES modules
   (`<script type="module">`). Editing a file = refresh the page.
+- **Windows:** setup is in `WINDOWS_SETUP.md`. The E2E snapshots are Linux-only
+  (`*-chromium-linux.*`), so skip `npm run test:e2e` on Windows and never commit
+  `*-win32.*` snapshots; everything else in the verify loop runs as normal.
 
 ### Verify loop (run after every change; all must stay green)
 
-| Command                | Expectation                                                                                                                                                                 |
-| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `npm test`             | Vitest unit suite — **697 pass**                                                                                                                                            |
-| `npm run test:e2e`     | Playwright golden-master — **71 pass**. Byte-identical SVG+MIDI snapshots; this is the real proof that a refactor changed nothing functional. Finishes in <5 min by design. |
-| `npm run lint`         | ESLint — **0 errors** (~82 SonarJS _warnings_ are an accepted refactor backlog, not failures)                                                                               |
-| `npm run typecheck`    | `tsc --noEmit` checkJs via JSDoc — ~296 known errors baseline; changes should be typecheck-**neutral**                                                                      |
-| `npm run knip`         | no unused exports/files                                                                                                                                                     |
-| `npm run format:check` | Prettier clean (`npm run format` to fix)                                                                                                                                    |
-| `npm run check`        | lint + typecheck + format:check + test in one shot                                                                                                                          |
+| Command                | Expectation                                                                                                                                                                                                                                                                                                                |
+| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `npm test`             | Vitest unit suite — **866 pass**                                                                                                                                                                                                                                                                                           |
+| `npm run test:e2e`     | Playwright golden-master + UI flows — **253 pass**. Byte-identical SVG+MIDI snapshots; this is the real proof that a refactor changed nothing functional. Finishes in <5 min by design. The `playback.spec.js` timing tests can fail on a busy or audio-less machine (no notes heard); rerun them before blaming a change. |
+| `npm run lint`         | ESLint — **0 errors** (~29 SonarJS _warnings_ are an accepted refactor backlog, not failures)                                                                                                                                                                                                                              |
+| `npm run typecheck`    | `tsc --noEmit` checkJs via JSDoc — ~220 known errors baseline; changes should be typecheck-**neutral**                                                                                                                                                                                                                     |
+| `npm run knip`         | no unused exports/files                                                                                                                                                                                                                                                                                                    |
+| `npm run format:check` | Prettier clean (`npm run format` to fix)                                                                                                                                                                                                                                                                                   |
+| `npm run check`        | lint + typecheck + format:check + test in one shot                                                                                                                                                                                                                                                                         |
 
 Standing rule for all refactoring here: **nothing functional may change** —
 prove it with the golden-master E2E, not by eyeballing.
+
+## Git workflow
+
+- **Never commit on `master` or push to it.** All changes reach `master` through a reviewed pull request.
+- Start each piece of work on a new feature branch (`git switch -c <short-description>`), branched from
+  `master` unless the user names another base branch.
+- Commit there, push the branch (`git push -u origin <branch>`), and open a PR into `master`
+  (`gh pr create --base master`); the PR is how the change gets merged.
+- **Open a pull request only when the user asks for one**, each time: finishing or pushing a change is not a request,
+  and the reviewer is not to be bothered with small changes. While a PR from a branch is open, every push to that
+  branch joins it, so ask before pushing more work there (or open PRs from a separate snapshot branch).
+- If the working tree is on `master` when changes are ready to commit, create the feature branch first:
+  the uncommitted changes move to it.
+- Enforced by a PreToolUse hook (`.claude/hooks/protect-master.mjs`, registered in `.claude/settings.json`)
+  that blocks `git commit` on `master`/`main` and any `git push` targeting them.
+
+## Working with Mike
+
+Mike (GitHub `mikeslessons`) is a drum teacher (MikesLessons.com) redesigning GrooveScribe; he isn't a programmer.
+Lou Montulli (`montulli`) owns the repository, reviews and merges.
+
+- **Branches:** Mike's work goes on `feature/mike_design_ideas`. Pull requests to Lou go into
+  `feature/mobile_ux_redesign` (Lou publishes from there to `gh-pages`), opened only when Mike asks, from a snapshot
+  branch (e.g. `mike/<topic>-<date>`) so later pushes don't join it. Lou sometimes merges `feature/mike_design_ideas`
+  himself: before opening a pull request, check whether his branch already has the work (then there's nothing to send).
+- **Pushing:** always push Mike's work to `feature/mike_design_ideas` on `montulli/GrooveScribe` (Mike's standing
+  instruction; he asks Lou separately). A cloud session needs `montulli/GrooveScribe` as its repository to push there:
+  one with only the fork `mikeslessons/GrooveScribe` cannot add it (same name), so start the session from montulli's.
+- **Mike's test site:** his fork `mikeslessons/GrooveScribe` serves `feature/mike_design_ideas` at
+  https://mikeslessons.github.io/GrooveScribe/ for his testers. He updates it himself with **Sync fork → Update branch**
+  on GitHub; after a push, remind him to sync (or to `git pull` in his Codespace, where he previews with
+  `python3 -m http.server 8000`, reopening the preview from the **Ports** tab, and refreshes with Disable cache).
+- **Design changes:** show PNG mock-ups first (screenshots of the real page, laptop and an iPhone held sideways),
+  2-3 options with a recommendation, then build the one he picks. He often fine-tunes in small steps afterwards.
+  Designs are his own: never copy another app's look.
+- **Talking to him:** plain language, no jargon or code; say what he'll see or hear, and how to check it. Ask one clear
+  question when a choice is his. Finished screenshots or audio demos are welcome.
+- **Drum recordings:** he uploads WAVs (often as `... - Side 1.wav`); they go in `soundfont/NewDrumSamples/<Kit> WAV/`
+  under the names `build_kit.py` expects, and `python3 soundfont/NewDrumSamples/build_kit.py <kit> "<folder>"` rebuilds
+  the kit. Level by loudness: keep a kit's normal stroke where it was (`GAIN_DB` per kit), keep the balance he
+  recorded between strokes, nothing over full scale, and per-sound tweaks he asks for in `EXTRA_DB` with a comment.
+  Check that only the intended sounds changed, run the drum kit tests, and send him a short MP3 demo.
+- **Keep it shippable:** run the verify loop, commit and push to `feature/mike_design_ideas` after each change he
+  approves (he likes to try things right away), and undo with a revert commit, not a force push.
 
 ## Architecture
 
@@ -58,15 +105,88 @@ URL query string  ──parse──►  grooveData  ──►  ABC notation ─�
 Pure / low-coupling core (extracted from the two big files, imported back):
 
 - `constants.js` — all `constant_*` values (ABC tokens, MIDI numbers, grid colors).
-- `musicMath.js` — pure time-signature / note-scaling math.
+- `musicMath.js` — pure time-signature / note-scaling math, including the subdivision families:
+  `isTripletDivision`, `oddTupletSize` (5 / 7 / 0) and `fullGridDivision` (see "Full-size grids" below).
 - `noteArrays.js` — note-array ↔ tab/ABC conversions.
 - `grooveData.js` — `GrooveData` typedef + factory (see above).
 - `urlSerialization.js` — URL ↔ grooveData (fully pure; instance flags passed via a `config` arg).
 - `midiFile.js` — grooveData → MIDI (takes a GrooveUtils `gu`).
 - `abcNotation.js` — grooveData → ABC (takes `gu`).
-- `browserInfo.js` — user-agent / touch probes.
-- `permutations.js` — pure permutation-mode note-array generators (+ kick-array merge/filter).
-- `viewHtml.js` — pure HTML string builders (staff container, permutation-options menu).
+- `browserInfo.js` — user-agent / touch / phone probes. On touch devices a tap on a note toggles it, as a click does, and a
+  double tap (second tap on the same note within 300ms) takes the first back and opens the note's menu (`noteLeftClick`,
+  `handledAsDoubleTap` in groove_writer.js; a tap's preview sound waits those 300ms, so a double tap makes none;
+  `#musicalInput` has `touch-action: manipulation` so it doesn't zoom). Advanced
+  Edit (Edit menu, touch devices) makes every tap open the menu; it starts off.
+- `permutations.js` — pure permutation-mode note-array generators (+ kick-array merge/filter), and the
+  `&PermOpts=` code for the ticked permutation options (`encodePermutationOptions` / `decodePermutationOptions`).
+  Links carry the permutation mode as `&Perm=kick|snare|hhfoot` (`grooveData.permutation`; `hhfoot` = the Hi-Hat Foot permutation, "stepped hats" in the code, the kick's
+  patterns on the hi-hat foot, keeping the user's kicks: `get_stepped_hats_permutation_array`; while it is on, the grid
+  hides the user's own hi-hat foot notes but keeps them: `applySteppedHatsGridLook`), plus `&PermOpts=` only when the
+  options differ from the menu's defaults; both are left out of embed (`display`) links. The editor applies them
+  on page load and undo/redo, not when a groove is picked from the library. The options panel's **Edit Groove** button
+  (`permutationEditGroove`) turns the mode off; each mode's ticked options are remembered
+  (`class_permutation_options_by_type`, per straight/triplet grid) and come back when it is chosen again, until a
+  different groove or a template is loaded.
+- `viewHtml.js` — pure HTML string builders (staff container, permutation-options menu, the note/row-label context menus that `main.js` fills into `#noteMenusSlot`).
+- `hamburgerMenu.js` — the top-bar hamburger menu and its dialogs (Groove Setup, Auto Speed Up): open/close,
+  staged Done/Cancel, and mirroring GrooveWriter state into the dropdowns. Markup lives in `index.html`,
+  styling in `css/nav.css`. On computers its cascading items also open their submenus when the pointer rests on them
+  for 150ms (`addSubmenuHover`). Its Templates submenu (edit mode) calls `GrooveWriter.startBlankGroove(n)`: a blank
+  groove of 1 / 2 / 4 / 8 / 12 / 16 measures keeping the time signature and subdivision (permutation mode off; the old
+  groove's title and comment cleared, the author kept; undoable).
+- `sidebarNav.js` — the time signature + subdivision sidebar (`#divisionSidebar`, edit mode; hidden at 900px wide or 500px tall and below;
+  slim, 96px, each choice its fraction over a small label, so the notation gets the room; all CSS in `modern.css`):
+  1/8, 1/8 triplets, 1/16 and 1/16 triplets are the big tiles; the rest (quints, septs,
+  1/32, Mix) sit in `#sideMoreGroup` behind
+  the **More** button (`#sideMore`, open state remembered in `localStorage` `gsSideMoreOpen`), and the selected one
+  always shows even while it is closed. Its buttons call `changeDivision`; it keeps no state, mirroring the `buttonSelected` / `disabled` classes
+  groove_writer.js keeps on the `<option id="subdivision_*">` elements and `#timeSigLabel`. Its time
+  signature tile opens Groove Setup (wired in `hamburgerMenu.js`).
+- `countScreen.js` — the full-screen count (the expand button after the metronome Options, `#countScreenButton`;
+  `initCountScreen` in main.js after `runsOnPageLoad`): the beat being played as one giant Roboto Mono number, a dot
+  per beat (beat 1's green), a 1/4 · 1/8 · 1/16 click switch at the top (`setMetronomeFrequency`), TAP (amber,
+  `--ml-tap`) / - / BPM / + / play-stop, evenly spaced (the BPM box is three digits wide), a click volume slider
+  (`#countScreenVolume`, the Options' Click volume: above the controls, upright at the right edge on short screens), Esc or the X to close. It plays the groove with the click
+  (opening turns the metronome on at 1/4 if off, closing turns it back off). The beat comes from the player's note
+  events (`GrooveWriter.countScreenNotePlaying`, called from the `notePlaying` callback) through the pure
+  `beatAtPercent(percent, barsInPass, beatsPerBar)` (`GrooveWriter.countScreenState` gives the bars in one pass, as
+  `hilight_note` counts them); `tapTempo` averages the last taps. Uses the Fullscreen API and a screen wake lock where
+  the browser has them. Styling in `modern.css` ("Full-screen count").
+- `gridHelp.js` — help with the note grid that stays out of the way (`initGridHelp` in main.js): on computers
+  (`(hover: hover) and (pointer: fine)`) hovering an empty note gives it the class `previewNote` (a faint fill,
+  CSS only: the grid is read from the parts' inline colours, so a preview is never a note), and resting 700ms
+  shows a tip (`#gridTip`, "Click to add · Right-click: ...") until the user has right-clicked a note once
+  (`localStorage` `gsKnowsNoteMenu`); a "?" in the grid card's corner (`#gridHelpButton`) opens a short legend
+  (`#gridHelp`, mouse or touch wording; centred on short screens). Styling in `modern.css` ("Note grid help").
+- `playerAlign.js` — lines the player bar up with the top bar (`initPlayerAlign` in main.js, after the player is
+  built; computers, with the sidebar showing): BPM and SWING start under the CLICK group's OFF button and the sliders
+  run to the hamburger menu button's right edge (the cards' right edge too). Measured on load, font load, resize and
+  top-bar size changes, so fonts can't throw it off.
+  The play button lines up with the cards' left edge (`modern.css`, the player's 24px padding).
+- `drumKit.js` — drum kit switching (Standard / Jazz / Rock / Pad: Mike's practice pad in place of the snare, the
+  Standard kit's other sounds, for sticking and rudiments; with the Pad kit `<html>` has
+  the class `padKit`, and the snare row and its menus say "Pad": `relabelSnareForKit`; the pad has every snare sound, Cross Stick included): `setDrumKit` loads `soundfont/kits/<kit>-ogg|mp3.js`
+  on first use and swaps the sounds in place (the `reloadInstrument` patch below); `applyDrumKit` runs once
+  MIDI.js is ready. The kit is `grooveData.drumKit`, in links as `&Kit=jazz|rock|pad` (left out for standard; an old `&Kit=pad2`, from when the pad had two sides, plays the Pad kit).
+  UI: the top bar's DRUM KIT buttons and the hamburger menu's Drum kit item (`GrooveWriter.setDrumKit`). The embed
+  player plays its link's kit too (`groove_display.js`: on load and whenever that player starts, since several embeds
+  on one page share the one set of sounds). See `soundfont/kits/README.md`.
+- `embedMetronomeOptions.js` — the embed player's metronome Options button (added by GrooveDisplay; the embed player
+  is always the full one, no expand/collapse button, and its metronome starts on at 1/4 notes unless the link has
+  `&MetronomeFreq=`, where `0` starts it off): a menu to pick the click's note value (1/4, 1/8, 1/16; picking one turns the metronome on, and the
+  metronome icon's on/off then uses it via `GrooveUtils.metronomeFrequencyWhenOn`), Gap Click (see "Gap Click" below) and Auto Speed Up (+BPM every N
+  minutes while looping, through the `loopWillReload` / `notePlaying` callbacks; pure math in `autoSpeedUpIncrease`).
+  The embed player has the editor's look in a compact 52px bar (`player.css`, ".GrooveDisplay"): Montserrat (loaded by
+  `groove_display.js`), exactly as wide as the drawn music (`matchPlayerToMusic` measures the staff after each render
+  and resize; never under 330px), its layout following its own width by container queries (BPM and Swing on one row
+  from 760px, stacked below; under 540px no labels or time, closer controls), a "swap" icon (two arrows) for reverse
+  stickings, and the music capped at `100vh - 96px` tall so the whole player shows in the Share box's 240px embed
+  frame at any width (`embed.spec.js`, "the compact player").
+- `embedFrame.js` — the editor inside another site's `<iframe>` (only then): posts `{type: 'groovescribe:height'}` to the
+  page around it when the editor's height changes (measured from the content, so the frame can shrink back), and
+  takes `{type: 'groovescribe:viewport', top, height}` back to put dialogs (`.navModal`) in the part of the frame on
+  screen. The page's script is in `EMBEDDING.md`; `tests-e2e/embed-host.html` is a lesson page using it (the e2e
+  test checks the two copies of the script match).
 - `gridState.js` — the DOM grid **read** layer: per-cell state (`is_*_on`/`get_*_state`)
   and whole-measure array readers (`get32NoteArrayFromClickableUI`, `muteArrayFromClickableUI`).
   Reads the ambient global `document`; caller state injected via ctx/callbacks.
@@ -76,6 +196,7 @@ Entry/support: `main.js` (index.html bootstrap, wires `window.myGrooveWriter` et
 
 ### Tests
 
+- `tests/characterization/` — golden-fixture tests (`tests/fixtures/golden/`, written with `GOLDEN_UPDATE=1`) that pin permutations, staff/permutation HTML and every note/label menu action; run them before and after refactors.
 - `tests/` — Vitest (jsdom). Subdirs per subject (`groove_utils/`, `groove_writer/`,
   `groove_display/`). Legacy source is loaded via `tests/helpers/` shims. See `tests/README.md`.
 - `tests-e2e/` — Playwright (Chromium). `golden-master.spec.js` snapshots SVG+MIDI for a
@@ -97,6 +218,100 @@ Entry/support: `main.js` (index.html bootstrap, wires `window.myGrooveWriter` et
   paint a cell, the `gridState` readers compare its color against the shared
   `constant_*_on_color_rgb` values in `constants.js` (setters paint the hex form; the browser
   normalizes it to rgb on readback).
+- **`MIDI.js/js/MIDI/Player.js` is vendored but carries a GrooveScribe patch** (marked "GrooveScribe patch" in
+  the file): the next loop pass is scheduled on the audio clock ~250ms before the current one ends, and each
+  fired note removes its own entry from the event queue (not `shift()`). Without them a late timer on a busy
+  phone shifted every repeat and left a note that Stop could not silence. `tests-e2e/playback.spec.js` guards
+  both; re-apply the patch if MIDI.js is ever updated. **`MIDI.js/js/MIDI/Plugin.js` carries one too**:
+  `MIDI.WebAudio.reloadInstrument(instrument, callback)` re-decodes `MIDI.Soundfont[instrument]` and swaps all
+  its buffers at once (drum kits, `js/drumKit.js`); `tests-e2e/ui.spec.js` ("drum kit") guards it. Its WebAudio
+  `noteOn` also reads `MIDI.noteVolume[note]` (0 to 2) to scale one note's loudness: the metronome Options' **Click
+  volume** slider (editor and embed player; `GrooveUtils.setMetronomeVolume`, 5-200%) sets it for the two click notes,
+  so the click changes at once, apart from the drums, without touching the MIDI file.
+- **Stylesheets (`css/`):** `theme.css` (colours), `player.css` (the MIDI player + sheet-music display; used by the
+  editor _and_ the embed pages), `editor.css` (the editor page: frame, note grid, popups, share box, print),
+  `nav.css` (top bar, hamburger menu, dialogs, popup menus), `info.css` (About / Help), plus the tiny
+  `grooveDB_authoring.css` / `groove_debug.css`, and `modern.css` (the MikesLessons.com look: restyles the
+  editor's top bar, player bar, cards, note grid, menus and dialogs; colours from its `--ml-*` roles in theme.css).
+  Load order in `index.html`: theme, editor, player, nav, modern.
+  Embeds load theme + player (via `groove_display.js`). `tests/theme.test.js` fails on an unused stylesheet.
+  Popup menus opened from the hamburger menu / metronome Options carry the class `navMenu`.
+  Dialogs are `.navModal` (open while they have the class `open`; `hamburgerMenu.js` closes them on Done / Cancel /
+  backdrop): Groove Setup, Auto Speed Up, Share Your Groove (`#fullURLPopup`) and the message box (`#messageModal`).
+  Show a notice with `showMessage(title, text)` in groove_writer.js, not `alert()` (it falls back to `alert()` on a
+  page without the box, as in the unit-test fixtures).
+- **Colours live in `css/theme.css` only.** Our stylesheets contain no colour values: they use the
+  variables defined there (a palette, plus role names such as `--page-bg`). Restyle by editing that file.
+  Any page that loads our CSS must also link `css/theme.css` (embed pages get it from `groove_display.js`).
+  `tests/theme.test.js` enforces both. Colours painted by JavaScript (the note grid, logo SVG) are not CSS.
+- **Full-size grids (straight / triplet / quintuplet / septuplet).** Notes are stored on one of four full-size
+  grids, scaled from the subdivision shown: 32 per 4/4 measure for straight divisions (4, 8, 16, 32), 48 for
+  triplets (12, 24, 48), 20 for quintuplets (Div=20: five 1/16 notes per beat) and 28 for septuplets (Div=28:
+  seven per beat); the odd tuplets are x/4 time only. `fullGridDivision(division)` returns the grid; use it
+  rather than `usingTriplets() ? 48 : 32`, and `oddTupletSize(division)` for the odd-tuplet family. Changing
+  subdivision shows every note written that the new division has a place for, from a **note memory**
+  (`class_note_memory` in groove_writer.js: the notes at 840 places per quarter note, which every division divides).
+  So 16ths -> 8th triplets shows the beats, and back to 16ths brings the whole 16th groove back, with any edits
+  made meanwhile. Undo/redo keep each step's memory (`class_note_memory_by_url`); adding/removing measures carries
+  it along; loading a groove, Clear all and Templates drop it; it is not saved in links. The bare editor (a link with
+  no notes in 4/4, 1/16 notes, one measure; also the g logo) opens on a **starter groove**
+  (accented 8th hats, snare on 2 and 4, kick on 1 and 3; other links without notes open blank:
+  `withBlankGrooveIfNoNotes`). The starter groove carries across subdivisions like any written groove (Mike's
+  choice; it used to open other subdivisions blank until a note changed). The odd tuplets share
+  one ABC writer (`snare_HH_kick_ABC_for_odd_tuplets`: one `(5:4:5` / `(7:4:7` per beat; `%%tuplets 1 0 2` hides
+  the brackets on the stickings voice), MIDI steps rounded per beat from the running total (26/25 and 18/19,
+  exactly 128 per beat), counts "1 e & a ga" / "1 & a 1 & a ga", one measure per line from 28 notes, and no
+  swing, permutations or offset metronome click.
+- **MIDI times are whole ticks** (128 per quarter note). jsmidgen drops the fraction of every delay it
+  writes, so never feed it a fractional step: `midiFile.js` gives triplet places (128/12 = 10.666 ticks),
+  quintuplet places (128/5 = 25.6 ticks) and septuplet places (128/7 = 18.29 ticks) whole-tick durations from
+  the rounded running total (11, 10, 11, ...; 26, 25, 26, 25, 26; 18, 19, 18, 18, 19, 18, 18), which keeps
+  every beat exactly 128 ticks. Swing does the same: each swung pair takes whole ticks from the rounded
+  running total (`swungTime`), so a swung beat is exactly 128 ticks; and swing moves the smallest notes the
+  groove uses (a 1/16 groove with only 8th notes swings its 8ths: `notesAreAllEighths`, in both MIDI builders;
+  `tests/groove_utils/swing.test.js`). Every bar is exactly a bar long too: `MIDI_from_HH_Snare_Kick_Arrays` ends each bar
+  with a full-length blank note, and `endMidiTrack` (called once by both MIDI builders) shortens only the file's last
+  one by the tick the player's leading blank takes. `tests/groove_utils/triplet-midi-timing.test.js`
+  and `tests/groove_utils/quintuplets.test.js` (quintuplets and septuplets) decode the MIDI to check it.
+- **Gap Click** (metronome Options, editor and embed player): bars of click, then bars without, across loop
+  passes; the editor's submenu picks the pattern (`setMetronomeGapClickPattern`: '1+1', '2+2', '3+1'; the embed
+  player uses 1+1). On computers (`(hover: hover) and (pointer: fine)`) the Gap click and Offset click submenus also
+  open when the pointer rests on their item for 150ms (`setupMetronomeSubmenuHover`); taps and clicks still work. `MIDI_from_HH_Snare_Kick_Arrays` writes one bar per call and counts them on the track (`gsBarCount`);
+  `GrooveUtils.isMetronomeGapBar` marks every other bar of the file, whose clicks become
+  `constant_OUR_MIDI_METRONOME_SILENT` (note 120: no kit has a sample for it, so nothing sounds, but the player still
+  reports it and the beats light up as usual; downloads, `general_MIDI`, leave them out). A groove's bars (or permutation
+  sections) are written into the file as many times as whole cycles need (`metronomeGapClickPasses`: the cycle over
+  gcd(bars, cycle), e.g. four times for a 1-bar groove with 3+1; in both MIDI builders), so the file loops as it is: rebuilding the MIDI every pass made the bar lines
+  land up to ~20ms late. `GrooveUtils.midiFilePasses` (from `noteMidiFileBuilt`, picked up by `loadMIDIFromURL`)
+  folds the player's percent-complete back to one pass for the highlights, and counts repeats per pass.
+  `tests/groove_utils/metronome-gap-click.test.js` decodes the MIDI to check it. Not saved in links.
+- **Muted rows** (a row label's Mute, per measure: `muteInstrument`, whose `unmute*Button` shows while its inline
+  style is `display: inline-block`) end with a quiet grey speaker-off icon (`MUTE_ICON` in `viewHtml.js`, an inline SVG
+  in the text colour; click to unmute), and the muted row's notes fade to 28% (`modern.css`, "Muted rows", by `:has`).
+  Mike's pick over the old red "no" sign. The Tom1 / Tom4 / Snare / Kick buttons are left unclosed in the markup, so the
+  row's `end_note_space` sits inside them, as it always has: keep that, or the rows' widths change.
+- **The bottom action row** (`#bottomActionRow`, under the note grid) is evenly spaced: Toms, Stickings, Download,
+  Print, Share, then a dimmer Clear all (`.bottomActionDanger`), last, so it is hard to hit by accident.
+- **Measures that don't fit side by side wrap** one under another in the note grid (`#musicalInput` is
+  `white-space: normal`; each `.staff-container` is nowrap). Every measure reserves the add-measure button's width
+  (`modern.css`, `.staff-container:not(:has(#addMeasureButton))::after`), so wrapped measures line up note for note,
+  and each has a 26px gap under it that `#measureContainer`'s negative bottom margin takes back after the last one.
+- **Mobile mode** (where the sidebar hides: 900px wide or 500px tall and below; `modern.css`, "Mobile mode")
+  makes the notation and the note grid fit a phone held sideways (an iPhone 16 is 852x393): the sheet music's
+  blank top / bottom margins are trimmed (negative % margins on the first / last `#svgTarget svg`), hidden tom
+  rows and labels are `display: none` (elsewhere they keep their room, `visibility: hidden`), so Hi-Hat, Snare
+  and Kick sit together with the five-row layout's slim bars and a 3-row column highlight, and the gaps
+  between sections are tighter. Across, a 1/16-note measure and its add-measure button fit from ~830px wide
+  (no sideways scrolling): an 80px label column, notes 3px closer (`.bg-highlight` 32px to match), 12px gaps
+  between beats, and smaller remove / add measure buttons; the rows and the add button sit in the middle of the
+  grey card (13px above and below, equal sides). Smaller phones held sideways (under 820px wide, 500px tall or
+  less) scale `#measureContainer` with CSS `zoom` in steps (0.95 ... 0.75) so the measure still fits, centred.
+  The practice counter (`#totalPlayTime`) is hidden. Phones held sideways (500px tall or less) also get slimmer
+  bars: a 48px top bar and a 44px player bar with BPM and Swing on one row (content from 92px, not 116px).
+  `ui.spec.js` ("phones", "phones held sideways") checks it.
+- **Link previews** (`index.html` head): Open Graph / Twitter tags point at `images/GrooveScribe_share.png`
+  (1200x630) by its absolute live URL, `https://montulli.github.io/GrooveScribe/images/GrooveScribe_share.png`,
+  since link scrapers need an absolute address and don't run JavaScript. Update it if the site moves.
 - Vendored globals (don't redefine): `Midi`, `MIDI`, `Abc`, `Share`, `ShareButton`, `Pablo`.
 
 ## Refactor status (strangler-fig, ES-module migration)
@@ -104,7 +319,7 @@ Entry/support: `main.js` (index.html bootstrap, wires `window.myGrooveWriter` et
 Steps 1–3 complete: native ESM (no build); pure core extracted; `grooveData` contract
 formalized. **Step 4 (decomposing GrooveWriter) is paused** with the high-value cuts done —
 `permutations.js`, `viewHtml.js`, and the full `gridState.js` read layer are extracted, taking
-`groove_writer.js` from ~5,800 → ~3,870 lines. The remainder is mostly irreducible
+`groove_writer.js` from ~5,800 → ~3,870 lines (~4,200 now, after later features). The remainder is mostly irreducible
 controller/event-handler/DOM-write glue. If resumed, candidate cuts: the UI→grooveData
 **bridge** (`grooveDataFromClickableUI` / `createMidiUrlFromClickableUI` — top-of-graph, needs a
 ctx-bag) or the note **setters** (`set_*_state`, the DOM-**write** counterpart to `gridState`).
