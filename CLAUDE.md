@@ -294,6 +294,13 @@ Entry/support: `main.js` (index.html bootstrap, wires `window.myGrooveWriter` et
   in the text colour; click to unmute), and the muted row's notes fade to 28% (`modern.css`, "Muted rows", by `:has`).
   Mike's pick over the old red "no" sign. The Tom1 / Tom4 / Snare / Kick buttons are left unclosed in the markup, so the
   row's `end_note_space` sits inside them, as it always has: keep that, or the rows' widths change.
+- **The title block** (sheet music, print and downloads; Mike's design): a bold title at the left with the author at
+  the right of its line, in grey, and the comment under the title in grey, in the device's own font (`system-ui`).
+  abc2svg lays it out from `%%titleformat` (`get_top_ABC_BoilerPlate` in `abcNotation.js`); its font names go into
+  the SVG's CSS as they are, so they carry the grey (`;fill:`) and the comment's size (`;font-size:`, its line spaced
+  by the title's size). abc2svg can't measure text, so widths are guessed from the letters: when the title and the
+  author won't share a line, the author goes on the comment's line; a title wider than the music shrinks to fit, the
+  author and the comment with it.
 - **The bottom action row** (`#bottomActionRow`, under the note grid) is evenly spaced: Toms, Stickings, Download,
   Print, Share, then a dimmer Clear all (`.bottomActionDanger`), last, so it is hard to hit by accident.
 - **Measures that don't fit side by side wrap** one under another in the note grid (`#musicalInput` is

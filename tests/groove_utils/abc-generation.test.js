@@ -64,6 +64,38 @@ describe('GrooveUtils ABC notation generation', () => {
       expect(abc.endsWith('T:\n')).toBe(true);
     });
 
+    it("lays out the title block: title and author on one line, or the author on the comment's line when they don't fit", () => {
+      const header = (title, author, renderWidth) =>
+        gu.get_top_ABC_BoilerPlate(
+          false,
+          title,
+          author,
+          'A comment',
+          false,
+          false,
+          false,
+          4,
+          4,
+          renderWidth
+        );
+      // room for both: the title at the left, the author at the right of the same line
+      let abc = header('Trading Fills in 4/4', 'Mike Johnston', 1162);
+      expect(abc).toContain('%%titleformat T-1 C1, P-1\n');
+      expect(abc).toContain('sans-serif-Bold 24\n');
+      // a phone held sideways (its music is 360px wide): the author moves to the comment's line
+      abc = header('Trading Fills With the Ride', 'Mike Johnston', 480);
+      expect(abc).toContain('%%titleformat T-1, P-1 C1\n');
+      // a title wider than the music is drawn smaller (here 15), and the author and comment with it
+      abc = header(
+        'A Very Long Exercise Title For Linear Sixteenth Note Fills',
+        'Mike Johnston',
+        480
+      );
+      expect(abc).toContain('sans-serif-Bold 15\n');
+      expect(abc).toContain(';fill:#6e6e73 10\n'); // the author: 16 * 15/24
+      expect(abc).toContain(';font-size:11px 15\n'); // the comment: 17 * 15/24
+    });
+
     it('omits C:/P: lines, uses stretchlast 0, clamps small renderWidth, and skips the legend when disabled', () => {
       const abc = gu.get_top_ABC_BoilerPlate(
         true, // isPermutation
@@ -108,8 +140,10 @@ describe('GrooveUtils ABC notation generation', () => {
           '%%leftmargin 0cm\n' +
           '%%rightmargin 0cm\n' +
           '%%topspace 10px\n' +
-          '%%titlefont calibri 20\n' +
-          '%%partsfont calibri 16\n' +
+          '%%titleformat T-1 C1, P-1\n' +
+          '%%titlefont system-ui,-apple-system,BlinkMacSystemFont,Arial,sans-serif-Bold 24\n' +
+          '%%composerfont system-ui,-apple-system,BlinkMacSystemFont,Arial,sans-serif;fill:#6e6e73 16\n' +
+          '%%partsfont system-ui,-apple-system,BlinkMacSystemFont,Arial,sans-serif;fill:#6e6e73;font-size:17px 24\n' +
           '%%gchordfont serif 16\n' +
           '%%annotationfont calibri 16\n' +
           '%%infofont calibri 16\n' +
@@ -319,8 +353,10 @@ describe('GrooveUtils ABC notation generation', () => {
           '%%leftmargin 0cm\n' +
           '%%rightmargin 0cm\n' +
           '%%topspace 10px\n' +
-          '%%titlefont calibri 20\n' +
-          '%%partsfont calibri 16\n' +
+          '%%titleformat T-1 C1, P-1\n' +
+          '%%titlefont system-ui,-apple-system,BlinkMacSystemFont,Arial,sans-serif-Bold 24\n' +
+          '%%composerfont system-ui,-apple-system,BlinkMacSystemFont,Arial,sans-serif;fill:#6e6e73 16\n' +
+          '%%partsfont system-ui,-apple-system,BlinkMacSystemFont,Arial,sans-serif;fill:#6e6e73;font-size:17px 24\n' +
           '%%gchordfont serif 16\n' +
           '%%annotationfont calibri 16\n' +
           '%%infofont calibri 16\n' +

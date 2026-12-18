@@ -704,6 +704,17 @@ function snare_HH_kick_ABC_for_quads(
   return ABC_String;
 }
 
+// The title block's font: the device's own (Apple's on a Mac or iPhone, Segoe UI on Windows). abc2svg
+// takes a font name without spaces and puts it into the SVG's CSS as it is (`font: 16px <name>`), so
+// a list works, and so does a fill after a ";" (the grey of the author and the comment).
+const HEADER_FONT = 'system-ui,-apple-system,BlinkMacSystemFont,Arial,sans-serif';
+const HEADER_GREY = '#6e6e73';
+const HEADER_TITLE_SIZE = 24;
+const HEADER_AUTHOR_SIZE = 16;
+const HEADER_COMMENT_SIZE = 17;
+const HEADER_LETTER_WIDTH = 0.55; // a generous average letter width, in font sizes
+const HEADER_GAP = 40; // the least room between the title and the author
+
 export function get_top_ABC_BoilerPlate(
   gu,
   isPermutation,
@@ -735,6 +746,22 @@ export function get_top_ABC_BoilerPlate(
   // the width of the music is always 25% bigger than what we pass in.   Go figure.
   renderWidth = Math.floor(renderWidth * 0.75);
 
+  // the title block: the title and the author share a line, unless together they'd be wider than the
+  // music; then the author goes on the comment's line, at the right. A title wider than the music on
+  // its own is drawn smaller to fit. (Widths are guessed from the letters: abc2svg can't measure.)
+  var lineWidth = renderWidth / 0.75; // the music's width in abc2svg's units (it draws at 0.75)
+  var titleSize = HEADER_TITLE_SIZE;
+  var titleWidth = tuneTitle.length * HEADER_LETTER_WIDTH * titleSize;
+  if (titleWidth > lineWidth) {
+    titleSize = Math.max(12, Math.floor(lineWidth / (tuneTitle.length * HEADER_LETTER_WIDTH)));
+    titleWidth = tuneTitle.length * HEADER_LETTER_WIDTH * titleSize;
+  }
+  // the author and the comment shrink with the title, so the title stays the biggest
+  var authorSize = Math.round((HEADER_AUTHOR_SIZE * titleSize) / HEADER_TITLE_SIZE);
+  var commentSize = Math.round((HEADER_COMMENT_SIZE * titleSize) / HEADER_TITLE_SIZE);
+  var authorWidth = tuneAuthor.length * HEADER_LETTER_WIDTH * authorSize;
+  var authorFits = tuneTitle === '' || titleWidth + HEADER_GAP + authorWidth <= lineWidth;
+
   fullABC += 'L:1/' + 32 + '\n'; // 4/4 = 32,  6/8 = 64
 
   if (isPermutation) fullABC += '%%stretchlast 0\n';
@@ -749,8 +776,32 @@ export function get_top_ABC_BoilerPlate(
     '%%leftmargin 0cm\n' +
     '%%rightmargin 0cm\n' +
     '%%topspace 10px\n' +
-    '%%titlefont calibri 20\n' +
-    '%%partsfont calibri 16\n' +
+    // the title block (Mike's design): a bold title at the left, the author at the right on its
+    // line, in grey, and the comment under the title in grey; in the device's own font
+    (authorFits ? '%%titleformat T-1 C1, P-1\n' : '%%titleformat T-1, P-1 C1\n') +
+    '%%titlefont ' +
+    HEADER_FONT +
+    '-Bold ' +
+    titleSize +
+    '\n' +
+    '%%composerfont ' +
+    HEADER_FONT +
+    ';fill:' +
+    HEADER_GREY +
+    ' ' +
+    authorSize +
+    '\n' +
+    // (abc2svg spaces the comment's line by its font size: the title's gives it room under the title,
+    // and the CSS font-size after it draws it at its own size)
+    '%%partsfont ' +
+    HEADER_FONT +
+    ';fill:' +
+    HEADER_GREY +
+    ';font-size:' +
+    commentSize +
+    'px ' +
+    titleSize +
+    '\n' +
     '%%gchordfont serif 16\n' +
     '%%annotationfont calibri 16\n' +
     '%%infofont calibri 16\n' +
