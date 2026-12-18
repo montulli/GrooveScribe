@@ -339,7 +339,9 @@ Entry/support: `main.js` (index.html bootstrap, wires `window.myGrooveWriter` et
   grey card (13px above and below, equal sides). Smaller phones held sideways (under 842px wide, 500px tall or
   less) scale `#measureContainer` with CSS `zoom` in steps (0.95 ... 0.65, sized for a measure with its remove button) so
   the measure and the whole add-measure button still fit, centred.
-  The practice counter (`#totalPlayTime`) is hidden. Phones held sideways (500px tall or less) also get slimmer
+  The practice counter (`#totalPlayTime`) is hidden. Phones held sideways (500px tall or less) also get tighter gaps
+  between the player bar, the sheet music card and the grid (so one measure's notation and whole grid fit one
+  screen, iPhone SE included), and slimmer
   bars: a 48px top bar and a 44px player bar with BPM and Swing on one row (content from 92px, not 116px).
   `ui.spec.js` ("phones", "phones held sideways") checks it.
 - **Link previews** (`index.html` head): Open Graph / Twitter tags point at `images/GrooveScribe_share.png`

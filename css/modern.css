@@ -1665,6 +1665,22 @@ div.navMenu li.grooveListHeaderLI {
     width: 52px;
   }
 }
+/* Phones held sideways (500px tall or less): the gaps between the player bar, the sheet music card and
+ * the note grid shrink again, so one measure's notation and its whole grid fit on one screen (an iPhone
+ * 15/16, and an iPhone SE). The grid's rows stay centred in their card (5px + 7px trimmed equally). */
+@media screen and (max-height: 500px) {
+  #RightHandContent {
+    padding-top: 4px;
+  }
+  #RightHandContent > .Printable {
+    padding: 3px;
+    margin-bottom: 4px;
+  }
+  #musicalInput {
+    padding-top: 5px;
+    padding-bottom: 7px;
+  }
+}
 /* Smaller phones held sideways: the grid's side padding shrinks, then the measure (rows, labels and
  * buttons) scales down a step at a time, so it still fits across, centred, with no sideways scrolling and
  * the add-measure button whole. A 1/16-note measure is 781px wide, ~805px with the remove-measure button
