@@ -77,20 +77,44 @@ html {
   align-items: center;
   gap: 8px;
 }
+/* the metronome icon where the word CLICK was (index.html) */
 #metronomeLabel {
+  display: inline-flex;
+  align-items: center;
   height: auto;
-  margin: 0 6px 0 0;
+  margin: 0 4px 0 0;
   color: var(--ml-text);
-  font-size: 13px;
-  font-weight: 600;
-  letter-spacing: 1px;
-  text-transform: uppercase;
+  cursor: pointer; /* a button: a tap turns the 1/4 click on, or any click off */
+  border-radius: 6px;
+  transition: color 0.15s ease;
+}
+#metronomeLabel:hover {
+  color: var(--ml-accent-hover);
+}
+/* lit while there is a click, like the 1/4, 1/8 or 1/16 that is on */
+#metronomeLabel.clickOn {
+  color: var(--ml-accent);
+}
+#metronomeLabel:focus-visible {
+  outline: 2px solid var(--ml-accent);
+  outline-offset: 2px;
+}
+/* as tall as the click buttons: their 1.2 line of text plus the padding above and below (15px text, 10px
+ * padding here: 38px; each screen size below sets its own), the frame drawn tight to the metronome (16 x 20) */
+#metronomeLabel .metronomeIcon {
+  height: 38px;
+  width: 30.4px;
 }
 #metronomeContainer .metronomeButton {
+  /* the paddings: the click choices' shared width and the round full-screen button are built from them
+   * (each screen size below sets all three together) */
+  box-sizing: border-box;
   height: auto;
   margin: 0;
   padding: 10px 16px;
   border-radius: 14px;
+  line-height: 1.2; /* text, outlined Options and the icon button all come out the same height */
+  text-align: center;
   background: var(--ml-control);
   color: var(--ml-text);
   font-size: 15px;
@@ -108,18 +132,85 @@ html {
   color: var(--ml-paper);
   box-shadow: 0 6px 18px var(--ml-accent-glow);
 }
+/* the outline is drawn inside (a shadow, not a border), so it takes no room: Options and the full-screen
+ * button are exactly as tall as the click choices */
 #metronomeContainer .metronomeButton.Options {
   background: transparent;
-  border: 1.5px solid var(--ml-border-strong);
+  border: 0;
+  box-shadow: inset 0 0 0 1.5px var(--ml-border-strong);
   border-radius: 999px;
-  padding: 8.5px 18px;
+  padding: 10px 18px;
 }
 #metronomeContainer .metronomeButton.Options:hover {
   background: var(--ml-control);
 }
-#metronomeContainer .metronomeButton.Options.CountScreen {
-  padding-left: 0.8em;
-  padding-right: 0.8em;
+/* the click options (a gear, Mike's pick) and full-screen buttons: round, as wide as they are tall */
+#metronomeContainer .metronomeButton.Options.Round {
+  width: calc(1.2em + 20px); /* the line, plus the padding above and below */
+  padding-left: 0;
+  padding-right: 0;
+}
+#metronomeContainer .metronomeButton i {
+  line-height: inherit;
+}
+/* the gear: thin lines, like the metronome icon */
+#metronomeContainer .gearIcon {
+  width: 1.45em;
+  height: 1.45em;
+  display: block;
+  margin: -0.125em auto; /* exactly the line's height, so the button stays as tall as the others */
+}
+/* the gear lights blue, ring and all, while one of its options is on (as the metronome icon does for the click) */
+#metronomeContainer .metronomeButton.Options.selected {
+  color: var(--ml-accent);
+  background: transparent;
+  box-shadow: inset 0 0 0 1.5px var(--ml-accent);
+}
+/* the click choices in one pill (Mike's design): a dark track, 3px round them, and the chosen one blue. The
+ * buttons inside lose those 3px from their own padding above and below, so the pill is exactly as tall as the
+ * round buttons beside it; a thin line parts two choices that aren't chosen. */
+#clickPill {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--ml-control);
+}
+#metronomeContainer #clickPill .metronomeButton {
+  position: relative;
+  padding-top: 7px;
+  padding-bottom: 7px;
+  border-radius: 999px;
+  background: transparent;
+}
+#metronomeContainer #clickPill .metronomeButton:hover {
+  background: var(--ml-control-hover);
+}
+#metronomeContainer #clickPill .metronomeButton.buttonSelected {
+  background: var(--ml-accent);
+  color: var(--ml-paper);
+  box-shadow: none;
+}
+#clickPill .metronomeButton + .metronomeButton::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 25%;
+  height: 50%;
+  border-left: 1px solid var(--ml-border-strong);
+}
+#clickPill .metronomeButton.buttonSelected::before,
+#clickPill .buttonSelected + .metronomeButton::before {
+  display: none;
+}
+/* 1/4, 1/8 and 1/16 share one width: the widest, "1/16" (1.8em), plus slim side padding (12px). The drum
+ * kits (Pop, Jazz, Rock, Pad) share theirs: "Rock" (2.6em) plus 16px a side. */
+#metronome4ths,
+#metronome8ths,
+#metronome16ths {
+  width: calc(1.8em + 24px);
+  padding-left: 0 !important;
+  padding-right: 0 !important;
 }
 
 /* the metronome and drum kit groups side by side */
@@ -147,7 +238,11 @@ html {
 }
 .drumKitButton {
   display: inline-block;
-  padding: 10px 16px;
+  box-sizing: border-box;
+  width: calc(2.6em + 32px); /* "Rock", the widest kit, plus 16px a side */
+  padding: 10px 0;
+  line-height: 1.2;
+  text-align: center;
   border-radius: 14px;
   background: var(--ml-control);
   color: var(--ml-text);
@@ -164,6 +259,42 @@ html {
   background: var(--ml-accent);
   color: var(--ml-paper);
   box-shadow: 0 6px 18px var(--ml-accent-glow);
+}
+/* the kits in one pill, like the click choices (Mike's design): a dark track, the playing kit blue, a thin line
+ * between two others; the buttons lose 3px above and below, so the pill is as tall as the click pill */
+#kitPill {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--ml-control);
+}
+#kitPill .drumKitButton {
+  position: relative;
+  padding-top: 7px;
+  padding-bottom: 7px;
+  border-radius: 999px;
+  background: transparent;
+}
+#kitPill .drumKitButton:hover {
+  background: var(--ml-control-hover);
+}
+#kitPill .drumKitButton.buttonSelected {
+  background: var(--ml-accent);
+  color: var(--ml-paper);
+  box-shadow: none;
+}
+#kitPill .drumKitButton + .drumKitButton::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 25%;
+  height: 50%;
+  border-left: 1px solid var(--ml-border-strong);
+}
+#kitPill .drumKitButton.buttonSelected::before,
+#kitPill .buttonSelected + .drumKitButton::before {
+  display: none;
 }
 /* the kits in the Drum kit menu: a check mark on the one playing, the others lined up with it */
 .drumKitMenuItem:before {
@@ -308,10 +439,11 @@ html {
   line-height: 1;
   vertical-align: baseline;
 }
-/* "Mixed / Division" is stacked on two lines to keep the sidebar narrow */
+/* "Mixed / Division" is stacked on two lines to keep the sidebar narrow. The More tiles' labels are
+ * 10px, the golden ratio under their 16px fractions (16 / 1.618), as the big tiles' 12 is under 20 */
 .sideLabel {
   margin-top: 2px;
-  font-size: 11px;
+  font-size: 10px;
   font-weight: 500;
   line-height: 1.15;
 }
@@ -342,6 +474,10 @@ html {
    * its right edge. In the top bar, CLICK (with the full-screen count button) + drum kit end at ~1150px,
    * so the whole top bar fits from 1240px wide (13" laptops are 1280px and up); narrower screens drop
    * the kit label, then the whole kit group (it is also in the Display menu). */
+  /* the sidebar has the subdivisions, so Groove Info leaves them out (phones, without it, keep them) */
+  body.sidebarShown #grooveInfoSubdivisionRow {
+    display: none;
+  }
   body.sidebarShown #metronomeContainer {
     margin-left: -4px;
   }
@@ -506,8 +642,7 @@ html {
   overflow: hidden;
 }
 /* Permutation Options (Permutations menu): a card like the note grid, titled like the dialogs,
-   with rows split by thin lines and green tick boxes (green, like the play button, for some colour
-   variety next to the blue notes) */
+   with rows split by thin lines and blue tick boxes (blue, the app's colour for what is on; Mike's choice) */
 #PermutationOptions.displayed {
   box-sizing: border-box;
   margin-bottom: 20px;
@@ -588,8 +723,8 @@ html {
   content: '';
 }
 #PermutationOptions .myCheckbox:checked + label:before {
-  background: var(--ml-go);
-  border-color: var(--ml-go);
+  background: var(--ml-accent);
+  border-color: var(--ml-accent);
   color: var(--ml-paper);
   content: '\f00c';
 }
@@ -885,16 +1020,29 @@ html {
   padding-top: 15px;
   text-align: center;
 }
-/* its circle drawn the size of the Snare / Kick note circles (26px: the icon's circle is 6/7 of
-   its font size), level with the middle of the Hi-hat row */
-.closeMeasureButton[title] .fa {
-  display: block;
+/* a thin X in an outline circle, like the top bar's round buttons (Mike's pick), the size of the Snare /
+   Kick note circles (26px), level with the middle of the Hi-hat row */
+.closeMeasureIcon {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
   height: 26px;
-  font-size: 30.33px;
-  line-height: 26px;
+  margin: 0 auto;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1.5px var(--ml-border-strong);
+  transition: background 0.15s ease;
+}
+.closeMeasureIcon svg {
+  width: 16px;
+  height: 16px;
 }
 .closeMeasureButton:hover {
   color: var(--ml-text);
+}
+.closeMeasureButton:hover .closeMeasureIcon {
+  background: var(--ml-control);
 }
 
 /* ------------------------------------------------------ bottom action row */
@@ -944,6 +1092,11 @@ html {
 }
 .bottomAction .fa {
   font-size: 18px;
+}
+.bottomIcon {
+  flex: none;
+  width: 22px;
+  height: 22px;
 }
 .bottomTomsIcon .fa {
   font-size: 9px;
@@ -1014,7 +1167,7 @@ body:has(#stickingsButton.ClickToHide) #bottomStickings {
   color: var(--ml-text);
 }
 #advancedEditAnchor.buttonSelected:after {
-  color: var(--ml-go);
+  color: var(--ml-accent); /* blue: on, like every check mark */
 }
 
 /* the menus the hamburger opens (Edit, Display, Grooves, Share & Export, Help, metronome Options) */
@@ -1043,13 +1196,13 @@ div.navMenu li,
   background: var(--ml-accent);
   color: var(--ml-paper);
 }
-/* the metronome Options menus: the check mark on an option that is on is the app's green (white on the
-   highlighted row, where green on blue would be hard to see) */
+/* the metronome Options menus: the check mark on an option that is on is blue, the app's colour for what is
+   on (white on the highlighted row, where it would vanish) */
 #metronomeOptionsContextMenu .menuChecked:before,
 #metronomeOptionsGapClickContextMenu .menuChecked:before,
 #metronomeOptionsOffsetClickContextMenu .menuChecked:before,
 #metronomeOptionsOffsetClickForTripletsContextMenu .menuChecked:before {
-  color: var(--ml-go-hover);
+  color: var(--ml-accent);
 }
 #metronomeOptionsContextMenu .menuChecked:hover:before,
 #metronomeOptionsGapClickContextMenu .menuChecked:hover:before,
@@ -1158,6 +1311,7 @@ div.navMenu li.grooveListHeaderLI {
   color: var(--ml-text);
   font-family: 'Montserrat', 'Lato', 'Segoe UI', Roboto, sans-serif;
 }
+/* dialog titles: 20, with the labels under them on the golden ratio (20 / 1.618 = 12) */
 .navModalTitle {
   margin-bottom: 16px;
   font-size: 20px;
@@ -1167,7 +1321,7 @@ div.navMenu li.grooveListHeaderLI {
 .navModalLabel,
 .navModalRowStacked .navModalLabel {
   color: var(--ml-text-muted);
-  font-size: 14px;
+  font-size: 12px;
   font-weight: 500;
 }
 .navModal input[type='text'] {
@@ -1206,7 +1360,7 @@ div.navMenu li.grooveListHeaderLI {
   margin: 14px 0;
   border-color: var(--ml-border);
 }
-/* Groove Setup ends on the Comment field: space it from the buttons as the dropdown rows used to be */
+/* Groove Info ends on a text field (the exercise number): space it from the buttons as the dropdown rows used to be */
 .navModalRowStacked + .navModalButtons {
   margin-top: 18px;
 }
@@ -1357,7 +1511,7 @@ div.navMenu li.grooveListHeaderLI {
 
 /* ------------------------------------------------------------ small screens */
 /* no room for the sidebar on narrow screens, nor on short ones (a phone held sideways is 900px+ wide
- * but under 500px tall): the hamburger's Groove setup has the same choices */
+ * but under 500px tall): the hamburger's Groove info has the same choices */
 @media screen and (max-width: 900px), screen and (max-height: 500px) {
   #divisionSidebar {
     display: none !important;
@@ -1400,9 +1554,6 @@ div.navMenu li.grooveListHeaderLI {
     width: auto;
     height: 34px;
   }
-  #metronomeLabel {
-    display: none;
-  }
   #metronomeContainer {
     gap: 4px;
   }
@@ -1411,8 +1562,20 @@ div.navMenu li.grooveListHeaderLI {
     font-size: 13px;
     border-radius: 10px;
   }
+  #metronomeContainer #clickPill .metronomeButton {
+    padding-top: 4px;
+    padding-bottom: 4px;
+  }
+  #metronome4ths,
+  #metronome8ths,
+  #metronome16ths {
+    width: calc(1.8em + 16px);
+  }
+  #metronomeContainer .metronomeButton.Options.Round {
+    width: calc(1.2em + 14px);
+  }
   #metronomeContainer .metronomeButton.Options {
-    padding: 5.5px 12px;
+    padding: 7px 12px;
   }
   #hamburgerButton {
     width: 40px;
@@ -1485,6 +1648,10 @@ div.navMenu li.grooveListHeaderLI {
 /* Mobile mode (where the sidebar hides): the notation and the note grid get as much of the screen as
  * possible, so on a phone held sideways both fit without scrolling. */
 @media screen and (max-width: 900px), screen and (max-height: 500px) {
+  /* no metronome icon on phones (Mike's choice): the click buttons start the row */
+  #metronomeLabel {
+    display: none;
+  }
   /* the sheet music loses most of the blank margin abc2svg leaves above its first line (~4% of its
    * width) and below its last (~2.5%); percentages follow its width, so every screen keeps the same */
   #RightHandContent .svgTarget svg:first-of-type {
@@ -1617,38 +1784,65 @@ div.navMenu li.grooveListHeaderLI {
     width: 52px;
   }
 }
+/* Phones held sideways (500px tall or less): the gaps between the player bar, the sheet music card and
+ * the note grid shrink again, so one measure's notation and its whole grid fit on one screen (an iPhone
+ * 15/16, and an iPhone SE). The grid's rows stay centred in their card (5px + 7px trimmed equally). */
+@media screen and (max-height: 500px) {
+  #RightHandContent {
+    padding-top: 4px;
+  }
+  #RightHandContent > .Printable {
+    padding: 3px;
+    margin-bottom: 4px;
+  }
+  #musicalInput {
+    padding-top: 5px;
+    padding-bottom: 7px;
+  }
+}
 /* Smaller phones held sideways: the grid's side padding shrinks, then the measure (rows, labels and
- * buttons) scales down a step at a time, so it still fits across, centred, with no sideways scrolling. A
- * 1/16-note measure is 781px wide; each step fits from (781 x zoom + 30)px. */
-@media screen and (max-width: 819px) and (max-height: 500px) {
+ * buttons) scales down a step at a time, so it still fits across, centred, with no sideways scrolling and
+ * the add-measure button whole. A 1/16-note measure is 781px wide, ~805px with the remove-measure button
+ * (two measures or more); with a little room, each step fits from (812 x zoom + 30)px. */
+@media screen and (max-width: 841px) and (max-height: 500px) {
   #musicalInput {
     padding-right: 4px;
     padding-left: 4px;
   }
 }
-@media screen and (max-width: 810px) and (max-height: 500px) {
+@media screen and (max-width: 841px) and (max-height: 500px) {
   #measureContainer {
     zoom: 0.95;
   }
 }
-@media screen and (max-width: 771px) and (max-height: 500px) {
+@media screen and (max-width: 800px) and (max-height: 500px) {
   #measureContainer {
     zoom: 0.9;
   }
 }
-@media screen and (max-width: 732px) and (max-height: 500px) {
+@media screen and (max-width: 759px) and (max-height: 500px) {
   #measureContainer {
     zoom: 0.85;
   }
 }
-@media screen and (max-width: 693px) and (max-height: 500px) {
+@media screen and (max-width: 719px) and (max-height: 500px) {
   #measureContainer {
     zoom: 0.8;
   }
 }
-@media screen and (max-width: 654px) and (max-height: 500px) {
+@media screen and (max-width: 678px) and (max-height: 500px) {
   #measureContainer {
     zoom: 0.75;
+  }
+}
+@media screen and (max-width: 638px) and (max-height: 500px) {
+  #measureContainer {
+    zoom: 0.7;
+  }
+}
+@media screen and (max-width: 597px) and (max-height: 500px) {
+  #measureContainer {
+    zoom: 0.65;
   }
 }
 /* Phones held sideways: slimmer bars (top bar 48px, player bar 44px instead of 60px + 56px) leave the
@@ -1679,8 +1873,20 @@ div.navMenu li.grooveListHeaderLI {
     font-size: 13px;
     border-radius: 9px;
   }
+  #metronomeContainer #clickPill .metronomeButton {
+    padding-top: 2px;
+    padding-bottom: 2px;
+  }
+  #metronome4ths,
+  #metronome8ths,
+  #metronome16ths {
+    width: calc(1.8em + 14px);
+  }
+  #metronomeContainer .metronomeButton.Options.Round {
+    width: calc(1.2em + 10px);
+  }
   #metronomeContainer .metronomeButton.Options {
-    padding: 3.5px 10px;
+    padding: 5px 10px;
   }
   #hamburgerButton {
     width: 34px;
@@ -1734,6 +1940,28 @@ div.navMenu li.grooveListHeaderLI {
     display: none;
   }
 }
+/* phones held sideways (Mike's pick): the click pill, the round buttons and the kit pill all fit on the top line
+ * again, the kits right after the gear as on a computer, without their label, at the click pill's phone size
+ * (13px, "Rock" plus the click buttons' 14px). Held upright there is no room: the kit is in the menu. */
+@media screen and (max-height: 500px) and (min-width: 640px) {
+  #drumKitContainer {
+    display: flex;
+    flex: none;
+    margin-left: 20px;
+  }
+  #drumKitLabel {
+    display: none;
+  }
+  .drumKitButton {
+    flex: none;
+    width: calc(2.6em + 14px);
+    font-size: 13px;
+  }
+  #kitPill .drumKitButton {
+    padding-top: 2px;
+    padding-bottom: 2px;
+  }
+}
 @media screen and (max-width: 660px) {
   #midiPlayer .MIDIPlayTime {
     display: none;
@@ -1780,8 +2008,20 @@ div.navMenu li.grooveListHeaderLI {
     font-size: 12px;
     border-radius: 8px;
   }
+  #metronomeContainer #clickPill .metronomeButton {
+    padding-top: 3px;
+    padding-bottom: 3px;
+  }
+  #metronome4ths,
+  #metronome8ths,
+  #metronome16ths {
+    width: calc(1.8em + 12px);
+  }
+  #metronomeContainer .metronomeButton.Options.Round {
+    width: calc(1.2em + 12px);
+  }
   #metronomeContainer .metronomeButton.Options {
-    padding: 4.5px 8px;
+    padding: 6px 8px;
   }
   #upperRight {
     gap: 6px;
@@ -1803,8 +2043,20 @@ div.navMenu li.grooveListHeaderLI {
   #metronomeContainer .metronomeButton {
     padding: 6px 5px;
   }
+  #metronomeContainer #clickPill .metronomeButton {
+    padding-top: 3px;
+    padding-bottom: 3px;
+  }
+  #metronome4ths,
+  #metronome8ths,
+  #metronome16ths {
+    width: calc(1.8em + 8px);
+  }
+  #metronomeContainer .metronomeButton.Options.Round {
+    width: calc(1.2em + 12px);
+  }
   #metronomeContainer .metronomeButton.Options {
-    padding: 4.5px 6px;
+    padding: 6px 6px;
   }
 }
 
@@ -1815,6 +2067,8 @@ div.navMenu li.grooveListHeaderLI {
     background: var(--ml-paper);
   }
   #RightHandContent {
+    /* on screen it starts under the top bar and the player (top: 136px); on paper, at the top */
+    top: 0;
     padding: 0;
     height: auto;
     left: 0 !important;
@@ -1988,10 +2242,22 @@ html.countScreenOpen body {
 .countRound:hover {
   background: var(--ml-control-hover);
 }
+/* close: an outline circle with a thin X, like the top bar's round buttons (Mike's pick) */
 .countClose {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   width: 52px;
   height: 52px;
-  font-size: 24px;
+  background: transparent;
+  box-shadow: inset 0 0 0 1.5px var(--ml-border-strong);
+}
+.countClose:hover {
+  background: var(--ml-control);
+}
+.countClose svg {
+  width: 24px;
+  height: 24px;
 }
 .countPill {
   padding: 18px 26px;
@@ -2149,7 +2415,10 @@ html.countScreenOpen body {
   .countClose {
     width: 40px;
     height: 40px;
-    font-size: 18px;
+  }
+  .countClose svg {
+    width: 18px;
+    height: 18px;
   }
   .countBeat {
     font-size: min(60vh, 74vw);
@@ -2204,6 +2473,43 @@ html.countScreenOpen body {
     width: 16px;
     height: 16px;
   }
+}
+
+/* ---------- Muted rows ---------- */
+/* A muted row (a row label's Mute) ends with a quiet speaker-off icon, to click to unmute
+ * (js/viewHtml.js, MUTE_ICON), and its notes fade back, so it is plain what won't play. The
+ * mute button shows while it has the inline style display: inline-block (muteInstrument). */
+.muteIcon {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 22px;
+  height: 22px;
+  transform: translate(-50%, -50%);
+  color: var(--ml-text-muted);
+}
+.muteIcon svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.unmuteHHButton:hover,
+.unmuteSnareButton:hover,
+.unmuteKickButton:hover,
+.unmuteTom1Button:hover,
+.unmuteTom4Button:hover {
+  opacity: 1;
+}
+[class^='unmute']:hover .muteIcon {
+  color: var(--ml-text);
+}
+/* rowMuted: set by muteInstrument (groove_writer.js) on the row's container, not :has() over the
+ * unmute button's inline style (see the note grid's state classes above) */
+.hi-hat-container.rowMuted > .hi-hat,
+.snare-container.rowMuted > .snare,
+.kick-container.rowMuted > .kick,
+.toms-container.rowMuted > .tom {
+  opacity: 0.28;
 }
 
 /* ---------- Note grid help (js/gridHelp.js) ---------- */
@@ -2281,15 +2587,11 @@ html.countScreenOpen body {
 .gridHelp.open {
   display: block;
 }
-/* phones held sideways: a smaller "?" tucked into the corner, clear of the add-measure button, and
- * the legend in the middle of the screen, so it all shows */
+/* phones held sideways: no "?" (Mike's choice: the grid gets the room; Help in the menu explains it), and
+ * the legend, should it open, in the middle of the screen, so it all shows */
 @media screen and (max-height: 500px) {
   .gridHelpButton {
-    top: 6px;
-    right: 6px;
-    width: 22px;
-    height: 22px;
-    font-size: 12px;
+    display: none;
   }
   .gridHelp {
     position: fixed;
@@ -2335,4 +2637,317 @@ html.countScreenOpen body {
   .gridTip {
     display: none !important;
   }
+}
+
+/* ------------------------------------------------------------- Book page */
+/* the strip over the sheet music while a book page is being written (js/bookPage.js; Mike's design, option A):
+ * "BOOK PAGE", the page's title, its exercises 1 to 6 or 8 in a pill like the click choices (the one on screen
+ * blue), and Done */
+.bookBar:not([hidden]) {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 0 0 16px;
+  padding: 10px 16px 10px 20px;
+  background: var(--ml-card);
+  border: 1px solid var(--ml-border);
+  border-radius: 22px;
+  color: var(--ml-text);
+  font-family: 'Montserrat', 'Lato', 'Segoe UI', Roboto, sans-serif;
+}
+.bookBarLabel {
+  color: var(--ml-text-dim);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.bookBarTitle {
+  overflow: hidden;
+  font-size: 15px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.bookChips {
+  display: inline-flex;
+  flex: none;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--ml-control);
+}
+.bookChip,
+.bookCount button {
+  min-width: 34px;
+  height: 30px;
+  padding: 0 4px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ml-text);
+  font:
+    600 14px 'Montserrat',
+    'Lato',
+    'Segoe UI',
+    Roboto,
+    sans-serif;
+  cursor: pointer;
+}
+.bookChip:hover,
+.bookCount button:hover {
+  background: var(--ml-control-hover);
+}
+.bookChip.on,
+.bookCount button.on {
+  background: var(--ml-accent);
+  color: var(--ml-paper);
+}
+.bookBarButton {
+  flex: none;
+  margin-left: auto;
+  padding: 8px 18px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ml-control);
+  color: var(--ml-text);
+  font:
+    600 14px 'Montserrat',
+    'Lato',
+    'Segoe UI',
+    Roboto,
+    sans-serif;
+  cursor: pointer;
+}
+.bookBarButton:hover {
+  background: var(--ml-control-hover);
+}
+/* the dialog's 6 / 8 choice: the same pill */
+.bookCount {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--ml-control);
+}
+.navModalButtons [hidden] {
+  display: none;
+}
+.bookBarButton + .bookBarButton {
+  margin-left: 0;
+}
+/* the book's pages beside the preview (Mike's pick, option B): each page small, the one being worked on outlined */
+.bookPages {
+  position: fixed;
+  top: 72px;
+  bottom: 16px;
+  left: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 170px;
+  overflow-y: auto;
+  color: var(--ml-text);
+  font:
+    600 12px 'Montserrat',
+    'Lato',
+    'Segoe UI',
+    Roboto,
+    sans-serif;
+}
+.bookPagesTitle {
+  color: var(--ml-text-dim);
+  font-size: 13px;
+}
+.bookThumbs {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.bookThumb {
+  text-align: center;
+  cursor: pointer;
+}
+.bookThumb img {
+  display: block;
+  width: 110px;
+  margin: 0 auto;
+  border-radius: 3px;
+  background: var(--white);
+  outline: 1px solid var(--ml-control-hover);
+}
+.bookThumb.on img {
+  outline: 3px solid var(--ml-accent);
+}
+.bookThumbName {
+  margin-top: 5px;
+}
+.bookThumbTools {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 6px;
+}
+.bookThumbTools button,
+.bookPagesAdd,
+.bookPagesFile button {
+  padding: 4px 10px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ml-control);
+  color: var(--ml-text);
+  font: inherit;
+  cursor: pointer;
+}
+.bookThumbTools button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.bookPagesAdd {
+  align-self: center;
+}
+.bookPagesFile {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: auto;
+  padding-top: 8px;
+}
+.bookPagesFile button {
+  background: none;
+  color: var(--ml-text-dim);
+  text-align: left;
+}
+.bookPagesFile button:hover {
+  color: var(--ml-text);
+}
+/* the page preview: the whole page on a letter-size sheet, as it will print (Mike's layout). Sizes are shares of
+ * the sheet's width (cqw), so the page looks the same at any size */
+.bookPreview:not([hidden]) {
+  position: fixed;
+  inset: 0;
+  z-index: 3000;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  padding: 16px 0;
+  background: var(--ml-bg);
+  overflow: auto;
+}
+.bookPreviewTools {
+  display: flex;
+  gap: 10px;
+}
+.bookSheet {
+  position: relative;
+  container-type: inline-size;
+  flex: none;
+  width: min(760px, calc((100vh - 100px) * 8.5 / 11));
+  aspect-ratio: 8.5 / 11;
+  border-radius: 6px;
+  background: var(--white);
+  color: var(--black);
+  font-family:
+    system-ui,
+    -apple-system,
+    'Segoe UI',
+    Roboto,
+    sans-serif;
+}
+/* the logo mark, centred at the bottom of the page (0.45in up, 0.27in wide) */
+.bookMark {
+  position: absolute;
+  bottom: 5.3cqw;
+  left: 50%;
+  width: 3.14cqw;
+  height: 3.14cqw;
+  transform: translateX(-50%);
+}
+/* the page's number in the book, level with the logo, on the outside corner: odd pages at the music's right
+ * edge, even pages where the exercise numbers start (set by placeNumbers) */
+.bookPageNum {
+  position: absolute;
+  right: 15.86cqw;
+  bottom: 5.65cqw;
+  font-size: 2.04cqw;
+  font-weight: 600;
+  line-height: 1;
+}
+.bookPageNum.left {
+  right: auto;
+}
+.bookSheetInner {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: 7cqw; /* 0.6in on a letter page */
+}
+.bookSheetTitle {
+  font-size: 3.27cqw; /* 20pt on a letter page */
+  font-weight: 700;
+  line-height: 1.2;
+}
+.bookSheetSub {
+  margin-top: 0.3cqw;
+  color: var(--gray-47);
+  font-size: 2.04cqw; /* 12.5pt */
+}
+.bookSheetLines {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: space-evenly;
+}
+.bookLine {
+  display: flex;
+  justify-content: center;
+  cursor: pointer;
+}
+/* every line one width (1 and 2 bars alike), centred: 79% of the page's width inside its margins */
+.bookLineMusic {
+  container-type: inline-size;
+  position: relative;
+  width: 79.4%;
+  border-radius: 4px;
+}
+.bookLine:hover .bookLineMusic {
+  box-shadow: 0 0 0 2px var(--ml-accent);
+}
+.bookLineMusic svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.bookNum {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--black);
+  color: var(--white);
+  font-weight: 700;
+}
+/* an exercise not yet written: its number and a faint note */
+.bookLineMusic.empty {
+  display: flex;
+  align-items: center;
+  height: 10cqw;
+}
+.bookLineMusic.empty .bookNum {
+  top: 50%;
+  transform: translateY(-50%);
+}
+.bookEmpty {
+  color: var(--gray-60);
+  font-size: 2.6cqw;
+}
+.bookBarButton.bookBarBlue {
+  background: var(--ml-accent);
+  color: var(--ml-paper);
+}
+.bookBarButton.bookBarBlue:hover {
+  background: var(--ml-accent-hover);
 }

@@ -123,7 +123,7 @@
   float: right;
   font-family: FontAwesome;
   content: '\f00c';
-  color: var(--green);
+  color: var(--ml-accent); /* blue: on */
 }
 
 /* ---- dialogs (.navModal): Groove Setup, Auto Speed Up ---- */
@@ -353,13 +353,18 @@ div.navMenu li {
 .navModalInputWrap input[type='text'] {
   padding-right: 32px;
 }
+/* a thin X (like the top bar's icons), centred on the box's height */
 .navModalClear {
   position: absolute;
-  top: 0;
-  right: 0;
+  top: 50%;
+  right: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   width: 32px;
   height: 32px;
   padding: 0;
+  transform: translateY(-50%);
   color: var(--gray-47);
   font-size: 18px;
   background: none;
@@ -368,6 +373,14 @@ div.navMenu li {
 }
 .navModalClear:hover {
   color: var(--gray-13);
+}
+.navModalClear svg {
+  width: 18px;
+  height: 18px;
+}
+/* a box for a few characters (the exercise number) */
+.navModalInputShort {
+  max-width: 120px;
 }
 /* nothing to clear */
 .navModalInputWrap.empty .navModalClear {
@@ -391,7 +404,7 @@ div.navMenu li {
   text-align: center;
 }
 .navModalSummary span {
-  color: var(--green);
+  color: var(--ml-accent);
   font-weight: bold;
 }
 .navModal input[type='range'] {
@@ -496,7 +509,7 @@ li#advancedEditSlot {
   width: 24px;
   height: 24px;
   margin-top: -9px; /* centres the thumb on the 8px track */
-  background: var(--green);
+  background: var(--ml-accent); /* blue, the app's colour for what is set (was green) */
   border: 3px solid var(--white);
   border-radius: 50%;
   box-shadow: 0 1px 4px var(--shadow-60);
@@ -510,7 +523,7 @@ li#advancedEditSlot {
 .navModal input[type='range']::-moz-range-thumb {
   width: 18px;
   height: 18px;
-  background: var(--green);
+  background: var(--ml-accent); /* blue, the app's colour for what is set (was green) */
   border: 3px solid var(--white);
   border-radius: 50%;
   box-shadow: 0 1px 4px var(--shadow-60);
@@ -519,10 +532,10 @@ li#advancedEditSlot {
   background: var(--gray-82);
 }
 .navModal input[type='range']:active::-webkit-slider-thumb {
-  background: var(--green-light);
+  background: var(--ml-accent-hover);
 }
 .navModal input[type='range']:active::-moz-range-thumb {
-  background: var(--green-light);
+  background: var(--ml-accent-hover);
 }
 
 /* rows that only make sense in the native apps; js/screenOrientation.js adds .capacitor-native */

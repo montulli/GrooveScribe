@@ -24,6 +24,7 @@
 // GrooveUtils and the drum-notation / MIDI constants come from groove_utils.js.
 // Vendored libraries (Midi, MIDI, Pablo, ShareButton) remain window globals
 // provided by the classic <script> tags loaded before this module.
+import { cleanExerciseNumber } from './grooveData.js';
 import { GrooveUtils } from './groove_utils.js';
 import {
   constant_ABC_HH_Accent,
@@ -691,7 +692,7 @@ function GrooveWriter() {
       urlKey: 'S',
       set: set_snare_state,
       isOn: is_snare_on,
-      onState: 'accent',
+      onState: 'normal', // a plain stroke (Mike's choice; accents are in the note's menu)
     },
     kick: {
       labelKey: 'kick',
@@ -840,7 +841,7 @@ function GrooveWriter() {
       case 0:
       /* falls through */
       default:
-        id = 'metronomeOff';
+        // no click: id stays '', so none of 1/4, 1/8, 1/16 is lit (there is no OFF button)
         if (root.myGrooveUtils.getMetronomeSolo()) {
           // turn off solo if we are turning off the metronome
           root.metronomeOptionsMenuPopupClick('Solo');
@@ -856,9 +857,27 @@ function GrooveWriter() {
       unselectButton(thisButton);
     }
 
-    selectButton(document.getElementById(id));
+    if (id) selectButton(document.getElementById(id));
+
+    // the metronome icon is lit (blue) while there is a click
+    var icon = document.getElementById('metronomeLabel');
+    if (icon) {
+      icon.classList.toggle('clickOn', Boolean(id));
+      icon.setAttribute('aria-pressed', id ? 'true' : 'false');
+    }
 
     root.myGrooveUtils.midiNoteHasChanged(); // pretty likely the case
+  };
+
+  // the metronome icon (Mike): with no click, a tap turns on the 1/4-note click; with any click, a tap turns
+  // it off
+  root.metronomeIconClick = function () {
+    root.setMetronomeFrequency(root.class_metronome_frequency > 0 ? 0 : 4);
+  };
+
+  // the top bar's 1/4, 1/8, 1/16: a tap turns that click on; a tap on the one that is on turns the click off
+  root.metronomeButtonClick = function (frequency) {
+    root.setMetronomeFrequency(root.class_metronome_frequency === frequency ? 0 : frequency);
   };
 
   root.class_metronome_frequency = 0;
@@ -1161,6 +1180,7 @@ function GrooveWriter() {
           );
         } else {
           class_metronome_auto_speed_up_active = true;
+          root.restartAutoSpeedUp(); // turned on again: a new climb from the tempo now
           addOrRemoveKeywordFromClassById(
             'metronomeOptionsContextMenuSpeedUp',
             'menuChecked',
@@ -1409,6 +1429,8 @@ function GrooveWriter() {
     var button = document.getElementById(buttonName);
     if (muteElseUnmute) button.style.display = 'inline-block';
     else button.style.display = 'none';
+    // the row's container gets rowMuted, which fades its notes (modern.css, "Muted rows")
+    button.parentElement.classList.toggle('rowMuted', Boolean(muteElseUnmute));
 
     root.myGrooveUtils.midiNoteHasChanged();
   };
@@ -1520,6 +1542,12 @@ function GrooveWriter() {
     if (grid) grid.classList.toggle('steppedHatsMode', hidesHiHatFoot());
   }
 
+  // the Stickings row menu's rudiments (Mike's request), repeating from the start of each measure
+  var STICKING_PATTERNS = {
+    doubles: ['right', 'right', 'left', 'left'], // R R L L
+    paradiddles: ['right', 'left', 'right', 'right', 'left', 'right', 'left', 'left'], // R L R R  L R L L
+  };
+
   root.noteLabelPopupClick = function (instrument, action) {
     var labelInfo = INSTRUMENTS_BY_LABEL[instrument];
     if (!labelInfo) {
@@ -1552,6 +1580,16 @@ function GrooveWriter() {
             break;
           case 'alternate':
             set_sticking_state(i, i % 2 === 0 ? 'right' : 'left', i == startIndex);
+            break;
+          case 'doubles':
+            set_sticking_state(i, STICKING_PATTERNS.doubles[(i - startIndex) % 4], i == startIndex);
+            break;
+          case 'paradiddles':
+            set_sticking_state(
+              i,
+              STICKING_PATTERNS.paradiddles[(i - startIndex) % 8],
+              i == startIndex
+            );
             break;
           case 'all_count':
             set_sticking_state(i, 'count', i == startIndex);
@@ -1636,26 +1674,30 @@ function GrooveWriter() {
     });
   }
 
-  // true (and the menu opened) if this tap is the second of a double tap on the same note
+  // true if this click or tap is the second of a double one on the same note: the first is taken back, then a
+  // touch device opens the note's menu, and a computer's double click on the snare makes it an accent (Mike's
+  // choice: one click a normal stroke, another off, a double click an accent)
   function handledAsDoubleTap(event, type, id) {
     var last = class_last_note_tap;
     class_last_note_tap = null;
-    if (
-      !last ||
-      last.type !== type ||
-      last.id !== id ||
-      Date.now() - last.time > DOUBLE_TAP_MS ||
-      !root.myGrooveUtils.is_touch_device()
-    )
+    if (!last || last.type !== type || last.id !== id || Date.now() - last.time > DOUBLE_TAP_MS)
       return false;
+    // a mouse click is a mouse click even on a laptop with a touch screen
+    var touch = !(event && event.pointerType === 'mouse') && root.myGrooveUtils.is_touch_device();
+    if (!touch && type !== 'snare') return false;
     window.clearTimeout(last.soundTimer); // the first tap's sound never plays
     last.styles.forEach(function (saved) {
       saved.el.style.cssText = saved.css;
     });
     if (class_undo_stack.length > 1 && class_undo_stack[class_undo_stack.length - 1] === last.url)
       class_undo_stack.pop();
-    updateSheetMusic();
-    root.noteRightClick(event, type, id);
+    if (touch) {
+      updateSheetMusic();
+      root.noteRightClick(event, type, id);
+    } else {
+      set_snare_state(id, 'accent', true);
+      updateSheetMusic();
+    }
     return true;
   }
 
@@ -2249,6 +2291,7 @@ function GrooveWriter() {
     myGrooveData.title = document.getElementById('tuneTitle').value;
     myGrooveData.author = document.getElementById('tuneAuthor').value;
     myGrooveData.comments = document.getElementById('tuneComments').value;
+    myGrooveData.exerciseNumber = exerciseNumberFromField();
     myGrooveData.showLegend = document.getElementById('showLegend').checked;
     myGrooveData.swingPercent = root.myGrooveUtils.getSwing();
     myGrooveData.tempo = root.myGrooveUtils.getTempo();
@@ -2556,6 +2599,12 @@ function GrooveWriter() {
     }
   };
 
+  // the exercise number box (Groove Setup), as the sheet music and links take it: digits, up to three
+  function exerciseNumberFromField() {
+    var field = document.getElementById('tuneExercise');
+    return field ? cleanExerciseNumber(/** @type {HTMLInputElement} */ (field).value) : '';
+  }
+
   function generate_ABC(renderWidth) {
     var Sticking_Array = get_empty_note_array_in_32nds();
     var HH_Array = get_empty_note_array_in_32nds();
@@ -2582,6 +2631,7 @@ function GrooveWriter() {
     var tuneTitle = document.getElementById('tuneTitle').value;
     var tuneAuthor = document.getElementById('tuneAuthor').value;
     var tuneComments = document.getElementById('tuneComments').value;
+    var exerciseNumber = exerciseNumberFromField();
     var showLegend = document.getElementById('showLegend').checked;
     root.myGrooveUtils.isLegendVisable = showLegend;
 
@@ -2602,7 +2652,8 @@ function GrooveWriter() {
           false,
           class_num_beats_per_measure,
           class_note_value_per_measure,
-          renderWidth
+          renderWidth,
+          exerciseNumber
         );
         root.myGrooveUtils.note_mapping_array = [];
 
@@ -2655,7 +2706,8 @@ function GrooveWriter() {
           false,
           class_num_beats_per_measure,
           class_note_value_per_measure,
-          renderWidth
+          renderWidth,
+          exerciseNumber
         );
         root.myGrooveUtils.note_mapping_array = [];
 
@@ -2718,17 +2770,14 @@ function GrooveWriter() {
           true,
           class_num_beats_per_measure,
           class_note_value_per_measure,
-          renderWidth
+          renderWidth,
+          exerciseNumber
         );
         root.myGrooveUtils.note_mapping_array = [];
 
+        // two measures per line in every subdivision (Mike's choice: a 2-bar exercise stays on one line)
         var numberOfMeasuresPerLine = 2;
         var addon_abc;
-
-        if (class_notes_per_measure >= 28) {
-          // Only put one measure per line for septuplets, 32nd notes and above because of width issues
-          numberOfMeasuresPerLine = 1;
-        }
 
         for (i = 0; i < class_number_of_measures; i++) {
           // we already go the array states above, don't get it again.
@@ -2828,47 +2877,80 @@ function GrooveWriter() {
     root.myGrooveUtils.abcNoteNumCurrentlyHighlighted = -1;
   };
 
-  // Render an SVG that is good for download.
-  // Constant size at 2000x200
+  /**
+   * The sheet music as one picture for download: abc2svg draws each line of music (the title
+   * with the first) as its own <svg>, so they are stacked, top to bottom, in one <svg> of the
+   * given width, each scaled to it whole, as they show on the page, with some room on the left and
+   * right so the bar lines at the edges aren't cut off.
+   * @param {string} svgText abc2svg's output: one or more <svg> elements
+   * @param {number} width the music's width in pixels
+   * @param {number} sidePadding empty pixels on the left and on the right of the music
+   * @returns {string}
+   */
+  function stackSVGLines(svgText, width, sidePadding) {
+    var pictureWidth = width + 2 * sidePadding;
+    var lines = svgText.split('</svg>');
+    var top = 0;
+    var inner = '';
+    // the split leaves whatever follows the last </svg> (nothing) as its last part
+    for (var i = 0; i < lines.length - 1; i++) {
+      var openTag = lines[i].match(/<svg[^>]*>/);
+      var viewBox = openTag && openTag[0].match(/viewBox="([^"]*)"/);
+      if (!viewBox) continue;
+      var box = viewBox[1]
+        .trim()
+        .split(/[\s,]+/)
+        .map(Number);
+      var height = Math.round((width * box[3]) / box[2]);
+      var placed = openTag[0]
+        .replace(/\s(x|y|width|height)="[^"]*"/g, '')
+        .replace(
+          '<svg',
+          '<svg x="' +
+            sidePadding +
+            '" y="' +
+            top +
+            '" width="' +
+            width +
+            '" height="' +
+            height +
+            '"'
+        );
+      inner += lines[i].replace(openTag[0], placed) + '</svg>\n';
+      top += height;
+    }
+    return (
+      '<svg xmlns="http://www.w3.org/2000/svg" version="1.1" xmlns:xlink="http://www.w3.org/1999/xlink"' +
+      ' width="' +
+      pictureWidth +
+      'px" height="' +
+      top +
+      'px" viewBox="0 0 ' +
+      pictureWidth +
+      ' ' +
+      top +
+      '">\n' +
+      inner +
+      '</svg>'
+    );
+  }
+
+  // The sheet music as one picture, 2000px wide with 30px of room on each side (2060px in all),
+  // to download as an SVG or PNG file.
   function downloadImages(imageType) {
     var abc_source = generate_ABC(800);
     var svg_obj = root.myGrooveUtils.renderABCtoSVG(abc_source);
-    var filename;
     var tune_title = document.getElementById('tuneTitle').value;
+    var filename = (tune_title.length == 0 ? 'notation' : tune_title) + '.' + imageType;
 
-    if (tune_title.length == 0) {
-      filename = 'notation.';
-    } else {
-      filename = tune_title;
-    }
-    filename += imageType;
-
-    var svg_images = svg_obj.svg.split('</svg>');
-    // that split should always create at least 2 since it will match that </svg> if there is only one
-    // since the split creates an extra one reduce the length by 1
-    for (var i = 0; i < svg_images.length - 1; i++) {
-      var myPablo = Pablo(svg_images[i] + '</svg>');
-      var width = parseFloat(myPablo.attr('width'));
-      var height = parseFloat(myPablo.attr('height'));
-      var imageRatio = height / width;
-      var newWidth = 2000;
-      var newHeight = Math.round(newWidth * imageRatio);
-      var newBoxWidth = Math.round(newWidth * 0.8);
-      var newBoxHeight = Math.round(newHeight * 0.8);
-      myPablo.attr('width', newWidth + 'px');
-      myPablo.attr('height', newHeight + 'px');
-      myPablo.attr('viewBox', '0 0 ' + newBoxWidth + ' ' + newBoxHeight);
-      myPablo.children('g').attr('transform', 'scale(2)');
-
-      myPablo.download(imageType, filename, function (result) {
-        if (result.error) {
-          showMessage(
-            'Download PNG images',
-            'An error occurred when trying to convert the sheet music to a PNG file.'
-          );
-        }
-      });
-    }
+    Pablo(stackSVGLines(svg_obj.svg, 2000, 30)).download(imageType, filename, function (result) {
+      if (result.error) {
+        showMessage(
+          'Download PNG images',
+          'An error occurred when trying to convert the sheet music to a PNG file.'
+        );
+      }
+    });
   }
 
   root.PNGSaveAs = function () {
@@ -3052,7 +3134,6 @@ function GrooveWriter() {
   // brings back the groove that was there.
   root.startBlankGroove = function (numberOfMeasures) {
     root.myGrooveUtils.hideContextMenu(document.getElementById('templatesContextMenu'));
-    class_starter_groove_state = false;
     root.permutationPopupClick('none', true);
     class_permutation_options_by_type = {};
     class_note_memory = null;
@@ -3061,6 +3142,8 @@ function GrooveWriter() {
     // usually the person writing), as are the tempo, swing, drum kit and metronome
     /** @type {HTMLInputElement} */ (document.getElementById('tuneTitle')).value = '';
     /** @type {HTMLInputElement} */ (document.getElementById('tuneComments')).value = '';
+    var exerciseField = /** @type {HTMLInputElement} */ (document.getElementById('tuneExercise'));
+    if (exerciseField) exerciseField.value = '';
     root.expandAuthoringViewWhenNecessary(class_notes_per_measure, class_number_of_measures);
     var empty = root.myGrooveUtils.GetEmptyGroove(
       class_notes_per_measure,
@@ -3070,10 +3153,14 @@ function GrooveWriter() {
     updateSheetMusic();
   };
 
-  // clear all the notes on all measures
+  // clear everything the sheet music shows: the notes on all measures, and the title, author, comment and
+  // exercise number (Mike: Clear all used to leave the words behind). Undo brings it all back.
   root.clearAllNotes = function () {
     class_note_memory = null;
-    class_starter_groove_state = false;
+    ['tuneTitle', 'tuneAuthor', 'tuneComments', 'tuneExercise'].forEach(function (id) {
+      var field = /** @type {HTMLInputElement|null} */ (document.getElementById(id));
+      if (field) field.value = '';
+    });
     for (var i = 0; i < class_number_of_measures * class_notes_per_measure; i++) {
       set_sticking_state(i, 'off');
       set_hh_state(i, 'off');
@@ -3173,7 +3260,13 @@ function GrooveWriter() {
     } else {
       // open a new window just for printing   (new method)
       var win = window.open('', class_app_title + ' Print');
-      win.document.body.innerHTML = '<title>' + class_app_title + '</title>\n<center>\n';
+      // the music is drawn wider than a page (9.67in for one 4/4 line), so scale it down to fit
+      win.document.body.innerHTML =
+        '<title>' +
+        class_app_title +
+        '</title>\n' +
+        '<style>@page { margin: 0.5in; } body { margin: 0; } svg { max-width: 100%; height: auto; }</style>\n' +
+        '<center>\n';
       win.document.body.innerHTML += document.getElementById('svgTarget').innerHTML;
       win.document.body.innerHTML += '\n</center>';
       win.print();
@@ -3390,9 +3483,17 @@ function GrooveWriter() {
   // called right before the midi reloads for the next replay
   // set the new tempo based on the delta required for the time interval
   var class_our_midi_start_time = null;
-  var class_our_midi_start_tempo = 0;
+  var class_our_midi_start_tempo = 0; // the tempo the climb started from: the goal is this + the amount
   var class_our_last_midi_tempo_increase_time = null;
   var class_our_last_midi_tempo_increase_remainder = 0;
+  // what the climb last left the tempo at, and the settings it climbed with: the climb (and its goal)
+  // carries on through a pause or a replay, and starts afresh only when the tempo was changed by hand,
+  // the settings changed, or Auto speed up was turned on again (Mike: once at the goal, it stays there)
+  var class_speed_up_last_tempo = null;
+  var class_speed_up_settings = '';
+  root.restartAutoSpeedUp = function () {
+    class_speed_up_last_tempo = null;
+  };
   root.metronomeAutoSpeedUpTempoUpdate = function () {
     var totalTempoIncreaseAmount = 1;
     if (document.getElementById('metronomeAutoSpeedupTempoIncreaseAmount'))
@@ -3417,14 +3518,24 @@ function GrooveWriter() {
 
     var curTempo = root.myGrooveUtils.getTempo();
 
+    // a fresh climb (and goal) from here: the first time, after a change by hand or of the settings
+    var settings =
+      totalTempoIncreaseAmount + '/' + tempoIncreaseInterval + '/' + keepIncreasingForever;
+    if (class_speed_up_last_tempo !== curTempo || class_speed_up_settings !== settings) {
+      class_our_midi_start_tempo = curTempo;
+      class_speed_up_settings = settings;
+    }
+
     var midiStartTime = root.myGrooveUtils.getMidiStartTime();
     if (class_our_midi_start_time != midiStartTime) {
+      // play was pressed (a start, or a resume after a pause): the timing starts again, the goal stays
       class_our_midi_start_time = midiStartTime;
       class_our_last_midi_tempo_increase_remainder = 0;
       class_our_last_midi_tempo_increase_time = new Date(0);
-      class_our_midi_start_tempo = curTempo;
+      class_speed_up_last_tempo = curTempo;
     } else if (!keepIncreasingForever) {
       if (curTempo >= class_our_midi_start_tempo + totalTempoIncreaseAmount) {
+        class_speed_up_last_tempo = curTempo;
         return; // don't increase any more after we have gone up the total amount
       }
     }
@@ -3449,7 +3560,11 @@ function GrooveWriter() {
       }
     }
 
+    // never past the BPM slider's top (300), even when it keeps increasing
+    if (curTempo + tempoDiffInt > 300) tempoDiffInt = 300 - curTempo;
+
     if (tempoDiffInt > 0) root.myGrooveUtils.setTempo(root.myGrooveUtils.getTempo() + tempoDiffInt);
+    class_speed_up_last_tempo = root.myGrooveUtils.getTempo();
   };
 
   // takes a string of notes encoded in a serialized string and sets the notes on or off
@@ -3854,6 +3969,15 @@ function GrooveWriter() {
     var newTimeSigTop = document.getElementById('timeSigPopupTimeSigTop').value;
     var newTimeSigBottom = document.getElementById('timeSigPopupTimeSigBottom').value;
 
+    // the notes as written, read while the grid is still in the old time signature: each measure keeps
+    // its notes where they are; a shorter measure loses those past its end, a longer one gains empty
+    // space at its end (Mike)
+    var notesInNewTimeSignature = noteMemoryInTimeSignature(
+      noteMemoryAfterView(),
+      newTimeSigTop,
+      newTimeSigBottom
+    );
+
     var division = class_time_division;
     if (newDivision && divisionFitsTimeSignature(newDivision, newTimeSigTop, newTimeSigBottom)) {
       division = newDivision;
@@ -3868,12 +3992,10 @@ function GrooveWriter() {
       class_num_beats_per_measure,
       class_note_value_per_measure
     );
-    // If new_notes_per_measure is greater it will cause the changeDivision code to error
-    // as it tries to read the notes from the UI.   Setting it lower will allow the code to truncate
-    // the groove properly to something smaller rather than interpolating the groove into something weird
     if (new_notes_per_measure < class_notes_per_measure)
       class_notes_per_measure = new_notes_per_measure;
-    root.changeDivision(division); // use this function because it will relayout everything
+    // relays out everything, with the notes read above (not read again from the old grid)
+    root.changeDivision(division, notesInNewTimeSignature);
 
     if (callback) {
       callback();
@@ -4071,12 +4193,6 @@ function GrooveWriter() {
   };
   var NOTE_VOICES = ['Stickings', 'H', 'S', 'K', 'T1', 'T2', 'T3', 'T4'];
 
-  // While nothing has been written yet: 'starter' on the starter groove (1/16 notes), 'blank' on the
-  // empty grid of another subdivision chosen from it; false once anything changes (see
-  // starterGrooveIsUntouched).
-  /** @type {false | 'starter' | 'blank'} */
-  var class_starter_groove_state = false;
-
   // A link with no notes in it opens on the starter groove when it is the bare editor (4/4, 1/16
   // notes, one measure), and otherwise on an empty grid, ready to write into, rather than the
   // default groove the URL parser fills in for missing voices.
@@ -4089,7 +4205,6 @@ function GrooveWriter() {
     var grooveData = gu.getGrooveDataFromUrlString(encodedURLData);
     var query = encodedURLData && encodedURLData !== '?' ? encodedURLData + '&' : '?';
     if (isBareEditorShape(grooveData, grooveData.timeDivision == 16)) {
-      class_starter_groove_state = 'starter';
       return query + 'H=' + STARTER_GROOVE.H + '&S=' + STARTER_GROOVE.S + '&K=' + STARTER_GROOVE.K;
     }
     var empty = gu.GetEmptyGroove(grooveData.notesPerMeasure, grooveData.numberOfMeasures);
@@ -4104,36 +4219,6 @@ function GrooveWriter() {
       grooveData.numberOfMeasures == 1 &&
       isSixteenths
     );
-  }
-
-  // The starter groove counts as untouched until the notes differ from it. Until then a new
-  // subdivision opens blank (and 1/16 notes, with nothing written, brings the starter back); after
-  // any change, subdivisions carry the notes across as usual.
-  function starterGrooveIsUntouched() {
-    if (!class_starter_groove_state) return false;
-    var gu = root.myGrooveUtils;
-    var url = get_FullURLForPage();
-    var grooveData = gu.getGrooveDataFromUrlString(url);
-    var notes = {};
-    NOTE_VOICES.forEach(function (voice) {
-      notes[voice] = gu.getQueryVariableFromString(voice, '', url);
-    });
-    var isRest = function (voice) {
-      return /^[|-]*$/.test(notes[voice]);
-    };
-    var isStarter =
-      class_starter_groove_state == 'starter' &&
-      isBareEditorShape(grooveData, class_time_division == 16) &&
-      ['H', 'S', 'K'].every(function (voice) {
-        return notes[voice] === STARTER_GROOVE[voice];
-      }) &&
-      ['Stickings', 'T1', 'T2', 'T3', 'T4'].every(isRest);
-    var isBlank =
-      class_starter_groove_state == 'blank' &&
-      isBareEditorShape(grooveData, true) &&
-      NOTE_VOICES.every(isRest);
-    if (!isStarter && !isBlank) class_starter_groove_state = false;
-    return isStarter || isBlank;
   }
 
   // applyPermutation: also take the permutation mode from the link (page load, undo/redo); grooves
@@ -4177,6 +4262,9 @@ function GrooveWriter() {
     document.getElementById('tuneAuthor').value = myGrooveData.author;
 
     document.getElementById('tuneComments').value = myGrooveData.comments;
+
+    var exerciseField = /** @type {HTMLInputElement} */ (document.getElementById('tuneExercise'));
+    if (exerciseField) exerciseField.value = myGrooveData.exerciseNumber || '';
 
     root.myGrooveUtils.setTempo(myGrooveData.tempo);
 
@@ -4369,6 +4457,31 @@ function GrooveWriter() {
     return memory;
   }
 
+  // The note memory moved to another time signature: every note keeps its place within its measure (in
+  // time: places are 840 per quarter note whatever the signature), and those past the end of a shorter
+  // measure are dropped. Call before class_num_beats_per_measure / class_note_value_per_measure change.
+  function noteMemoryInTimeSignature(memory, newTop, newBottom) {
+    var oldPerMeasure = (3360 * memory.numBeats) / memory.noteValue;
+    var newPerMeasure = (3360 * newTop) / newBottom;
+    var moved = {
+      numBeats: newTop,
+      noteValue: newBottom,
+      numberOfMeasures: memory.numberOfMeasures,
+      voices: {},
+    };
+    Object.keys(memory.voices).forEach(function (voice) {
+      var notes = {};
+      Object.keys(memory.voices[voice]).forEach(function (key) {
+        var measure = Math.floor(Number(key) / oldPerMeasure);
+        var place = Number(key) - measure * oldPerMeasure;
+        if (place < newPerMeasure)
+          notes[measure * newPerMeasure + place] = memory.voices[voice][key];
+      });
+      moved.voices[voice] = notes;
+    });
+    return moved;
+  }
+
   // Rebuild the note memory measure by measure as the measures are added or removed: new measure
   // n takes the memory of old measure fromMeasures[n]. Call before class_number_of_measures changes.
   function rearrangeNoteMemory(fromMeasures) {
@@ -4423,29 +4536,9 @@ function GrooveWriter() {
     return strings;
   }
 
-  // the untouched starter groove changing subdivision: 1/16 notes show the starter groove, any other
-  // subdivision a blank grid (nothing is carried across, and there is no note memory to keep)
-  function showStarterOrBlankForDivision(newDivision) {
-    var empty = root.myGrooveUtils.GetEmptyGroove(
-      root.myGrooveUtils.calc_notes_per_measure(
-        newDivision,
-        class_num_beats_per_measure,
-        class_note_value_per_measure
-      ),
-      class_number_of_measures
-    );
-    var starter = newDivision == 16 ? STARTER_GROOVE : { H: empty, S: empty, K: empty };
-
-    class_note_memory = null;
-    class_starter_groove_state = newDivision == 16 ? 'starter' : 'blank';
-    if (fullGridDivision() !== root.myGrooveUtils.fullGridDivision(newDivision))
-      root.resetMetronomeOptionsMenuOffsetClick();
-    root.expandAuthoringViewWhenNecessary(newDivision, class_number_of_measures);
-    changeDivisionWithNotes(newDivision, empty, starter.H, empty, empty, starter.S, starter.K);
-    updateSheetMusic();
-  }
-
-  root.changeDivision = function (newDivision) {
+  // noteMemory: the notes to lay out, when the caller has them (a time signature change reads them before
+  // the time signature changes); otherwise they are read from the grid as it is now
+  root.changeDivision = function (newDivision, noteMemory) {
     if (newDivision == 48 && !have_shown_mixed_division_message) {
       have_shown_mixed_division_message = true;
       showMessage(
@@ -4499,15 +4592,10 @@ function GrooveWriter() {
       return;
     }
 
-    if (starterGrooveIsUntouched()) {
-      showStarterOrBlankForDivision(newDivision);
-      return;
-    }
-
     // The new division shows every note written that it has a place for, including notes from an
     // earlier division that the current one could not show (16ths -> 8th triplets -> 16ths keeps
     // the whole 16th-note groove): see noteMemoryAfterView.
-    class_note_memory = noteMemoryAfterView();
+    class_note_memory = noteMemory || noteMemoryAfterView();
     var carried = notesFromMemory(
       class_note_memory,
       root.myGrooveUtils.calc_notes_per_measure(
@@ -4551,8 +4639,6 @@ function GrooveWriter() {
     var texts = [
       ['#snareContextMenu li[onclick*="normal"]', word + ' Normal'],
       ['#snareContextMenu li[onclick*="accent"]', word + ' Accent'],
-      ['#snareLabelContextMenu li[onclick*="all_off"]', 'all ' + word + 's <b>Off</b>'],
-      ['#mute_snare_menu_item', 'mute ' + word.toLowerCase() + ' sound'],
     ];
     texts.forEach(function (t) {
       var el = document.querySelector(t[0]);

@@ -15,14 +15,10 @@ var DEFAULT_SPEED_UP_BPM = 5;
 var DEFAULT_SPEED_UP_MINUTES = 2;
 
 function optionsIconSVG() {
-  // three slider lines with knobs: "settings for the thing beside me"
+  // the gear, as in the editor's top bar (Mike's pick): thin lines, like the metronome beside it
   return (
-    '<svg viewBox="0 0 40 40" xmlns="http://www.w3.org/2000/svg">' +
-    '<path class="optionsLines" d="M9 12 H31 M9 20 H31 M9 28 H31"/>' +
-    '<circle class="optionsKnob" cx="15" cy="12" r="3.4"/>' +
-    '<circle class="optionsKnob" cx="25" cy="20" r="3.4"/>' +
-    '<circle class="optionsKnob" cx="18" cy="28" r="3.4"/>' +
-    '</svg>'
+    '<svg class="optionsGear" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true">' +
+    '<path d="M10.61 5.14 L10.81 2.88 L13.19 2.88 L13.39 5.14 L15.87 6.17 L17.61 4.71 L19.29 6.39 L17.83 8.13 L18.86 10.61 L21.12 10.81 L21.12 13.19 L18.86 13.39 L17.83 15.87 L19.29 17.61 L17.61 19.29 L15.87 17.83 L13.39 18.86 L13.19 21.12 L10.81 21.12 L10.61 18.86 L8.13 17.83 L6.39 19.29 L4.71 17.61 L6.17 15.87 L5.14 13.39 L2.88 13.19 L2.88 10.81 L5.14 10.61 L6.17 8.13 L4.71 6.39 L6.39 4.71 L8.13 6.17 Z"/><circle cx="12" cy="12" r="3"/></svg>'
   );
 }
 

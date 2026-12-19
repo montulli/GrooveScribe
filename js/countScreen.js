@@ -48,7 +48,7 @@ function countScreenHTML() {
     '<button type="button" data-rate="8" title="Click on every 1/8 note">1/8</button>' +
     '<button type="button" data-rate="16" title="Click on every 1/16 note">1/16</button>' +
     '</div>' +
-    '<button type="button" class="countRound countClose" id="countScreenClose" title="Close (Esc)" aria-label="Close the full-screen count"><i class="fa fa-times"></i></button>' +
+    '<button type="button" class="countRound countClose" id="countScreenClose" title="Close (Esc)" aria-label="Close the full-screen count"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M7 7 17 17M17 7 7 17"/></svg></button>' +
     '</div>' +
     '<div class="countMiddle">' +
     '<div class="countBeat" id="countScreenBeat">1</div>' +

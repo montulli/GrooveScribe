@@ -64,6 +64,38 @@ describe('GrooveUtils ABC notation generation', () => {
       expect(abc.endsWith('T:\n')).toBe(true);
     });
 
+    it("lays out the title block: title and author on one line, or the author on the comment's line when they don't fit", () => {
+      const header = (title, author, renderWidth) =>
+        gu.get_top_ABC_BoilerPlate(
+          false,
+          title,
+          author,
+          'A comment',
+          false,
+          false,
+          false,
+          4,
+          4,
+          renderWidth
+        );
+      // room for both: the title at the left, the author at the right of the same line
+      let abc = header('Trading Fills in 4/4', 'Mike Johnston', 1162);
+      expect(abc).toContain('%%titleformat T-1 C1, P-1, A-1\n');
+      expect(abc).toContain('sans-serif-Bold 24\n');
+      // a phone held sideways (its music is 360px wide): the author moves to the comment's line
+      abc = header('Trading Fills With the Ride', 'Mike Johnston', 480);
+      expect(abc).toContain('%%titleformat T-1, P-1 C1, A-1\n');
+      // a title wider than the music is drawn smaller (here 15), and the author and comment with it
+      abc = header(
+        'A Very Long Exercise Title For Linear Sixteenth Note Fills',
+        'Mike Johnston',
+        480
+      );
+      expect(abc).toContain('sans-serif-Bold 15\n');
+      expect(abc).toContain(';fill:#6e6e73 9\n'); // the author: 15 * 15/24
+      expect(abc).toContain(';font-size:9px 15\n'); // the comment: 15 * 15/24
+    });
+
     it('omits C:/P: lines, uses stretchlast 0, clamps small renderWidth, and skips the legend when disabled', () => {
       const abc = gu.get_top_ABC_BoilerPlate(
         true, // isPermutation
@@ -103,16 +135,19 @@ describe('GrooveUtils ABC notation generation', () => {
           'L:1/32\n' +
           '%%stretchlast 0\n' +
           '%%flatbeams 1\n' +
+          '%%maxshrink 1\n' +
           '%%ornament up\n' +
           '%%pagewidth 300px\n' +
           '%%leftmargin 0cm\n' +
           '%%rightmargin 0cm\n' +
           '%%topspace 10px\n' +
-          '%%titlefont calibri 20\n' +
-          '%%partsfont calibri 16\n' +
+          '%%titleformat T-1 C1, P-1, A-1\n' +
+          '%%titlefont system-ui,-apple-system,BlinkMacSystemFont,Arial,sans-serif-Bold 24\n' +
+          '%%composerfont system-ui,-apple-system,BlinkMacSystemFont,Arial,sans-serif;fill:#6e6e73 15\n' +
+          '%%partsfont system-ui,-apple-system,BlinkMacSystemFont,Arial,sans-serif;fill:#6e6e73;font-size:15px 24\n' +
           '%%gchordfont serif 16\n' +
           '%%annotationfont calibri 16\n' +
-          '%%infofont calibri 16\n' +
+          '%%infofont system-ui,-apple-system,BlinkMacSystemFont,Arial,sans-serif;font-size:15px;--gs-exercise:1 30\n' +
           '%%textfont calibri 16\n' +
           '%%deco (. 0 a 5 1 1 "@-8,-3("\n' +
           '%%deco ). 0 a 5 1 1 "@4,-3)"\n' +
@@ -314,16 +349,19 @@ describe('GrooveUtils ABC notation generation', () => {
           'L:1/32\n' +
           '%%stretchlast 1\n' +
           '%%flatbeams 1\n' +
+          '%%maxshrink 1\n' +
           '%%ornament up\n' +
           '%%pagewidth 675px\n' +
           '%%leftmargin 0cm\n' +
           '%%rightmargin 0cm\n' +
           '%%topspace 10px\n' +
-          '%%titlefont calibri 20\n' +
-          '%%partsfont calibri 16\n' +
+          '%%titleformat T-1 C1, P-1, A-1\n' +
+          '%%titlefont system-ui,-apple-system,BlinkMacSystemFont,Arial,sans-serif-Bold 24\n' +
+          '%%composerfont system-ui,-apple-system,BlinkMacSystemFont,Arial,sans-serif;fill:#6e6e73 15\n' +
+          '%%partsfont system-ui,-apple-system,BlinkMacSystemFont,Arial,sans-serif;fill:#6e6e73;font-size:15px 24\n' +
           '%%gchordfont serif 16\n' +
           '%%annotationfont calibri 16\n' +
-          '%%infofont calibri 16\n' +
+          '%%infofont system-ui,-apple-system,BlinkMacSystemFont,Arial,sans-serif;font-size:15px;--gs-exercise:1 30\n' +
           '%%textfont calibri 16\n' +
           '%%deco (. 0 a 5 1 1 "@-8,-3("\n' +
           '%%deco ). 0 a 5 1 1 "@4,-3)"\n' +
@@ -389,6 +427,22 @@ describe('GrooveUtils ABC notation generation', () => {
       );
       const abc = gu.createABCFromGrooveData(gd, 900);
       expect(abc).toContain('(6:6:6[^g2F2]^g2^g2^g2^g2^g2');
+    });
+
+    it('puts two measures on a line when asked (the Book page); one a line otherwise (the embed player)', () => {
+      const gd = gu.getGrooveDataFromUrlString(
+        '?TimeSig=4/4&Div=16&Tempo=90&Measures=2' +
+          '&H=|xxxxxxxxxxxxxxxx|xxxxxxxxxxxxxxxx|' +
+          '&S=|----o-------o---|----o-------o---|' +
+          '&K=|o-------o-------|o-------o-------|'
+      );
+      const hands = (abc) => abc.split('V:Hands stem=up\n%%voicemap drum\n')[1];
+      expect(hands(gu.createABCFromGrooveData(gd, 900)).trim().split('\n')).toHaveLength(2);
+      expect(
+        hands(gu.createABCFromGrooveData(gd, 900, 2))
+          .trim()
+          .split('\n')
+      ).toHaveLength(1);
     });
 
     it('joins multiple measures with a single bar "|" and ends the voice with "||"', () => {

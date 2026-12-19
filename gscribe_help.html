@@ -5,7 +5,7 @@
 	<meta name="viewport" content="width=device-width, initial-scale=1">
 	<title>GrooveScribe Help</title>
 	<link rel="icon" sizes="96x96" href="images/gscribe-icon-96.png">
-	<link href="https://fonts.googleapis.com/css?family=Lato:300,400,700" rel="stylesheet" type="text/css">
+	<link href='https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=swap' rel='stylesheet' type='text/css'>
 	<link rel="stylesheet" type="text/css" href="css/theme.css">
 	<link rel="stylesheet" type="text/css" href="css/info.css">
 </head>
@@ -54,7 +54,7 @@
 		<div class="table-wrap">
 		<table>
 			<tr><th>Item</th><th>What it does</th></tr>
-			<tr><td>Groove setup</td><td>One dialog for the title, author and comment, the time signature and the subdivision. Changes are only applied when you press <b>Done</b>; <b>Cancel</b> throws them away. Tapping outside the dialog does not close it.</td></tr>
+			<tr><td>Groove info</td><td>One dialog for the time signature, the subdivision (on phones and tablets; on a computer it is in the sidebar), and the title, author, comment and exercise number. Changes are only applied when you press <b>Done</b>; <b>Cancel</b> throws them away. Tapping outside the dialog does not close it.</td></tr>
 			<tr><td>Edit</td><td>Undo, Redo, Clear all, and on touch devices Advanced Edit. Only shown in Edit mode.</td></tr>
 			<tr><td>Display</td><td>Show or hide the toms, the stickings and the legend, and reverse the stickings (R&harr;L).</td></tr>
 			<tr><td>Permutations</td><td>Practice kick, snare or stepped Hi-Hat permutations (4/4 time only). See <a href="#permutations">Permutations</a>.</td></tr>
@@ -71,7 +71,7 @@
 
 		<h3>Turning notes on and off</h3>
 		<ul>
-			<li><b>Click</b> a note to turn it on; click it again to turn it off. A snare note turns on as an accent.</li>
+			<li><b>Click</b> a note to turn it on; click it again to turn it off. A snare note turns on as a normal stroke; <b>double-click</b> a snare note for an accent.</li>
 			<li><b>Right-click</b> a note for its menu of special notes: Hi-Hat open, accent, crash, ride, ride bell, cow bell, stacker and click; snare accent, ghost, cross stick, buzz and flam; kick and Hi-Hat foot.</li>
 			<li>Hold <kbd>Ctrl</kbd> and move the mouse across notes to turn a whole run <b>on</b>. Hold <kbd>Alt</kbd> and move across them to turn them <b>off</b>.</li>
 			<li>On a touch screen there is no right-click: double-tap the note instead (see <a href="#touch">Phones &amp; tablets</a>).</li>
@@ -79,12 +79,12 @@
 		</ul>
 
 		<h3>Row labels</h3>
-		<p>Click a row label (Hi-Hat, Snare, Kick, the toms, Stickings) for a menu that acts on the whole measure: turn every note off or on, only the downbeats or upbeats on the Hi-Hat, accented, normal or ghost snares, and so on. From the same menu you can <b>mute</b> an instrument so you hear the groove without it. A muted row shows a red speaker icon; click it to unmute.</p>
+		<p>Click a row label (Hi-Hat, Snare, Kick, the toms, Stickings) for a menu that acts on the whole measure: turn every note off or on, only the downbeats or upbeats on the Hi-Hat, accented, normal or ghost snares, and so on. From the same menu you can <b>mute</b> an instrument so you hear the groove without it. A muted row shows a grey speaker icon and its notes fade; click the icon to unmute.</p>
 
 		<h3>Stickings and toms</h3>
 		<ul>
 			<li>Turn them on from <span class="menu-path">Display</span> &rarr; <b>Show stickings</b> / <b>Show toms</b>.</li>
-			<li>Clicking a sticking cell cycles through <b>R</b>, <b>L</b>, <b>R/L</b> (both), a <b>count</b> number, then off. The Stickings row label has a menu to fill the whole measure with alternating R/L, all R, all L or counts.</li>
+			<li>Clicking a sticking cell cycles through <b>R</b>, <b>L</b>, <b>R/L</b> (both), a <b>count</b> number, then off. The Stickings row label has a menu to fill the whole measure with alternating R/L, doubles (RRLL), paradiddles (RLRR LRLL), all R, all L or counts.</li>
 			<li><span class="menu-path">Display</span> &rarr; <b>Reverse stickings R/L</b> swaps every R and L.</li>
 		</ul>
 
@@ -97,8 +97,8 @@
 		<h3>Undo and redo</h3>
 		<p><span class="menu-path">Edit</span> &rarr; <b>Undo</b> and <b>Redo</b>, or <kbd>Ctrl</kbd>+<kbd>Z</kbd> and <kbd>Ctrl</kbd>+<kbd>Y</kbd>. Undo steps back through the changes you made to the groove one at a time, including changes to the time signature and subdivision (pressing Done in Groove setup counts as one change).</p>
 
-		<h3>Title, author and comment</h3>
-		<p>Open <span class="menu-path">Groove setup</span> to type a title, an author and a comment; they print above the music. Each box has a &times; to clear it.</p>
+		<h3>Title, author, comment and exercise number</h3>
+		<p>Open <span class="menu-path">Groove info</span> to type a title, an author, a comment and an exercise number; they print above the music, the number in a black circle under the comment. Each box has a &times; to clear it.</p>
 
 		<h3>Legend</h3>
 		<p><span class="menu-path">Display</span> &rarr; <b>Show legend</b> adds a key above the music that names each notation symbol, which is useful when you share or print a groove that uses special notes. <b>Hide legend</b> removes it.</p>
@@ -111,14 +111,14 @@
 			<li><b>Tempo</b> is set with the BPM slider (30&ndash;300) or by typing a number in the BPM box. The <kbd>&larr;</kbd> and <kbd>&rarr;</kbd> keys nudge it down and up by 1 BPM.</li>
 			<li><b>Swing</b> sets how much the offbeats are delayed. See <a href="#swing">Swing</a>.</li>
 			<li>You can keep editing while the groove plays and hear the change as you make it.</li>
-			<li><b>Drum kit</b> (top bar, or <span class="menu-path">Drum kit</span> in the menu) picks the sounds: <b>Standard</b>, <b>Jazz</b>, <b>Rock</b> or <b>Pad</b>. <b>Pad</b> is for sticking patterns and rudiments: the snare plays a practice pad (accents, normal strokes, ghost notes, flams and buzzes) while everything else sounds like the Standard kit. Shared links remember the kit.</li>
+			<li><b>Drum kit</b> (top bar, or <span class="menu-path">Drum kit</span> in the menu) picks the sounds: <b>Pop</b>, <b>Jazz</b>, <b>Rock</b> or <b>Pad</b>. <b>Pad</b> is for sticking patterns and rudiments: the snare plays a practice pad (accents, normal strokes, ghost notes, flams and buzzes) while everything else sounds like the Standard kit. Shared links remember the kit.</li>
 			<li>The drum sounds load when the page opens, so if you press play very quickly there can be a short pause before you hear anything.</li>
 		</ul>
 	</section>
 
 	<section id="metronome">
 		<h2>Metronome</h2>
-		<p>The metronome is on the top bar, labelled <b>CLICK</b>. <b>OFF</b>, <b>1/4</b>, <b>1/8</b> and <b>1/16</b> choose how often it clicks while the groove plays. The selected one is green.</p>
+		<p>The metronome is on the top bar. Tap the metronome icon for a click on every 1/4 note, and tap it again for no click. <b>1/4</b>, <b>1/8</b> and <b>1/16</b> choose how often it clicks while the groove plays, and the one that is on is lit (the icon too); tap the lit one again for no click. On phones there is no icon: use 1/4, 1/8 and 1/16.</p>
 		<div class="table-wrap">
 		<table>
 			<tr><th>Setting</th><th>What you hear</th></tr>
@@ -129,15 +129,15 @@
 		</div>
 
 		<h3>Full-screen count</h3>
-		<p>The button with two arrows, next to <b>Options</b>, fills the screen with the beat being played as one giant number, with a dot for each beat of the measure (the first beat&rsquo;s dot lights green). The switch at the top picks the click: <b>1/4</b>, <b>1/8</b> or <b>1/16</b> notes. It plays the groove with the click: if the metronome is off it turns on at 4th, and goes back off when you close the count. Along the bottom: <b>TAP</b> (tap the beat a few times to set the tempo), <b>&minus;</b> and <b>+</b> (1 BPM slower or faster; the arrow keys do the same), the tempo, and play / stop (or the space bar). The <b>click volume</b> slider (above those, or at the right edge on a phone) makes the click louder or softer than the drums, like the one in the metronome Options. The <b>&times;</b> or <b>Esc</b> closes it.</p>
+		<p>The button with two arrows, next to the gear, fills the screen with the beat being played as one giant number, with a dot for each beat of the measure (the first beat&rsquo;s dot lights green). The switch at the top picks the click: <b>1/4</b>, <b>1/8</b> or <b>1/16</b> notes. It plays the groove with the click: if the metronome is off it turns on at 4th, and goes back off when you close the count. Along the bottom: <b>TAP</b> (tap the beat a few times to set the tempo), <b>&minus;</b> and <b>+</b> (1 BPM slower or faster; the arrow keys do the same), the tempo, and play / stop (or the space bar). The <b>click volume</b> slider (above those, or at the right edge on a phone) makes the click louder or softer than the drums, like the one in the metronome Options. The <b>&times;</b> or <b>Esc</b> closes it.</p>
 
 		<h3>Options</h3>
-		<p>The <b>Options</b> button opens more metronome settings. It is highlighted while any of them is on.</p>
+		<p>The round <b>gear</b> button, next to 1/16, opens more metronome settings. It lights blue while any of them is on.</p>
 		<div class="table-wrap">
 		<table>
 			<tr><th>Option</th><th>What it does</th></tr>
 			<tr><td>Metronome only</td><td>Plays just the metronome and mutes the groove when you press play. Turning it on with the metronome off switches the metronome to 4th. Turning the metronome off also turns this off.</td></tr>
-			<tr><td>Auto speed up</td><td>Gradually raises the tempo while you play. In the dialog, set <b>Amount in BPM</b> and <b>Interval in minutes</b>: the tempo rises by that many BPM every interval. With <b>Keep increasing after the first interval</b> ticked it carries on indefinitely; with it unticked it stops once it has gone up by the amount once. <b>Cancel</b> leaves the option off.</td></tr>
+			<tr><td>Auto speed up</td><td>Gradually raises the tempo while you play. In the dialog, set <b>Amount in BPM</b> and <b>Interval in minutes</b>: the tempo rises by that many BPM over the interval and then stays there: 80 BPM with 10 over 2 minutes reaches 90 and holds 90, through pauses and replays too (changing the tempo yourself starts a new climb from there). Tick <b>Keep increasing after reaching the goal</b> to carry on rising by the amount every interval, up to 300 BPM. <b>Cancel</b> leaves the option off.</td></tr>
 			<tr><td>Count in</td><td>When you press play, plays one measure of clicks (a distinct sound on the 1) before the groove starts.</td></tr>
 			<tr><td>Gap click</td><td>The metronome plays for some measures, then is silent for some, and so on while the groove loops, so you can check that you keep time on your own. Choose the pattern in its submenu: <b>1 + 1</b> (one measure on, one off), <b>3 + 1</b> (three on, one off) or <b>2 + 2</b> (two on, two off); <b>Off</b> turns it off. The beats still light up in the silent measures. Turning it on with the metronome off switches the metronome to 4th. The embedded player&rsquo;s Options menu has it too (1 + 1).</td></tr>
 			<tr><td>Volume</td><td>A slider at the bottom of the menu: makes the metronome louder or softer than the drums, from very quiet (5%) to twice as loud (200%). It changes at once, even while the groove plays. The embedded player&rsquo;s Options menu has it too.</td></tr>
@@ -164,7 +164,7 @@
 
 	<section id="time">
 		<h2>Time signature &amp; subdivision</h2>
-		<p>Both are in <span class="menu-path">Groove setup</span>. Change them, then press <b>Done</b>. On a computer the sidebar on the left changes them in one click: <b>1/8</b> and <b>1/16</b> notes and their triplets are always there, and <b>More</b> shows the rest (quintuplets, septuplets, 1/32 notes and Mixed); it stays open if you leave it open.</p>
+		<p>Both are in <span class="menu-path">Groove info</span> (on a computer, only the time signature: the sidebar has the subdivisions). Change them, then press <b>Done</b>. On a computer the sidebar on the left changes the subdivision in one click: <b>1/8</b> and <b>1/16</b> notes and their triplets are always there, and <b>More</b> shows the rest (quintuplets, septuplets, 1/32 notes and Mixed); it stays open if you leave it open.</p>
 		<ul>
 			<li><b>Time signature:</b> the top number goes from 2 to 15, the bottom number is 4, 8 or 16.</li>
 			<li><b>Subdivision</b> is how finely each measure is divided into notes: <b>1/8 notes</b>, <b>1/16 notes</b>, <b>1/32 notes</b>, <b>1/8 triplets</b> or <b>1/16 triplets</b>.</li>

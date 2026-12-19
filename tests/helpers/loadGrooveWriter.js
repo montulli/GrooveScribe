@@ -73,7 +73,7 @@ export function buildFullPageDOM(gw, measures = 1) {
   extra.innerHTML =
     '<div id="svgTarget"></div><div id="diverr"></div><textarea id="ABCsource"></textarea>' +
     '<div id="GrooveDB_source"></div><div id="PermutationOptions"></div><div id="midiPlayer"></div>' +
-    '<div id="metronomeOff"></div><div id="metronome4ths"></div>' +
+    '<div id="metronome4ths"></div>' +
     '<div id="metronome8ths"></div><div id="metronome16ths"></div>' +
     '<div id="timeSigLabel"></div>' +
     subdivisions +

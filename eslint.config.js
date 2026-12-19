@@ -46,6 +46,7 @@ export default [
       'font-awesome/**',
       // Capacitor build output (assembled from source / generated natively).
       'www/**',
+      'dist/**',
       'android/**',
       'ios/**',
       // Vendored third-party libraries — not ours to lint.
@@ -101,6 +102,7 @@ export default [
       'js/grooveData.js',
       'js/permutations.js',
       'js/hamburgerMenu.js',
+      'js/bookPage.js',
       'js/screenOrientation.js',
       'js/sidebarNav.js',
       'js/embedFrame.js',

@@ -5,6 +5,7 @@ package-lock.json
 
 # Capacitor build output (assembled/generated; not source)
 www/
+dist/
 android/
 ios/
 

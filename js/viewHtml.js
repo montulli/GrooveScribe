@@ -45,6 +45,16 @@ function groupGap(i, indexStartForNotes, ctx, spacerHtml) {
   return betweenGroups && i < ctx.notesPerMeasure + indexStartForNotes - 1 ? spacerHtml : '';
 }
 
+// The icon at the end of a muted row (click it to unmute): a speaker with a small x, drawn in the
+// current text colour (styled in modern.css, "Muted rows").
+// a measure's remove button: a thin X in an outline circle, like the top bar's round buttons (Mike's pick)
+const CLOSE_ICON =
+  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M7 7 17 17M17 7 7 17"/></svg>';
+const MUTE_ICON =
+  '<span class="muteIcon" title="Muted: click to unmute"><svg viewBox="0 0 24 24" aria-hidden="true">' +
+  '<path d="M3 9.5h3.6L11.5 5.5v13L6.6 14.5H3z" fill="currentColor"/>' +
+  '<path d="M15.5 9.5l5 5M20.5 9.5l-5 5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" fill="none"/>' +
+  '</svg></span>';
 export function buildStaffContainerHTML(baseindex, indexStartForNotes, ctx) {
   var newHTML =
     '\
@@ -226,7 +236,9 @@ export function buildStaffContainerHTML(baseindex, indexStartForNotes, ctx) {
     baseindex +
     '" onClick=\'myGrooveWriter.muteInstrument("hh", ' +
     baseindex +
-    ', false)\'><span class="fa-stack unmuteHHStack"><i class="fa fa-ban fa-stack-2x" style="color:red"></i><i class="fa fa-volume-down fa-stack-1x"></i></div>';
+    ", false)'>" +
+    MUTE_ICON +
+    '</div>';
   newHTML += '<div class="end_note_space"></div>\n</div>\n';
 
   // Toms 1
@@ -262,7 +274,8 @@ export function buildStaffContainerHTML(baseindex, indexStartForNotes, ctx) {
     baseindex +
     '" onClick=\'myGrooveWriter.muteInstrument("tom1", ' +
     baseindex +
-    ', false)\'><span class="fa-stack unmuteStack"><i class="fa fa-ban fa-stack-2x" style="color:red"></i><i class="fa fa-volume-down fa-stack-1x"></i></span>';
+    ", false)'>" +
+    MUTE_ICON;
   newHTML += '<div class="end_note_space"></div>\n</div>\n';
 
   // Snare stuff
@@ -355,7 +368,8 @@ export function buildStaffContainerHTML(baseindex, indexStartForNotes, ctx) {
     baseindex +
     '" onClick=\'myGrooveWriter.muteInstrument("snare", ' +
     baseindex +
-    ', false)\'><span class="fa-stack unmuteStack"><i class="fa fa-ban fa-stack-2x" style="color:red"></i><i class="fa fa-volume-down fa-stack-1x"></i></span>';
+    ", false)'>" +
+    MUTE_ICON;
   newHTML += '<div class="end_note_space"></div>\n</div>\n';
 
   // Toms 4
@@ -391,7 +405,8 @@ export function buildStaffContainerHTML(baseindex, indexStartForNotes, ctx) {
     baseindex +
     '" onClick=\'myGrooveWriter.muteInstrument("tom4", ' +
     baseindex +
-    ', false)\'><span class="fa-stack unmuteStack"><i class="fa fa-ban fa-stack-2x" style="color:red"></i><i class="fa fa-volume-down fa-stack-1x"></i></span>';
+    ", false)'>" +
+    MUTE_ICON;
   newHTML += '<div class="end_note_space"></div>\n</div>\n';
 
   // Kick stuff
@@ -430,7 +445,8 @@ export function buildStaffContainerHTML(baseindex, indexStartForNotes, ctx) {
     baseindex +
     '" onClick=\'myGrooveWriter.muteInstrument("kick", ' +
     baseindex +
-    ', false)\'><span class="fa-stack unmuteStack"><i class="fa fa-ban fa-stack-2x" style="color:red"></i><i class="fa fa-volume-down fa-stack-1x"></i></span>';
+    ", false)'>" +
+    MUTE_ICON;
   newHTML += '<div class="end_note_space"></div>\n</div>\n';
 
   newHTML +=
@@ -445,7 +461,9 @@ export function buildStaffContainerHTML(baseindex, indexStartForNotes, ctx) {
       baseindex +
       '" onClick="myGrooveWriter.closeMeasureButtonClick(' +
       baseindex +
-      ')" class="closeMeasureButton"><i class="fa fa-times-circle"></i></span>';
+      ')" class="closeMeasureButton"><span class="closeMeasureIcon">' +
+      CLOSE_ICON +
+      '</span></span>';
   else newHTML += '<span class="closeMeasureButton"><i class="fa">&nbsp;&nbsp;&nbsp;</i></span>';
 
   if (baseindex == ctx.numberOfMeasures)
@@ -669,50 +687,48 @@ const NOTE_MENUS = {
   ],
 };
 
+// the row label menus: plain sentence-case wording, the row's name left out (the menu opens from it), and no
+// "cancel" (a click anywhere else closes a menu); Mike's pick
 const NOTE_LABEL_MENUS = {
   stickings: [
-    ['all_off', 'all <b>Off</b>'],
-    ['alternate', 'alternate <b>R</b>/<b>L</b>'],
-    ['all_right', 'all <b>R</b>s'],
-    ['all_left', 'all <b>L</b>s'],
-    ['all_count', '<b>C</b>ounts'],
-    ['cancel', 'cancel'],
+    ['all_off', 'All off'],
+    ['alternate', 'Alternate R/L'],
+    ['doubles', 'Doubles'],
+    ['paradiddles', 'Paradiddles'],
+    ['all_right', 'All R'],
+    ['all_left', 'All L'],
+    ['all_count', 'Counts'],
   ],
   hh: [
-    ['all_off', 'all Hi-Hats <b>Off</b>'],
-    ['all_on', 'all Hi-Hats <b>On</b>'],
-    ['downbeats', 'downbeats'],
-    ['upbeats', 'upbeats'],
-    ['mute', 'mute HH sound', 'mute_hh_menu_item'],
-    ['cancel', 'cancel'],
+    ['all_off', 'All off'],
+    ['all_on', 'All on'],
+    ['downbeats', 'Downbeats'],
+    ['upbeats', 'Upbeats'],
+    ['mute', 'Mute', 'mute_hh_menu_item'],
   ],
   tom1: [
-    ['all_off', 'all Toms <b>Off</b>'],
-    ['all_on', 'all Toms <b>On</b>'],
-    ['mute', 'mute tom sound', 'mute_tom1_menu_item'],
-    ['cancel', 'cancel'],
+    ['all_off', 'All off'],
+    ['all_on', 'All on'],
+    ['mute', 'Mute', 'mute_tom1_menu_item'],
   ],
   tom4: [
-    ['all_off', 'all Floor <b>Off</b>'],
-    ['all_on', 'all Floor <b>On</b>'],
-    ['mute', 'mute floor sound', 'mute_tom4_menu_item'],
-    ['cancel', 'cancel'],
+    ['all_off', 'All off'],
+    ['all_on', 'All on'],
+    ['mute', 'Mute', 'mute_tom4_menu_item'],
   ],
   snare: [
-    ['all_off', 'all Snares <b>Off</b>'],
-    ['all_on', 'all <b>Accented</b>'],
-    ['all_on_normal', 'all <b>Normal</b>'],
-    ['all_on_ghost', 'all <b>Ghosts</b>'],
-    ['mute', 'mute snare sound', 'mute_snare_menu_item'],
-    ['cancel', 'cancel'],
+    ['all_off', 'All off'],
+    ['all_on', 'All accents'],
+    ['all_on_normal', 'All normal'],
+    ['all_on_ghost', 'All ghost notes'],
+    ['mute', 'Mute', 'mute_snare_menu_item'],
   ],
   kick: [
-    ['all_off', 'all Kicks <b>Off</b>'],
-    ['all_on', 'all Kicks <b>On</b>'],
-    ['hh_foot_nums_on', "HH foot #'s <b>On</b>"],
-    ['hh_foot_ands_on', "HH foot &'s <b>On</b>"],
-    ['mute', 'mute kick sound', 'mute_kick_menu_item'],
-    ['cancel', 'cancel'],
+    ['all_off', 'All off'],
+    ['all_on', 'All on'],
+    ['hh_foot_nums_on', 'Hi-Hat foot on the beats'],
+    ['hh_foot_ands_on', 'Hi-Hat foot on the &amp;s'],
+    ['mute', 'Mute', 'mute_kick_menu_item'],
   ],
 };
 

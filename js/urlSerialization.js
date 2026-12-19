@@ -4,7 +4,7 @@
 // getGrooveDataFromUrlString / getUrlStringFromGrooveData methods here, passing
 // its instance flags through the parse function's `config` argument.
 
-import { createGrooveData } from './grooveData.js';
+import { createGrooveData, cleanExerciseNumber } from './grooveData.js';
 import {
   constant_DEFAULT_TEMPO,
   constant_MAX_MEASURES,
@@ -190,6 +190,10 @@ export function getGrooveDataFromUrlString(encodedURLData, config = {}) {
   myGrooveData.comments = decodeURIComponent(myGrooveData.comments);
   myGrooveData.comments = myGrooveData.comments.replace(/\+/g, ' ');
 
+  myGrooveData.exerciseNumber = cleanExerciseNumber(
+    decodeURIComponent(getQueryVariableFromString('exercise', '', encodedURLData))
+  );
+
   myGrooveData.tempo = parseInt(
     getQueryVariableFromString('tempo', constant_DEFAULT_TEMPO, encodedURLData),
     10
@@ -288,6 +292,8 @@ export function getUrlStringFromGrooveData(myGrooveData, url_destination) {
 
   if (myGrooveData.comments !== '')
     fullURL += '&Comments=' + encodeURIComponent(myGrooveData.comments);
+
+  if (myGrooveData.exerciseNumber) fullURL += '&Exercise=' + myGrooveData.exerciseNumber;
 
   fullURL += '&Tempo=' + myGrooveData.tempo;
 
