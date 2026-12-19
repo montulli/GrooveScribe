@@ -62,7 +62,8 @@ prove it with the golden-master E2E, not by eyeballing.
 ## Working with Mike
 
 Mike (GitHub `mikeslessons`) is a drum teacher (MikesLessons.com) redesigning GrooveScribe; he isn't a programmer.
-Lou Montulli (`montulli`) owns the repository, reviews and merges.
+Lou Montulli (`montulli`) is his co-creator of GrooveScribe: he owns the repository, reviews and merges. Brad is
+Mike's web developer for MikesLessons.com (he deploys the site, e.g. to AWS Amplify, and has access to Mike's fork).
 
 - **Branches:** Mike's work goes on `feature/mike_design_ideas`. Pull requests to Lou go into
   `feature/mobile_ux_redesign` (Lou publishes from there to `gh-pages`), opened only when Mike asks, from a snapshot
