@@ -2759,6 +2759,7 @@ html.countScreenOpen body {
   gap: 10px;
 }
 .bookSheet {
+  position: relative;
   container-type: inline-size;
   flex: none;
   width: min(760px, calc((100vh - 100px) * 8.5 / 11));
@@ -2772,6 +2773,15 @@ html.countScreenOpen body {
     'Segoe UI',
     Roboto,
     sans-serif;
+}
+/* the logo mark, centred at the bottom of the page (0.45in up, 0.27in wide) */
+.bookMark {
+  position: absolute;
+  bottom: 5.3cqw;
+  left: 50%;
+  width: 3.14cqw;
+  height: 3.14cqw;
+  transform: translateX(-50%);
 }
 .bookSheetInner {
   box-sizing: border-box;

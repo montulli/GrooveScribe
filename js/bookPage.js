@@ -14,6 +14,33 @@ const OPENING_SEARCH = typeof location === 'undefined' ? '' : location.search;
 // the two's natural widths, so 1-bar lines are a little looser and 2-bar lines a little tighter (Mike's pick)
 const PAGE_RENDER_WIDTH = 600;
 
+// Mike's MikesLessons.com logo mark (the dotted "M" from the site's icon), drawn again as dots so it prints sharp;
+// at the bottom of every book page, in black (Mike's pick)
+const MARK_DOTS = [
+  [4.9, 4.9],
+  [43.1, 4.9],
+  [4.9, 17.6],
+  [24, 17.6],
+  [43.1, 17.6],
+  [4.9, 30.4],
+  [24, 30.4],
+  [43.1, 30.4],
+  [4.9, 43.1],
+  [24, 43.1],
+  [43.1, 43.1],
+];
+function markSVG(attrs, fill) {
+  return (
+    '<svg ' +
+    attrs +
+    ' viewBox="0 0 48 48">' +
+    MARK_DOTS.map(function (d) {
+      return '<circle cx="' + d[0] + '" cy="' + d[1] + '" r="4.9" fill="' + fill + '"/>';
+    }).join('') +
+    '</svg>'
+  );
+}
+
 /**
  * @typedef {{title: string, subtitle: string, count: number, bars: number, current: number, active: boolean,
  *   exercises: Object<string, string>}} BookPage
@@ -384,7 +411,8 @@ export function initBookPage(writer) {
       (page.subtitle ? '<div class="bookSheetSub">' + escapeHTML(page.subtitle) + '</div>' : '') +
       '<div class="bookSheetLines">' +
       rows +
-      '</div></div>';
+      '</div></div>' +
+      markSVG('class="bookMark" aria-hidden="true"', 'currentColor');
     backButton.textContent = 'Back to exercise ' + page.current;
     preview.hidden = false;
     placeNumbers();
@@ -502,6 +530,13 @@ export function initBookPage(writer) {
           '</text>'
       );
     });
+    var mark = sheet.querySelector('.bookMark');
+    if (mark) {
+      var m = at(mark.getBoundingClientRect());
+      out.push(
+        markSVG('x="' + m.x + '" y="' + m.y + '" width="' + m.w + '" height="' + m.h + '"', 'black')
+      );
+    }
     out.push('</svg>');
     return out.join('\n');
   }

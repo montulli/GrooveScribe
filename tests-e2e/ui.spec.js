@@ -1177,6 +1177,8 @@ test.describe('Book page', () => {
     await expect(page.locator('#bookPreview')).toBeVisible();
     await expect(page.locator('.bookSheetTitle')).toHaveText('Sixteenth-Note Grooves');
     await expect(page.locator('.bookLine')).toHaveCount(6);
+    // Mike's logo mark, centred at the bottom of the page
+    await expect(page.locator('.bookSheet .bookMark circle')).toHaveCount(11);
     await expect(page.locator('.bookLine svg')).toHaveCount(2);
     await expect(page.locator('.bookEmpty')).toHaveCount(4);
     const widths = await page
