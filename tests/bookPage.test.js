@@ -7,6 +7,11 @@ import {
   cleanCount,
   encodeBookPage,
   decodeBookPage,
+  newBook,
+  parseBook,
+  encodeBookFile,
+  decodeBookFile,
+  withPageMoved,
 } from '../js/bookPage.js';
 
 // The Book page builder (Mike's design): a page of 4, 6 or 8 staffs, one numbered exercise each, each kept as its editor link.
@@ -59,5 +64,51 @@ describe('book page', () => {
     expect(decodeBookPage(code)).toEqual({ ...page, current: 1 });
     expect(decodeBookPage('not a page')).toBeNull();
     expect(decodeBookPage(null)).toBeNull();
+  });
+});
+
+// A book (Mike's pick, option B): its pages in order, kept in the browser, in a book file and in a book link.
+describe('book', () => {
+  const page = (title) => withExerciseSaved(newBookPage(title, '', 6, 2), 1, '?TimeSig=4/4&Div=16');
+
+  it('keeps the pages in order, at the first', () => {
+    const book = newBook(' Groove Essentials ', [page('One'), page('Two')]);
+    expect(book.title).toBe('Groove Essentials');
+    expect(book.current).toBe(0);
+    expect(book.pages.map((p) => p.title)).toEqual(['One', 'Two']);
+  });
+
+  it('reads a saved book back, and turns a page saved before there were books into a book of one page', () => {
+    const book = { ...newBook('B', [page('One'), page('Two')]), current: 1 };
+    expect(parseBook(JSON.stringify(book))).toEqual(book);
+    const old = parseBook(null, JSON.stringify(page('Old')));
+    expect(old.pages.map((p) => p.title)).toEqual(['Old']);
+    expect(parseBook(null, null)).toBeNull();
+    expect(parseBook('{"pages": []}', null)).toBeNull();
+  });
+
+  it('writes a book file and reads it back, at the first page', () => {
+    const book = { ...newBook('Volume 1', [page('One'), page('Two')]), current: 1 };
+    const text = encodeBookFile(book);
+    const back = decodeBookFile(text);
+    expect(back.title).toBe('Volume 1');
+    expect(back.current).toBe(0);
+    expect(back.pages.map((p) => [p.title, p.exercises[1]])).toEqual([
+      ['One', '?TimeSig=4/4&Div=16'],
+      ['Two', '?TimeSig=4/4&Div=16'],
+    ]);
+    expect(decodeBookFile('not a book')).toBeNull();
+    expect(decodeBookFile('{"pages": []}')).toBeNull();
+  });
+
+  it('moves a page up or down, the page being worked on following it', () => {
+    const book = { ...newBook('B', [page('A'), page('B'), page('C')]), current: 0 };
+    const moved = withPageMoved(book, 0, 1);
+    expect(moved.pages.map((p) => p.title)).toEqual(['B', 'A', 'C']);
+    expect(moved.current).toBe(1);
+    expect(withPageMoved(book, 0, -1)).toBe(book); // nowhere to go
+    const other = withPageMoved({ ...book, current: 2 }, 0, 2);
+    expect(other.pages.map((p) => p.title)).toEqual(['B', 'C', 'A']);
+    expect(other.current).toBe(1); // C, still
   });
 });

@@ -1118,6 +1118,52 @@ test.describe('desktop', () => {
 });
 
 test.describe('Book page', () => {
+  test('keeps pages together as a book: thumbnails, moving, one PDF of every page, a book link', async ({
+    page,
+    browser,
+  }) => {
+    page.on('dialog', (d) => d.accept());
+    const newPage = async (title) => {
+      await page.keyboard.press('Shift+B');
+      await page.fill('#bookTitle', 'Groove Essentials');
+      await page.fill('#bookPageTitle', title);
+      await page.click('#bookPageModal [data-count="4"]');
+      await page.click('#bookPageStart');
+      await page.click('#kick0');
+    };
+    await newPage('One');
+    await newPage('Two');
+    await page.click('#bookBarPreview');
+    await expect(page.locator('.bookThumbName')).toHaveText(['1. One', '2. Two']);
+    await expect(page.locator('.bookThumb.on')).toHaveAttribute('data-page', '1');
+    await expect(page.locator('.bookPagesTitle')).toHaveText('Groove Essentials');
+    // a tap on another page opens it
+    await page.click('.bookThumb[data-page="0"] img');
+    await expect(page.locator('.bookSheetTitle')).toHaveText('One');
+    // move it down
+    await page.click('.bookThumb.on [data-move="1"]');
+    await expect(page.locator('.bookThumbName')).toHaveText(['1. Two', '2. One']);
+    // every page in one print
+    await page.evaluate(() => {
+      window.print = () => {};
+    });
+    const framesBefore = page.frames().length;
+    await page.click('#bookPreviewBook');
+    await expect.poll(() => page.frames().length).toBeGreaterThan(framesBefore);
+    const frame = page.frames()[page.frames().length - 1];
+    await expect
+      .poll(async () => (await frame.content()).match(/<svg[^>]*width="2550"/g)?.length)
+      .toBe(2);
+    // the book link opens the whole book in a fresh browser
+    const code = await page.evaluate(() => window.bookLinkForTests());
+    const fresh = await browser.newContext();
+    const other = await fresh.newPage();
+    await other.goto('/index.html?BookAll=' + code);
+    await other.click('#bookBarPreview');
+    await expect(other.locator('.bookThumbName')).toHaveText(['1. Two', '2. One']);
+    await fresh.close();
+  });
+
   test('writes numbered exercises one at a time, keeping each, and picks up after a reload', async ({
     page,
   }) => {

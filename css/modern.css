@@ -2740,6 +2740,91 @@ html.countScreenOpen body {
 .bookBarButton + .bookBarButton {
   margin-left: 0;
 }
+/* the book's pages beside the preview (Mike's pick, option B): each page small, the one being worked on outlined */
+.bookPages {
+  position: fixed;
+  top: 72px;
+  bottom: 16px;
+  left: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 170px;
+  overflow-y: auto;
+  color: var(--ml-text);
+  font:
+    600 12px 'Montserrat',
+    'Lato',
+    'Segoe UI',
+    Roboto,
+    sans-serif;
+}
+.bookPagesTitle {
+  color: var(--ml-text-dim);
+  font-size: 13px;
+}
+.bookThumbs {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.bookThumb {
+  text-align: center;
+  cursor: pointer;
+}
+.bookThumb img {
+  display: block;
+  width: 110px;
+  margin: 0 auto;
+  border-radius: 3px;
+  background: var(--white);
+  outline: 1px solid var(--ml-control-hover);
+}
+.bookThumb.on img {
+  outline: 3px solid var(--ml-accent);
+}
+.bookThumbName {
+  margin-top: 5px;
+}
+.bookThumbTools {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 6px;
+}
+.bookThumbTools button,
+.bookPagesAdd,
+.bookPagesFile button {
+  padding: 4px 10px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ml-control);
+  color: var(--ml-text);
+  font: inherit;
+  cursor: pointer;
+}
+.bookThumbTools button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.bookPagesAdd {
+  align-self: center;
+}
+.bookPagesFile {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: auto;
+  padding-top: 8px;
+}
+.bookPagesFile button {
+  background: none;
+  color: var(--ml-text-dim);
+  text-align: left;
+}
+.bookPagesFile button:hover {
+  color: var(--ml-text);
+}
 /* the page preview: the whole page on a letter-size sheet, as it will print (Mike's layout). Sizes are shares of
  * the sheet's width (cqw), so the page looks the same at any size */
 .bookPreview:not([hidden]) {
