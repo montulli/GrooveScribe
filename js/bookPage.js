@@ -7,6 +7,9 @@
 // browser (localStorage), so it survives a reload.
 
 const STORAGE_KEY = 'gsBookPage';
+// the address the page opened with, read when this module loads, before the editor rewrites it with its groove:
+// a page link's ?Book= part is in it
+const OPENING_SEARCH = typeof location === 'undefined' ? '' : location.search;
 // every exercise on the page is drawn this wide (in the music's own pixels), 1 or 2 bars alike: halfway between
 // the two's natural widths, so 1-bar lines are a little looser and 2-bar lines a little tighter (Mike's pick)
 const PAGE_RENDER_WIDTH = 600;
@@ -84,6 +87,58 @@ export function parseBookPage(text) {
     return page;
   } catch (e) {
     console.debug('book page: not a page', e);
+    return null;
+  }
+}
+
+/**
+ * The whole page in a link's ?Book= part (step 3): its title, subtitle, staffs, bars and every exercise's link, as
+ * base64url of their JSON, so the link opens the page on any computer.
+ * @param {BookPage} page
+ * @returns {string}
+ */
+export function encodeBookPage(page) {
+  var exercises = [];
+  for (var n = 1; n <= page.count; n++) exercises.push(page.exercises[n] || '');
+  var json = JSON.stringify({
+    t: page.title,
+    s: page.subtitle,
+    c: page.count,
+    b: page.bars,
+    e: exercises,
+  });
+  var bytes = new TextEncoder().encode(json);
+  var binary = '';
+  bytes.forEach(function (b) {
+    binary += String.fromCharCode(b);
+  });
+  return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, '');
+}
+
+/**
+ * A page from a link's ?Book= part, open at exercise 1, or null if it is not one.
+ * @param {string|null} code
+ * @returns {BookPage|null}
+ */
+export function decodeBookPage(code) {
+  try {
+    var binary = atob(
+      String(code || '')
+        .replace(/-/g, '+')
+        .replace(/_/g, '/')
+    );
+    var bytes = Uint8Array.from(binary, function (c) {
+      return c.charCodeAt(0);
+    });
+    var data = JSON.parse(new TextDecoder().decode(bytes));
+    if (!data || !Array.isArray(data.e)) return null;
+    var page = newBookPage(data.t, data.s, data.c, data.b);
+    data.e.slice(0, page.count).forEach(function (query, i) {
+      if (typeof query === 'string' && query) page.exercises[i + 1] = query;
+    });
+    return page;
+  } catch (e) {
+    console.debug('book page: not a page link', e);
     return null;
   }
 }
@@ -241,7 +296,12 @@ export function initBookPage(writer) {
   preview.className = 'bookPreview';
   preview.hidden = true;
   preview.innerHTML =
-    '<div class="bookPreviewTools"><button type="button" class="bookBarButton" id="bookPreviewBack"></button></div>' +
+    '<div class="bookPreviewTools">' +
+    '<button type="button" class="bookBarButton" id="bookPreviewBack"></button>' +
+    '<button type="button" class="bookBarButton" id="bookPreviewPrint">Print / PDF</button>' +
+    '<button type="button" class="bookBarButton" id="bookPreviewPicture">Download picture</button>' +
+    '<button type="button" class="bookBarButton bookBarBlue" id="bookPreviewLink">Copy page link</button>' +
+    '</div>' +
     '<div class="bookSheet" id="bookSheet"></div>';
   document.body.appendChild(preview);
   var sheet = /** @type {HTMLElement} */ (preview.querySelector('#bookSheet'));
@@ -350,6 +410,175 @@ export function initBookPage(writer) {
   document.addEventListener('keydown', function (e) {
     if (e.key === 'Escape' && !preview.hidden) hidePreview();
   });
+
+  // ---- step 3: the page out of GrooveScribe. The page on screen is drawn again as one letter-size picture (an SVG,
+  // 8.5 x 11 at 300 dots an inch): its title and subtitle, each written exercise's music where it sits, and its
+  // number. Printing prints that picture (so the printer, or Save as PDF, gets exactly the preview); Download
+  // picture saves it as a PNG. Exercises not yet written are left out.
+  var PAGE_W = 2550;
+  var PAGE_H = 3300;
+  var FONT = 'system-ui, -apple-system, Segoe UI, Roboto, sans-serif';
+
+  function pageSVG() {
+    var box = sheet.getBoundingClientRect();
+    var k = PAGE_W / box.width;
+    var out = [
+      '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="' +
+        PAGE_W +
+        '" height="' +
+        PAGE_H +
+        '" viewBox="0 0 ' +
+        PAGE_W +
+        ' ' +
+        PAGE_H +
+        '">',
+      '<rect width="100%" height="100%" fill="white"/>',
+    ];
+    var at = function (r) {
+      return {
+        x: (r.left - box.left) * k,
+        y: (r.top - box.top) * k,
+        w: r.width * k,
+        h: r.height * k,
+      };
+    };
+    var text = function (el, weight, fill) {
+      if (!el || !el.textContent) return;
+      var r = at(el.getBoundingClientRect());
+      var size = parseFloat(getComputedStyle(el).fontSize) * k;
+      out.push(
+        '<text x="' +
+          r.x +
+          '" y="' +
+          (r.y + size * 0.98) +
+          '" font-family="' +
+          FONT +
+          '" font-size="' +
+          size +
+          '" font-weight="' +
+          weight +
+          '" fill="' +
+          fill +
+          '">' +
+          escapeHTML(el.textContent) +
+          '</text>'
+      );
+    };
+    text(sheet.querySelector('.bookSheetTitle'), 700, 'black');
+    text(sheet.querySelector('.bookSheetSub'), 400, '#6e6e73');
+    sheet.querySelectorAll('.bookLineMusic:not(.empty)').forEach(function (music) {
+      var svg = music.querySelector('svg');
+      var num = music.querySelector('.bookNum');
+      if (!svg || !num) return;
+      var r = at(svg.getBoundingClientRect());
+      var tag = svg.outerHTML.match(/^<svg[^>]*>/)[0];
+      var placed = tag
+        .replace(/ (width|height|x|y)="[^"]*"/g, '')
+        .replace(
+          '<svg',
+          '<svg x="' + r.x + '" y="' + r.y + '" width="' + r.w + '" height="' + r.h + '"'
+        );
+      out.push(placed + svg.outerHTML.slice(tag.length));
+      var n = at(num.getBoundingClientRect());
+      var size = parseFloat(getComputedStyle(num).fontSize) * k;
+      out.push(
+        '<circle cx="' +
+          (n.x + n.w / 2) +
+          '" cy="' +
+          (n.y + n.h / 2) +
+          '" r="' +
+          n.w / 2 +
+          '" fill="black"/>' +
+          '<text x="' +
+          (n.x + n.w / 2) +
+          '" y="' +
+          (n.y + n.h / 2 + size * 0.36) +
+          '" text-anchor="middle" font-family="' +
+          FONT +
+          '" font-size="' +
+          size +
+          '" font-weight="700" fill="white">' +
+          escapeHTML(num.textContent) +
+          '</text>'
+      );
+    });
+    out.push('</svg>');
+    return out.join('\n');
+  }
+
+  function fileName(ext) {
+    return (page && page.title ? page.title : 'Book page').replace(/[\\/:*?"<>|]/g, '') + '.' + ext;
+  }
+
+  // print the page from a hidden frame holding just the picture, one letter page with no margins of its own
+  document.getElementById('bookPreviewPrint').addEventListener('click', function () {
+    var frame = document.createElement('iframe');
+    frame.setAttribute('aria-hidden', 'true');
+    frame.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0';
+    frame.srcdoc =
+      '<!DOCTYPE html><html><head><title>' +
+      escapeHTML(fileName('pdf').replace(/\.pdf$/, '')) +
+      '</title><style>@page{size:letter;margin:0}html,body{margin:0}svg{display:block;width:8.5in;height:11in}' +
+      '</style></head><body>' +
+      pageSVG() +
+      '</body></html>';
+    frame.onload = function () {
+      frame.contentWindow.focus();
+      frame.contentWindow.print();
+      setTimeout(function () {
+        frame.remove();
+      }, 60000);
+    };
+    document.body.appendChild(frame);
+  });
+
+  document.getElementById('bookPreviewPicture').addEventListener('click', function () {
+    var Pablo = /** @type {any} */ (window).Pablo;
+    if (!Pablo) return;
+    Pablo(pageSVG()).download('png', fileName('png'), function (result) {
+      if (result && result.error) console.debug('book page: picture not made', result.error);
+    });
+  });
+
+  var linkButton = /** @type {HTMLElement} */ (preview.querySelector('#bookPreviewLink'));
+  linkButton.addEventListener('click', function () {
+    if (!page) return;
+    var link = location.origin + location.pathname + '?Book=' + encodeBookPage(page);
+    var copied = function () {
+      linkButton.textContent = 'Link copied';
+      setTimeout(function () {
+        linkButton.textContent = 'Copy page link';
+      }, 2000);
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(link).then(copied, function () {
+        window.prompt('Copy this link to reopen the page:', link);
+      });
+    } else {
+      window.prompt('Copy this link to reopen the page:', link);
+    }
+  });
+
+  // the browser tests read the page's link this way (the clipboard isn't theirs to read)
+  /** @type {any} */ (window).bookPageLinkForTests = function () {
+    return page ? encodeBookPage(page) : '';
+  };
+
+  // a page link (?Book=...): open that page, at exercise 1 (asking first if it would replace another page)
+  var linked = decodeBookPage(new URLSearchParams(OPENING_SEARCH).get('Book'));
+  if (linked) {
+    var replacing =
+      page &&
+      Object.keys(page.exercises).length > 0 &&
+      encodeBookPage(page) !== encodeBookPage(linked) &&
+      !window.confirm(
+        'Open this book page? It replaces the book page you were working on in this browser.'
+      );
+    if (!replacing) {
+      page = linked;
+      showExercise(1);
+    }
+  }
 
   // Shift+B (a capital B) opens the dialog, unless a box is being typed in or another dialog is open
   document.addEventListener('keydown', function (e) {

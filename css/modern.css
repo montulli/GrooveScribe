@@ -2841,3 +2841,10 @@ html.countScreenOpen body {
   color: var(--gray-60);
   font-size: 2.6cqw;
 }
+.bookBarButton.bookBarBlue {
+  background: var(--ml-accent);
+  color: var(--ml-paper);
+}
+.bookBarButton.bookBarBlue:hover {
+  background: var(--ml-accent-hover);
+}

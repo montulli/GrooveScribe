@@ -1183,6 +1183,23 @@ test.describe('Book page', () => {
       .locator('.bookLineMusic')
       .evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().width)));
     expect(new Set(widths).size).toBe(1);
+    // the page as one picture, and as a link that opens it anywhere
+    const [picture] = await Promise.all([
+      page.waitForEvent('download'),
+      page.click('#bookPreviewPicture'),
+    ]);
+    expect(picture.suggestedFilename()).toBe('Sixteenth-Note Grooves.png');
+    const link = await page.evaluate(
+      () => location.origin + location.pathname + '?Book=' + window.bookPageLinkForTests()
+    );
+    const other = await page.context().browser().newContext();
+    const fresh = await other.newPage();
+    await fresh.goto(link);
+    await expect(fresh.locator('#bookBarTitle')).toHaveText('Sixteenth-Note Grooves');
+    await expect(fresh.locator('.bookChip')).toHaveCount(6);
+    expect(new URL(fresh.url()).searchParams.get('K')).toBe(first);
+    await other.close();
+
     await page.click('.bookLine[data-exercise="1"]');
     await expect(page.locator('#bookPreview')).toBeHidden();
     expect(await state()).toEqual({ on: '1', exercise: '1', kick: first });

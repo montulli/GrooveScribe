@@ -5,6 +5,8 @@ import {
   parseBookPage,
   cleanBars,
   cleanCount,
+  encodeBookPage,
+  decodeBookPage,
 } from '../js/bookPage.js';
 
 // The Book page builder (Mike's design): a page of 4, 6 or 8 staffs, one numbered exercise each, each kept as its editor link.
@@ -45,5 +47,17 @@ describe('book page', () => {
     expect(parseBookPage(null)).toBeNull();
     expect(parseBookPage('not json')).toBeNull();
     expect(parseBookPage('{"title":"no exercises"}')).toBeNull();
+  });
+
+  it('carries a whole page in a link and back, at exercise 1', () => {
+    let page = newBookPage('Sixteenth-Note Grooves', 'Page 12 · Bass drum', 6, 1);
+    page = withExerciseSaved(page, 1, '?TimeSig=4/4&Div=16&K=|o-------o-------|');
+    page = withExerciseSaved(page, 4, '?TimeSig=4/4&Div=16&Exercise=4');
+    page.current = 4;
+    const code = encodeBookPage(page);
+    expect(code).toMatch(/^[A-Za-z0-9_-]+$/); // safe in a link as it is
+    expect(decodeBookPage(code)).toEqual({ ...page, current: 1 });
+    expect(decodeBookPage('not a page')).toBeNull();
+    expect(decodeBookPage(null)).toBeNull();
   });
 });
