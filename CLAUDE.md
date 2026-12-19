@@ -177,7 +177,7 @@ Pure / low-coupling core (extracted from the two big files, imported back):
   file** (`<title>.gsbook`, JSON: `encodeBookFile`), **Open book file** and **Copy book link** (`?BookAll=`, the book
   file's text squeezed by deflate-raw, `squeeze` / `unsqueeze`; a snapshot of the book when copied). **Export book
   PDF** prints every page, in order, as one print (one letter page each). A page link (`?Book=`) adds its page to the
-  book (or opens it, if the book has it); a book file or link replaces the book (asking first if it differs). `tests/bookPage.test.js`, `ui.spec.js` ("Book page").
+  book (or opens it, if the book has it); a book file or link replaces the book (asking first if it differs). No page numbers on the printed pages (Mike's choice). `tests/bookPage.test.js`, `ui.spec.js` ("Book page").
 - `sidebarNav.js` — the time signature + subdivision sidebar (`#divisionSidebar`, edit mode; hidden at 900px wide or 500px tall and below;
   slim, 96px, each choice its fraction over a small label, so the notation gets the room; all CSS in `modern.css`):
   1/8, 1/8 triplets, 1/16 and 1/16 triplets are the big tiles; the rest (quints, septs,
