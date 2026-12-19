@@ -62,8 +62,9 @@ test.describe('grid editing', () => {
 });
 
 test.describe('division & structure', () => {
-  test('changing the subdivision in Groove Setup updates notes-per-measure', async ({ page }) => {
+  test('changing the subdivision in Groove Info updates notes-per-measure', async ({ page }) => {
     expect((await grooveData(page)).notesPerMeasure).toBe(16);
+    await page.setViewportSize({ width: 852, height: 393 }); // a phone: no sidebar, so the dialog has them
 
     await openGrooveSetup(page);
     await page.selectOption('#subdivisionSelect', '8');
@@ -89,6 +90,48 @@ test.describe('division & structure', () => {
     expect(Number(gd.numBeats)).toBe(3);
     expect(Number(gd.noteValue)).toBe(4);
     await expect(page.locator('#timeSigLabel')).toHaveText('3/4');
+  });
+
+  // Mike's report: a new time signature keeps each measure's notes where they are; a shorter measure
+  // loses those past its end, a longer one gains empty space at its end (notes used to stretch or slide)
+  test('a new time signature keeps the groove in place in every measure', async ({ page }) => {
+    await loadGroove(
+      page,
+      grooveUrl(
+        '?TimeSig=4/4&Div=16&Tempo=80&Measures=2&H=|rrr-rrr-rrr-rrr-|rrr-rrr-rrr-rrr-|' +
+          '&S=|oooo--oooo--oooo|--oooo--oooo----|&K=|o-xo--X-o-xo--X-|o-xo--X-o-xo--X-|'
+      )
+    );
+    const setTimeSignature = async (top, bottom) => {
+      await openGrooveSetup(page);
+      await page.selectOption('#timeSigPopupTimeSigTop', top);
+      await page.selectOption('#timeSigPopupTimeSigBottom', bottom);
+      await page.click('#grooveSetupModalDone');
+    };
+    const rows = () =>
+      page.evaluate(() => {
+        const u = new URLSearchParams(window.location.search);
+        return { H: u.get('H'), S: u.get('S'), K: u.get('K') };
+      });
+
+    await setTimeSignature('6', '4');
+    expect(await rows()).toEqual({
+      H: '|rrr-rrr-rrr-rrr---------|rrr-rrr-rrr-rrr---------|',
+      S: '|oooo--oooo--oooo--------|--oooo--oooo------------|',
+      K: '|o-xo--X-o-xo--X---------|o-xo--X-o-xo--X---------|',
+    });
+    await setTimeSignature('4', '4'); // and back: the groove as it was
+    expect(await rows()).toEqual({
+      H: '|rrr-rrr-rrr-rrr-|rrr-rrr-rrr-rrr-|',
+      S: '|oooo--oooo--oooo|--oooo--oooo----|',
+      K: '|o-xo--X-o-xo--X-|o-xo--X-o-xo--X-|',
+    });
+    await setTimeSignature('3', '4');
+    expect(await rows()).toEqual({
+      H: '|rrr-rrr-rrr-|rrr-rrr-rrr-|',
+      S: '|oooo--oooo--|--oooo--oooo|',
+      K: '|o-xo--X-o-xo|o-xo--X-o-xo|',
+    });
   });
 
   test('adding and removing a measure changes the measure count', async ({ page }) => {

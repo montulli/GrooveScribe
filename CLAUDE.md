@@ -12,6 +12,19 @@ build step). A groove is encoded in the URL, rendered to sheet music as SVG
   (CORS on the `*-ogg.js` files).
 - No compile/bundle: source in `js/` is loaded directly as native ES modules
   (`<script type="module">`). Editing a file = refresh the page.
+- **Build (optional):** the site needs none (GitHub Pages serves the repository as it is), but `npm run build`
+  copies just the website's files into `dist/` for hosts that want a build command and an output folder (Mike's
+  request, for his web developer): the app's pages and asset folders plus `html_examples_and_tests/`, without the
+  tests, tools or source recordings. `npm run build:www` makes the same into `www/` for the Capacitor phone app,
+  without the examples. Both come from `scripts/build-www.mjs`; neither folder is committed. Nothing is minified or
+  changed: `dist/` serves exactly what the repository does (the e2e suite passes against it, except the two
+  "inside another site's frame" tests, whose host page is a test file).
+- **AWS Amplify** (where Mike's final build will live): `amplify.yml` runs `npm run build` and publishes `dist/`; no
+  `npm ci` (the build uses only Node's own modules). Addresses written into the code still name the old homes and need
+  the new domain when it is known: `index.html`'s Open Graph image (montulli.github.io), the embed player's link to
+  the editor (`groove_display.js`, mikeslessons.com/gscribe/) and the Share box's "full GrooveScribe" link
+  (`urlSerialization.js`, www.mikeslessons.com/gscribe). The Share box's short links used Firebase Dynamic Links,
+  which Google shut down in 2025.
 - **Windows:** setup is in `WINDOWS_SETUP.md`. The E2E snapshots are Linux-only
   (`*-chromium-linux.*`), so skip `npm run test:e2e` on Windows and never commit
   `*-win32.*` snapshots; everything else in the verify loop runs as normal.
@@ -20,9 +33,9 @@ build step). A groove is encoded in the URL, rendered to sheet music as SVG
 
 | Command                | Expectation                                                                                                                                                                                                                                                                                                                |
 | ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `npm test`             | Vitest unit suite — **866 pass**                                                                                                                                                                                                                                                                                           |
-| `npm run test:e2e`     | Playwright golden-master + UI flows — **253 pass**. Byte-identical SVG+MIDI snapshots; this is the real proof that a refactor changed nothing functional. Finishes in <5 min by design. The `playback.spec.js` timing tests can fail on a busy or audio-less machine (no notes heard); rerun them before blaming a change. |
-| `npm run lint`         | ESLint — **0 errors** (~72 SonarJS _warnings_ are an accepted refactor backlog, not failures)                                                                                                                                                                                                                              |
+| `npm test`             | Vitest unit suite — **904 pass**                                                                                                                                                                                                                                                                                           |
+| `npm run test:e2e`     | Playwright golden-master + UI flows — **272 pass**. Byte-identical SVG+MIDI snapshots; this is the real proof that a refactor changed nothing functional. Finishes in <5 min by design. The `playback.spec.js` timing tests can fail on a busy or audio-less machine (no notes heard); rerun them before blaming a change. |
+| `npm run lint`         | ESLint — **0 errors** (~75 SonarJS _warnings_ are an accepted refactor backlog, not failures)                                                                                                                                                                                                                              |
 | `npm run typecheck`    | `tsc --noEmit` checkJs via JSDoc — ~220 known errors baseline; changes should be typecheck-**neutral**                                                                                                                                                                                                                     |
 | `npm run knip`         | no unused exports/files                                                                                                                                                                                                                                                                                                    |
 | `npm run format:check` | Prettier clean (`npm run format` to fix)                                                                                                                                                                                                                                                                                   |
@@ -49,26 +62,45 @@ prove it with the golden-master E2E, not by eyeballing.
 ## Working with Mike
 
 Mike (GitHub `mikeslessons`) is a drum teacher (MikesLessons.com) redesigning GrooveScribe; he isn't a programmer.
-Lou Montulli (`montulli`) owns the repository, reviews and merges.
+Lou Montulli (`montulli`) is his co-creator of GrooveScribe: he owns the repository, reviews and merges. Brad is
+Mike's web developer for MikesLessons.com (he deploys the site, e.g. to AWS Amplify, and has access to Mike's fork).
 
 - **Branches:** Mike's work goes on `feature/mike_design_ideas`. Pull requests to Lou go into
   `feature/mobile_ux_redesign` (Lou publishes from there to `gh-pages`), opened only when Mike asks, from a snapshot
   branch (e.g. `mike/<topic>-<date>`) so later pushes don't join it. Lou sometimes merges `feature/mike_design_ideas`
   himself: before opening a pull request, check whether his branch already has the work (then there's nothing to send).
+- **Pushing:** always push Mike's work to `feature/mike_design_ideas` on `montulli/GrooveScribe` (Mike's standing
+  instruction; he asks Lou separately). A cloud session needs `montulli/GrooveScribe` as its repository to push there:
+  one with only the fork `mikeslessons/GrooveScribe` cannot add it (same name), so start the session from montulli's.
 - **Mike's test site:** his fork `mikeslessons/GrooveScribe` serves `feature/mike_design_ideas` at
   https://mikeslessons.github.io/GrooveScribe/ for his testers. He updates it himself with **Sync fork → Update branch**
   on GitHub; after a push, remind him to sync (or to `git pull` in his Codespace, where he previews with
   `python3 -m http.server 8000`, reopening the preview from the **Ports** tab, and refreshes with Disable cache).
+- **The golden ratio** (Mike's rule) sets a heading's size over the text it heads: the sheet music's title 24 over
+  the author and comment at 15, dialog titles (`.navModalTitle`) 20 over their 12px labels (`.navModalLabel`), the sidebar's More
+  tiles 16 over 10; its big tiles (20 over 12) and the help page's headings (32 over 20) were already on it. Mike
+  prefers reaching the ratio by making the smaller text smaller, not the bigger text bigger (nothing "bloated"). Sizes set for use (the full-screen
+  count, the player's readouts, buttons, menus, the note grid) are left as they are.
+- **Less is more:** GrooveScribe began (with Lou, about a decade ago) as notation for drummers that doesn't scare
+  them off the way Sibelius or Finale do. Lean toward leaving things out; when proposing a feature, count "keep it as
+  it is" as a real option. (He turned down options on the full-screen count for this reason: they're in the player's
+  Options menu.)
 - **Design changes:** show PNG mock-ups first (screenshots of the real page, laptop and an iPhone held sideways),
   2-3 options with a recommendation, then build the one he picks. He often fine-tunes in small steps afterwards.
   Designs are his own: never copy another app's look.
+- **Label every picture:** each PNG shown to Mike (mock-ups, screenshots, before / after, downloads) carries the
+  device in a strip across its top, burned into the image: "iPhone (sideways)", "Laptop", "iPad", "Desktop" (with
+  the option or "Before" / "After" where it helps), so he knows what he is looking at even when he saves or
+  forwards it. A crop of one part (a dialog, the sidebar) still names the device it was taken on.
+  `python3 scripts/label-png.py in.png out.png "Laptop"` adds the strip.
 - **Talking to him:** plain language, no jargon or code; say what he'll see or hear, and how to check it. Ask one clear
-  question when a choice is his. Finished screenshots or audio demos are welcome.
+  question when a choice is his. Don't warn him that work may take a while: he's happy to wait for it to be done right. Finished screenshots or audio demos are welcome.
 - **Drum recordings:** he uploads WAVs (often as `... - Side 1.wav`); they go in `soundfont/NewDrumSamples/<Kit> WAV/`
   under the names `build_kit.py` expects, and `python3 soundfont/NewDrumSamples/build_kit.py <kit> "<folder>"` rebuilds
   the kit. Level by loudness: keep a kit's normal stroke where it was (`GAIN_DB` per kit), keep the balance he
   recorded between strokes, nothing over full scale, and per-sound tweaks he asks for in `EXTRA_DB` with a comment.
-  Check that only the intended sounds changed, run the drum kit tests, and send him a short MP3 demo.
+  Check that only the intended sounds changed, run the drum kit tests, and send him a short MP3 demo. The Rock kit's cross stick is the Pop (Standard) kit's
+  sample (Mike's choice; `SKIP` in build_kit.py keeps a rebuild from replacing it).
 - **Keep it shippable:** run the verify loop, commit and push to `feature/mike_design_ideas` after each change he
   approves (he likes to try things right away), and undo with a revert commit, not a force push.
 
@@ -125,12 +157,41 @@ Pure / low-coupling core (extracted from the two big files, imported back):
   (`class_permutation_options_by_type`, per straight/triplet grid) and come back when it is chosen again, until a
   different groove or a template is loaded.
 - `viewHtml.js` — pure HTML string builders (staff container, permutation-options menu, the note/row-label context menus that `main.js` fills into `#noteMenusSlot`).
-- `hamburgerMenu.js` — the top-bar hamburger menu and its dialogs (Groove Setup, Auto Speed Up): open/close,
+- `hamburgerMenu.js` — the top-bar hamburger menu and its dialogs (Groove Info, ids `grooveSetup*`, whose subdivision
+  row hides while the sidebar shows; Auto Speed Up): open/close,
   staged Done/Cancel, and mirroring GrooveWriter state into the dropdowns. Markup lives in `index.html`,
   styling in `css/nav.css`. On computers its cascading items also open their submenus when the pointer rests on them
   for 150ms (`addSubmenuHover`). Its Templates submenu (edit mode) calls `GrooveWriter.startBlankGroove(n)`: a blank
   groove of 1 / 2 / 4 / 8 / 12 / 16 measures keeping the time signature and subdivision (permutation mode off; the old
   groove's title and comment cleared, the author kept; undoable).
+- `bookPage.js` — the **Book page** builder (Mike's design, option A; in progress, built in steps): a hidden
+  keyboard shortcut, **Shift+B** (Mike's choice, so students never meet it; not in the menu or the help), opens `#bookPageModal` (page title, subtitle, 4, 6 or 8 staffs, one exercise each, and 1 or 2 bars a
+  line, where a new exercise starts; 6 staffs and 1 bar unless chosen, Mike's defaults, and a new page in a book starts with the page before's; Start new page / Continue page), and `#bookBar` over the sheet music picks the exercise on screen (`.bookChip`, the current
+  one blue). Switching saves the exercise being left (its whole editor link, `location.search`) and loads the one
+  picked, or starts it blank (`startBlankGroove(page.bars)`, keeping the time signature and subdivision, so the page shares
+  them); the exercise number box gets its number. The page lives in `localStorage` (`gsBookPage`), so a reload keeps
+  it; Done hides the strip and keeps the page. **Page preview** (`#bookBarPreview`, step 2) shows the whole page
+  (`#bookPreview`, a letter-size `.bookSheet`; Esc or Back closes it; a tap on a line edits that exercise), each
+  exercise drawn by `createABCFromGrooveData(groove, 600, 2)`: its own title / comment / number left out, two
+  measures a line (the optional `measuresPerLine`; the embed player leaves it out), all at one width so the notes
+  are one size; unwritten ones show "Not written yet". Step 3, in the preview: **Print / PDF** prints the page drawn again as one letter-size
+  SVG (2550 x 3300, `pageSVG`, from the preview's own layout; unwritten exercises left out) from a hidden frame with
+  `@page {size: letter; margin: 0}`; **Download picture** saves that SVG as a PNG (Pablo); **Copy page link** copies
+  `?Book=` + `encodeBookPage(page)` (base64url of the page's JSON: title, subtitle, staffs, bars, every exercise's
+  link), which opens the whole page on any computer (read from `OPENING_SEARCH`, the address as it was before the
+  editor rewrote it; it is added to the book, see Books below).
+  The page's layout (Mike's picks from a sample PDF): US Letter, the title bold at the top left over the
+  subtitle in grey, both starting where the exercise numbers do (Mike; `placeNumbers` measures it), the staffs spread evenly down the page, every line one width whether 1 or 2 bars (halfway
+  between the two: 1-bar lines a little looser, 2-bar a little tighter, the notes one size), centred, each with its
+  number circled at its left, sized as on screen (the circle a little taller than the staff) and centred on it. Mike's logo mark (the dotted "M" from MikesLessons.com's icon, redrawn as 11 dots, `markSVG`) sits in black, centred, 0.45in from the bottom (`.bookMark`; in the preview, print and picture). He may send a high-res PNG of it to check the dots against. A QR code of the page link (mocked up top or bottom right, with the link squeezed by deflate to fit) was left out: Mike found it made the page busy. **Books** (Mike's pick, option B): the pages are kept together as a book (`gsBook` in `localStorage`:
+  its title, its pages in order, the one being worked on; a page saved before books, `gsBookPage`, becomes a book of one
+  page). The dialog has a Book title; **Start new page** adds a page at the end. Beside the preview, `#bookPages`
+  shows every page small (`pagePictures`: each page laid out on the sheet in turn and drawn by `pageSVG`, kept until it
+  changes), the current one outlined with up / down / Delete; a tap opens another page; **+ New page**; **Save book
+  file** (`<title>.gsbook`, JSON: `encodeBookFile`), **Open book file** and **Copy book link** (`?BookAll=`, the book
+  file's text squeezed by deflate-raw, `squeeze` / `unsqueeze`; a snapshot of the book when copied). **Export book
+  PDF** prints every page, in order, as one print (one letter page each). A page link (`?Book=`) adds its page to the
+  book (or opens it, if the book has it); a book file or link replaces the book (asking first if it differs). Each page's number in the book sits level with the logo on the outside corner (Mike's pick, option C; `PAGE_NUMBER_SIDE`, `.bookPageNum`): odd pages at the right, ending where the staffs end; even pages at the left, centred under the exercise numbers' circles (Mike; `placeNumbers` measures both). Moving a page renumbers it. `tests/bookPage.test.js`, `ui.spec.js` ("Book page").
 - `sidebarNav.js` — the time signature + subdivision sidebar (`#divisionSidebar`, edit mode; hidden at 900px wide or 500px tall and below;
   slim, 96px, each choice its fraction over a small label, so the notation gets the room; all CSS in `modern.css`):
   1/8, 1/8 triplets, 1/16 and 1/16 triplets are the big tiles; the rest (quints, septs,
@@ -138,7 +199,7 @@ Pure / low-coupling core (extracted from the two big files, imported back):
   the **More** button (`#sideMore`, open state remembered in `localStorage` `gsSideMoreOpen`), and the selected one
   always shows even while it is closed. Its buttons call `changeDivision`; it keeps no state, mirroring the `buttonSelected` / `disabled` classes
   groove_writer.js keeps on the `<option id="subdivision_*">` elements and `#timeSigLabel`. Its time
-  signature tile opens Groove Setup (wired in `hamburgerMenu.js`).
+  signature tile opens Groove Info (wired in `hamburgerMenu.js`).
 - `countScreen.js` — the full-screen count (the expand button after the metronome Options, `#countScreenButton`;
   `initCountScreen` in main.js after `runsOnPageLoad`): the beat being played as one giant Roboto Mono number, a dot
   per beat (beat 1's green), a 1/4 · 1/8 · 1/16 click switch at the top (`setMetronomeFrequency`), TAP (amber,
@@ -153,15 +214,15 @@ Pure / low-coupling core (extracted from the two big files, imported back):
   (`(hover: hover) and (pointer: fine)`) hovering an empty note gives it the class `previewNote` (a faint fill,
   CSS only: the grid is read from the parts' inline colours, so a preview is never a note), and resting 700ms
   shows a tip (`#gridTip`, "Click to add · Right-click: ...") until the user has right-clicked a note once
-  (`localStorage` `gsKnowsNoteMenu`); a "?" in the grid card's corner (`#gridHelpButton`) opens a short legend
+  (`localStorage` `gsKnowsNoteMenu`); a "?" in the grid card's corner (`#gridHelpButton`; not on phones held sideways, Mike's choice) opens a short legend
   (`#gridHelp`, mouse or touch wording; centred on short screens). Styling in `modern.css` ("Note grid help").
 - `playerAlign.js` — lines the player bar up with the top bar (`initPlayerAlign` in main.js, after the player is
   built; computers, with the sidebar showing): BPM and SWING start under the CLICK group's OFF button and the sliders
   run to the hamburger menu button's right edge (the cards' right edge too). Measured on load, font load, resize and
   top-bar size changes, so fonts can't throw it off.
   The play button lines up with the cards' left edge (`modern.css`, the player's 24px padding).
-- `drumKit.js` — drum kit switching (Standard / Jazz / Rock / Pad: Mike's practice pad in place of the snare, the
-  Standard kit's other sounds, for sticking and rudiments; with the Pad kit `<html>` has
+- `drumKit.js` — drum kit switching (Pop / Jazz / Rock / Pad; Pop is shown for the standard kit, whose id, files and
+  links still say `standard`. Pad: Mike's practice pad in place of the snare, the standard kit's other sounds, for sticking and rudiments; with the Pad kit `<html>` has
   the class `padKit`, and the snare row and its menus say "Pad": `relabelSnareForKit`; the pad has every snare sound, Cross Stick included): `setDrumKit` loads `soundfont/kits/<kit>-ogg|mp3.js`
   on first use and swaps the sounds in place (the `reloadInstrument` patch below); `applyDrumKit` runs once
   MIDI.js is ready. The kit is `grooveData.drumKit`, in links as `&Kit=jazz|rock|pad` (left out for standard; an old `&Kit=pad2`, from when the pad had two sides, plays the Pad kit).
@@ -241,7 +302,7 @@ Entry/support: `main.js` (index.html bootstrap, wires `window.myGrooveWriter` et
   Embeds load theme + player (via `groove_display.js`). `tests/theme.test.js` fails on an unused stylesheet.
   Popup menus opened from the hamburger menu / metronome Options carry the class `navMenu`.
   Dialogs are `.navModal` (open while they have the class `open`; `hamburgerMenu.js` closes them on Done / Cancel /
-  backdrop): Groove Setup, Auto Speed Up, Share Your Groove (`#fullURLPopup`) and the message box (`#messageModal`).
+  backdrop): Groove Info, Auto Speed Up, Share Your Groove (`#fullURLPopup`) and the message box (`#messageModal`).
   Show a notice with `showMessage(title, text)` in groove_writer.js, not `alert()` (it falls back to `alert()` on a
   page without the box, as in the unit-test fixtures).
 - **Colours live in `css/theme.css` only.** Our stylesheets contain no colour values: they use the
@@ -257,14 +318,16 @@ Entry/support: `main.js` (index.html bootstrap, wires `window.myGrooveWriter` et
   (`class_note_memory` in groove_writer.js: the notes at 840 places per quarter note, which every division divides).
   So 16ths -> 8th triplets shows the beats, and back to 16ths brings the whole 16th groove back, with any edits
   made meanwhile. Undo/redo keep each step's memory (`class_note_memory_by_url`); adding/removing measures carries
-  it along; loading a groove, Clear all and Templates drop it; it is not saved in links. The bare editor (a link with
-  no notes in 4/4, 1/16 notes, one measure; also the g logo) opens on a **starter groove** (accented 8th hats, snare
-  on 2 and 4, kick on 1 and 3; other links without notes open blank: `withBlankGrooveIfNoNotes`). Until a note
-  changes, another subdivision opens blank and 1/16 notes bring the starter back (`starterGrooveIsUntouched`,
-  `class_starter_groove_state`); after any change (Clear all and Templates count) notes carry over as above. The odd tuplets share
+  it along; a new time signature (`applyTimeSignature`) keeps each measure's notes in place, reading them before
+  the signature changes (`noteMemoryInTimeSignature`): a shorter measure loses those past its end, a longer one
+  gains empty space (Mike's report: notes used to stretch or slide across the bar lines); loading a groove, Clear all and Templates drop it; it is not saved in links. The bare editor (a link with
+  no notes in 4/4, 1/16 notes, one measure; also the g logo) opens on a **starter groove**
+  (accented 8th hats, snare on 2 and 4, kick on 1 and 3; other links without notes open blank:
+  `withBlankGrooveIfNoNotes`). The starter groove carries across subdivisions like any written groove (Mike's
+  choice; it used to open other subdivisions blank until a note changed). The odd tuplets share
   one ABC writer (`snare_HH_kick_ABC_for_odd_tuplets`: one `(5:4:5` / `(7:4:7` per beat; `%%tuplets 1 0 2` hides
   the brackets on the stickings voice), MIDI steps rounded per beat from the running total (26/25 and 18/19,
-  exactly 128 per beat), counts "1 e & a ga" / "1 & a 1 & a ga", one measure per line from 28 notes, and no
+  exactly 128 per beat), counts "1 e & a ga" / "1 & a 1 & a ga", and no
   swing, permutations or offset metronome click.
 - **MIDI times are whole ticks** (128 per quarter note). jsmidgen drops the fraction of every delay it
   writes, so never feed it a fractional step: `midiFile.js` gives triplet places (128/12 = 10.666 ticks),
@@ -289,8 +352,77 @@ Entry/support: `main.js` (index.html bootstrap, wires `window.myGrooveWriter` et
   land up to ~20ms late. `GrooveUtils.midiFilePasses` (from `noteMidiFileBuilt`, picked up by `loadMIDIFromURL`)
   folds the player's percent-complete back to one pass for the highlights, and counts repeats per pass.
   `tests/groove_utils/metronome-gap-click.test.js` decodes the MIDI to check it. Not saved in links.
+- **A click on a note** adds a normal stroke on every row, the snare included (`onState` in `INSTRUMENTS`,
+  groove_writer.js; Mike's choice, the snare used to start as an accent); accents and the other strokes are in the
+  note's menu. A computer's double click on a snare note makes it an accent (Mike's choice: one click normal, another
+  off, a double click accent; `handledAsDoubleTap` takes the first click back, by `pointerType`, so a mouse on a touch
+  laptop counts; other rows' double clicks stay two clicks; touch devices' double tap still opens the menu). The
+  starter groove's snares on 2 and 4 are still accents.
+- **Muted rows** (a row label's Mute, per measure: `muteInstrument`, whose `unmute*Button` shows while its inline
+  style is `display: inline-block`) end with a quiet grey speaker-off icon (`MUTE_ICON` in `viewHtml.js`, an inline SVG
+  in the text colour; click to unmute), and the muted row's notes fade to 28% (`modern.css`, "Muted rows", by the class `rowMuted` that `muteInstrument` puts on the row's container).
+  Mike's pick over the old red "no" sign. The Tom1 / Tom4 / Snare / Kick buttons are left unclosed in the markup, so the
+  row's `end_note_space` sits inside them, as it always has: keep that, or the rows' widths change.
+- **The title block** (sheet music, print and downloads; Mike's design): a bold title at the left with the author at
+  the right of its line, in grey, and the comment under the title in grey (sizes 24 and 15: the golden ratio), in the
+  device's own font (`system-ui`). abc2svg lays it out from `%%titleformat` (`get_top_ABC_BoilerPlate` in `abcNotation.js`); its font names go into
+  the SVG's CSS as they are, so they carry the grey (`;fill:`) and the comment's size (`;font-size:`, its line spaced
+  by the title's size). abc2svg can't measure text, so widths are guessed from the letters: when the title and the
+  author won't share a line, the author goes on the comment's line; a title wider than the music shrinks to fit, the
+  author and the comment with it.
+- **Two measures on a line** in the editor, in every subdivision (Mike's choice: 32nds, septuplets and Mixed
+  Division used to get a line per measure; groove_writer.js lays out its own lines), with `%%maxshrink 1` so busy
+  lines squeeze their notes rather than wrap (a line that already fits looks the same). Septuplets on the smallest
+  phones, or a line with a note on every 1/48, can still wrap. The embed player keeps one measure per line
+  (`create_ABC_from_snare_HH_kick_arrays`, given whole 32-place measures); changing it would re-flow every
+  embedded groove on Mike's lesson pages.
+- **Even beams** (Mike's rule): every beam on a line of music sits at the height of its tallest one. abc2svg places
+  each beat's beam by that beat's highest note, so `evenBeamHeights` (abcNotation.js, called by
+  `GrooveUtils.renderABCtoSVG`: screen, print, downloads and the embed player) raises the lower beam groups, grows
+  their stems to meet them and moves the marks over them (accents, tuplet numbers, which sit in a translated `<g>`).
+  Each line of music lines up on its own tallest beam. `tests/groove_utils/even-beams.test.js`.
+- **The exercise number** (Groove Info's Exercise number box, `#tuneExercise`: digits, up to three,
+  `cleanExerciseNumber` in `grooveData.js`; `grooveData.exerciseNumber`; links `&Exercise=3`, left out when empty):
+  white on a solid black circle under the comment (a pill for three digits; Mike's pick). abc2svg writes it as the A:
+  field on a row of its own (`%%titleformat ..., A-1`, spaced by `%%infofont`, whose CSS carries `--gs-exercise`), and
+  `drawExerciseNumber` (abcNotation.js, called by `GrooveUtils.renderABCtoSVG`, so screen, print, downloads and the
+  embed player all have it) swaps that text for the circle. Templates clear it, with the title and comment.
+- **Auto Speed Up (editor):** the tempo climbs by the amount over the interval to a goal (start + amount) and holds
+  it (Mike: 80 to 90 over 2 minutes stays at 90); "Keep increasing after reaching the goal" (unticked by default)
+  climbs on, up to 300. The goal survives a pause or a replay; a tempo change by hand, new settings or turning it
+  on again (`restartAutoSpeedUp`) start a new climb (`metronomeAutoSpeedUpTempoUpdate` in groove_writer.js). The
+  embed player's Auto Speed Up still only keeps increasing.
+- **The top bar's buttons:** in place of the word CLICK, a metronome icon (`#metronomeLabel`, an old-school pyramid
+  metronome drawn for GrooveScribe as an inline SVG, Mike's pick; not on phones, where the sidebar hides: Mike's choice), as tall as the
+  click buttons (38px). It is a button (`GrooveWriter.metronomeIconClick`): with no click a tap turns on the 1/4
+  click, with any click a tap turns it off; it is lit (blue, `.clickOn`) while there is a click. There is no OFF button (Mike's choice): 1/4, 1/8 and 1/16 turn the click on, and a tap
+  on the lit one turns it off (`GrooveWriter.metronomeButtonClick`); with no click none is lit. They sit in one pill
+  (`#clickPill`, Mike's design: a dark track, the chosen one blue, a thin line between two unchosen ones; its buttons
+  lose 3px of padding above and below, so it is as tall as the round buttons). They share one slim
+  width ("1/16", 1.8em, plus 12px a side); the drum kits (Pop, Jazz, Rock, Pad; Standard was renamed Pop) share
+  theirs ("Rock", 2.6em, plus 16px a side), in a matching pill (`#kitPill`, Mike's pick), the playing kit blue. On phones held sideways (500px tall or less, from 640px
+  wide) the kit pill is back on the top line right after the gear, at the click pill's phone size and without its
+  label (Mike's pick); held upright it stays hidden (the kit is in the menu). The click options button is a round gear (Mike's pick over the word
+  Options: an inline SVG drawn with the metronome icon's thin lines, `.gearIcon`; class `Round`, shared with the
+  full-screen button, which comes before it), lit blue, ring and all, while any of its options is on (`.selected`). Every button there, the round ones included,
+  is one height (line-height 1.2; the outlines are inset shadows, not borders). On computers (sidebar showing)
+  `playerAlign.js` lines the two bars up (Mike's design): the metronome icon ends where the time's digits (0:00)
+  end, the gear stays where the row puts it, and the pill and the full-screen button sit evenly between them
+  (three equal gaps, Mike's design; `evenOutClickRow`); BPM and SWING start 16px after the time's box.
+- **The look, app-wide (Mike's design pass):** blue (`--ml-accent`) marks what is on everywhere: check marks in the
+  menus, the Auto Speed Up sliders and summary, the permutation tick boxes (green is only for go: play and add
+  measure). Icons are thin outline SVGs (stroke 1.3 to 1.6, `currentColor`) in outline circles where they are round
+  buttons: the metronome, the gear, a measure's remove button (`CLOSE_ICON`, viewHtml.js), the count screen's close
+  and the clear buttons in Groove Info; the embed player has the same metronome and gear (equal heights). The bottom
+  row's icons are thin outlines too, except Toms, which keeps its three dots (Mike's choice). Row label menus read in
+  sentence case without the row's name or a "cancel" (`NOTE_LABEL_MENUS`). The Stickings row's menu also fills a measure
+  with Doubles (RRLL) or Paradiddles (RLRR LRLL), repeating from the measure's start (`STICKING_PATTERNS`, Mike's request;
+  the menu says only "Doubles" and "Paradiddles": drummers know them). The help and About pages (`info.css`)
+  use the app's near-black, cards, Montserrat and blue.
 - **The bottom action row** (`#bottomActionRow`, under the note grid) is evenly spaced: Toms, Stickings, Download,
-  Print, Share, then a dimmer Clear all (`.bottomActionDanger`), last, so it is hard to hit by accident.
+  Print, Share, then a dimmer Clear all (`.bottomActionDanger`), last, so it is hard to hit by accident. Clear all
+  (`clearAllNotes`) clears everything the sheet music shows: the notes, and the title, author, comment and exercise
+  number (Mike's choice; Templates keeps the author); Undo brings them back.
 - **Measures that don't fit side by side wrap** one under another in the note grid (`#musicalInput` is
   `white-space: normal`; each `.staff-container` is nowrap). Every measure reserves the add-measure button's width
   (`modern.css`, `.staff-container:not(:has(#addMeasureButton))::after`), so wrapped measures line up note for note,
@@ -303,9 +435,15 @@ Entry/support: `main.js` (index.html bootstrap, wires `window.myGrooveWriter` et
   between sections are tighter. Across, a 1/16-note measure and its add-measure button fit from ~830px wide
   (no sideways scrolling): an 80px label column, notes 3px closer (`.bg-highlight` 32px to match), 12px gaps
   between beats, and smaller remove / add measure buttons; the rows and the add button sit in the middle of the
-  grey card (13px above and below, equal sides). Smaller phones held sideways (under 820px wide, 500px tall or
-  less) scale `#measureContainer` with CSS `zoom` in steps (0.95 ... 0.75) so the measure still fits, centred.
-  The practice counter (`#totalPlayTime`) is hidden. Phones held sideways (500px tall or less) also get slimmer
+  grey card (13px above and below, equal sides). Smaller phones held sideways (850px wide or less, 500px tall or
+  less) scale `#measureContainer` with CSS `zoom` in steps (0.95 ... 0.6, sized for a measure with its remove button;
+  set by trying every width, since the measure is relatively wider at the smaller steps) so
+  the measure and the whole add-measure button still fit, centred. Tablets and small windows with the sidebar
+  showing (901px to 1095px wide) scale it the same way (0.9, 0.8, 0.75), so the add-measure button and the "?" stay
+  on screen.
+  The practice counter (`#totalPlayTime`) is hidden. Phones held sideways (500px tall or less) also get tighter gaps
+  between the player bar, the sheet music card and the grid (so one measure's notation and whole grid fit one
+  screen, iPhone SE included), and slimmer
   bars: a 48px top bar and a 44px player bar with BPM and Swing on one row (content from 92px, not 116px).
   `ui.spec.js` ("phones", "phones held sideways") checks it.
 - **Link previews** (`index.html` head): Open Graph / Twitter tags point at `images/GrooveScribe_share.png`

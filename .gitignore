@@ -24,3 +24,6 @@ www/
 /android/
 /ios/
 .gradle/
+
+# the website, assembled by `npm run build` (scripts/build-www.mjs)
+dist/

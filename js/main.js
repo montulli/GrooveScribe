@@ -12,6 +12,7 @@ import { GrooveUtils } from './groove_utils.js';
 import { grooves } from './grooves.js';
 import { buildNoteMenusHTML } from './viewHtml.js';
 import { initHamburgerMenu } from './hamburgerMenu.js';
+import { initBookPage } from './bookPage.js';
 import { initScreenOrientation } from './screenOrientation.js';
 import { initSidebarNav } from './sidebarNav.js';
 import { initEmbedFrame } from './embedFrame.js';
@@ -119,6 +120,7 @@ window.gsBottomRow = {
 window.addEventListener('load', function () {
   myGrooveWriter.runsOnPageLoad();
   initCountScreen(myGrooveWriter); // after the player is built
+  initBookPage(myGrooveWriter); // the Book page strip, if a page is in progress
   initGridHelp(myGrooveWriter);
   initPlayerAlign(); // after the player is built
 });

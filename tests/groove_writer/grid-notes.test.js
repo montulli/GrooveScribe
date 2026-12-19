@@ -119,13 +119,41 @@ describe('GrooveWriter clickable grid: noteLeftClick', () => {
     expect(gw.grooveDataFromClickableUI().hh_array[0]).toBe(false);
   });
 
-  it('toggles a snare note on -- note: left-click turns snare on as an ACCENT, not "normal"', () => {
-    // is_snare_on(id) ? "off" : "accent" -- confirmed by reading noteLeftClick's
-    // switch statement; unlike hh/kick/tom (which turn on as "normal").
+  it('toggles a snare note on as a normal stroke, like every other drum (Mike: not an accent)', () => {
     gw.noteLeftClick(ev, 'snare', 1);
-    expect(gw.grooveDataFromClickableUI().snare_array[1]).toBe('!accent!c'); // constant_ABC_SN_Accent
+    expect(gw.grooveDataFromClickableUI().snare_array[1]).toBe('c'); // constant_ABC_SN_Normal
     gw.noteLeftClick(ev, 'snare', 1);
     expect(gw.grooveDataFromClickableUI().snare_array[1]).toBe(false);
+  });
+
+  it('makes a snare note an accent on a double click (Mike: one click normal, another off, a double click accent)', () => {
+    const cell = document.getElementById('snare1');
+    const click = {
+      target: cell,
+      currentTarget: cell,
+      pointerType: 'mouse',
+      preventDefault() {},
+      stopPropagation() {},
+    };
+    gw.noteLeftClick(click, 'snare', 1);
+    gw.noteLeftClick(click, 'snare', 1); // quickly, on the same note
+    expect(gw.grooveDataFromClickableUI().snare_array[1]).toBe('!accent!c'); // constant_ABC_SN_Accent
+    gw.noteLeftClick(click, 'snare', 1);
+    expect(gw.grooveDataFromClickableUI().snare_array[1]).toBe(false); // a later single click turns it off
+  });
+
+  it('keeps a double click on the hi-hat as two plain clicks (on, then off)', () => {
+    const cell = document.getElementById('hi-hat0');
+    const click = {
+      target: cell,
+      currentTarget: cell,
+      pointerType: 'mouse',
+      preventDefault() {},
+      stopPropagation() {},
+    };
+    gw.noteLeftClick(click, 'hh', 0);
+    gw.noteLeftClick(click, 'hh', 0);
+    expect(gw.grooveDataFromClickableUI().hh_array[0]).toBe(false);
   });
 
   it('toggles a kick note on (normal) then back off', () => {
@@ -221,11 +249,11 @@ describe('GrooveWriter clickable grid: noteOnMouseEnter', () => {
     expect(gw.grooveDataFromClickableUI().hh_array[5]).toBe(false);
   });
 
-  it('also drives snare (as accent) and kick (as normal)', () => {
+  it('also drives snare and kick (as normal)', () => {
     gw.noteOnMouseEnter({ ctrlKey: true, altKey: false }, 'snare', 7);
     gw.noteOnMouseEnter({ ctrlKey: true, altKey: false }, 'kick', 8);
     const gd = gw.grooveDataFromClickableUI();
-    expect(gd.snare_array[7]).toBe('!accent!c');
+    expect(gd.snare_array[7]).toBe('c');
     expect(gd.kick_array[8]).toBe('F');
   });
 

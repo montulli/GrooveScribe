@@ -79,21 +79,27 @@
 				<span id="logoTextUpperLeft"><img src="images/GScribe_Logo_word_stack_aligned.svg" alt="Groove Scribe"></span>
 				<span id="upperLeft">
 					<span id="metronomeContainer">
-						<span id="metronomeLabel">CLICK:</span>
-						<span class="metronomeButton" id="metronomeOff" onclick="myGrooveWriter.setMetronomeFrequency(0);">OFF</span>
-						<span class="metronomeButton" id="metronome4ths" onclick="myGrooveWriter.setMetronomeFrequency(4);" title="A click on every 1/4 note">1/4</span>
-						<span class="metronomeButton" id="metronome8ths" onclick="myGrooveWriter.setMetronomeFrequency(8);" title="A click on every 1/8 note">1/8</span>
-						<span class="metronomeButton" id="metronome16ths" onclick="myGrooveWriter.setMetronomeFrequency(16);" title="A click on every 1/16 note">1/16</span>
-						<span class="metronomeButton Options grooveDB_hidden" id="metronomeOptionsAnchor" onclick="myGrooveWriter.metronomeOptionsAnchorClick(event);">Options</span>
-						<span class="metronomeButton Options CountScreen grooveDB_hidden" id="countScreenButton" role="button" title="Full-screen count" aria-label="Full-screen count" onclick="myGrooveWriter.openCountScreen();"><i class="fa fa-expand"></i></span>
+						<!-- the metronome (click): an old-school pyramid metronome, drawn for GrooveScribe (Mike's pick) -->
+						<span id="metronomeLabel" role="button" tabindex="0" aria-pressed="false" aria-label="Click on or off" title="Tap for a 1/4-note click; tap again to stop the click" onclick="myGrooveWriter.metronomeIconClick();" onkeydown="if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); event.stopPropagation(); myGrooveWriter.metronomeIconClick(); }"><svg class="metronomeIcon" viewBox="4 2 16 20" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 3h5L19 21H5z"/><path d="M6.4 17.5h11.2"/><path d="M12 17.5 13.8 8.2" stroke-linecap="round"/><circle cx="13.35" cy="10.5" r="1.15" fill="currentColor" stroke="none"/></svg></span>
+						<!-- the click choices, one pill (Mike's design): the chosen one blue -->
+						<span id="clickPill" role="group" aria-label="Click">
+							<span class="metronomeButton" id="metronome4ths" onclick="myGrooveWriter.metronomeButtonClick(4);" title="A click on every 1/4 note (tap again for no click)">1/4</span>
+							<span class="metronomeButton" id="metronome8ths" onclick="myGrooveWriter.metronomeButtonClick(8);" title="A click on every 1/8 note (tap again for no click)">1/8</span>
+							<span class="metronomeButton" id="metronome16ths" onclick="myGrooveWriter.metronomeButtonClick(16);" title="A click on every 1/16 note (tap again for no click)">1/16</span>
+						</span>
+						<span class="metronomeButton Options Round CountScreen grooveDB_hidden" id="countScreenButton" role="button" title="Full-screen count" aria-label="Full-screen count" onclick="myGrooveWriter.openCountScreen();"><i class="fa fa-expand"></i></span>
+						<span class="metronomeButton Options Round grooveDB_hidden" id="metronomeOptionsAnchor" role="button" title="Click options" aria-label="Click options" onclick="myGrooveWriter.metronomeOptionsAnchorClick(event);"><svg class="gearIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M10.61 5.14 L10.81 2.88 L13.19 2.88 L13.39 5.14 L15.87 6.17 L17.61 4.71 L19.29 6.39 L17.83 8.13 L18.86 10.61 L21.12 10.81 L21.12 13.19 L18.86 13.39 L17.83 15.87 L19.29 17.61 L17.61 19.29 L15.87 17.83 L13.39 18.86 L13.19 21.12 L10.81 21.12 L10.61 18.86 L8.13 17.83 L6.39 19.29 L4.71 17.61 L6.17 15.87 L5.14 13.39 L2.88 13.19 L2.88 10.81 L5.14 10.61 L6.17 8.13 L4.71 6.39 L6.39 4.71 L8.13 6.17 Z"/><circle cx="12" cy="12" r="3"/></svg></span>
 					</span>
 					<!-- drum kit (js/drumKit.js via myGrooveWriter.setDrumKit; also in the Display menu for narrow screens) -->
 					<span id="drumKitContainer">
 						<span id="drumKitLabel">Drum kit:</span>
-						<span class="drumKitButton buttonSelected" id="drumKit_standard" role="button" onclick="myGrooveWriter.setDrumKit('standard');">Standard</span>
-						<span class="drumKitButton" id="drumKit_jazz" role="button" onclick="myGrooveWriter.setDrumKit('jazz');">Jazz</span>
-						<span class="drumKitButton" id="drumKit_rock" role="button" onclick="myGrooveWriter.setDrumKit('rock');">Rock</span>
-						<span class="drumKitButton" id="drumKit_pad" role="button" title="A practice pad in place of the snare" onclick="myGrooveWriter.setDrumKit('pad');">Pad</span>
+						<!-- the kits, one pill like the click choices (Mike's design) -->
+						<span id="kitPill" role="group" aria-label="Drum kit">
+							<span class="drumKitButton buttonSelected" id="drumKit_standard" role="button" onclick="myGrooveWriter.setDrumKit('standard');">Pop</span>
+							<span class="drumKitButton" id="drumKit_jazz" role="button" onclick="myGrooveWriter.setDrumKit('jazz');">Jazz</span>
+							<span class="drumKitButton" id="drumKit_rock" role="button" onclick="myGrooveWriter.setDrumKit('rock');">Rock</span>
+							<span class="drumKitButton" id="drumKit_pad" role="button" title="A practice pad in place of the snare" onclick="myGrooveWriter.setDrumKit('pad');">Pad</span>
+						</span>
 					</span>
 				</span>
 				<span id="upperRight">
@@ -101,10 +107,10 @@
 				</span>
 			</div>
 			<!-- Time signature + subdivision sidebar (wide screens; css/modern.css hides it below 900px, where
-			     the hamburger's Groove setup covers the same choices). js/sidebarNav.js wires it: the
+			     the hamburger's Groove info covers the same choices). js/sidebarNav.js wires it: the
 			     subdivision buttons call changeDivision and mirror the selected / disabled state that
 			     groove_writer.js keeps on the <option id="subdivision_*"> elements; the time signature tile
-			     shows #timeSigLabel and opens Groove Setup (js/hamburgerMenu.js). Edit mode only. -->
+			     shows #timeSigLabel and opens Groove Info (js/hamburgerMenu.js). Edit mode only. -->
 			<nav id="divisionSidebar" class="edit-block" aria-label="Time signature and subdivision">
 				<button type="button" id="sideTimeSig" title="Change the time signature"><span id="sideTimeSigValue" class="sideFraction"><sup>4</sup>/<sub>4</sub></span><span class="sideLabel">Time</span></button>
 				<button type="button" class="sideDivision sidePrimary" id="sideDivision8" data-division="8" title="1/8 notes"><span class="sideFraction">1/8</span><span class="sideLabel">Notes</span></button>
@@ -123,7 +129,7 @@
 			<div id="hamburgerMenu">
 				<!-- View mode / Edit mode: filled in by js/main.js (not in GrooveDB authoring) -->
 				<span id="viewEditSwitchSlot"></span>
-				<span class="menuItem" id="grooveSetupItem"><span class="menuIcon"><i class="fa fa-sliders"></i></span><span class="menuLabel">Groove setup</span><span class="menuValue"><span id="timeSigLabel"><sup>4</sup>/<sub>4</sub></span></span></span>
+				<span class="menuItem" id="grooveSetupItem"><span class="menuIcon"><i class="fa fa-sliders"></i></span><span class="menuLabel">Groove info</span><span class="menuValue"><span id="timeSigLabel"><sup>4</sup>/<sub>4</sub></span></span></span>
 				<span class="menuItem menuCascade edit-block" id="templatesAnchor" onclick="myGrooveWriter.menuGroupClick('templatesContextMenu', 'templatesAnchor');"><span class="menuIcon"><i class="fa fa-clone"></i></span><span class="menuLabel">Templates</span></span>
 				<span class="menuItem menuCascade edit-block" id="editAnchor" onclick="myGrooveWriter.menuGroupClick('editContextMenu', 'editAnchor');"><span class="menuIcon"><i class="fa fa-pencil"></i></span><span class="menuLabel">Edit</span></span>
 				<span class="menuItem menuCascade" id="displayAnchor" onclick="myGrooveWriter.menuGroupClick('displayContextMenu', 'displayAnchor');"><span class="menuIcon"><i class="fa fa-eye"></i></span><span class="menuLabel">Display</span></span>
@@ -145,6 +151,14 @@
 
 			<div class="Printable">
 				<!-- rendering area -->
+				<!-- the Book page strip (js/bookPage.js): which exercise of the page is on screen -->
+				<div id="bookBar" class="bookBar" hidden>
+					<span class="bookBarLabel">Book page</span>
+					<span id="bookBarTitle" class="bookBarTitle"></span>
+					<span id="bookChips" class="bookChips" role="group" aria-label="Exercise"></span>
+					<button type="button" id="bookBarPreview" class="bookBarButton">Page preview</button>
+					<button type="button" id="bookBarDone" class="bookBarButton bookBarDone">Done</button>
+				</div>
 				<div id="sheetMusicDiv" class="fullWidthEle">
 					<div id="svgTarget" class="svgTarget">
 						<!-- space for the SVG sheet music to display -->
@@ -162,17 +176,17 @@
 					<div id="measureContainer"></div>
 				</div>
 
-				<!-- Bottom action row: shortcuts to actions that also live in the hamburger menu (Edit, Display,
+				<!-- Bottom action row (thin outline icons, like the metronome and gear; Toms keeps its three dots): shortcuts to actions that also live in the hamburger menu (Edit, Display,
 				     Share & Export). Same handlers; the ids are new because the menu items own the old ones.
 				     Toms / Stickings show as "on" from the menu items' ClickToHide state (css/modern.css). -->
 				<div id="bottomActionRow" class="fullWidthEle">
 					<button type="button" class="bottomAction edit-block" id="bottomToms" onclick="myGrooveWriter.showHideToms(false, false);"><span class="bottomTomsIcon"><i class="fa fa-circle"></i><i class="fa fa-circle-o"></i><i class="fa fa-circle-o"></i></span><span>Toms</span></button>
-					<button type="button" class="bottomAction grooveDB_hidden" id="bottomStickings" onclick="myGrooveWriter.stickingsShowHideToggle();"><i class="fa fa-expand"></i><span>Stickings</span></button>
-					<button type="button" class="bottomAction grooveDB_hidden" id="bottomDownload" onclick="gsBottomRow.openDownloadMenu(event);"><i class="fa fa-download"></i><span>Download</span></button>
-					<button type="button" class="bottomAction grooveDB_hidden" id="bottomPrint" onclick="myGrooveWriter.printMusic();"><i class="fa fa-print"></i><span>Print</span></button>
-					<button type="button" class="bottomAction grooveDB_hidden" id="bottomShare" onclick="myGrooveWriter.show_FullURLPopup();"><i class="fa fa-share"></i><span>Share</span></button>
+					<button type="button" class="bottomAction grooveDB_hidden" id="bottomStickings" onclick="myGrooveWriter.stickingsShowHideToggle();"><svg class="bottomIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><text x="12" y="16.5" text-anchor="middle" font-size="11" font-weight="700" fill="currentColor" stroke="none" font-family="Montserrat, sans-serif">RL</text></svg><span>Stickings</span></button>
+					<button type="button" class="bottomAction grooveDB_hidden" id="bottomDownload" onclick="gsBottomRow.openDownloadMenu(event);"><svg class="bottomIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 19.5h14"/></svg><span>Download</span></button>
+					<button type="button" class="bottomAction grooveDB_hidden" id="bottomPrint" onclick="myGrooveWriter.printMusic();"><svg class="bottomIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 9V4h10v5M7 17H5v-7h14v7h-2"/><path d="M7 14h10v6H7z"/></svg><span>Print</span></button>
+					<button type="button" class="bottomAction grooveDB_hidden" id="bottomShare" onclick="myGrooveWriter.show_FullURLPopup();"><svg class="bottomIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4M8 8l4-4 4 4M6 12v8h12v-8"/></svg><span>Share</span></button>
 					<!-- Clear all last, and a little dimmer, so it is hard to hit by accident -->
-					<button type="button" class="bottomAction bottomActionDanger edit-block" id="bottomClearAll" onclick="myGrooveWriter.clearAllNotes();"><i class="fa fa-trash-o"></i><span>Clear all</span></button>
+					<button type="button" class="bottomAction bottomActionDanger edit-block" id="bottomClearAll" onclick="myGrooveWriter.clearAllNotes();"><svg class="bottomIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 7h14M10 7V5h4v2M7 7l1 13h8l1-13"/></svg><span>Clear all</span></button>
 				</div>
 
 
@@ -317,7 +331,7 @@
 		</div>
 		<div class="noteContextMenu">
 			<ul id="drumKitContextMenu" class="list navMenu">
-				<li class="drumKitMenuItem menuChecked" id="drumKitMenu_standard" onclick="myGrooveWriter.setDrumKit('standard');">Standard</li>
+				<li class="drumKitMenuItem menuChecked" id="drumKitMenu_standard" onclick="myGrooveWriter.setDrumKit('standard');">Pop</li>
 				<li class="drumKitMenuItem" id="drumKitMenu_jazz" onclick="myGrooveWriter.setDrumKit('jazz');">Jazz</li>
 				<li class="drumKitMenuItem" id="drumKitMenu_rock" onclick="myGrooveWriter.setDrumKit('rock');">Rock</li>
 				<li class="drumKitMenuItem" id="drumKitMenu_pad" onclick="myGrooveWriter.setDrumKit('pad');">Pad</li>
@@ -343,15 +357,16 @@
 		<!-- The grooves menu is built by js/main.js (was document.write). -->
 		<div id="grooveListWrapper" class="navMenu"></div>
 
-		<!-- "Groove setup" dialog (opened from the hamburger menu), hidden by default: title, author, comment,
-		     time signature and subdivision. Choices are staged and only applied by Done (Cancel discards
+		<!-- "Groove Info" dialog (opened from the hamburger menu; its ids still say grooveSetup), hidden by
+		     default: time signature, subdivision, title, author, comment and exercise number. The subdivision
+		     row hides while the sidebar shows (computers, edit mode: modern.css), which has the same choices. Choices are staged and only applied by Done (Cancel discards
 		     them); .navModalStrict = tapping the backdrop does not close it.
 		     The inputs keep their original ids: groove_writer.js reads them when it builds the ABC. The
 		     <option id="subdivision_*"> ids are driven by groove_writer.js (disabled / buttonSelected classes);
 		     js/hamburgerMenu.js mirrors that state into the dropdowns each time the dialog opens. -->
 		<div id="grooveSetupModal" class="navModal navModalStrict">
 			<div id="grooveSetupModalCard" class="navModalCard">
-				<div id="grooveSetupModalTitle" class="navModalTitle">Groove Setup</div>
+				<div id="grooveSetupModalTitle" class="navModalTitle">Groove Info</div>
 				<div class="navModalRow">
 					<label class="navModalLabel" for="timeSigPopupTimeSigTop">Time Signature</label>
 					<span class="navModalControl">
@@ -379,7 +394,7 @@
 					</select>
 					</span>
 				</div>
-				<div class="navModalRow">
+				<div class="navModalRow" id="grooveInfoSubdivisionRow">
 					<label class="navModalLabel" for="subdivisionSelect">Subdivision</label>
 					<span class="navModalControl">
 					<select id="subdivisionSelect">
@@ -397,19 +412,61 @@
 				<div class="navModalDivider"></div>
 				<div class="navModalRow navModalRowStacked">
 					<label class="navModalLabel" for="tuneTitle">Title</label>
-					<span class="navModalInputWrap"><input class="sheetMusicInputField" id="tuneTitle" type="text"><button type="button" class="navModalClear" aria-label="Clear title"><i class="fa fa-times-circle"></i></button></span>
+					<span class="navModalInputWrap"><input class="sheetMusicInputField" id="tuneTitle" type="text"><button type="button" class="navModalClear" aria-label="Clear title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M7 7 17 17M17 7 7 17"/></svg></button></span>
 				</div>
 				<div class="navModalRow navModalRowStacked">
 					<label class="navModalLabel" for="tuneAuthor">Author</label>
-					<span class="navModalInputWrap"><input class="sheetMusicInputField" id="tuneAuthor" type="text"><button type="button" class="navModalClear" aria-label="Clear author"><i class="fa fa-times-circle"></i></button></span>
+					<span class="navModalInputWrap"><input class="sheetMusicInputField" id="tuneAuthor" type="text"><button type="button" class="navModalClear" aria-label="Clear author"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M7 7 17 17M17 7 7 17"/></svg></button></span>
 				</div>
 				<div class="navModalRow navModalRowStacked">
 					<label class="navModalLabel" for="tuneComments">Comment</label>
-					<span class="navModalInputWrap"><input class="sheetMusicInputField" id="tuneComments" type="text"><button type="button" class="navModalClear" aria-label="Clear comment"><i class="fa fa-times-circle"></i></button></span>
+					<span class="navModalInputWrap"><input class="sheetMusicInputField" id="tuneComments" type="text"><button type="button" class="navModalClear" aria-label="Clear comment"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M7 7 17 17M17 7 7 17"/></svg></button></span>
+				</div>
+				<!-- shown circled under the comment (js/abcNotation.js, drawExerciseNumber) -->
+				<div class="navModalRow navModalRowStacked">
+					<label class="navModalLabel" for="tuneExercise">Exercise number</label>
+					<span class="navModalInputWrap navModalInputShort"><input class="sheetMusicInputField" id="tuneExercise" type="text" inputmode="numeric" maxlength="3" autocomplete="off"><button type="button" class="navModalClear" aria-label="Clear exercise number"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M7 7 17 17M17 7 7 17"/></svg></button></span>
 				</div>
 				<div class="navModalButtons">
 					<button type="button" id="grooveSetupModalCancel" class="navModalCancel">Cancel</button>
 					<button type="button" id="grooveSetupModalDone" class="navModalDone">Done</button>
+				</div>
+			</div>
+		</div>
+
+		<!-- Book page dialog (js/bookPage.js; opened by Shift+B, a hidden shortcut): a new page of numbered exercises, or back to
+		     the one in progress -->
+		<div id="bookPageModal" class="navModal navModalStrict">
+			<div class="navModalCard">
+				<div class="navModalTitle">Book Page</div>
+				<div class="navModalRow navModalRowStacked">
+					<label class="navModalLabel" for="bookTitle">Book title</label>
+					<span class="navModalInputWrap"><input id="bookTitle" type="text" autocomplete="off"></span>
+				</div>
+				<div class="navModalRow navModalRowStacked">
+					<label class="navModalLabel" for="bookPageTitle">Page title</label>
+					<span class="navModalInputWrap"><input id="bookPageTitle" type="text" autocomplete="off"></span>
+				</div>
+				<div class="navModalRow navModalRowStacked">
+					<label class="navModalLabel" for="bookPageSubtitle">Subtitle</label>
+					<span class="navModalInputWrap"><input id="bookPageSubtitle" type="text" autocomplete="off"></span>
+				</div>
+				<div class="navModalRow">
+					<span class="navModalLabel">Staffs on the page</span>
+					<span class="navModalControl bookCount" role="group" aria-label="Staffs on the page">
+						<button type="button" data-count="4">4</button><button type="button" data-count="6">6</button><button type="button" data-count="8">8</button>
+					</span>
+				</div>
+				<div class="navModalRow">
+					<span class="navModalLabel">Bars per line</span>
+					<span class="navModalControl bookCount" role="group" aria-label="Bars per line">
+						<button type="button" data-bars="1">1</button><button type="button" data-bars="2">2</button>
+					</span>
+				</div>
+				<div class="navModalButtons">
+					<button type="button" class="navModalCancel">Cancel</button>
+					<button type="button" id="bookPageStart" class="navModalDone">Start new page</button>
+					<button type="button" id="bookPageContinue" class="navModalDone" hidden>Continue page</button>
 				</div>
 			</div>
 		</div>
@@ -459,8 +516,8 @@
 					<span id="metronomeAutoSpeedupTempoIncreaseIntervalOutput">2</span> min
 				</div>
 				<div class="navModalRow">
-					<label class="navModalLabel" for="metronomeAutoSpeedUpKeepGoingForever">Keep increasing after the first interval</label>
-					<input type="checkbox" checked id="metronomeAutoSpeedUpKeepGoingForever">
+					<label class="navModalLabel" for="metronomeAutoSpeedUpKeepGoingForever">Keep increasing after reaching the goal</label>
+					<input type="checkbox" id="metronomeAutoSpeedUpKeepGoingForever">
 				</div>
 				<div class="navModalRow navModalRowStacked">
 					<label class="navModalLabel" for="metronomeAutoSpeedupTempoIncreaseAmount">Amount in BPM</label>

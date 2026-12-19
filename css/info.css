@@ -1,15 +1,16 @@
-/* Shared by gscribe_about.html and gscribe_help.html. Same palette as the app
- * (css/editor.css, css/nav.css). */
+/* Shared by gscribe_about.html and gscribe_help.html: the app's look (css/modern.css), its near-black
+ * page, cards, Montserrat and blue accents (Mike's pick). */
 * {
   box-sizing: border-box;
 }
 body {
   margin: 0;
-  background: var(--page-bg);
-  color: var(--text);
+  background: var(--ml-bg);
+  color: var(--ml-text);
   font:
-    17px/1.6 'Lato',
-    Calibri,
+    17px/1.6 'Montserrat',
+    'Lato',
+    'Segoe UI',
     sans-serif;
 }
 
@@ -18,8 +19,8 @@ header {
   display: flex;
   align-items: center;
   height: 49px;
-  background: linear-gradient(to right, var(--header-start), var(--header-end));
-  border-bottom: 1px solid var(--black);
+  background: var(--ml-bg);
+  border-bottom: 1px solid var(--ml-border);
 }
 header .tile {
   display: flex;
@@ -40,26 +41,27 @@ header .word {
 }
 header .title {
   margin-left: 18px;
-  color: var(--text);
+  color: var(--ml-text-dim);
   font-size: 18px;
-  font-weight: 300;
+  font-weight: 500;
   letter-spacing: 0.04em;
   white-space: nowrap;
 }
 header .open {
   margin: 0 12px 0 auto;
   padding: 6px 14px;
-  color: var(--gray-93);
+  color: var(--ml-text);
   font-size: 12px;
   font-weight: 700;
   text-decoration: none;
   text-transform: uppercase;
   white-space: nowrap;
-  border: 1px solid var(--gray-93);
-  border-radius: 17px;
+  border: 0;
+  box-shadow: inset 0 0 0 1.5px var(--ml-border-strong);
+  border-radius: 999px;
 }
 header .open:hover {
-  background: var(--wash-15);
+  background: var(--ml-control);
 }
 
 main {
@@ -69,36 +71,35 @@ main {
 }
 h1 {
   margin: 0 0 6px;
-  color: var(--text-strong);
+  color: var(--ml-text);
   font-size: 32px;
-  font-weight: 700;
+  font-weight: 600;
 }
 .lead {
   margin: 0 0 24px;
-  color: var(--text-dim);
+  color: var(--ml-text-dim);
   font-size: 19px;
-  font-weight: 300;
+  font-weight: 400;
 }
 
 section {
   margin-bottom: 18px;
   padding: 18px 22px 20px;
-  background: var(--card-bg);
-  border: 1px solid var(--card-border);
-  border-radius: 8px;
-  box-shadow: 0 3px 10px var(--shadow-35);
+  background: var(--ml-card);
+  border: 1px solid var(--ml-border);
+  border-radius: 22px;
 }
 h3 {
   margin: 18px 0 8px;
-  color: var(--text-strong);
+  color: var(--ml-text);
   font-size: 16px;
-  font-weight: 700;
+  font-weight: 600;
 }
 h2 {
   margin: 0 0 10px;
-  color: var(--green);
+  color: var(--ml-text);
   font-size: 20px;
-  font-weight: 700;
+  font-weight: 600;
 }
 p {
   margin: 0 0 12px;
@@ -114,14 +115,14 @@ li {
   margin-bottom: 6px;
 }
 li::marker {
-  color: var(--green);
+  color: var(--ml-accent);
 }
 a {
-  color: var(--link);
+  color: var(--ml-accent);
   text-decoration: none;
 }
 a:hover {
-  color: var(--text-strong);
+  color: var(--ml-accent-hover);
   text-decoration: underline;
 }
 .formula {
@@ -134,7 +135,7 @@ a:hover {
     Consolas,
     monospace;
   background: var(--gray-12);
-  border-left: 3px solid var(--blue);
+  border-left: 3px solid var(--ml-accent);
   border-radius: 4px;
   overflow-x: auto;
 }
@@ -176,14 +177,14 @@ a:hover {
 .toc a {
   display: block;
   padding: 5px 13px;
-  color: var(--gray-93);
+  color: var(--ml-text);
   font-size: 14px;
-  background: var(--card-bg);
-  border: 1px solid var(--card-border);
-  border-radius: 16px;
+  background: var(--ml-control);
+  border: 0;
+  border-radius: 999px;
 }
 .toc a:hover {
-  background: var(--gray-27);
+  background: var(--ml-control-hover);
   text-decoration: none;
 }
 section[id] {
@@ -218,7 +219,7 @@ td {
   padding: 8px 10px;
   text-align: left;
   vertical-align: top;
-  border-bottom: 1px solid var(--black);
+  border-bottom: 1px solid var(--ml-border);
 }
 th {
   color: var(--text-dim);
@@ -242,11 +243,11 @@ td:first-child {
   margin: 12px 0 0;
   padding: 10px 14px;
   background: var(--gray-12);
-  border-left: 3px solid var(--green);
+  border-left: 3px solid var(--ml-accent);
   border-radius: 4px;
 }
 .tip strong {
-  color: var(--green);
+  color: var(--ml-accent);
 }
 .menu-path {
   color: var(--text-strong);

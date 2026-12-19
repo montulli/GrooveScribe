@@ -51,7 +51,6 @@ let gw;
 // (read directly, not guessed) for every handler under test.
 function buildMenuFixtures() {
   document.body.innerHTML += `
-    <span class="metronomeButton" id="metronomeOff"></span>
     <span class="metronomeButton" id="metronome4ths"></span>
     <span class="metronomeButton" id="metronome8ths"></span>
     <span class="metronomeButton" id="metronome16ths"></span>

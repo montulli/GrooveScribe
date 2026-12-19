@@ -182,7 +182,6 @@ describe('GrooveWriter core state & undo/redo', () => {
   describe('getMetronomeFrequency / setMetronomeFrequency', () => {
     beforeEach(() => {
       document.body.innerHTML =
-        '<button id="metronomeOff" class="metronomeButton"></button>' +
         '<button id="metronome4ths" class="metronomeButton"></button>' +
         '<button id="metronome8ths" class="metronomeButton"></button>' +
         '<button id="metronome16ths" class="metronomeButton"></button>';
@@ -216,7 +215,6 @@ describe('GrooveWriter core state & undo/redo', () => {
   describe('setMetronomeButton', () => {
     beforeEach(() => {
       document.body.innerHTML =
-        '<button id="metronomeOff" class="metronomeButton"></button>' +
         '<button id="metronome4ths" class="metronomeButton"></button>' +
         '<button id="metronome8ths" class="metronomeButton"></button>' +
         '<button id="metronome16ths" class="metronomeButton"></button>';
@@ -225,7 +223,6 @@ describe('GrooveWriter core state & undo/redo', () => {
     it('marks only the button matching the given interval as selected (4/8/16)', () => {
       gw.setMetronomeButton(4);
       expect(document.getElementById('metronome4ths').className).toContain('buttonSelected');
-      expect(document.getElementById('metronomeOff').className).not.toContain('buttonSelected');
       expect(document.getElementById('metronome8ths').className).not.toContain('buttonSelected');
       expect(document.getElementById('metronome16ths').className).not.toContain('buttonSelected');
 
@@ -234,14 +231,64 @@ describe('GrooveWriter core state & undo/redo', () => {
       expect(document.getElementById('metronome4ths').className).not.toContain('buttonSelected');
     });
 
-    it('selects "metronomeOff" for 0 and for any unrecognized value (falls into the default case)', () => {
+    it('lights none for 0 and for any unrecognized value: there is no OFF button', () => {
+      const lit = () => document.querySelectorAll('.metronomeButton.buttonSelected');
+      gw.setMetronomeButton(4);
       gw.setMetronomeButton(0);
-      expect(document.getElementById('metronomeOff').className).toContain('buttonSelected');
+      expect(lit()).toHaveLength(0);
 
       gw.setMetronomeButton(4);
-      gw.setMetronomeButton(999); // unrecognized -> default branch -> "metronomeOff"
-      expect(document.getElementById('metronomeOff').className).toContain('buttonSelected');
-      expect(document.getElementById('metronome4ths').className).not.toContain('buttonSelected');
+      gw.setMetronomeButton(999); // unrecognized -> the default branch: no click
+      expect(lit()).toHaveLength(0);
+    });
+  });
+
+  describe('metronomeIconClick (the metronome icon)', () => {
+    beforeEach(() => {
+      document.body.innerHTML =
+        '<span id="metronomeLabel"></span>' +
+        '<button id="metronome4ths" class="metronomeButton"></button>' +
+        '<button id="metronome8ths" class="metronomeButton"></button>' +
+        '<button id="metronome16ths" class="metronomeButton"></button>';
+      gw.updateCurrentURL = vi.fn();
+      gw.setMetronomeFrequency(0);
+    });
+
+    it('turns on the 1/4 click, and turns any click off, lighting the icon while there is one', () => {
+      const icon = document.getElementById('metronomeLabel');
+      gw.metronomeIconClick();
+      expect(gw.getMetronomeFrequency()).toBe(4);
+      expect(icon.classList.contains('clickOn')).toBe(true);
+      expect(icon.getAttribute('aria-pressed')).toBe('true');
+      gw.metronomeIconClick();
+      expect(gw.getMetronomeFrequency()).toBe(0);
+      expect(icon.classList.contains('clickOn')).toBe(false);
+
+      gw.metronomeButtonClick(16); // a 1/16 click: the icon still turns it off
+      expect(icon.classList.contains('clickOn')).toBe(true);
+      gw.metronomeIconClick();
+      expect(gw.getMetronomeFrequency()).toBe(0);
+    });
+  });
+
+  describe("metronomeButtonClick (the top bar's 1/4, 1/8, 1/16)", () => {
+    beforeEach(() => {
+      document.body.innerHTML =
+        '<button id="metronome4ths" class="metronomeButton"></button>' +
+        '<button id="metronome8ths" class="metronomeButton"></button>' +
+        '<button id="metronome16ths" class="metronomeButton"></button>';
+      gw.updateCurrentURL = vi.fn();
+      gw.setMetronomeFrequency(0);
+    });
+
+    it('turns that click on, switches between them, and a tap on the one that is on turns it off', () => {
+      gw.metronomeButtonClick(8);
+      expect(gw.getMetronomeFrequency()).toBe(8);
+      gw.metronomeButtonClick(16);
+      expect(gw.getMetronomeFrequency()).toBe(16);
+      gw.metronomeButtonClick(16);
+      expect(gw.getMetronomeFrequency()).toBe(0);
+      expect(document.querySelectorAll('.metronomeButton.buttonSelected')).toHaveLength(0);
     });
   });
 
@@ -595,6 +642,85 @@ describe('GrooveWriter metronomeAutoSpeedUpTempoUpdate', () => {
     vi.setSystemTime(new Date(2020, 0, 1, 0, 2, 0)); // +another interval
     gw.metronomeAutoSpeedUpTempoUpdate();
     expect(gw.myGrooveUtils.getTempo()).toBe(85); // capped: total increase is 5, already reached
+  });
+
+  // Mike's case: 80 to 90 BPM over 2 minutes, then it stays at 90, through a pause and resume too
+  describe('stops at the goal', () => {
+    async function setup(forever, start = 80, amount = 10, minutes = 2) {
+      vi.useFakeTimers();
+      vi.setSystemTime(new Date(2020, 0, 1, 0, 0, 0));
+      globalThis.MIDI = makeMidiMock();
+      const gw = await newGrooveWriter();
+      const idx = gw.myGrooveUtils.grooveUtilsUniqueIndex;
+      document.body.innerHTML =
+        `<input id="tempoInput${idx}" value="${start}"><input id="tempoTextField${idx}">` +
+        `<input id="metronomeAutoSpeedupTempoIncreaseAmount" value="${amount}">` +
+        `<input id="metronomeAutoSpeedupTempoIncreaseInterval" value="${minutes}">` +
+        '<input id="metronomeAutoSpeedUpKeepGoingForever" type="checkbox">';
+      document.getElementById('metronomeAutoSpeedUpKeepGoingForever').checked = forever;
+      return gw;
+    }
+    // the loop ends a pass every 3 seconds, from `from` for `seconds` (in seconds since 00:00:00)
+    function play(gw, from, seconds) {
+      for (let t = from; t <= from + seconds; t += 3) {
+        vi.setSystemTime(new Date(2020, 0, 1, 0, 0, t));
+        gw.metronomeAutoSpeedUpTempoUpdate();
+      }
+      return gw.myGrooveUtils.getTempo();
+    }
+    function pauseAndResume(gw, atSecond) {
+      gw.myGrooveUtils.isMIDIPaused = true;
+      globalThis.MIDI.Player.playing = false;
+      vi.setSystemTime(new Date(2020, 0, 1, 0, 0, atSecond));
+      gw.myGrooveUtils.startMIDI_playback();
+    }
+
+    it('80 to 90 over 2 minutes reaches 90 and holds it', async () => {
+      const gw = await setup(false);
+      gw.myGrooveUtils.startMIDI_playback();
+      expect(play(gw, 0, 120)).toBe(90);
+      expect(play(gw, 123, 180)).toBe(90);
+    });
+
+    it('holds the goal through a pause and a resume', async () => {
+      const gw = await setup(false);
+      gw.myGrooveUtils.startMIDI_playback();
+      expect(play(gw, 0, 180)).toBe(90);
+      pauseAndResume(gw, 210);
+      expect(play(gw, 210, 180)).toBe(90);
+    });
+
+    it('a pause half way keeps the same goal', async () => {
+      const gw = await setup(false);
+      gw.myGrooveUtils.startMIDI_playback();
+      const halfWay = play(gw, 0, 60);
+      expect(halfWay).toBeGreaterThan(80);
+      expect(halfWay).toBeLessThan(90);
+      pauseAndResume(gw, 90);
+      expect(play(gw, 90, 240)).toBe(90);
+    });
+
+    it('a tempo changed by hand starts a new climb from there', async () => {
+      const gw = await setup(false);
+      gw.myGrooveUtils.startMIDI_playback();
+      expect(play(gw, 0, 150)).toBe(90);
+      gw.myGrooveUtils.setTempo(70);
+      expect(play(gw, 153, 240)).toBe(80);
+    });
+
+    it('turned on again: a new climb from the tempo then', async () => {
+      const gw = await setup(false);
+      gw.myGrooveUtils.startMIDI_playback();
+      expect(play(gw, 0, 150)).toBe(90);
+      gw.restartAutoSpeedUp();
+      expect(play(gw, 153, 240)).toBe(100);
+    });
+
+    it('keeps increasing when ticked, but never past 300 BPM', async () => {
+      const gw = await setup(true, 290, 10, 1);
+      gw.myGrooveUtils.startMIDI_playback();
+      expect(play(gw, 0, 300)).toBe(300);
+    });
   });
 
   it('keeps increasing past the configured total when "keep going forever" is checked', async () => {

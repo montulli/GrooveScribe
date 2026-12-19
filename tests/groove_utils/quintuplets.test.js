@@ -202,7 +202,7 @@ describe('septuplets', () => {
     expect(abc.match(/\(7:4:7/g)).toHaveLength(8);
     expect(abc).toContain('V:Stickings\n%%tuplets 1 0 2\n');
     expect(abc).not.toMatch(/\(5:4:5/);
-    // a line break between the two measures
+    // a line break between the two measures (the embed player's layout; the editor puts two on a line)
     expect(abc).toMatch(/\|\n\(7:4:7/);
   });
 

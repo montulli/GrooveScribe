@@ -438,15 +438,36 @@ describe('GrooveWriter url-export (js/groove_writer.js)', () => {
 
       expect(PabloFn).toHaveBeenCalledTimes(1);
       expect(PabloFn.lastArg).toContain('<svg');
-      // Quirk (observed): the filename is `tune_title + imageType` with NO
-      // separator when a title is set (so "MyTune" + "svg" = "MyTunesvg"),
-      // unlike the untitled-case default "notation." (which already has a
-      // trailing dot baked in).
       expect(PabloFn.lastChain.download).toHaveBeenCalledWith(
         'svg',
-        'MyTunesvg',
+        'MyTune.svg',
         expect.any(Function)
       );
+    });
+
+    it('downloads music of several lines as ONE picture, the lines stacked top to bottom', async () => {
+      installAbcGlobal();
+      const PabloFn = installPabloStub(true);
+      const gw = await newGrooveWriter();
+      buildGridDOM(gw, 1);
+      const line = (h) =>
+        '<svg xmlns="http://www.w3.org/2000/svg" width="9.67in" height="1in" viewBox="0 0 700 ' +
+        h +
+        '"><g></g></svg>';
+      gw.myGrooveUtils.renderABCtoSVG = () => ({
+        svg: line(70) + '\n' + line(140),
+        error_html: '',
+      });
+
+      gw.SVGSaveAs();
+
+      expect(PabloFn).toHaveBeenCalledTimes(1); // one file, not one per line
+      const svg = PabloFn.lastArg;
+      // 2000px wide with 30px on each side; each line scaled to 2000 keeping its shape: 200px, then 400px under it
+      expect(svg).toMatch(/^<svg [^>]*width="2060px" height="600px" viewBox="0 0 2060 600"/);
+      expect(svg).toContain('<svg x="30" y="0" width="2000" height="200" xmlns=');
+      expect(svg).toContain('<svg x="30" y="200" width="2000" height="400" xmlns=');
+      expect(svg).not.toContain('9.67in');
     });
 
     it('SVGSaveAs falls back to "notation.svg" as the filename when no title is set', async () => {
@@ -476,7 +497,7 @@ describe('GrooveWriter url-export (js/groove_writer.js)', () => {
       expect(PabloFn.support.image.png).toHaveBeenCalledTimes(1);
       expect(PabloFn.lastChain.download).toHaveBeenCalledWith(
         'png',
-        'MyTunepng',
+        'MyTune.png',
         expect.any(Function)
       );
     });
@@ -526,6 +547,8 @@ describe('GrooveWriter url-export (js/groove_writer.js)', () => {
       expect(openSpy).toHaveBeenCalledWith('', 'Groove Scribe Print');
       expect(fakeWin.document.body.innerHTML).toContain('<title>Groove Scribe</title>');
       expect(fakeWin.document.body.innerHTML).toContain('<svg>MYSVG</svg>');
+      // the music, drawn wider than a page, is scaled down to fit it
+      expect(fakeWin.document.body.innerHTML).toContain('svg { max-width: 100%; height: auto; }');
       expect(fakeWin.print).toHaveBeenCalledTimes(1);
     });
 
