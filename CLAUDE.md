@@ -80,7 +80,7 @@ Lou Montulli (`montulli`) owns the repository, reviews and merges.
   forwards it. A crop of one part (a dialog, the sidebar) still names the device it was taken on.
   `python3 scripts/label-png.py in.png out.png "Laptop"` adds the strip.
 - **Talking to him:** plain language, no jargon or code; say what he'll see or hear, and how to check it. Ask one clear
-  question when a choice is his. Finished screenshots or audio demos are welcome.
+  question when a choice is his. Don't warn him that work may take a while: he's happy to wait for it to be done right. Finished screenshots or audio demos are welcome.
 - **Drum recordings:** he uploads WAVs (often as `... - Side 1.wav`); they go in `soundfont/NewDrumSamples/<Kit> WAV/`
   under the names `build_kit.py` expects, and `python3 soundfont/NewDrumSamples/build_kit.py <kit> "<folder>"` rebuilds
   the kit. Level by loudness: keep a kit's normal stroke where it was (`GAIN_DB` per kit), keep the balance he
