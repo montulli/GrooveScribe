@@ -1,0 +1,13 @@
+# AWS Amplify Hosting build settings (Amplify reads this file from the repository root).
+# The website needs nothing installed: `npm run build` only copies the site's files into dist/
+# (scripts/build-www.mjs uses Node's own modules), so there is no `npm ci` step.
+version: 1
+frontend:
+  phases:
+    build:
+      commands:
+        - npm run build
+  artifacts:
+    baseDirectory: dist
+    files:
+      - '**/*'

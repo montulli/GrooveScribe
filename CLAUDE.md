@@ -19,6 +19,12 @@ build step). A groove is encoded in the URL, rendered to sheet music as SVG
   without the examples. Both come from `scripts/build-www.mjs`; neither folder is committed. Nothing is minified or
   changed: `dist/` serves exactly what the repository does (the e2e suite passes against it, except the two
   "inside another site's frame" tests, whose host page is a test file).
+- **AWS Amplify** (where Mike's final build will live): `amplify.yml` runs `npm run build` and publishes `dist/`; no
+  `npm ci` (the build uses only Node's own modules). Addresses written into the code still name the old homes and need
+  the new domain when it is known: `index.html`'s Open Graph image (montulli.github.io), the embed player's link to
+  the editor (`groove_display.js`, mikeslessons.com/gscribe/) and the Share box's "full GrooveScribe" link
+  (`urlSerialization.js`, www.mikeslessons.com/gscribe). The Share box's short links used Firebase Dynamic Links,
+  which Google shut down in 2025.
 - **Windows:** setup is in `WINDOWS_SETUP.md`. The E2E snapshots are Linux-only
   (`*-chromium-linux.*`), so skip `npm run test:e2e` on Windows and never commit
   `*-win32.*` snapshots; everything else in the verify loop runs as normal.
