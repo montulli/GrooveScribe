@@ -335,12 +335,73 @@ function GrooveWriter() {
   // "^d," = splash
   // "F^d,"  = kick & splash
 
+  // State classes for the note grid's look (css/modern.css). The CSS used to read these states with
+  // :has() over inline styles (e.g. :has(.toms-container[style*='visible'])), which made Chrome
+  // restyle the whole grid on every inline-style change, such as each beat's highlight during
+  // playback. Each class says the same as the selector it replaced: an element's style attribute
+  // contains the text.
+  function styleAttributeHas(element, text) {
+    return !!element && (element.getAttribute('style') || '').indexOf(text) !== -1;
+  }
+
+  // hasHiHatFoot: a measure's row has a hi-hat foot note (a kick_splash painted the note-on blue)
+  function syncHiHatFootClass(row) {
+    if (!row) return;
+    var splashes = row.querySelectorAll('.kick_splash');
+    var hasFoot = false;
+    for (var i = 0; i < splashes.length && !hasFoot; i++)
+      hasFoot = styleAttributeHas(splashes[i], '61, 155, 255');
+    row.classList.toggle('hasHiHatFoot', hasFoot);
+  }
+
+  // tomsShown (on #musicalInput: any measure; on a row: that measure), kickRowHidden / snareRowHidden
+  // (a permutation hides that row's notes), hasHiHatFoot
+  function syncGridStateClasses() {
+    var musicalInput = document.getElementById('musicalInput');
+    if (!musicalInput) return;
+    var rows = musicalInput.querySelectorAll('.notes-row-container');
+    for (var i = 0; i < rows.length; i++) {
+      var row = rows[i];
+      row.classList.toggle(
+        'tomsShown',
+        Array.prototype.some.call(row.querySelectorAll('.toms-container'), function (el) {
+          return styleAttributeHas(el, 'visible');
+        })
+      );
+      row.classList.toggle(
+        'kickRowHidden',
+        styleAttributeHas(row.querySelector('.kick-container'), 'hidden')
+      );
+      row.classList.toggle(
+        'snareRowHidden',
+        styleAttributeHas(row.querySelector('.snare-container'), 'hidden')
+      );
+      syncHiHatFootClass(row);
+    }
+    musicalInput.classList.toggle(
+      'tomsShown',
+      Array.prototype.some.call(musicalInput.querySelectorAll('.toms-container'), function (el) {
+        return styleAttributeHas(el, 'visible');
+      })
+    );
+  }
+
+  // sidebarShown on <body>: the time signature + subdivision sidebar is shown (inline display: block)
+  function syncSidebarShownClass() {
+    document.body.classList.toggle(
+      'sidebarShown',
+      styleAttributeHas(document.getElementById('divisionSidebar'), 'block')
+    );
+  }
+
   // set the kick note on with type
   function set_kick_state(id, mode, make_sound) {
+    var splash = document.getElementById('kick_splash' + id);
+
     // hide everything optional
     document.getElementById('kick_circle' + id).style.backgroundColor =
       constant_note_hidden_color_rgb;
-    document.getElementById('kick_splash' + id).style.color = constant_note_hidden_color_rgb;
+    splash.style.color = constant_note_hidden_color_rgb;
 
     // turn stuff on conditionally
     switch (mode) {
@@ -378,6 +439,13 @@ function GrooveWriter() {
       default:
         console.log('bad switch in set_kick_state');
         break;
+    }
+
+    // the measure's hi-hat foot class follows its splashes (re-checked when one may have gone off)
+    var row = splash.closest('.notes-row-container');
+    if (row) {
+      if (mode === 'splash' || mode === 'kick_and_splash') row.classList.add('hasHiHatFoot');
+      else if (row.classList.contains('hasHiHatFoot')) syncHiHatFootClass(row);
     }
   }
 
@@ -2975,6 +3043,7 @@ function GrooveWriter() {
         nowVisible = stickings.style.visibility == 'visible';
       }
     }
+    syncGridStateClasses(); // the toms / kick / snare rows' state classes
     return nowVisible;
   }
 
@@ -3179,6 +3248,7 @@ function GrooveWriter() {
       root.myGrooveUtils.viewMode = true;
       if (!dontUpdateURL) root.updateCurrentURL();
     }
+    syncSidebarShownClass();
   };
 
   // public function.
@@ -4170,6 +4240,7 @@ function GrooveWriter() {
 
     // rewrite the HTML for the HTML note grid
     document.getElementById('measureContainer').innerHTML = newHTML;
+    syncGridStateClasses();
     relabelSnareForKit();
 
     // change the Permutation options too

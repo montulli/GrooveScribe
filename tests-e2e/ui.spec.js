@@ -1754,6 +1754,97 @@ test.describe('permutation mode note grid', () => {
   });
 });
 
+// The note grid's look reads a few states from classes groove_writer.js sets (syncGridStateClasses,
+// syncSidebarShownClass), not from :has() over inline styles, which made Chrome restyle the whole grid
+// on every beat of playback. Each class must say exactly what the selector it replaced said.
+test.describe('note grid state classes', () => {
+  const mismatches = (page) =>
+    page.evaluate(() => {
+      const checks = [
+        ['body', 'sidebarShown', ":has(#divisionSidebar[style*='block'])"],
+        ['#musicalInput', 'tomsShown', ":has(.toms-container[style*='visible'])"],
+        ['.notes-row-container', 'tomsShown', ":has(.toms-container[style*='visible'])"],
+        ['.notes-row-container', 'kickRowHidden', ":has(.kick-container[style*='hidden'])"],
+        ['.notes-row-container', 'snareRowHidden', ":has(.snare-container[style*='hidden'])"],
+        ['.notes-row-container', 'hasHiHatFoot', ":has(.kick_splash[style*='61, 155, 255'])"],
+      ];
+      const wrong = [];
+      for (const [selector, className, has] of checks)
+        document.querySelectorAll(selector).forEach((el, i) => {
+          if (el.classList.contains(className) !== el.matches(has))
+            wrong.push(`${selector}[${i}] ${className}: class ${el.classList.contains(className)}`);
+        });
+      return wrong;
+    });
+  const run = (page, code) => page.evaluate(code);
+  const setKick = (page, id, mode) =>
+    page.evaluate(
+      ([id, mode]) => {
+        window.myGrooveWriter.noteRightClick({ clientX: 1, clientY: 1 }, 'kick', id);
+        window.myGrooveWriter.notePopupClick('kick', mode);
+      },
+      [id, mode]
+    );
+
+  test('follow the toms, hi-hat foot notes, permutations, measures and view mode', async ({
+    page,
+  }) => {
+    const steps = [
+      ['load', () => {}],
+      ['toms on', () => run(page, () => window.myGrooveWriter.showHideToms(true, true))],
+      ['add measure', () => run(page, () => window.myGrooveWriter.addMeasureButtonClick())],
+      ['foot on in measure 2', () => setKick(page, 18, 'splash')],
+      ['second foot in measure 2', () => setKick(page, 20, 'kick_and_splash')],
+      ['one foot off', () => setKick(page, 18, 'normal')],
+      ['the other off', () => setKick(page, 20, 'off')],
+      ['foot on in measure 1', () => setKick(page, 2, 'splash')],
+      ['to 1/8 triplets', () => run(page, () => window.myGrooveWriter.changeDivision(12))],
+      ['undo', () => run(page, () => window.myGrooveWriter.undoCommand())],
+      ['toms off', () => run(page, () => window.myGrooveWriter.showHideToms(true, false))],
+      ['clear all', () => run(page, () => window.myGrooveWriter.clearAllNotes())],
+      [
+        'kick permutation',
+        () => run(page, () => window.myGrooveWriter.permutationPopupClick('kick_16ths')),
+      ],
+      [
+        'snare permutation',
+        () => run(page, () => window.myGrooveWriter.permutationPopupClick('snare_16ths')),
+      ],
+      [
+        'permutation off',
+        () => run(page, () => window.myGrooveWriter.permutationPopupClick('none')),
+      ],
+      ['view mode', () => run(page, () => window.myGrooveWriter.swapViewEditMode())],
+      ['edit mode', () => run(page, () => window.myGrooveWriter.swapViewEditMode())],
+    ];
+    for (const [name, step] of steps) {
+      await step();
+      expect(await mismatches(page), `after: ${name}`).toEqual([]);
+    }
+    // the steps did set every class at some point (the checks above are not vacuous)
+    expect(await page.evaluate(() => document.body.classList.contains('sidebarShown'))).toBe(true);
+  });
+
+  test('a groove with hi-hat foot notes and toms opens with its classes set', async ({ page }) => {
+    await loadGroove(
+      page,
+      grooveUrl(
+        '?TimeSig=4/4&Div=16&Tempo=80&Measures=2&H=|x-x-x-x-x-x-x-x-|----------------|' +
+          '&S=|----o-------o---|oooo------------|&K=|x-------x-------|o---------------|' +
+          '&T1=|----------------|----oooo--------|&T4=|----------------|--------oooooooo|'
+      )
+    );
+    expect(await mismatches(page)).toEqual([]);
+    expect(
+      await page.evaluate(() =>
+        [...document.querySelectorAll('.notes-row-container')].map((row) =>
+          ['tomsShown', 'hasHiHatFoot'].filter((c) => row.classList.contains(c)).join(' ')
+        )
+      )
+    ).toEqual(['tomsShown hasHiHatFoot', 'tomsShown']);
+  });
+});
+
 test.describe('permutations in links', () => {
   const perm = (page) => {
     const params = new URL(page.url()).searchParams;
