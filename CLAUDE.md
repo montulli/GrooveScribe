@@ -20,8 +20,8 @@ build step). A groove is encoded in the URL, rendered to sheet music as SVG
 
 | Command                | Expectation                                                                                                                                                                                                                                                                                                                |
 | ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `npm test`             | Vitest unit suite — **893 pass**                                                                                                                                                                                                                                                                                           |
-| `npm run test:e2e`     | Playwright golden-master + UI flows — **268 pass**. Byte-identical SVG+MIDI snapshots; this is the real proof that a refactor changed nothing functional. Finishes in <5 min by design. The `playback.spec.js` timing tests can fail on a busy or audio-less machine (no notes heard); rerun them before blaming a change. |
+| `npm test`             | Vitest unit suite — **895 pass**                                                                                                                                                                                                                                                                                           |
+| `npm run test:e2e`     | Playwright golden-master + UI flows — **269 pass**. Byte-identical SVG+MIDI snapshots; this is the real proof that a refactor changed nothing functional. Finishes in <5 min by design. The `playback.spec.js` timing tests can fail on a busy or audio-less machine (no notes heard); rerun them before blaming a change. |
 | `npm run lint`         | ESLint — **0 errors** (~29 SonarJS _warnings_ are an accepted refactor backlog, not failures)                                                                                                                                                                                                                              |
 | `npm run typecheck`    | `tsc --noEmit` checkJs via JSDoc — ~220 known errors baseline; changes should be typecheck-**neutral**                                                                                                                                                                                                                     |
 | `npm run knip`         | no unused exports/files                                                                                                                                                                                                                                                                                                    |
@@ -325,7 +325,10 @@ Entry/support: `main.js` (index.html bootstrap, wires `window.myGrooveWriter` et
   `tests/groove_utils/metronome-gap-click.test.js` decodes the MIDI to check it. Not saved in links.
 - **A click on a note** adds a normal stroke on every row, the snare included (`onState` in `INSTRUMENTS`,
   groove_writer.js; Mike's choice, the snare used to start as an accent); accents and the other strokes are in the
-  note's menu. The starter groove's snares on 2 and 4 are still accents.
+  note's menu. A computer's double click on a snare note makes it an accent (Mike's choice: one click normal, another
+  off, a double click accent; `handledAsDoubleTap` takes the first click back, by `pointerType`, so a mouse on a touch
+  laptop counts; other rows' double clicks stay two clicks; touch devices' double tap still opens the menu). The
+  starter groove's snares on 2 and 4 are still accents.
 - **Muted rows** (a row label's Mute, per measure: `muteInstrument`, whose `unmute*Button` shows while its inline
   style is `display: inline-block`) end with a quiet grey speaker-off icon (`MUTE_ICON` in `viewHtml.js`, an inline SVG
   in the text colour; click to unmute), and the muted row's notes fade to 28% (`modern.css`, "Muted rows", by `:has`).

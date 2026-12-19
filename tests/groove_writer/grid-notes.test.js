@@ -126,6 +126,36 @@ describe('GrooveWriter clickable grid: noteLeftClick', () => {
     expect(gw.grooveDataFromClickableUI().snare_array[1]).toBe(false);
   });
 
+  it('makes a snare note an accent on a double click (Mike: one click normal, another off, a double click accent)', () => {
+    const cell = document.getElementById('snare1');
+    const click = {
+      target: cell,
+      currentTarget: cell,
+      pointerType: 'mouse',
+      preventDefault() {},
+      stopPropagation() {},
+    };
+    gw.noteLeftClick(click, 'snare', 1);
+    gw.noteLeftClick(click, 'snare', 1); // quickly, on the same note
+    expect(gw.grooveDataFromClickableUI().snare_array[1]).toBe('!accent!c'); // constant_ABC_SN_Accent
+    gw.noteLeftClick(click, 'snare', 1);
+    expect(gw.grooveDataFromClickableUI().snare_array[1]).toBe(false); // a later single click turns it off
+  });
+
+  it('keeps a double click on the hi-hat as two plain clicks (on, then off)', () => {
+    const cell = document.getElementById('hi-hat0');
+    const click = {
+      target: cell,
+      currentTarget: cell,
+      pointerType: 'mouse',
+      preventDefault() {},
+      stopPropagation() {},
+    };
+    gw.noteLeftClick(click, 'hh', 0);
+    gw.noteLeftClick(click, 'hh', 0);
+    expect(gw.grooveDataFromClickableUI().hh_array[0]).toBe(false);
+  });
+
   it('toggles a kick note on (normal) then back off', () => {
     gw.noteLeftClick(ev, 'kick', 2);
     expect(gw.grooveDataFromClickableUI().kick_array[2]).toBe('F'); // constant_ABC_KI_Normal
