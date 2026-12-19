@@ -1193,8 +1193,10 @@ test.describe('Book page', () => {
       });
     await page.keyboard.press('Shift+B'); // the hidden shortcut
     await page.fill('#bookPageTitle', 'Sixteenth-Note Grooves');
-    await page.click('#bookPageModal [data-count="6"]');
-    await expect(page.locator('#bookPageModal [data-bars="2"]')).toHaveClass(/on/); // 2 bars unless chosen
+    // Mike's defaults: 6 staffs, 1 bar a line
+    await expect(page.locator('#bookPageModal [data-count="6"]')).toHaveClass(/on/);
+    await expect(page.locator('#bookPageModal [data-bars="1"]')).toHaveClass(/on/);
+    await page.click('#bookPageModal [data-bars="2"]');
     await page.click('#bookPageStart');
     await expect(page.locator('#bookBar')).toBeVisible();
     await expect(page.locator('#bookBarTitle')).toHaveText('Sixteenth-Note Grooves');

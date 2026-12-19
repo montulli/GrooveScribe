@@ -21,21 +21,22 @@ describe('book page', () => {
       title: 'Grooves',
       subtitle: 'Page 12',
       count: 6,
-      bars: 2,
+      bars: 1,
       current: 1,
       active: true,
       exercises: {},
     });
     expect(newBookPage('', '', 4).count).toBe(4);
-    expect(newBookPage('', '', 7).count).toBe(8); // anything but 4 or 6 is 8
+    expect(newBookPage('', '', 7).count).toBe(6); // anything but 4 or 8 is 6 (Mike's default)
+    expect(newBookPage('', '', 8).count).toBe(8);
     expect(cleanCount('6')).toBe(6);
   });
 
-  it('starts new exercises at 1 or 2 bars a line (2 unless asked)', () => {
-    expect(newBookPage('', '', 8, 4).bars).toBe(2); // no 4-bar lines
-    expect(newBookPage('', '', 8, 1).bars).toBe(1);
-    expect(newBookPage('', '', 8).bars).toBe(2);
-    expect(cleanBars('3')).toBe(2);
+  it("starts new exercises at 1 or 2 bars a line (1 unless asked: Mike's default)", () => {
+    expect(newBookPage('', '', 8, 4).bars).toBe(1); // no 4-bar lines
+    expect(newBookPage('', '', 8, 2).bars).toBe(2);
+    expect(newBookPage('', '', 8).bars).toBe(1);
+    expect(cleanBars('3')).toBe(1);
   });
 
   it('saves an exercise without changing the page it came from', () => {

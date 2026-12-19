@@ -166,7 +166,7 @@ Pure / low-coupling core (extracted from the two big files, imported back):
   groove's title and comment cleared, the author kept; undoable).
 - `bookPage.js` — the **Book page** builder (Mike's design, option A; in progress, built in steps): a hidden
   keyboard shortcut, **Shift+B** (Mike's choice, so students never meet it; not in the menu or the help), opens `#bookPageModal` (page title, subtitle, 4, 6 or 8 staffs, one exercise each, and 1 or 2 bars a
-  line, where a new exercise starts; Start new page / Continue page), and `#bookBar` over the sheet music picks the exercise on screen (`.bookChip`, the current
+  line, where a new exercise starts; 6 staffs and 1 bar unless chosen, Mike's defaults, and a new page in a book starts with the page before's; Start new page / Continue page), and `#bookBar` over the sheet music picks the exercise on screen (`.bookChip`, the current
   one blue). Switching saves the exercise being left (its whole editor link, `location.search`) and loads the one
   picked, or starts it blank (`startBlankGroove(page.bars)`, keeping the time signature and subdivision, so the page shares
   them); the exercise number box gets its number. The page lives in `localStorage` (`gsBookPage`), so a reload keeps

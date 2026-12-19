@@ -51,23 +51,24 @@ function markSVG(attrs, fill) {
  */
 
 /**
- * Staffs on a page: 4, 6 or 8 (Mike's choice), one exercise each.
+ * Staffs on a page: 4, 6 or 8 (Mike's choice), one exercise each; 6 unless asked (Mike's default).
  * @param {any} count
  * @returns {number}
  */
 export function cleanCount(count) {
   var n = parseInt(count, 10);
-  return n === 4 || n === 6 ? n : 8;
+  return n === 4 || n === 8 ? n : 6;
 }
 
 /**
- * Bars on a line: a new exercise starts with 1 or 2 (Mike's choice; an exercise can still gain or lose measures).
+ * Bars on a line: a new exercise starts with 1 or 2 (Mike's choice; an exercise can still gain or lose measures);
+ * 1 unless asked (Mike's default).
  * @param {any} bars
  * @returns {number}
  */
 export function cleanBars(bars) {
   var n = parseInt(bars, 10);
-  return n === 1 ? 1 : 2;
+  return n === 2 ? 2 : 1;
 }
 
 /**
@@ -316,11 +317,11 @@ export function initBookPage(writer) {
   var subtitleField = /** @type {HTMLInputElement} */ (document.getElementById('bookPageSubtitle'));
   var countButtons = modal.querySelectorAll('[data-count]');
   var barButtons = modal.querySelectorAll('[data-bars]');
-  var stagedBars = 2;
+  var stagedBars = cleanBars(null);
   var continueButton = document.getElementById('bookPageContinue');
   var chips = document.getElementById('bookChips');
   var barTitle = document.getElementById('bookBarTitle');
-  var stagedCount = 8;
+  var stagedCount = cleanCount(null);
 
   var bookTitleField = /** @type {HTMLInputElement} */ (document.getElementById('bookTitle'));
 
@@ -463,8 +464,8 @@ export function initBookPage(writer) {
     bookTitleField.value = book ? book.title : '';
     titleField.value = page && !fresh ? page.title : '';
     subtitleField.value = page && !fresh ? page.subtitle : '';
-    stagedCount = page ? page.count : 8;
-    stagedBars = page ? page.bars : 2;
+    stagedCount = page ? page.count : cleanCount(null);
+    stagedBars = page ? page.bars : cleanBars(null);
     syncCount();
     syncBars();
     continueButton.hidden = !page || Boolean(fresh);
