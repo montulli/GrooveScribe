@@ -150,14 +150,17 @@ Pure / low-coupling core (extracted from the two big files, imported back):
   for 150ms (`addSubmenuHover`). Its Templates submenu (edit mode) calls `GrooveWriter.startBlankGroove(n)`: a blank
   groove of 1 / 2 / 4 / 8 / 12 / 16 measures keeping the time signature and subdivision (permutation mode off; the old
   groove's title and comment cleared, the author kept; undoable).
-- `bookPage.js` — the **Book page** builder (Mike's design, option A; in progress, built in steps): the menu's Book
-  page item (`#bookPageItem`, edit mode) opens `#bookPageModal` (page title, subtitle, 4, 6 or 8 staffs, one exercise each, and 1 or 2 bars a
+- `bookPage.js` — the **Book page** builder (Mike's design, option A; in progress, built in steps): a hidden
+  keyboard shortcut, **Shift+B** (Mike's choice, so students never meet it; not in the menu or the help), opens `#bookPageModal` (page title, subtitle, 4, 6 or 8 staffs, one exercise each, and 1 or 2 bars a
   line, where a new exercise starts; Start new page / Continue page), and `#bookBar` over the sheet music picks the exercise on screen (`.bookChip`, the current
   one blue). Switching saves the exercise being left (its whole editor link, `location.search`) and loads the one
   picked, or starts it blank (`startBlankGroove(page.bars)`, keeping the time signature and subdivision, so the page shares
   them); the exercise number box gets its number. The page lives in `localStorage` (`gsBookPage`), so a reload keeps
   it; Done hides the strip and keeps the page. Still to come: the page preview, then print / PDF, one picture and a
-  page link. `tests/bookPage.test.js`, `ui.spec.js` ("Book page").
+  page link. The page's layout (Mike's picks from a sample PDF): US Letter, the title bold at the top left over the
+  subtitle in grey, the staffs spread evenly down the page, every line one width whether 1 or 2 bars (halfway
+  between the two: 1-bar lines a little looser, 2-bar a little tighter, the notes one size), centred, each with its
+  number circled at its left, sized as on screen (the circle a little taller than the staff) and centred on it. `tests/bookPage.test.js`, `ui.spec.js` ("Book page").
 - `sidebarNav.js` — the time signature + subdivision sidebar (`#divisionSidebar`, edit mode; hidden at 900px wide or 500px tall and below;
   slim, 96px, each choice its fraction over a small label, so the notation gets the room; all CSS in `modern.css`):
   1/8, 1/8 triplets, 1/16 and 1/16 triplets are the big tiles; the rest (quints, septs,

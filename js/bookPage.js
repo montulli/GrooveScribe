@@ -1,5 +1,6 @@
 // The Book page builder (Mike's design, option A): a page of 4, 6 or 8 staffs (numbered exercises, one a line) for his books, each written
-// one at a time in the normal editor. Tucked in the hamburger menu (Book page), so students don't meet it. The strip
+// one at a time in the normal editor. Opened by a hidden keyboard shortcut, Shift+B (capital B, for book; Mike's
+// choice), so students never meet it. The strip
 // above the sheet music (#bookBar) picks the exercise: the one being left is saved (the editor's link holds all of
 // it), the one picked is loaded, or started blank, keeping the time signature and subdivision, so the whole page
 // shares them. Its number is put in the exercise number box, so it shows circled. The page is kept in this
@@ -86,10 +87,9 @@ export function parseBookPage(text) {
 
 /** @param {any} writer the page's GrooveWriter */
 export function initBookPage(writer) {
-  var item = document.getElementById('bookPageItem');
   var modal = document.getElementById('bookPageModal');
   var bar = document.getElementById('bookBar');
-  if (!item || !modal || !bar || !writer) return;
+  if (!modal || !bar || !writer) return;
 
   var titleField = /** @type {HTMLInputElement} */ (document.getElementById('bookPageTitle'));
   var subtitleField = /** @type {HTMLInputElement} */ (document.getElementById('bookPageSubtitle'));
@@ -217,7 +217,7 @@ export function initBookPage(writer) {
     });
   });
 
-  item.addEventListener('click', function () {
+  function openDialog() {
     titleField.value = page ? page.title : '';
     subtitleField.value = page ? page.subtitle : '';
     stagedCount = page ? page.count : 8;
@@ -228,6 +228,18 @@ export function initBookPage(writer) {
     // the main (blue) button: Continue when there is a page to go back to, else Start
     document.getElementById('bookPageStart').className = page ? 'navModalCancel' : 'navModalDone';
     modal.classList.add('open');
+  }
+
+  // Shift+B (a capital B) opens the dialog, unless a box is being typed in or another dialog is open
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'B' || !e.shiftKey || e.ctrlKey || e.metaKey || e.altKey) return;
+    var target = /** @type {HTMLElement} */ (e.target);
+    var tag = (target.tagName || '').toUpperCase();
+    if (target.isContentEditable || tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT')
+      return;
+    if (document.querySelector('.navModal.open')) return;
+    e.preventDefault();
+    openDialog();
   });
 
   // Start a new page: exercise 1, blank (Undo brings back the groove that was there)

@@ -131,8 +131,6 @@
 				<span id="viewEditSwitchSlot"></span>
 				<span class="menuItem" id="grooveSetupItem"><span class="menuIcon"><i class="fa fa-sliders"></i></span><span class="menuLabel">Groove info</span><span class="menuValue"><span id="timeSigLabel"><sup>4</sup>/<sub>4</sub></span></span></span>
 				<span class="menuItem menuCascade edit-block" id="templatesAnchor" onclick="myGrooveWriter.menuGroupClick('templatesContextMenu', 'templatesAnchor');"><span class="menuIcon"><i class="fa fa-clone"></i></span><span class="menuLabel">Templates</span></span>
-				<!-- Book page (js/bookPage.js): pages of numbered exercises for Mike's books; tucked here, out of students' way -->
-				<span class="menuItem edit-block" id="bookPageItem"><span class="menuIcon"><i class="fa fa-book"></i></span><span class="menuLabel">Book page</span></span>
 				<span class="menuItem menuCascade edit-block" id="editAnchor" onclick="myGrooveWriter.menuGroupClick('editContextMenu', 'editAnchor');"><span class="menuIcon"><i class="fa fa-pencil"></i></span><span class="menuLabel">Edit</span></span>
 				<span class="menuItem menuCascade" id="displayAnchor" onclick="myGrooveWriter.menuGroupClick('displayContextMenu', 'displayAnchor');"><span class="menuIcon"><i class="fa fa-eye"></i></span><span class="menuLabel">Display</span></span>
 				<span class="menuItem menuCascade" id="drumKitAnchor" onclick="myGrooveWriter.menuGroupClick('drumKitContextMenu', 'drumKitAnchor');"><span class="menuIcon"><i class="fa fa-volume-up"></i></span><span class="menuLabel">Drum kit</span></span>
@@ -435,7 +433,8 @@
 			</div>
 		</div>
 
-		<!-- Book page dialog (js/bookPage.js): a new page of numbered exercises, or back to the one in progress -->
+		<!-- Book page dialog (js/bookPage.js; opened by Shift+B, a hidden shortcut): a new page of numbered exercises, or back to
+		     the one in progress -->
 		<div id="bookPageModal" class="navModal navModalStrict">
 			<div class="navModalCard">
 				<div class="navModalTitle">Book Page</div>

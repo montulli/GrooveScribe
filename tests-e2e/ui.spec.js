@@ -61,7 +61,6 @@ test.describe('hamburger menu', () => {
       'View mode',
       'Groove info',
       'Templates',
-      'Book page',
       'Edit',
       'Display',
       'Drum kit',
@@ -1122,6 +1121,15 @@ test.describe('Book page', () => {
   test('writes numbered exercises one at a time, keeping each, and picks up after a reload', async ({
     page,
   }) => {
+    // not in the menu: only the shortcut opens it, and not while typing in a box
+    await expect(page.locator('#bookPageItem')).toHaveCount(0);
+    await page.click('#hamburgerButton');
+    await page.click('#grooveSetupItem');
+    await page.click('#tuneTitle');
+    await page.keyboard.press('Shift+B');
+    await expect(page.locator('#bookPageModal')).not.toHaveClass(/open/);
+    await page.click('#grooveSetupModalCancel');
+
     const state = () =>
       page.evaluate(() => {
         const q = new URL(location.href).searchParams;
@@ -1131,8 +1139,7 @@ test.describe('Book page', () => {
           kick: q.get('K'),
         };
       });
-    await page.click('#hamburgerButton');
-    await page.click('#bookPageItem');
+    await page.keyboard.press('Shift+B'); // the hidden shortcut
     await page.fill('#bookPageTitle', 'Sixteenth-Note Grooves');
     await page.click('#bookPageModal [data-count="6"]');
     await expect(page.locator('#bookPageModal [data-bars="2"]')).toHaveClass(/on/); // 2 bars unless chosen
@@ -1160,15 +1167,13 @@ test.describe('Book page', () => {
     // Done hides the strip; the menu's Continue brings the page back where it was
     await page.click('#bookBarDone');
     await expect(page.locator('#bookBar')).toBeHidden();
-    await page.click('#hamburgerButton');
-    await page.click('#bookPageItem');
+    await page.keyboard.press('Shift+B'); // the hidden shortcut
     await expect(page.locator('#bookPageTitle')).toHaveValue('Sixteenth-Note Grooves');
     await page.click('#bookPageContinue');
     expect(await state()).toEqual({ on: '2', exercise: '2', kick: second });
 
     // 1 bar a line: the next new exercise starts 1 bar long; and a page of 4 staffs
-    await page.click('#hamburgerButton');
-    await page.click('#bookPageItem');
+    await page.keyboard.press('Shift+B'); // the hidden shortcut
     await page.click('#bookPageModal [data-bars="1"]');
     await page.click('#bookPageModal [data-count="4"]');
     await page.click('#bookPageContinue');
