@@ -20,7 +20,7 @@ build step). A groove is encoded in the URL, rendered to sheet music as SVG
 
 | Command                | Expectation                                                                                                                                                                                                                                                                                                                |
 | ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `npm test`             | Vitest unit suite — **891 pass**                                                                                                                                                                                                                                                                                           |
+| `npm test`             | Vitest unit suite — **892 pass**                                                                                                                                                                                                                                                                                           |
 | `npm run test:e2e`     | Playwright golden-master + UI flows — **268 pass**. Byte-identical SVG+MIDI snapshots; this is the real proof that a refactor changed nothing functional. Finishes in <5 min by design. The `playback.spec.js` timing tests can fail on a busy or audio-less machine (no notes heard); rerun them before blaming a change. |
 | `npm run lint`         | ESLint — **0 errors** (~29 SonarJS _warnings_ are an accepted refactor backlog, not failures)                                                                                                                                                                                                                              |
 | `npm run typecheck`    | `tsc --noEmit` checkJs via JSDoc — ~220 known errors baseline; changes should be typecheck-**neutral**                                                                                                                                                                                                                     |
@@ -156,8 +156,12 @@ Pure / low-coupling core (extracted from the two big files, imported back):
   one blue). Switching saves the exercise being left (its whole editor link, `location.search`) and loads the one
   picked, or starts it blank (`startBlankGroove(page.bars)`, keeping the time signature and subdivision, so the page shares
   them); the exercise number box gets its number. The page lives in `localStorage` (`gsBookPage`), so a reload keeps
-  it; Done hides the strip and keeps the page. Still to come: the page preview, then print / PDF, one picture and a
-  page link. The page's layout (Mike's picks from a sample PDF): US Letter, the title bold at the top left over the
+  it; Done hides the strip and keeps the page. **Page preview** (`#bookBarPreview`, step 2) shows the whole page
+  (`#bookPreview`, a letter-size `.bookSheet`; Esc or Back closes it; a tap on a line edits that exercise), each
+  exercise drawn by `createABCFromGrooveData(groove, 600, 2)`: its own title / comment / number left out, two
+  measures a line (the optional `measuresPerLine`; the embed player leaves it out), all at one width so the notes
+  are one size; unwritten ones show "Not written yet". Still to come: print / PDF, one picture and a page link.
+  The page's layout (Mike's picks from a sample PDF): US Letter, the title bold at the top left over the
   subtitle in grey, the staffs spread evenly down the page, every line one width whether 1 or 2 bars (halfway
   between the two: 1-bar lines a little looser, 2-bar a little tighter, the notes one size), centred, each with its
   number circled at its left, sized as on screen (the circle a little taller than the staff) and centred on it. `tests/bookPage.test.js`, `ui.spec.js` ("Book page").

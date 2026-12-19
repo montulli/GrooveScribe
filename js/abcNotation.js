@@ -1028,7 +1028,8 @@ export function create_ABC_from_snare_HH_kick_arrays(
   notes_per_measure,
   kick_stems_up,
   timeSigTop,
-  timeSigBottom
+  timeSigBottom,
+  measuresPerLine
 ) {
   // convert sticking count symbol to the actual count
   // do this right before ABC output so it can't every get encoded into something that gets saved.
@@ -1047,6 +1048,8 @@ export function create_ABC_from_snare_HH_kick_arrays(
     // subdivision; this still sets the embed player's lines, which pass whole-measure 32nd grids: one a line)
     numberOfMeasuresPerLine = 1;
   }
+  // a caller may ask for its own (the Book page: two a line, as in the editor)
+  if (measuresPerLine) numberOfMeasuresPerLine = measuresPerLine;
 
   var tupletSize = oddTupletSizeFromNotesPerMeasure(notes_per_measure, timeSigTop, timeSigBottom);
   if (tupletSize) {
@@ -1108,7 +1111,7 @@ export function create_ABC_from_snare_HH_kick_arrays(
  * @param {number} renderWidth  Target render width in pixels.
  * @returns {string}
  */
-export function createABCFromGrooveData(gu, myGrooveData, renderWidth) {
+export function createABCFromGrooveData(gu, myGrooveData, renderWidth, measuresPerLine) {
   var FullNoteStickingArray = scaleNoteArrayToFullSize(
     myGrooveData.sticking_array,
     myGrooveData.numberOfMeasures,
@@ -1191,7 +1194,8 @@ export function createABCFromGrooveData(gu, myGrooveData, renderWidth) {
         ), // notes_per_measure, We scaled up to 48/32 above
     myGrooveData.kickStemsUp,
     myGrooveData.numBeats,
-    myGrooveData.noteValue
+    myGrooveData.noteValue,
+    measuresPerLine
   );
 
   gu.note_mapping_array = create_note_mapping_array_for_highlighting(

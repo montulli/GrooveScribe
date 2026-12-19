@@ -2737,3 +2737,107 @@ html.countScreenOpen body {
 .navModalButtons [hidden] {
   display: none;
 }
+.bookBarButton + .bookBarButton {
+  margin-left: 0;
+}
+/* the page preview: the whole page on a letter-size sheet, as it will print (Mike's layout). Sizes are shares of
+ * the sheet's width (cqw), so the page looks the same at any size */
+.bookPreview:not([hidden]) {
+  position: fixed;
+  inset: 0;
+  z-index: 3000;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  padding: 16px 0;
+  background: var(--ml-bg);
+  overflow: auto;
+}
+.bookPreviewTools {
+  display: flex;
+  gap: 10px;
+}
+.bookSheet {
+  container-type: inline-size;
+  flex: none;
+  width: min(760px, calc((100vh - 100px) * 8.5 / 11));
+  aspect-ratio: 8.5 / 11;
+  border-radius: 6px;
+  background: var(--white);
+  color: var(--black);
+  font-family:
+    system-ui,
+    -apple-system,
+    'Segoe UI',
+    Roboto,
+    sans-serif;
+}
+.bookSheetInner {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: 7cqw; /* 0.6in on a letter page */
+}
+.bookSheetTitle {
+  font-size: 3.27cqw; /* 20pt on a letter page */
+  font-weight: 700;
+  line-height: 1.2;
+}
+.bookSheetSub {
+  margin-top: 0.3cqw;
+  color: var(--gray-47);
+  font-size: 2.04cqw; /* 12.5pt */
+}
+.bookSheetLines {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: space-evenly;
+}
+.bookLine {
+  display: flex;
+  justify-content: center;
+  cursor: pointer;
+}
+/* every line one width (1 and 2 bars alike), centred: 79% of the page's width inside its margins */
+.bookLineMusic {
+  container-type: inline-size;
+  position: relative;
+  width: 79.4%;
+  border-radius: 4px;
+}
+.bookLine:hover .bookLineMusic {
+  box-shadow: 0 0 0 2px var(--ml-accent);
+}
+.bookLineMusic svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.bookNum {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--black);
+  color: var(--white);
+  font-weight: 700;
+}
+/* an exercise not yet written: its number and a faint note */
+.bookLineMusic.empty {
+  display: flex;
+  align-items: center;
+  height: 10cqw;
+}
+.bookLineMusic.empty .bookNum {
+  top: 50%;
+  transform: translateY(-50%);
+}
+.bookEmpty {
+  color: var(--gray-60);
+  font-size: 2.6cqw;
+}

@@ -429,6 +429,22 @@ describe('GrooveUtils ABC notation generation', () => {
       expect(abc).toContain('(6:6:6[^g2F2]^g2^g2^g2^g2^g2');
     });
 
+    it('puts two measures on a line when asked (the Book page); one a line otherwise (the embed player)', () => {
+      const gd = gu.getGrooveDataFromUrlString(
+        '?TimeSig=4/4&Div=16&Tempo=90&Measures=2' +
+          '&H=|xxxxxxxxxxxxxxxx|xxxxxxxxxxxxxxxx|' +
+          '&S=|----o-------o---|----o-------o---|' +
+          '&K=|o-------o-------|o-------o-------|'
+      );
+      const hands = (abc) => abc.split('V:Hands stem=up\n%%voicemap drum\n')[1];
+      expect(hands(gu.createABCFromGrooveData(gd, 900)).trim().split('\n')).toHaveLength(2);
+      expect(
+        hands(gu.createABCFromGrooveData(gd, 900, 2))
+          .trim()
+          .split('\n')
+      ).toHaveLength(1);
+    });
+
     it('joins multiple measures with a single bar "|" and ends the voice with "||"', () => {
       const gd = gu.getGrooveDataFromUrlString(
         '?TimeSig=4/4&Div=16&Tempo=90&Measures=2' +

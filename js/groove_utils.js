@@ -849,7 +849,8 @@ function GrooveUtils() {
     notes_per_measure,
     kick_stems_up,
     timeSigTop,
-    timeSigBottom
+    timeSigBottom,
+    measuresPerLine
   ) {
     return _create_ABC_from_snare_HH_kick_arrays(
       root,
@@ -864,15 +865,17 @@ function GrooveUtils() {
       notes_per_measure,
       kick_stems_up,
       timeSigTop,
-      timeSigBottom
+      timeSigBottom,
+      measuresPerLine
     );
   };
 
   // create ABC notation from a GrooveData class
   // returns a string of ABC Notation data
 
-  root.createABCFromGrooveData = function (myGrooveData, renderWidth) {
-    return _createABCFromGrooveData(root, myGrooveData, renderWidth);
+  // measuresPerLine (optional): the embed player leaves it out (one measure a line); the Book page asks for two
+  root.createABCFromGrooveData = function (myGrooveData, renderWidth, measuresPerLine) {
+    return _createABCFromGrooveData(root, myGrooveData, renderWidth, measuresPerLine);
   };
 
   // callback class for abc generator library

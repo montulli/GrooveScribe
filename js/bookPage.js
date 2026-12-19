@@ -7,6 +7,9 @@
 // browser (localStorage), so it survives a reload.
 
 const STORAGE_KEY = 'gsBookPage';
+// every exercise on the page is drawn this wide (in the music's own pixels), 1 or 2 bars alike: halfway between
+// the two's natural widths, so 1-bar lines are a little looser and 2-bar lines a little tighter (Mike's pick)
+const PAGE_RENDER_WIDTH = 600;
 
 /**
  * @typedef {{title: string, subtitle: string, count: number, bars: number, current: number, active: boolean,
@@ -230,6 +233,124 @@ export function initBookPage(writer) {
     modal.classList.add('open');
   }
 
+  // ---- the page preview (step 2): the whole page as it will print, laid out as Mike picked from a sample PDF:
+  // every line one width (1 or 2 bars alike, drawn at one width so the notes are one size), centred, its number
+  // circled at its left, as tall as on screen and level with the staff's middle. A tap on a line edits it.
+  var preview = document.createElement('div');
+  preview.id = 'bookPreview';
+  preview.className = 'bookPreview';
+  preview.hidden = true;
+  preview.innerHTML =
+    '<div class="bookPreviewTools"><button type="button" class="bookBarButton" id="bookPreviewBack"></button></div>' +
+    '<div class="bookSheet" id="bookSheet"></div>';
+  document.body.appendChild(preview);
+  var sheet = /** @type {HTMLElement} */ (preview.querySelector('#bookSheet'));
+  var backButton = /** @type {HTMLElement} */ (preview.querySelector('#bookPreviewBack'));
+
+  function escapeHTML(text) {
+    var div = document.createElement('div');
+    div.textContent = text;
+    return div.innerHTML;
+  }
+
+  // one exercise's sheet music, without its title, comment or number (the page has its own), two bars a line
+  function exerciseSVG(query) {
+    var gu = writer.myGrooveUtils;
+    var groove = gu.getGrooveDataFromUrlString(query);
+    groove.title = '';
+    groove.author = '';
+    groove.comments = '';
+    groove.exerciseNumber = '';
+    groove.showLegend = false;
+    var svg = gu.renderABCtoSVG(gu.createABCFromGrooveData(groove, PAGE_RENDER_WIDTH, 2)).svg;
+    // its notes keep no ids, so playing the editor never lights them up
+    return svg.replace(/ id="abcNoteNum_[^"]*"/g, '');
+  }
+
+  // each number circle sized and placed against its own staff, in shares of the line, so any size keeps it
+  function placeNumbers() {
+    var lines = sheet.querySelectorAll('.bookLineMusic');
+    lines.forEach(function (music) {
+      var num = /** @type {HTMLElement} */ (music.querySelector('.bookNum'));
+      var staff = Array.prototype.find.call(music.querySelectorAll('path'), function (path) {
+        return /h\d{3}/.test(path.getAttribute('d') || '');
+      });
+      if (!num || !staff) return;
+      var box = music.getBoundingClientRect();
+      var r = staff.getBoundingClientRect();
+      var size = (r.height * 26) / 24; // as on screen: a little taller than the staff
+      var w = (size / box.width) * 100;
+      num.style.width = w + '%';
+      num.style.fontSize = ((size * 0.58) / box.width) * 100 + 'cqw';
+      num.style.top = ((r.top + r.height / 2 - size / 2 - box.top) / box.height) * 100 + '%';
+      num.style.left = -w * 1.6 + '%';
+    });
+    // an unwritten exercise's number: the same size and place across as the written ones'
+    var first = /** @type {HTMLElement|null} */ (
+      sheet.querySelector('.bookLineMusic:not(.empty) .bookNum')
+    );
+    sheet.querySelectorAll('.bookLineMusic.empty .bookNum').forEach(function (el) {
+      var num = /** @type {HTMLElement} */ (el);
+      if (!first) return;
+      num.style.width = first.style.width;
+      num.style.fontSize = first.style.fontSize;
+      num.style.left = first.style.left;
+    });
+  }
+
+  function showPreview() {
+    if (!page) return;
+    rememberCurrent();
+    var rows = '';
+    for (var n = 1; n <= page.count; n++) {
+      var query = page.exercises[n];
+      rows +=
+        '<div class="bookLine" data-exercise="' +
+        n +
+        '" title="Edit exercise ' +
+        n +
+        '"><div class="bookLineMusic' +
+        (query ? '' : ' empty') +
+        '"><span class="bookNum">' +
+        n +
+        '</span>' +
+        (query ? exerciseSVG(query) : '<span class="bookEmpty">Not written yet</span>') +
+        '</div></div>';
+    }
+    sheet.innerHTML =
+      '<div class="bookSheetInner"><div class="bookSheetTitle">' +
+      escapeHTML(page.title) +
+      '</div>' +
+      (page.subtitle ? '<div class="bookSheetSub">' + escapeHTML(page.subtitle) + '</div>' : '') +
+      '<div class="bookSheetLines">' +
+      rows +
+      '</div></div>';
+    backButton.textContent = 'Back to exercise ' + page.current;
+    preview.hidden = false;
+    placeNumbers();
+  }
+
+  function hidePreview() {
+    preview.hidden = true;
+    sheet.innerHTML = '';
+    writer.refresh_ABC(); // the editor's own sheet music drawn again, last
+  }
+
+  backButton.addEventListener('click', hidePreview);
+  sheet.addEventListener('click', function (e) {
+    var line = /** @type {HTMLElement|null} */ (
+      /** @type {HTMLElement} */ (e.target).closest('[data-exercise]')
+    );
+    if (!line || !page) return;
+    var n = parseInt(line.getAttribute('data-exercise') || '1', 10);
+    hidePreview();
+    if (n !== page.current) showExercise(n);
+  });
+  document.getElementById('bookBarPreview').addEventListener('click', showPreview);
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && !preview.hidden) hidePreview();
+  });
+
   // Shift+B (a capital B) opens the dialog, unless a box is being typed in or another dialog is open
   document.addEventListener('keydown', function (e) {
     if (e.key !== 'B' || !e.shiftKey || e.ctrlKey || e.metaKey || e.altKey) return;
@@ -237,7 +358,7 @@ export function initBookPage(writer) {
     var tag = (target.tagName || '').toUpperCase();
     if (target.isContentEditable || tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT')
       return;
-    if (document.querySelector('.navModal.open')) return;
+    if (document.querySelector('.navModal.open') || !preview.hidden) return;
     e.preventDefault();
     openDialog();
   });

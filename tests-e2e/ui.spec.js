@@ -1172,6 +1172,21 @@ test.describe('Book page', () => {
     await page.click('#bookPageContinue');
     expect(await state()).toEqual({ on: '2', exercise: '2', kick: second });
 
+    // the page preview: every staff, the written ones drawn, all one width; a tap on a line edits it
+    await page.click('#bookBarPreview');
+    await expect(page.locator('#bookPreview')).toBeVisible();
+    await expect(page.locator('.bookSheetTitle')).toHaveText('Sixteenth-Note Grooves');
+    await expect(page.locator('.bookLine')).toHaveCount(6);
+    await expect(page.locator('.bookLine svg')).toHaveCount(2);
+    await expect(page.locator('.bookEmpty')).toHaveCount(4);
+    const widths = await page
+      .locator('.bookLineMusic')
+      .evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().width)));
+    expect(new Set(widths).size).toBe(1);
+    await page.click('.bookLine[data-exercise="1"]');
+    await expect(page.locator('#bookPreview')).toBeHidden();
+    expect(await state()).toEqual({ on: '1', exercise: '1', kick: first });
+
     // 1 bar a line: the next new exercise starts 1 bar long; and a page of 4 staffs
     await page.keyboard.press('Shift+B'); // the hidden shortcut
     await page.click('#bookPageModal [data-bars="1"]');
