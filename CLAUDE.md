@@ -215,6 +215,13 @@ Entry/support: `main.js` (index.html bootstrap, wires `window.myGrooveWriter` et
   paint a cell, the `gridState` readers compare its color against the shared
   `constant_*_on_color_rgb` values in `constants.js` (setters paint the hex form; the browser
   normalizes it to rgb on readback).
+- **No `:has()` over inline styles** (`:has(.x[style*=...])`): Chrome then restyles everything under the
+  `:has()` element on any inline-style change inside it, and the grid changes inline styles all the time
+  (each beat's highlight in playback restyled every row of every measure). State the CSS needs comes from
+  classes groove_writer.js sets from those styles: `tomsShown` (`#musicalInput` and each
+  `.notes-row-container`), `kickRowHidden` / `snareRowHidden`, `hasHiHatFoot` (`syncGridStateClasses`,
+  `set_kick_state`) and `sidebarShown` on `body` (`syncSidebarShownClass`). `tests/theme.test.js` rejects
+  such a `:has()`; `ui.spec.js` ("note grid state classes") checks each class matches the old selector.
 - **`MIDI.js/js/MIDI/Player.js` is vendored but carries a GrooveScribe patch** (marked "GrooveScribe patch" in
   the file): the next loop pass is scheduled on the audio clock ~250ms before the current one ends, and each
   fired note removes its own entry from the event queue (not `shift()`). Without them a late timer on a busy

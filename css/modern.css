@@ -342,20 +342,20 @@ html {
    * its right edge. In the top bar, CLICK (with the full-screen count button) + drum kit end at ~1150px,
    * so the whole top bar fits from 1240px wide (13" laptops are 1280px and up); narrower screens drop
    * the kit label, then the whole kit group (it is also in the Display menu). */
-  body:has(#divisionSidebar[style*='block']) #metronomeContainer {
+  body.sidebarShown #metronomeContainer {
     margin-left: -4px;
   }
-  body:has(#divisionSidebar[style*='block']) #midiPlayer,
-  body:has(#divisionSidebar[style*='block']) #RightHandContent {
+  body.sidebarShown #midiPlayer,
+  body.sidebarShown #RightHandContent {
     left: 96px;
     width: calc(min(100%, 1820px) - 96px);
   }
-  body:has(#divisionSidebar[style*='block']) #midiPlayer {
+  body.sidebarShown #midiPlayer {
     padding-left: 24px; /* = #RightHandContent's padding */
   }
   /* the time a little closer to the play button, so BPM and SWING can start under the top bar's OFF
    * button (js/playerAlign.js lines them up, and the sliders' ends with the Rock button) */
-  body:has(#divisionSidebar[style*='block']) #midiPlayer .MIDIPlayTime {
+  body.sidebarShown #midiPlayer .MIDIPlayTime {
     margin-left: -6px;
   }
 }
@@ -648,7 +648,7 @@ html {
 #measureContainer {
   margin-bottom: -32px;
 }
-#musicalInput:has(.toms-container[style*='visible']) #measureContainer {
+#musicalInput.tomsShown #measureContainer {
   margin-bottom: -37px;
 }
 .staff-container {
@@ -775,26 +775,29 @@ html {
   top: -7px;
 }
 /* In Kick / Snare Permutation mode the permutation writes that row's notes, so the editor hides the
- * row's notes (inline visibility: hidden); hide its label too, leaving no half-shown row to click. */
-.notes-row-container:has(.kick-container[style*='hidden']) .kick-label,
-.notes-row-container:has(.snare-container[style*='hidden']) .snare-label {
+ * row's notes (inline visibility: hidden); hide its label too, leaving no half-shown row to click.
+ * The note grid's state classes (kickRowHidden, snareRowHidden, tomsShown, hasHiHatFoot; sidebarShown
+ * on body) are set by groove_writer.js from those inline styles. Not :has() over [style*=...]: that
+ * made Chrome restyle the whole grid on every inline-style change, each beat of playback included. */
+.notes-row-container.kickRowHidden .kick-label,
+.notes-row-container.snareRowHidden .snare-label {
   visibility: hidden;
 }
 /* With the toms shown, five rows share the space: slimmer bars so they don't overlap. */
-.notes-container:has(.toms-container[style*='visible']) .hi-hat-container::before,
-.notes-container:has(.toms-container[style*='visible']) .toms-container::before,
-.notes-container:has(.toms-container[style*='visible']) .snare-container::before,
-.notes-container:has(.toms-container[style*='visible']) .kick-container::before {
+.notes-row-container.tomsShown .hi-hat-container::before,
+.notes-row-container.tomsShown .toms-container::before,
+.notes-row-container.tomsShown .snare-container::before,
+.notes-row-container.tomsShown .kick-container::before {
   height: 28px;
   border-radius: 10px;
 }
-.notes-container:has(.toms-container[style*='visible']) .hi-hat-container::before {
+.notes-row-container.tomsShown .hi-hat-container::before {
   top: 2px;
   height: 39px;
 }
-.notes-container:has(.toms-container[style*='visible']) .toms-container::before,
-.notes-container:has(.toms-container[style*='visible']) .snare-container::before,
-.notes-container:has(.toms-container[style*='visible']) .kick-container::before {
+.notes-row-container.tomsShown .toms-container::before,
+.notes-row-container.tomsShown .snare-container::before,
+.notes-row-container.tomsShown .kick-container::before {
   top: -1px;
 }
 /* the labels sit on top of the bars (the bars belong to the notes' stacking context) */
@@ -834,19 +837,19 @@ html {
 #musicalInput.steppedHatsMode .kick_splash {
   visibility: hidden;
 }
-.notes-row-container:not(:has(.kick_splash[style*='61, 155, 255'])) .kick-container,
+.notes-row-container:not(.hasHiHatFoot) .kick-container,
 #musicalInput.steppedHatsMode .kick-container {
   height: 38px;
 }
-.notes-row-container:not(:has(.kick_splash[style*='61, 155, 255'])) .kick-label,
+.notes-row-container:not(.hasHiHatFoot) .kick-label,
 #musicalInput.steppedHatsMode .kick-label {
   height: 40px;
 }
-.notes-row-container:not(:has(.kick_splash[style*='61, 155, 255'])) .background-highlight-container,
+.notes-row-container:not(.hasHiHatFoot) .background-highlight-container,
 #musicalInput.steppedHatsMode .background-highlight-container {
   height: 172px;
 }
-.notes-row-container:not(:has(.kick_splash[style*='61, 155, 255'])) .bg-highlight,
+.notes-row-container:not(.hasHiHatFoot) .bg-highlight,
 #musicalInput.steppedHatsMode .bg-highlight {
   height: 174px;
 }
@@ -1462,7 +1465,7 @@ div.navMenu li.grooveListHeaderLI {
   #measureContainer {
     margin-bottom: -36px;
   }
-  #musicalInput:has(.toms-container[style*='visible']) #measureContainer {
+  #musicalInput.tomsShown #measureContainer {
     margin-bottom: -41px;
   }
   #hamburgerMenu {
@@ -1517,36 +1520,27 @@ div.navMenu li.grooveListHeaderLI {
    * bar matches the space above the Hi-Hat bar (13px), with or without the toms, and each measure is
    * centred across (no -3px right margin from editor.css pulling it off centre) */
   #measureContainer,
-  #musicalInput:has(.toms-container[style*='visible']) #measureContainer {
+  #musicalInput.tomsShown #measureContainer {
     margin-bottom: -43px;
   }
   .staff-container {
     margin-right: 0;
   }
   /* the playing column's highlight spans the three rows (60px less than with the toms' two rows) */
-  .notes-row-container:not(:has(.toms-container[style*='visible']))
-    .background-highlight-container {
+  .notes-row-container:not(.tomsShown) .background-highlight-container {
     height: 130px;
   }
-  .notes-row-container:not(:has(.toms-container[style*='visible'])) .bg-highlight {
+  .notes-row-container:not(.tomsShown) .bg-highlight {
     height: 132px;
   }
-  .notes-row-container:not(:has(.toms-container[style*='visible'])):not(
-      :has(.kick_splash[style*='61, 155, 255'])
-    )
-    .background-highlight-container,
+  .notes-row-container:not(.tomsShown):not(.hasHiHatFoot) .background-highlight-container,
   #musicalInput.steppedHatsMode
-    .notes-row-container:not(:has(.toms-container[style*='visible']))
+    .notes-row-container:not(.tomsShown)
     .background-highlight-container {
     height: 112px;
   }
-  .notes-row-container:not(:has(.toms-container[style*='visible'])):not(
-      :has(.kick_splash[style*='61, 155, 255'])
-    )
-    .bg-highlight,
-  #musicalInput.steppedHatsMode
-    .notes-row-container:not(:has(.toms-container[style*='visible']))
-    .bg-highlight {
+  .notes-row-container:not(.tomsShown):not(.hasHiHatFoot) .bg-highlight,
+  #musicalInput.steppedHatsMode .notes-row-container:not(.tomsShown) .bg-highlight {
     height: 114px;
   }
   /* the practice counter (Total Play Time, notes, repetitions) would sit over the note grid */
@@ -1616,7 +1610,7 @@ div.navMenu li.grooveListHeaderLI {
     line-height: 44px;
   }
   /* with the toms' two rows back, it stays level with the middle of the rows */
-  #musicalInput:has(.toms-container[style*='visible']) #addMeasureButton {
+  #musicalInput.tomsShown #addMeasureButton {
     margin-top: 66px;
   }
   .staff-container:not(:has(#addMeasureButton))::after {

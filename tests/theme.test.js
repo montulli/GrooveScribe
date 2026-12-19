@@ -118,3 +118,27 @@ describe('no unused stylesheets', () => {
     });
   }
 });
+
+describe('no :has() over inline styles', () => {
+  // :has(.x[style*=...]) makes Chrome restyle everything under the :has() element whenever any inline
+  // style inside it changes (the note grid's highlight, every beat of playback). Read such a state from
+  // a class set in JavaScript instead (groove_writer.js syncGridStateClasses / syncSidebarShownClass).
+  for (const file of STYLESHEETS) {
+    it(`${file} has no :has() that reads a style attribute`, () => {
+      const css = stripComments(read(file));
+      const hasArgs = [];
+      for (
+        let start = css.indexOf(':has(');
+        start !== -1;
+        start = css.indexOf(':has(', start + 1)
+      ) {
+        let depth = 0;
+        let end = start + 4;
+        do depth += { '(': 1, ')': -1 }[css[end++]] || 0;
+        while (depth > 0 && end < css.length);
+        hasArgs.push(css.slice(start, end));
+      }
+      expect(hasArgs.filter((arg) => arg.includes('[style'))).toEqual([]);
+    });
+  }
+});
