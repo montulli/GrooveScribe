@@ -61,6 +61,7 @@ test.describe('hamburger menu', () => {
       'View mode',
       'Groove info',
       'Templates',
+      'Book page',
       'Edit',
       'Display',
       'Drum kit',
@@ -1114,6 +1115,64 @@ test.describe('phones held sideways', () => {
 test.describe('desktop', () => {
   test('there is no Advanced Edit item without touch', async ({ page }) => {
     await expect(page.locator('#advancedEditAnchor')).toHaveCount(0);
+  });
+});
+
+test.describe('Book page', () => {
+  test('writes numbered exercises one at a time, keeping each, and picks up after a reload', async ({
+    page,
+  }) => {
+    const state = () =>
+      page.evaluate(() => {
+        const q = new URL(location.href).searchParams;
+        return {
+          on: document.querySelector('.bookChip.on')?.textContent,
+          exercise: q.get('Exercise'),
+          kick: q.get('K'),
+        };
+      });
+    await page.click('#hamburgerButton');
+    await page.click('#bookPageItem');
+    await page.fill('#bookPageTitle', 'Sixteenth-Note Grooves');
+    await page.click('#bookPageModal [data-count="6"]');
+    await expect(page.locator('#bookPageModal [data-bars="2"]')).toHaveClass(/on/); // 2 bars unless chosen
+    await page.click('#bookPageStart');
+    await expect(page.locator('#bookBar')).toBeVisible();
+    await expect(page.locator('#bookBarTitle')).toHaveText('Sixteenth-Note Grooves');
+    await expect(page.locator('.bookChip')).toHaveCount(6);
+    const blank = '|' + '-'.repeat(16) + '|' + '-'.repeat(16) + '|';
+    expect(await state()).toEqual({ on: '1', exercise: '1', kick: blank }); // a blank 2-bar exercise
+
+    await page.click('#kick0');
+    const first = (await state()).kick;
+    await page.click('.bookChip[data-exercise="2"]');
+    expect(await state()).toEqual({ on: '2', exercise: '2', kick: blank });
+    await page.click('#kick4');
+    const second = (await state()).kick;
+    await page.click('.bookChip[data-exercise="1"]');
+    expect(await state()).toEqual({ on: '1', exercise: '1', kick: first });
+
+    await page.reload();
+    await expect(page.locator('#bookBar')).toBeVisible();
+    await page.click('.bookChip[data-exercise="2"]');
+    expect(await state()).toEqual({ on: '2', exercise: '2', kick: second });
+
+    // Done hides the strip; the menu's Continue brings the page back where it was
+    await page.click('#bookBarDone');
+    await expect(page.locator('#bookBar')).toBeHidden();
+    await page.click('#hamburgerButton');
+    await page.click('#bookPageItem');
+    await expect(page.locator('#bookPageTitle')).toHaveValue('Sixteenth-Note Grooves');
+    await page.click('#bookPageContinue');
+    expect(await state()).toEqual({ on: '2', exercise: '2', kick: second });
+
+    // a page of 4-bar exercises: the next new exercise starts 4 bars long
+    await page.click('#hamburgerButton');
+    await page.click('#bookPageItem');
+    await page.click('#bookPageModal [data-bars="4"]');
+    await page.click('#bookPageContinue');
+    await page.click('.bookChip[data-exercise="3"]');
+    expect(new URL(page.url()).searchParams.get('Measures')).toBe('4');
   });
 });
 

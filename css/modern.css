@@ -2643,3 +2643,97 @@ html.countScreenOpen body {
     display: none !important;
   }
 }
+
+/* ------------------------------------------------------------- Book page */
+/* the strip over the sheet music while a book page is being written (js/bookPage.js; Mike's design, option A):
+ * "BOOK PAGE", the page's title, its exercises 1 to 6 or 8 in a pill like the click choices (the one on screen
+ * blue), and Done */
+.bookBar:not([hidden]) {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 0 0 16px;
+  padding: 10px 16px 10px 20px;
+  background: var(--ml-card);
+  border: 1px solid var(--ml-border);
+  border-radius: 22px;
+  color: var(--ml-text);
+  font-family: 'Montserrat', 'Lato', 'Segoe UI', Roboto, sans-serif;
+}
+.bookBarLabel {
+  color: var(--ml-text-dim);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.bookBarTitle {
+  overflow: hidden;
+  font-size: 15px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.bookChips {
+  display: inline-flex;
+  flex: none;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--ml-control);
+}
+.bookChip,
+.bookCount button {
+  min-width: 34px;
+  height: 30px;
+  padding: 0 4px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ml-text);
+  font:
+    600 14px 'Montserrat',
+    'Lato',
+    'Segoe UI',
+    Roboto,
+    sans-serif;
+  cursor: pointer;
+}
+.bookChip:hover,
+.bookCount button:hover {
+  background: var(--ml-control-hover);
+}
+.bookChip.on,
+.bookCount button.on {
+  background: var(--ml-accent);
+  color: var(--ml-paper);
+}
+.bookBarButton {
+  flex: none;
+  margin-left: auto;
+  padding: 8px 18px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ml-control);
+  color: var(--ml-text);
+  font:
+    600 14px 'Montserrat',
+    'Lato',
+    'Segoe UI',
+    Roboto,
+    sans-serif;
+  cursor: pointer;
+}
+.bookBarButton:hover {
+  background: var(--ml-control-hover);
+}
+/* the dialog's 6 / 8 choice: the same pill */
+.bookCount {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--ml-control);
+}
+.navModalButtons [hidden] {
+  display: none;
+}

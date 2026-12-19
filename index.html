@@ -131,6 +131,8 @@
 				<span id="viewEditSwitchSlot"></span>
 				<span class="menuItem" id="grooveSetupItem"><span class="menuIcon"><i class="fa fa-sliders"></i></span><span class="menuLabel">Groove info</span><span class="menuValue"><span id="timeSigLabel"><sup>4</sup>/<sub>4</sub></span></span></span>
 				<span class="menuItem menuCascade edit-block" id="templatesAnchor" onclick="myGrooveWriter.menuGroupClick('templatesContextMenu', 'templatesAnchor');"><span class="menuIcon"><i class="fa fa-clone"></i></span><span class="menuLabel">Templates</span></span>
+				<!-- Book page (js/bookPage.js): pages of numbered exercises for Mike's books; tucked here, out of students' way -->
+				<span class="menuItem edit-block" id="bookPageItem"><span class="menuIcon"><i class="fa fa-book"></i></span><span class="menuLabel">Book page</span></span>
 				<span class="menuItem menuCascade edit-block" id="editAnchor" onclick="myGrooveWriter.menuGroupClick('editContextMenu', 'editAnchor');"><span class="menuIcon"><i class="fa fa-pencil"></i></span><span class="menuLabel">Edit</span></span>
 				<span class="menuItem menuCascade" id="displayAnchor" onclick="myGrooveWriter.menuGroupClick('displayContextMenu', 'displayAnchor');"><span class="menuIcon"><i class="fa fa-eye"></i></span><span class="menuLabel">Display</span></span>
 				<span class="menuItem menuCascade" id="drumKitAnchor" onclick="myGrooveWriter.menuGroupClick('drumKitContextMenu', 'drumKitAnchor');"><span class="menuIcon"><i class="fa fa-volume-up"></i></span><span class="menuLabel">Drum kit</span></span>
@@ -151,6 +153,13 @@
 
 			<div class="Printable">
 				<!-- rendering area -->
+				<!-- the Book page strip (js/bookPage.js): which exercise of the page is on screen -->
+				<div id="bookBar" class="bookBar" hidden>
+					<span class="bookBarLabel">Book page</span>
+					<span id="bookBarTitle" class="bookBarTitle"></span>
+					<span id="bookChips" class="bookChips" role="group" aria-label="Exercise"></span>
+					<button type="button" id="bookBarDone" class="bookBarButton">Done</button>
+				</div>
 				<div id="sheetMusicDiv" class="fullWidthEle">
 					<div id="svgTarget" class="svgTarget">
 						<!-- space for the SVG sheet music to display -->
@@ -422,6 +431,38 @@
 				<div class="navModalButtons">
 					<button type="button" id="grooveSetupModalCancel" class="navModalCancel">Cancel</button>
 					<button type="button" id="grooveSetupModalDone" class="navModalDone">Done</button>
+				</div>
+			</div>
+		</div>
+
+		<!-- Book page dialog (js/bookPage.js): a new page of numbered exercises, or back to the one in progress -->
+		<div id="bookPageModal" class="navModal navModalStrict">
+			<div class="navModalCard">
+				<div class="navModalTitle">Book Page</div>
+				<div class="navModalRow navModalRowStacked">
+					<label class="navModalLabel" for="bookPageTitle">Page title</label>
+					<span class="navModalInputWrap"><input id="bookPageTitle" type="text" autocomplete="off"></span>
+				</div>
+				<div class="navModalRow navModalRowStacked">
+					<label class="navModalLabel" for="bookPageSubtitle">Subtitle</label>
+					<span class="navModalInputWrap"><input id="bookPageSubtitle" type="text" autocomplete="off"></span>
+				</div>
+				<div class="navModalRow">
+					<span class="navModalLabel">Exercises</span>
+					<span class="navModalControl bookCount" role="group" aria-label="Exercises on the page">
+						<button type="button" data-count="6">6</button><button type="button" data-count="8">8</button>
+					</span>
+				</div>
+				<div class="navModalRow">
+					<span class="navModalLabel">Bars per exercise</span>
+					<span class="navModalControl bookCount" role="group" aria-label="Bars a new exercise starts with">
+						<button type="button" data-bars="1">1</button><button type="button" data-bars="2">2</button><button type="button" data-bars="4">4</button>
+					</span>
+				</div>
+				<div class="navModalButtons">
+					<button type="button" class="navModalCancel">Cancel</button>
+					<button type="button" id="bookPageStart" class="navModalDone">Start new page</button>
+					<button type="button" id="bookPageContinue" class="navModalDone" hidden>Continue page</button>
 				</div>
 			</div>
 		</div>

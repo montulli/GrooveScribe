@@ -101,6 +101,7 @@ export default [
       'js/grooveData.js',
       'js/permutations.js',
       'js/hamburgerMenu.js',
+      'js/bookPage.js',
       'js/screenOrientation.js',
       'js/sidebarNav.js',
       'js/embedFrame.js',
