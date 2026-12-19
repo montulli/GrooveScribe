@@ -151,8 +151,8 @@ Pure / low-coupling core (extracted from the two big files, imported back):
   groove of 1 / 2 / 4 / 8 / 12 / 16 measures keeping the time signature and subdivision (permutation mode off; the old
   groove's title and comment cleared, the author kept; undoable).
 - `bookPage.js` — the **Book page** builder (Mike's design, option A; in progress, built in steps): the menu's Book
-  page item (`#bookPageItem`, edit mode) opens `#bookPageModal` (page title, subtitle, 6 or 8 exercises, and 1, 2 or 4 bars a new exercise
-  starts with; Start new page / Continue page), and `#bookBar` over the sheet music picks the exercise on screen (`.bookChip`, the current
+  page item (`#bookPageItem`, edit mode) opens `#bookPageModal` (page title, subtitle, 4, 6 or 8 staffs, one exercise each, and 1 or 2 bars a
+  line, where a new exercise starts; Start new page / Continue page), and `#bookBar` over the sheet music picks the exercise on screen (`.bookChip`, the current
   one blue). Switching saves the exercise being left (its whole editor link, `location.search`) and loads the one
   picked, or starts it blank (`startBlankGroove(page.bars)`, keeping the time signature and subdivision, so the page shares
   them); the exercise number box gets its number. The page lives in `localStorage` (`gsBookPage`), so a reload keeps

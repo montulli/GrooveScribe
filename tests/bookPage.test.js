@@ -1,9 +1,15 @@
 import { describe, it, expect } from 'vitest';
-import { newBookPage, withExerciseSaved, parseBookPage, cleanBars } from '../js/bookPage.js';
+import {
+  newBookPage,
+  withExerciseSaved,
+  parseBookPage,
+  cleanBars,
+  cleanCount,
+} from '../js/bookPage.js';
 
-// The Book page builder (Mike's design): a page of 6 or 8 numbered exercises, each kept as its editor link.
+// The Book page builder (Mike's design): a page of 4, 6 or 8 staffs, one numbered exercise each, each kept as its editor link.
 describe('book page', () => {
-  it('starts a page of 6 or 8 exercises at exercise 1, trimming its title and subtitle', () => {
+  it('starts a page of 4, 6 or 8 exercises at exercise 1, trimming its title and subtitle', () => {
     expect(newBookPage('  Grooves ', ' Page 12 ', 6)).toEqual({
       title: 'Grooves',
       subtitle: 'Page 12',
@@ -13,11 +19,13 @@ describe('book page', () => {
       active: true,
       exercises: {},
     });
-    expect(newBookPage('', '', 7).count).toBe(8); // anything but 6 is 8
+    expect(newBookPage('', '', 4).count).toBe(4);
+    expect(newBookPage('', '', 7).count).toBe(8); // anything but 4 or 6 is 8
+    expect(cleanCount('6')).toBe(6);
   });
 
-  it('starts new exercises at 1, 2 or 4 bars (2 unless asked)', () => {
-    expect(newBookPage('', '', 8, 4).bars).toBe(4);
+  it('starts new exercises at 1 or 2 bars a line (2 unless asked)', () => {
+    expect(newBookPage('', '', 8, 4).bars).toBe(2); // no 4-bar lines
     expect(newBookPage('', '', 8, 1).bars).toBe(1);
     expect(newBookPage('', '', 8).bars).toBe(2);
     expect(cleanBars('3')).toBe(2);

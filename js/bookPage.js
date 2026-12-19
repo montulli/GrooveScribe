@@ -1,4 +1,4 @@
-// The Book page builder (Mike's design, option A): a page of 6 or 8 numbered exercises for his books, each written
+// The Book page builder (Mike's design, option A): a page of 4, 6 or 8 staffs (numbered exercises, one a line) for his books, each written
 // one at a time in the normal editor. Tucked in the hamburger menu (Book page), so students don't meet it. The strip
 // above the sheet music (#bookBar) picks the exercise: the one being left is saved (the editor's link holds all of
 // it), the one picked is loaded, or started blank, keeping the time signature and subdivision, so the whole page
@@ -13,28 +13,38 @@ const STORAGE_KEY = 'gsBookPage';
  */
 
 /**
- * Bars a new exercise starts with: 1, 2 or 4 (Mike's choice; any exercise can still gain or lose measures).
+ * Staffs on a page: 4, 6 or 8 (Mike's choice), one exercise each.
+ * @param {any} count
+ * @returns {number}
+ */
+export function cleanCount(count) {
+  var n = parseInt(count, 10);
+  return n === 4 || n === 6 ? n : 8;
+}
+
+/**
+ * Bars on a line: a new exercise starts with 1 or 2 (Mike's choice; an exercise can still gain or lose measures).
  * @param {any} bars
  * @returns {number}
  */
 export function cleanBars(bars) {
   var n = parseInt(bars, 10);
-  return n === 1 || n === 4 ? n : 2;
+  return n === 1 ? 1 : 2;
 }
 
 /**
  * A new, empty page.
  * @param {string} title
  * @param {string} subtitle
- * @param {number} count 6 or 8 exercises
- * @param {number} [bars] 1, 2 or 4 bars a new exercise starts with
+ * @param {number} count 4, 6 or 8 exercises (staffs)
+ * @param {number} [bars] 1 or 2 bars a new exercise starts with
  * @returns {BookPage}
  */
 export function newBookPage(title, subtitle, count, bars) {
   return {
     title: String(title || '').trim(),
     subtitle: String(subtitle || '').trim(),
-    count: count === 6 ? 6 : 8,
+    count: cleanCount(count),
     bars: cleanBars(bars),
     current: 1,
     active: true,
@@ -64,7 +74,7 @@ export function parseBookPage(text) {
   try {
     var page = JSON.parse(text || 'null');
     if (!page || typeof page !== 'object' || !page.exercises) return null;
-    page.count = page.count === 6 ? 6 : 8;
+    page.count = cleanCount(page.count);
     page.bars = cleanBars(page.bars);
     page.current = Math.min(Math.max(parseInt(page.current, 10) || 1, 1), page.count);
     return page;
@@ -182,14 +192,14 @@ export function initBookPage(writer) {
 
   function syncCount() {
     countButtons.forEach(function (b) {
-      var on = parseInt(b.getAttribute('data-count') || '8', 10) === stagedCount;
+      var on = cleanCount(b.getAttribute('data-count')) === stagedCount;
       b.classList.toggle('on', on);
       b.setAttribute('aria-pressed', String(on));
     });
   }
   countButtons.forEach(function (b) {
     b.addEventListener('click', function () {
-      stagedCount = parseInt(b.getAttribute('data-count') || '8', 10);
+      stagedCount = cleanCount(b.getAttribute('data-count'));
       syncCount();
     });
   });

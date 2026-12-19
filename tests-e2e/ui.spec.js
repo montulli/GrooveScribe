@@ -1166,13 +1166,15 @@ test.describe('Book page', () => {
     await page.click('#bookPageContinue');
     expect(await state()).toEqual({ on: '2', exercise: '2', kick: second });
 
-    // a page of 4-bar exercises: the next new exercise starts 4 bars long
+    // 1 bar a line: the next new exercise starts 1 bar long; and a page of 4 staffs
     await page.click('#hamburgerButton');
     await page.click('#bookPageItem');
-    await page.click('#bookPageModal [data-bars="4"]');
+    await page.click('#bookPageModal [data-bars="1"]');
+    await page.click('#bookPageModal [data-count="4"]');
     await page.click('#bookPageContinue');
+    await expect(page.locator('.bookChip')).toHaveCount(4);
     await page.click('.bookChip[data-exercise="3"]');
-    expect(new URL(page.url()).searchParams.get('Measures')).toBe('4');
+    expect(new URL(page.url()).searchParams.get('Measures')).toBe('1');
   });
 });
 
