@@ -2717,6 +2717,10 @@ test.describe('full-screen count', () => {
     page,
   }) => {
     await loadGroove(page, '/index.html?TimeSig=4/4&Div=16&Tempo=90&Measures=1&H=|x-x-x-x-|');
+    // no real full screen here: Chromium refuses to resize a full-screen window (the phone size below)
+    await page.evaluate(() => {
+      Element.prototype.requestFullscreen = undefined;
+    });
     await page.click('#countScreenButton');
     await expect(page.locator('#countScreenVolumeOutput')).toHaveText('100%');
     const setVolume = (v) =>

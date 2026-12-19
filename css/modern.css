@@ -1802,47 +1802,71 @@ div.navMenu li.grooveListHeaderLI {
 }
 /* Smaller phones held sideways: the grid's side padding shrinks, then the measure (rows, labels and
  * buttons) scales down a step at a time, so it still fits across, centred, with no sideways scrolling and
- * the add-measure button whole. A 1/16-note measure is 781px wide, ~805px with the remove-measure button
- * (two measures or more); with a little room, each step fits from (812 x zoom + 30)px. */
-@media screen and (max-width: 841px) and (max-height: 500px) {
+ * the add-measure button whole. A 1/16-note measure with its remove and add buttons is ~812px wide, and
+ * relatively wider at the smaller steps (its thin lines don't shrink), so the steps were set by trying
+ * every width from 560px up; ui.spec.js ("phones held sideways: the add-measure button") checks a few. */
+@media screen and (max-width: 854px) and (max-height: 500px) {
   #musicalInput {
     padding-right: 4px;
     padding-left: 4px;
   }
 }
-@media screen and (max-width: 841px) and (max-height: 500px) {
+@media screen and (max-width: 850px) and (max-height: 500px) {
   #measureContainer {
     zoom: 0.95;
   }
 }
-@media screen and (max-width: 800px) and (max-height: 500px) {
+@media screen and (max-width: 815px) and (max-height: 500px) {
   #measureContainer {
     zoom: 0.9;
   }
 }
-@media screen and (max-width: 759px) and (max-height: 500px) {
+@media screen and (max-width: 760px) and (max-height: 500px) {
   #measureContainer {
     zoom: 0.85;
   }
 }
-@media screen and (max-width: 719px) and (max-height: 500px) {
+@media screen and (max-width: 726px) and (max-height: 500px) {
   #measureContainer {
     zoom: 0.8;
   }
 }
-@media screen and (max-width: 678px) and (max-height: 500px) {
+@media screen and (max-width: 691px) and (max-height: 500px) {
   #measureContainer {
     zoom: 0.75;
   }
 }
-@media screen and (max-width: 638px) and (max-height: 500px) {
+@media screen and (max-width: 651px) and (max-height: 500px) {
   #measureContainer {
     zoom: 0.7;
   }
 }
-@media screen and (max-width: 597px) and (max-height: 500px) {
+@media screen and (max-width: 616px) and (max-height: 500px) {
   #measureContainer {
     zoom: 0.65;
+  }
+}
+@media screen and (max-width: 562px) and (max-height: 500px) {
+  #measureContainer {
+    zoom: 0.6;
+  }
+}
+/* Tablets and small windows with the sidebar showing: the card is narrower than a 1/16-note measure with
+ * its add-measure button (~945px with its margins, against the window less 146px), so the measure scales down the same way,
+ * and the button and the "?" stay on screen. */
+@media screen and (min-width: 901px) and (max-width: 1095px) and (min-height: 501px) {
+  body.sidebarShown #measureContainer {
+    zoom: 0.9;
+  }
+}
+@media screen and (min-width: 901px) and (max-width: 999px) and (min-height: 501px) {
+  body.sidebarShown #measureContainer {
+    zoom: 0.8;
+  }
+}
+@media screen and (min-width: 901px) and (max-width: 915px) and (min-height: 501px) {
+  body.sidebarShown #measureContainer {
+    zoom: 0.75;
   }
 }
 /* Phones held sideways: slimmer bars (top bar 48px, player bar 44px instead of 60px + 56px) leave the
