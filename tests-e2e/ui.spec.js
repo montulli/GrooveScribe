@@ -1143,6 +1143,12 @@ test.describe('Book page', () => {
     // move it down
     await page.click('.bookThumb.on [data-move="1"]');
     await expect(page.locator('.bookThumbName')).toHaveText(['1. Two', '2. One']);
+    // its page number follows: page 2, an even page, has it at the left (outside corners, Mike's pick)
+    await expect(page.locator('.bookSheet .bookPageNum')).toHaveText('2');
+    await expect(page.locator('.bookSheet .bookPageNum')).toHaveClass(/left/);
+    await page.click('.bookThumb[data-page="0"] img');
+    await expect(page.locator('.bookSheet .bookPageNum')).toHaveText('1');
+    await expect(page.locator('.bookSheet .bookPageNum')).not.toHaveClass(/left/);
     // every page in one print
     await page.evaluate(() => {
       window.print = () => {};

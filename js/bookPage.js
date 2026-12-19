@@ -14,6 +14,9 @@ const OPENING_SEARCH = typeof location === 'undefined' ? '' : location.search;
 // every exercise on the page is drawn this wide (in the music's own pixels), 1 or 2 bars alike: halfway between
 // the two's natural widths, so 1-bar lines are a little looser and 2-bar lines a little tighter (Mike's pick)
 const PAGE_RENDER_WIDTH = 600;
+// where a page's number goes, level with the logo: 'right' (under the staffs' end), 'left' (under the exercise
+// numbers) or 'outside' (odd pages right, even pages left, as a book opens)
+const PAGE_NUMBER_SIDE = 'outside';
 
 // Mike's MikesLessons.com logo mark (the dotted "M" from the site's icon), drawn again as dots so it prints sharp;
 // at the bottom of every book page, in black (Mike's pick)
@@ -558,6 +561,37 @@ export function initBookPage(writer) {
     heads.forEach(function (el) {
       /** @type {HTMLElement} */ (el).style.marginLeft = Math.max(0, shift) + 'cqw';
     });
+    // the page number: at the left, centred under the exercise numbers; at the right, it ends where the staffs end
+    // (their closing bar line)
+    var pageNum = /** @type {HTMLElement|null} */ (sheet.querySelector('.bookPageNum'));
+    if (!pageNum) return;
+    var sheetBox = sheet.getBoundingClientRect();
+    // at the left it is centred under the exercise numbers' circles (Mike)
+    var circle = anyNum.getBoundingClientRect();
+    pageNum.style.left = pageNum.classList.contains('left')
+      ? ((circle.left +
+          circle.width / 2 -
+          pageNum.getBoundingClientRect().width / 2 -
+          sheetBox.left) /
+          sheetBox.width) *
+          100 +
+        'cqw'
+      : '';
+    var staffEnd = staffRight();
+    pageNum.style.right =
+      staffEnd && !pageNum.classList.contains('left')
+        ? ((sheetBox.right - staffEnd) / sheetBox.width) * 100 + 'cqw'
+        : '';
+  }
+
+  // where the staffs end on the sheet (their right edge), or 0 if none is written
+  function staffRight() {
+    var right = 0;
+    sheet.querySelectorAll('.bookLineMusic:not(.empty) path').forEach(function (path) {
+      if (/h\d{3}/.test(path.getAttribute('d') || ''))
+        right = Math.max(right, path.getBoundingClientRect().right);
+    });
+    return right;
   }
 
   // one page laid out on the sheet, as it prints
@@ -586,8 +620,18 @@ export function initBookPage(writer) {
       '<div class="bookSheetLines">' +
       rows +
       '</div></div>' +
-      markSVG('class="bookMark" aria-hidden="true"', 'currentColor');
+      markSVG('class="bookMark" aria-hidden="true"', 'currentColor') +
+      pageNumberHTML(pg);
     placeNumbers();
+  }
+
+  // the page's number in the book, at the bottom, level with the logo: on the outside corner, as a book opens
+  // (odd pages at the right, even at the left)
+  function pageNumberHTML(pg) {
+    var n = book ? book.pages.indexOf(pg) + 1 : 1;
+    if (n < 1) n = 1;
+    var left = PAGE_NUMBER_SIDE === 'left' || (PAGE_NUMBER_SIDE === 'outside' && n % 2 === 0);
+    return '<div class="bookPageNum' + (left ? ' left' : '') + '">' + n + '</div>';
   }
 
   // every page drawn as it prints (pageSVG), kept until the page changes, for the thumbnails and the book's PDF.
@@ -597,8 +641,8 @@ export function initBookPage(writer) {
   function pagePictures() {
     if (!book) return [];
     var drawn = false;
-    var out = book.pages.map(function (pg) {
-      var key = JSON.stringify(pageData(pg));
+    var out = book.pages.map(function (pg, i) {
+      var key = i + ':' + JSON.stringify(pageData(pg)); // its place too: the page number is drawn on it
       if (!pictures[key]) {
         renderSheet(pg);
         pictures[key] = pageSVG();
@@ -718,7 +762,7 @@ export function initBookPage(writer) {
         book.current + parseInt(move.getAttribute('data-move') || '0', 10)
       );
       save();
-      renderPages();
+      showPreview(); // the page's number changed with its place
       return;
     }
     if (target.closest('[data-delete]')) {
@@ -853,6 +897,7 @@ export function initBookPage(writer) {
           '</text>'
       );
     });
+    text(sheet.querySelector('.bookPageNum'), 600, 'black');
     var mark = sheet.querySelector('.bookMark');
     if (mark) {
       var m = at(mark.getBoundingClientRect());

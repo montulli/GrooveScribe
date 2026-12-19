@@ -2868,6 +2868,19 @@ html.countScreenOpen body {
   height: 3.14cqw;
   transform: translateX(-50%);
 }
+/* the page's number in the book, level with the logo, on the outside corner: odd pages at the music's right
+ * edge, even pages where the exercise numbers start (set by placeNumbers) */
+.bookPageNum {
+  position: absolute;
+  right: 15.86cqw;
+  bottom: 5.65cqw;
+  font-size: 2.04cqw;
+  font-weight: 600;
+  line-height: 1;
+}
+.bookPageNum.left {
+  right: auto;
+}
 .bookSheetInner {
   box-sizing: border-box;
   display: flex;
