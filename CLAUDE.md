@@ -167,7 +167,7 @@ Pure / low-coupling core (extracted from the two big files, imported back):
   link), which opens the whole page on any computer (read from `OPENING_SEARCH`, the address as it was before the
   editor rewrote it; asks before replacing a different page in progress).
   The page's layout (Mike's picks from a sample PDF): US Letter, the title bold at the top left over the
-  subtitle in grey, the staffs spread evenly down the page, every line one width whether 1 or 2 bars (halfway
+  subtitle in grey, both starting where the exercise numbers do (Mike; `placeNumbers` measures it), the staffs spread evenly down the page, every line one width whether 1 or 2 bars (halfway
   between the two: 1-bar lines a little looser, 2-bar a little tighter, the notes one size), centred, each with its
   number circled at its left, sized as on screen (the circle a little taller than the staff) and centred on it. Mike's logo mark (the dotted "M" from MikesLessons.com's icon, redrawn as 11 dots, `markSVG`) sits in black, centred, 0.45in from the bottom (`.bookMark`; in the preview, print and picture). He may send a high-res PNG of it to check the dots against. `tests/bookPage.test.js`, `ui.spec.js` ("Book page").
 - `sidebarNav.js` — the time signature + subdivision sidebar (`#divisionSidebar`, edit mode; hidden at 900px wide or 500px tall and below;

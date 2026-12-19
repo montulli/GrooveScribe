@@ -383,6 +383,21 @@ export function initBookPage(writer) {
       num.style.fontSize = first.style.fontSize;
       num.style.left = first.style.left;
     });
+    // the title and subtitle start where the numbers do (Mike), measured on screen and kept as a share of the page's
+    // width, so print and the picture follow
+    var anyNum = sheet.querySelector('.bookNum');
+    var heads = sheet.querySelectorAll('.bookSheetTitle, .bookSheetSub');
+    if (!anyNum || !heads.length) return;
+    heads.forEach(function (el) {
+      /** @type {HTMLElement} */ (el).style.marginLeft = '0';
+    });
+    var shift =
+      ((anyNum.getBoundingClientRect().left - heads[0].getBoundingClientRect().left) /
+        sheet.getBoundingClientRect().width) *
+      100;
+    heads.forEach(function (el) {
+      /** @type {HTMLElement} */ (el).style.marginLeft = Math.max(0, shift) + 'cqw';
+    });
   }
 
   function showPreview() {
