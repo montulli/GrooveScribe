@@ -46,6 +46,7 @@ export default [
       'font-awesome/**',
       // Capacitor build output (assembled from source / generated natively).
       'www/**',
+      'dist/**',
       'android/**',
       'ios/**',
       // Vendored third-party libraries — not ours to lint.

@@ -12,6 +12,13 @@ build step). A groove is encoded in the URL, rendered to sheet music as SVG
   (CORS on the `*-ogg.js` files).
 - No compile/bundle: source in `js/` is loaded directly as native ES modules
   (`<script type="module">`). Editing a file = refresh the page.
+- **Build (optional):** the site needs none (GitHub Pages serves the repository as it is), but `npm run build`
+  copies just the website's files into `dist/` for hosts that want a build command and an output folder (Mike's
+  request, for his web developer): the app's pages and asset folders plus `html_examples_and_tests/`, without the
+  tests, tools or source recordings. `npm run build:www` makes the same into `www/` for the Capacitor phone app,
+  without the examples. Both come from `scripts/build-www.mjs`; neither folder is committed. Nothing is minified or
+  changed: `dist/` serves exactly what the repository does (the e2e suite passes against it, except the two
+  "inside another site's frame" tests, whose host page is a test file).
 - **Windows:** setup is in `WINDOWS_SETUP.md`. The E2E snapshots are Linux-only
   (`*-chromium-linux.*`), so skip `npm run test:e2e` on Windows and never commit
   `*-win32.*` snapshots; everything else in the verify loop runs as normal.
