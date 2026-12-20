@@ -618,7 +618,7 @@ test.describe('metronome options', () => {
       'Gap click',
       'Offset click',
       'Volume 100%',
-      'Click volume 100%',
+      'Click 100%',
     ]);
   });
 

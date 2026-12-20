@@ -1225,9 +1225,13 @@ div.navMenu li,
   background: transparent;
   color: var(--ml-text);
 }
+/* the gear menu a little wider than the other menus, for longer Volume and Click sliders (Mike) */
+.noteContextMenu > ul#metronomeOptionsContextMenu.navMenu {
+  width: 290px !important;
+}
 .metronomeVolumeItem label {
   flex: none;
-  width: 6.4em; /* "Click volume": the two sliders line up */
+  width: 4.2em; /* "Volume": the two sliders line up */
 }
 .metronomeVolumeItem + .metronomeVolumeItem {
   margin-top: 0;

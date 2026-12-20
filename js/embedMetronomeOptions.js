@@ -48,7 +48,7 @@ function menuHTML(idx) {
     '"><output class="playerVolumeOutput">100%</output></div>' +
     '<div class="metronomeVolumeRow"><label for="metronomeVolume' +
     idx +
-    '">Click volume</label>' +
+    '">Click</label>' +
     '<input type="range" min="5" max="200" step="5" value="100" class="metronomeVolume" id="metronomeVolume' +
     idx +
     '"><output class="metronomeVolumeOutput">100%</output></div>' +

@@ -296,7 +296,7 @@ Entry/support: `main.js` (index.html bootstrap, wires `window.myGrooveWriter` et
   `noteOn` also reads `MIDI.noteVolume[note]` (0 to 2) to scale one note's loudness: the metronome Options' **Click
   volume** slider (editor and embed player; `GrooveUtils.setMetronomeVolume`, 5-200%) sets it for the two click notes,
   so the click changes at once, apart from the drums, without touching the MIDI file. **Volume** (above it in the gear menu, editor and
-  embed player; Mike's pick, option A): the whole player, drums and click together, 0-100%, so it can be matched to
+  embed player; Mike's pick, option A; the click's slider is labelled just "Click", and the gear menu is 290px wide for longer sliders): the whole player, drums and click together, 0-100%, so it can be matched to
   other audio on the device: `GrooveUtils.setPlayerVolume` sets MIDI.js's master volume (`MIDI.setVolume`, 0-127),
   kept in `localStorage` (`gsVolume`, shared by the editor and embeds) and applied once MIDI.js is ready.
 - **Stylesheets (`css/`):** `theme.css` (colours), `player.css` (the MIDI player + sheet-music display; used by the
