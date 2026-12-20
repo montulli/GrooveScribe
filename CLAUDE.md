@@ -69,6 +69,9 @@ Mike's web developer for MikesLessons.com (he deploys the site, e.g. to AWS Ampl
   `feature/mobile_ux_redesign` (Lou publishes from there to `gh-pages`), opened only when Mike asks, from a snapshot
   branch (e.g. `mike/<topic>-<date>`) so later pushes don't join it. Lou sometimes merges `feature/mike_design_ideas`
   himself: before opening a pull request, check whether his branch already has the work (then there's nothing to send).
+  Lou also improves his branch himself (e.g. a playback speed-up, Dec 2026): before starting new work, fetch
+  `feature/mobile_ux_redesign` and bring anything new into `feature/mike_design_ideas` (a fast-forward when Mike's
+  branch is simply behind; otherwise a merge, never a force push), so Mike's work builds on Lou's latest.
 - **Pushing:** always push Mike's work to `feature/mike_design_ideas` on `montulli/GrooveScribe` (Mike's standing
   instruction; he asks Lou separately). A cloud session needs `montulli/GrooveScribe` as its repository to push there:
   one with only the fork `mikeslessons/GrooveScribe` cannot add it (same name), so start the session from montulli's.
