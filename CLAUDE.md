@@ -33,8 +33,8 @@ build step). A groove is encoded in the URL, rendered to sheet music as SVG
 
 | Command                | Expectation                                                                                                                                                                                                                                                                                                                |
 | ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `npm test`             | Vitest unit suite — **899 pass**                                                                                                                                                                                                                                                                                           |
-| `npm run test:e2e`     | Playwright golden-master + UI flows — **270 pass**. Byte-identical SVG+MIDI snapshots; this is the real proof that a refactor changed nothing functional. Finishes in <5 min by design. The `playback.spec.js` timing tests can fail on a busy or audio-less machine (no notes heard); rerun them before blaming a change. |
+| `npm test`             | Vitest unit suite — **904 pass**                                                                                                                                                                                                                                                                                           |
+| `npm run test:e2e`     | Playwright golden-master + UI flows — **274 pass**. Byte-identical SVG+MIDI snapshots; this is the real proof that a refactor changed nothing functional. Finishes in <5 min by design. The `playback.spec.js` timing tests can fail on a busy or audio-less machine (no notes heard); rerun them before blaming a change. |
 | `npm run lint`         | ESLint — **0 errors** (~29 SonarJS _warnings_ are an accepted refactor backlog, not failures)                                                                                                                                                                                                                              |
 | `npm run typecheck`    | `tsc --noEmit` checkJs via JSDoc — ~220 known errors baseline; changes should be typecheck-**neutral**                                                                                                                                                                                                                     |
 | `npm run knip`         | no unused exports/files                                                                                                                                                                                                                                                                                                    |
@@ -295,7 +295,10 @@ Entry/support: `main.js` (index.html bootstrap, wires `window.myGrooveWriter` et
   its buffers at once (drum kits, `js/drumKit.js`); `tests-e2e/ui.spec.js` ("drum kit") guards it. Its WebAudio
   `noteOn` also reads `MIDI.noteVolume[note]` (0 to 2) to scale one note's loudness: the metronome Options' **Click
   volume** slider (editor and embed player; `GrooveUtils.setMetronomeVolume`, 5-200%) sets it for the two click notes,
-  so the click changes at once, apart from the drums, without touching the MIDI file.
+  so the click changes at once, apart from the drums, without touching the MIDI file. **Volume** (above it in the gear menu, editor and
+  embed player; Mike's pick, option A): the whole player, drums and click together, 0-100%, so it can be matched to
+  other audio on the device: `GrooveUtils.setPlayerVolume` sets MIDI.js's master volume (`MIDI.setVolume`, 0-127),
+  kept in `localStorage` (`gsVolume`, shared by the editor and embeds) and applied once MIDI.js is ready.
 - **Stylesheets (`css/`):** `theme.css` (colours), `player.css` (the MIDI player + sheet-music display; used by the
   editor _and_ the embed pages), `editor.css` (the editor page: frame, note grid, popups, share box, print),
   `nav.css` (top bar, hamburger menu, dialogs, popup menus), `info.css` (About / Help), plus the tiny

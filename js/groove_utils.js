@@ -410,6 +410,35 @@ function GrooveUtils() {
     return root.metronomeVolume;
   };
 
+  // Volume, in % (0 to 100): the whole player, drums and click together (Mike's pick, option A), so it can be
+  // matched to other audio on the device. Kept in this browser (localStorage gsVolume); MIDI.js scales every note
+  // it starts by it (its master volume, 0 to 127).
+  var VOLUME_KEY = 'gsVolume';
+  root.getPlayerVolume = function () {
+    try {
+      var stored = window.localStorage.getItem(VOLUME_KEY);
+      var v = stored === null ? NaN : Number(stored);
+      if (v >= 0 && v <= 100) return v;
+    } catch (e) {
+      console.debug('volume: storage unavailable', e);
+    }
+    return 100;
+  };
+  function applyPlayerVolume(percent) {
+    if (typeof MIDI !== 'undefined' && typeof MIDI.setVolume === 'function')
+      MIDI.setVolume(0, Math.round((127 * percent) / 100));
+  }
+  root.setPlayerVolume = function (percent) {
+    var v = Math.max(0, Math.min(100, Math.round(Number(percent)) || 0));
+    try {
+      window.localStorage.setItem(VOLUME_KEY, String(v));
+    } catch (e) {
+      console.debug('volume: not kept', e);
+    }
+    applyPlayerVolume(v);
+    return v;
+  };
+
   root.setMetronomeVolume = function (percent) {
     root.metronomeVolume = Math.max(5, Math.min(200, Number(percent) || 0)); // 5%: never quite silent
     if (typeof MIDI === 'undefined') return;
@@ -1342,6 +1371,7 @@ function GrooveUtils() {
           );
         };
         applyDrumKit(); // a kit chosen before the player was ready (link or early click) takes effect now
+        applyPlayerVolume(root.getPlayerVolume()); // the volume chosen last time on this device
         root.midiEventCallbacks.midiInitialized(root.midiEventCallbacks.classRoot);
       },
     });
