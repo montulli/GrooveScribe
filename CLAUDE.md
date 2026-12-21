@@ -384,14 +384,16 @@ Entry/support: `main.js` (index.html bootstrap, wires `window.myGrooveWriter` et
   embedded groove on Mike's lesson pages.
 - **Mike's count** (gear menu, editor and embed player; `js/mikesCount.js`): Mike's own voice says the beat
   numbers ("1, 2, 3, 4") in place of the click on each beat. The count-in is always in his voice, Mike's count
-  chosen or not (Mike's choice): turning Count in on loads his numbers (`prepareMikesCountForCountIn`), and it clicks
-  only until they are loaded (`mikesCountLoaded`); with 1/8 or 1/16 chosen the click fills
+  chosen or not (Mike's choice): the editor loads his numbers quietly 1.5s after its sounds (`mikesCountForCountIn`,
+  so the first count-in has them; turning Count in on also asks, `prepareMikesCountForCountIn`), and it clicks only
+  until they are loaded (`mikesCountLoaded`); with 1/8 or 1/16 chosen the click fills
   in between (Mike's picks: he first had every syllable, "1 e & a", then chose the beats only). Kept on the device
   (`localStorage` `gsClickSound`: 'voice' / 'click'). His numbers 1-15 are notes 78-92 (`constant_OUR_MIDI_VOICE_1`),
-  in their own soundfont, `soundfont/count/mike-ogg.js` / `-mp3.js` (`MIDI.MikesCount`), built by
+  in their own soundfont, `soundfont/count/mike-mp3.js` (`MIDI.MikesCount`; one light MP3 for every browser, 64 kbps,
+  about 53 KB, which starts on the same sample as the WAV), built by
   `soundfont/NewDrumSamples/build_count.py` from `Mikes Count WAV/1.wav`...`15.wav` (cut from his recording, best
-  take of each, trimmed to start at most 60ms before the vowel, levelled to the beat-1 click). It loads only when
-  chosen and is added to the kit playing (`addMikesCountTo`, also in `drumKit.js` for kits loaded later); until it is
+  take of each, trimmed to start at most 60ms before the vowel, levelled to the beat-1 click). The embed player loads it only when
+  chosen; it is added to the kit playing (`addMikesCountTo`, also in `drumKit.js` for kits loaded later); until it is
   decoded the click plays (`useMikesCount`, asked by `voiceNoteForBeat` in midiFile.js). Not with an offset click,
   and never in a downloaded MIDI file (notes 78 on are other drums in General MIDI). The Click slider sets it too.
   `tests/groove_utils/mikes-count.test.js`, `ui.spec.js`.

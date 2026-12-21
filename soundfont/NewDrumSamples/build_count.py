@@ -4,7 +4,8 @@
     python3 soundfont/NewDrumSamples/build_count.py
 
 Reads "Mikes Count WAV/1.wav" ... "15.wav" (each number already cut from Mike's recording, trimmed to start on
-the word and levelled to the click's loudness) and writes soundfont/count/mike-ogg.js and mike-mp3.js. Each sets
+the word and levelled to the click's loudness) and writes soundfont/count/mike-mp3.js, for every browser: a light MP3
+(64 kbps, 44.1 kHz mono, about 50 KB; starts on the same sample as the WAV, which matters for the timing). It sets
 MIDI.MikesCount: the numbers 1 to 15 on MIDI notes 78 to 92 (constant_OUR_MIDI_VOICE_1 and on), in MIDI.js's note
 names. js/mikesCount.js loads the file only when Mike's count is chosen and adds it to the drum kit playing.
 """
@@ -22,7 +23,7 @@ def note_name(midi):
 
 
 def main():
-    for ext, codec in (('ogg', ['-c:a', 'libvorbis', '-q:a', '4']), ('mp3', ['-c:a', 'libmp3lame', '-q:a', '4'])):
+    for ext, codec in (('mp3', ['-c:a', 'libmp3lame', '-b:a', '64k']),):
         lines = []
         for n in range(1, 16):
             with tempfile.NamedTemporaryFile(suffix='.' + ext) as tmp:

@@ -59,7 +59,7 @@ import {
   constant_OUR_MIDI_TOM4_NORMAL,
 } from './constants.js';
 import { applyDrumKit } from './drumKit.js';
-import { applyMikesCount, mikesCountLoaded, useMikesCount } from './mikesCount.js';
+import { applyMikesCount, getClickSound, mikesCountLoaded, useMikesCount } from './mikesCount.js';
 import {
   getBrowserInfo as _getBrowserInfo,
   is_touch_device as _is_touch_device,
@@ -448,6 +448,18 @@ function GrooveUtils() {
   // Mike's count is chosen for the click
   root.mikesCountLoaded = mikesCountLoaded;
   root.mikesCountForCountIn = false;
+  // load Mike's numbers; for the count-in only, wait until nothing is playing (swapping in sounds mid-groove could
+  // disturb it), and rebuild the music only if his count is chosen for the click
+  function loadMikesCount() {
+    var wanted = getClickSound() === 'voice';
+    if (!wanted && root.isPlaying()) {
+      setTimeout(loadMikesCount, 2000);
+      return;
+    }
+    applyMikesCount(root.mikesCountForCountIn).then(function (ok) {
+      if (ok && useMikesCount()) root.midiNoteHasChanged();
+    });
+  }
   root.prepareMikesCountForCountIn = function () {
     root.mikesCountForCountIn = true;
     return applyMikesCount(true);
@@ -1407,9 +1419,8 @@ function GrooveUtils() {
         };
         applyDrumKit(); // a kit chosen before the player was ready (link or early click) takes effect now
         // Mike's count, if chosen on this device: its numbers are loaded, then the MIDI is built again with them
-        applyMikesCount(root.mikesCountForCountIn).then(function (ok) {
-          if (ok) root.midiNoteHasChanged();
-        });
+        // (the editor also loads them a moment after it opens, for the count-in, which is always in his voice)
+        setTimeout(loadMikesCount, root.mikesCountForCountIn ? 1500 : 0);
         applyPlayerVolume(root.getPlayerVolume()); // the volume chosen last time on this device
         root.midiEventCallbacks.midiInitialized(root.midiEventCallbacks.classRoot);
       },

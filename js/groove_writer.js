@@ -3450,6 +3450,9 @@ function GrooveWriter() {
       if (root.countScreenNotePlaying) root.countScreenNotePlaying(note_type, percent_complete);
     };
 
+    // Mike's numbers load quietly a moment after the sounds, so the count-in (always in his voice) is ready by the
+    // first Play; about 50 KB
+    root.myGrooveUtils.mikesCountForCountIn = true;
     root.myGrooveUtils.oneTimeInitializeMidi();
 
     // enable or disable swing

@@ -2,7 +2,7 @@
 // click filling in the 1/8 or 1/16 notes between (Mike's picks). Chosen in the gear menu (Click sound), kept on the
 // device (localStorage gsClickSound: 'voice' or 'click'), shared by the editor and the embed player.
 //
-// The numbers are a MIDI.js soundfont of their own, soundfont/count/mike-ogg.js / -mp3.js (built by
+// The numbers are a MIDI.js soundfont of their own, soundfont/count/mike-mp3.js, one light MP3 file for every browser (built by
 // soundfont/NewDrumSamples/build_count.py), loaded only when Mike's count is chosen. It sets MIDI.MikesCount, notes
 // 78 to 92 (constant_OUR_MIDI_VOICE_1 on), which are added to the drum kit playing (and to each kit loaded later,
 // drumKit.js) and decoded with the "GrooveScribe patch" reloadInstrument. Until they are ready the click plays as
@@ -62,10 +62,9 @@ function loadSamples() {
   if (samples) return Promise.resolve(samples);
   if (loading) return loading;
   const MIDI = window.MIDI;
-  const fileType = MIDI.supports && MIDI.supports['audio/ogg'] ? 'ogg' : 'mp3'; // as MIDI.js chooses
   loading = new Promise((resolve) => {
     const script = document.createElement('script');
-    script.src = MIDI.soundfontUrl + 'count/mike-' + fileType + '.js';
+    script.src = MIDI.soundfontUrl + 'count/mike-mp3.js'; // every browser plays MP3; the smallest file
     script.onload = () => {
       samples = MIDI.MikesCount || null;
       script.remove();
