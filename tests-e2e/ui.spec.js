@@ -650,6 +650,23 @@ test.describe('metronome options', () => {
     expect(await page.evaluate(() => window.localStorage.getItem('gsClickSound'))).toBe('click');
   });
 
+  test("Count in is always in Mike's voice: turning it on loads his numbers", async ({ page }) => {
+    await page.click('#metronomeOptionsAnchor');
+    await page.waitForTimeout(150);
+    await page.click('#metronomeOptionsContextMenuCountIn');
+    await expect(page.locator('#metronomeOptionsContextMenuCountIn')).toHaveClass(/menuChecked/);
+    await expect
+      .poll(() => page.evaluate(() => window.myGrooveWriter.myGrooveUtils.mikesCountLoaded()))
+      .toBe(true);
+    // the click on the beats stays the click (Mike's count is not ticked)
+    expect(await page.evaluate(() => window.myGrooveWriter.myGrooveUtils.useMikesCount())).toBe(
+      false
+    );
+    await expect(page.locator('#metronomeOptionsContextMenuMikesCount')).not.toHaveClass(
+      /menuChecked/
+    );
+  });
+
   test('Volume sets the whole player, drums and click, and is kept on this device (Mike)', async ({
     page,
   }) => {

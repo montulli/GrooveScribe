@@ -88,7 +88,17 @@ describe("Mike's count", () => {
     expect(noteOns(url).some((n) => n >= V(1) && n <= V(15))).toBe(false);
   });
 
-  it('the count in is in his voice too', () => {
+  it('the count in is always in his voice once his numbers are loaded, chosen or not (Mike)', () => {
+    voice = false; // the click on the beats
+    gu.mikesCountLoaded = () => true;
     expect(clicks(gu.MIDI_build_midi_url_count_in_track(4, 4))).toEqual([V(1), V(2), V(3), V(4)]);
+    expect(clicks(gu.MIDI_build_midi_url_count_in_track(7, 8))).toEqual(
+      [1, 2, 3, 4, 5, 6, 7].map(V)
+    );
+  });
+
+  it('the count in clicks until his numbers are loaded', () => {
+    gu.mikesCountLoaded = () => false;
+    expect(clicks(gu.MIDI_build_midi_url_count_in_track(4, 4))).toEqual([C1, C, C, C]);
   });
 });

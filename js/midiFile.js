@@ -94,10 +94,12 @@ export function MIDI_build_midi_url_count_in_track(gu, timeSigTop, timeSigBottom
     noteDelay = 64; // 8th notes over x/8 time
   else if (timeSigBottom == 16) noteDelay = 32; // 16th notes over x/16 time
 
-  // add count in (in Mike's voice, "1, 2, 3, 4", when Mike's count is chosen)
+  // add count in: always in Mike's voice, "1, 2, 3, 4" (Mike's choice), once his numbers are loaded (Count in
+  // loads them); the click until then, and past beat 15
+  var voiceLoaded = Boolean(gu.mikesCountLoaded && gu.mikesCountLoaded());
   for (var i = 0; i < timeSigTop; i++) {
     var countNote =
-      voiceNoteForBeat(gu, i + 1, 'Custom') ||
+      (voiceLoaded && i < constant_OUR_MIDI_VOICE_COUNT && constant_OUR_MIDI_VOICE_1 + i) ||
       (i === 0 ? constant_OUR_MIDI_METRONOME_1 : constant_OUR_MIDI_METRONOME_NORMAL);
     midiTrack.addNoteOn(9, countNote, 0, constant_OUR_MIDI_VELOCITY_NORMAL);
     midiTrack.addNoteOff(9, countNote, noteDelay);

@@ -36,6 +36,11 @@ export function useMikesCount() {
   return ready && getClickSound() === 'voice';
 }
 
+/** Mike's numbers can be heard, chosen or not: the count-in always uses them once they are (Mike's choice). */
+export function mikesCountLoaded() {
+  return ready;
+}
+
 /** Put the numbers into a kit's soundfont (drumKit.js, before a kit is swapped in). */
 export function addMikesCountTo(soundfont) {
   if (samples && soundfont) Object.assign(soundfont, samples);
@@ -78,12 +83,14 @@ function loadSamples() {
 }
 
 /**
- * Make the player able to say the numbers, if Mike's count is chosen (no-op until MIDI.js has loaded; called again
- * once it has). Resolves true when the numbers are ready.
+ * Make the player able to say the numbers, if Mike's count is chosen, or always (anyway: for the count-in, which
+ * is always in Mike's voice). No-op until MIDI.js has loaded; called again once it has. Resolves true when the
+ * numbers are ready.
+ * @param {boolean} [anyway]
  * @returns {Promise<boolean>}
  */
-export async function applyMikesCount() {
-  if (getClickSound() !== 'voice' || !playerReady()) return false;
+export async function applyMikesCount(anyway) {
+  if ((!anyway && getClickSound() !== 'voice') || !playerReady()) return false;
   const MIDI = window.MIDI;
   if (!(await loadSamples())) return false;
   const soundfont = MIDI.Soundfont[INSTRUMENT];

@@ -59,7 +59,7 @@ import {
   constant_OUR_MIDI_TOM4_NORMAL,
 } from './constants.js';
 import { applyDrumKit } from './drumKit.js';
-import { applyMikesCount, useMikesCount } from './mikesCount.js';
+import { applyMikesCount, mikesCountLoaded, useMikesCount } from './mikesCount.js';
 import {
   getBrowserInfo as _getBrowserInfo,
   is_touch_device as _is_touch_device,
@@ -444,6 +444,14 @@ function GrooveUtils() {
 
   // Mike's count (js/mikesCount.js) is chosen and ready: midiFile.js then writes his numbers on the beats
   root.useMikesCount = useMikesCount;
+  // the count-in is always in Mike's voice (Mike's choice): turning Count in on loads his numbers, whether or not
+  // Mike's count is chosen for the click
+  root.mikesCountLoaded = mikesCountLoaded;
+  root.mikesCountForCountIn = false;
+  root.prepareMikesCountForCountIn = function () {
+    root.mikesCountForCountIn = true;
+    return applyMikesCount(true);
+  };
 
   root.setMetronomeVolume = function (percent) {
     root.metronomeVolume = Math.max(5, Math.min(200, Number(percent) || 0)); // 5%: never quite silent
@@ -1399,7 +1407,7 @@ function GrooveUtils() {
         };
         applyDrumKit(); // a kit chosen before the player was ready (link or early click) takes effect now
         // Mike's count, if chosen on this device: its numbers are loaded, then the MIDI is built again with them
-        applyMikesCount().then(function (ok) {
+        applyMikesCount(root.mikesCountForCountIn).then(function (ok) {
           if (ok) root.midiNoteHasChanged();
         });
         applyPlayerVolume(root.getPlayerVolume()); // the volume chosen last time on this device

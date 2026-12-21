@@ -33,8 +33,8 @@ build step). A groove is encoded in the URL, rendered to sheet music as SVG
 
 | Command                | Expectation                                                                                                                                                                                                                                                                                                                |
 | ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `npm test`             | Vitest unit suite — **910 pass**                                                                                                                                                                                                                                                                                           |
-| `npm run test:e2e`     | Playwright golden-master + UI flows — **276 pass**. Byte-identical SVG+MIDI snapshots; this is the real proof that a refactor changed nothing functional. Finishes in <5 min by design. The `playback.spec.js` timing tests can fail on a busy or audio-less machine (no notes heard); rerun them before blaming a change. |
+| `npm test`             | Vitest unit suite — **911 pass**                                                                                                                                                                                                                                                                                           |
+| `npm run test:e2e`     | Playwright golden-master + UI flows — **277 pass**. Byte-identical SVG+MIDI snapshots; this is the real proof that a refactor changed nothing functional. Finishes in <5 min by design. The `playback.spec.js` timing tests can fail on a busy or audio-less machine (no notes heard); rerun them before blaming a change. |
 | `npm run lint`         | ESLint — **0 errors** (~29 SonarJS _warnings_ are an accepted refactor backlog, not failures)                                                                                                                                                                                                                              |
 | `npm run typecheck`    | `tsc --noEmit` checkJs via JSDoc — ~220 known errors baseline; changes should be typecheck-**neutral**                                                                                                                                                                                                                     |
 | `npm run knip`         | no unused exports/files                                                                                                                                                                                                                                                                                                    |
@@ -383,7 +383,9 @@ Entry/support: `main.js` (index.html bootstrap, wires `window.myGrooveWriter` et
   (`create_ABC_from_snare_HH_kick_arrays`, given whole 32-place measures); changing it would re-flow every
   embedded groove on Mike's lesson pages.
 - **Mike's count** (gear menu, editor and embed player; `js/mikesCount.js`): Mike's own voice says the beat
-  numbers ("1, 2, 3, 4") in place of the click on each beat, the count-in too; with 1/8 or 1/16 chosen the click fills
+  numbers ("1, 2, 3, 4") in place of the click on each beat. The count-in is always in his voice, Mike's count
+  chosen or not (Mike's choice): turning Count in on loads his numbers (`prepareMikesCountForCountIn`), and it clicks
+  only until they are loaded (`mikesCountLoaded`); with 1/8 or 1/16 chosen the click fills
   in between (Mike's picks: he first had every syllable, "1 e & a", then chose the beats only). Kept on the device
   (`localStorage` `gsClickSound`: 'voice' / 'click'). His numbers 1-15 are notes 78-92 (`constant_OUR_MIDI_VOICE_1`),
   in their own soundfont, `soundfont/count/mike-ogg.js` / `-mp3.js` (`MIDI.MikesCount`), built by

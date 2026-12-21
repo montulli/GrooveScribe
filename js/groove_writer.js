@@ -1228,6 +1228,7 @@ function GrooveWriter() {
           );
         } else {
           class_metronome_count_in_active = true;
+          root.myGrooveUtils.prepareMikesCountForCountIn(); // the count-in is in Mike's voice
           addOrRemoveKeywordFromClassById(
             'metronomeOptionsContextMenuCountIn',
             'menuChecked',
