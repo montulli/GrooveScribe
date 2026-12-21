@@ -70,10 +70,8 @@ l8.00 0.00v1.60l-8.00 0.00"></path>
 <path class="stroke" d="m127.39 101.04v-19.00"></path>
 <use x="121.29" y="101.04" xlink:href="#ghd"></use>
 <path class="stroke" d="m124.79 97.04l8.00 -19.00"></path>
-<rect style="fill: transparent;" class="abcr" id="abcNoteNum_1_2" x="117.29" y="83.04" width="30.50" height="42.00"></rect>
 <path class="stroke" d="m135.39 101.04v-19.00"></path>
 <use x="129.29" y="101.04" xlink:href="#ghd"></use>
-<rect style="fill: transparent;" class="abcr" id="abcNoteNum_1_2" x="117.29" y="83.04" width="30.50" height="42.00"></rect>
 <path class="stroke" d="m124.79 105.54
 c0.00 9.60 16.00 12.00 20.00 12.00"></path>
 <use x="150.29" y="80.04" xlink:href="#hl"></use>
@@ -83,20 +81,19 @@ c0.00 9.60 16.00 12.00 20.00 12.00"></path>
 <use x="150.29" y="113.04" xlink:href="#hd"></use>
 <use x="150.29" y="101.04" xlink:href="#hd"></use>
 <use x="150.29" y="80.04" xlink:href="#Xhead"></use>
-<rect style="fill: transparent;" class="abcr" id="abcNoteNum_1_2" x="148.29" y="83.04" width="8.50" height="42.00"></rect>
+<rect style="fill: transparent;" class="abcr" id="abcNoteNum_1_2" x="117.29" y="83.04" width="39.50" height="42.00"></rect>
 <path class="stroke" d="m191.10 101.04v-14.00"></path>
 <path class="fill" d="M191.10 87.04c0.6 3.4 5.6 3.8 3 10
 	c1.2 -4.4 -1.4 -7 -3 -7
 "></path>
 <use x="185.00" y="101.04" xlink:href="#ghd"></use>
 <path class="stroke" d="m188.50 97.04l9.00 -5.00"></path>
-<rect style="fill: transparent;" class="abcr" id="abcNoteNum_1_3" x="181.00" y="83.04" width="22.50" height="42.00"></rect>
 <path class="stroke" d="m189.50 106.04
 c3.10 3.00 12.40 3.00 15.50 0.00"></path>
 <path class="stroke" d="m209.50 101.04v-44.20"></path>
 <use x="206.00" y="101.04" xlink:href="#hd"></use>
 <use x="206.00" y="89.04" xlink:href="#Trihead"></use>
-<rect style="fill: transparent;" class="abcr" id="abcNoteNum_1_3" x="204.00" y="83.04" width="8.50" height="42.00"></rect>
+<rect style="fill: transparent;" class="abcr" id="abcNoteNum_1_3" x="181.00" y="83.04" width="31.50" height="42.00"></rect>
 <path class="fill" d="m255.25 55.84
 l138.94 0.00v3.20l-138.94 0.00"></path>
 <path class="fill" d="m255.59 60.84

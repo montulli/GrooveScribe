@@ -40,9 +40,15 @@ function menuHTML(idx) {
     '<div class="metronomeOptionsItem" role="menuitemcheckbox" data-gap-click="1">Gap Click</div>' +
     '<div class="metronomeOptionsItem" role="menuitemcheckbox" data-speed-up="1">Auto Speed Up</div>' +
     '</div>' +
-    '<div class="metronomeVolumeRow"><label for="metronomeVolume' +
+    '<div class="metronomeVolumeRow"><label for="playerVolume' +
     idx +
     '">Volume</label>' +
+    '<input type="range" min="0" max="100" step="5" value="100" class="playerVolume" id="playerVolume' +
+    idx +
+    '"><output class="playerVolumeOutput">100%</output></div>' +
+    '<div class="metronomeVolumeRow"><label for="metronomeVolume' +
+    idx +
+    '">Click</label>' +
     '<input type="range" min="5" max="200" step="5" value="100" class="metronomeVolume" id="metronomeVolume' +
     idx +
     '"><output class="metronomeVolumeOutput">100%</output></div>' +
@@ -230,6 +236,14 @@ export function addMetronomeOptionsMenu(myGrooveUtils, GrooveData) {
     menu.querySelector('.speedUpMinutesOutput').textContent = minutesInput.value;
   }
   bpmInput.addEventListener('input', syncOutputs);
+  // Volume: the whole player, drums and click together, kept on this device (shared with the editor)
+  var playerVolumeInput = /** @type {HTMLInputElement} */ (menu.querySelector('.playerVolume'));
+  var playerVolumeOutput = menu.querySelector('.playerVolumeOutput');
+  playerVolumeInput.value = String(myGrooveUtils.getPlayerVolume());
+  playerVolumeOutput.textContent = playerVolumeInput.value + '%';
+  playerVolumeInput.addEventListener('input', function () {
+    playerVolumeOutput.textContent = myGrooveUtils.setPlayerVolume(playerVolumeInput.value) + '%';
+  });
   // Click volume: the click louder or softer than the drums, at once
   var volumeInput = /** @type {HTMLInputElement} */ (menu.querySelector('.metronomeVolume'));
   volumeInput.addEventListener('input', function () {

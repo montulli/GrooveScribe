@@ -618,7 +618,35 @@ test.describe('metronome options', () => {
       'Gap click',
       'Offset click',
       'Volume 100%',
+      'Click 100%',
     ]);
+  });
+
+  test('Volume sets the whole player, drums and click, and is kept on this device (Mike)', async ({
+    page,
+  }) => {
+    await page.click('#metronomeOptionsAnchor');
+    await page.waitForTimeout(150);
+    await page.evaluate(() => {
+      window.__volumes = [];
+      const set = window.MIDI.setVolume;
+      window.MIDI.setVolume = (channel, v) => {
+        window.__volumes.push(v);
+        return set(channel, v);
+      };
+    });
+    await page.locator('#playerVolumeSlider').fill('40');
+    await expect(page.locator('#playerVolumeOutput')).toHaveText('40%');
+    await expect(page.locator('#metronomeOptionsContextMenu')).toBeVisible();
+    expect(await page.evaluate(() => window.__volumes.at(-1))).toBe(51); // 40% of MIDI.js's 127
+    // the click's own volume is untouched
+    expect(
+      await page.evaluate(() => window.myGrooveWriter.myGrooveUtils.getMetronomeVolume())
+    ).toBe(100);
+    // kept after a reload
+    await page.reload();
+    await expect(page.locator('#playerVolumeSlider')).toHaveValue('40');
+    await expect(page.locator('#playerVolumeOutput')).toHaveText('40%');
   });
 
   test('Click volume changes only the click, at once, and keeps the menu open', async ({
@@ -1268,6 +1296,22 @@ test.describe('Book page', () => {
     await expect(page.locator('.bookChip')).toHaveCount(4);
     await page.click('.bookChip[data-exercise="3"]');
     expect(new URL(page.url()).searchParams.get('Measures')).toBe('1');
+  });
+});
+
+test.describe('the playing note highlight', () => {
+  test('a flam lights up as one box, grace note and note together, with no gap (Mike)', async ({
+    page,
+  }) => {
+    await page.goto(
+      '/index.html?TimeSig=4/4&Div=24&Tempo=50&Measures=1&H=|------------------------|&S=|OoOooofOoOooOooooofOoOoo|&K=|------------------------|'
+    );
+    await page.waitForSelector('#svgTarget rect.abcr');
+    const boxes = await page.evaluate(() => {
+      const ids = [...document.querySelectorAll('#svgTarget rect.abcr')].map((r) => r.id);
+      return { count: ids.length, unique: new Set(ids).size };
+    });
+    expect(boxes).toEqual({ count: 24, unique: 24 }); // one box a note, the flams' included
   });
 });
 
