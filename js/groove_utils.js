@@ -410,6 +410,35 @@ function GrooveUtils() {
     return root.metronomeVolume;
   };
 
+  // Volume, in % (0 to 100): the whole player, drums and click together (Mike's pick, option A), so it can be
+  // matched to other audio on the device. Kept in this browser (localStorage gsVolume); MIDI.js scales every note
+  // it starts by it (its master volume, 0 to 127).
+  var VOLUME_KEY = 'gsVolume';
+  root.getPlayerVolume = function () {
+    try {
+      var stored = window.localStorage.getItem(VOLUME_KEY);
+      var v = stored === null ? NaN : Number(stored);
+      if (v >= 0 && v <= 100) return v;
+    } catch (e) {
+      console.debug('volume: storage unavailable', e);
+    }
+    return 100;
+  };
+  function applyPlayerVolume(percent) {
+    if (typeof MIDI !== 'undefined' && typeof MIDI.setVolume === 'function')
+      MIDI.setVolume(0, Math.round((127 * percent) / 100));
+  }
+  root.setPlayerVolume = function (percent) {
+    var v = Math.max(0, Math.min(100, Math.round(Number(percent)) || 0));
+    try {
+      window.localStorage.setItem(VOLUME_KEY, String(v));
+    } catch (e) {
+      console.debug('volume: not kept', e);
+    }
+    applyPlayerVolume(v);
+    return v;
+  };
+
   root.setMetronomeVolume = function (percent) {
     root.metronomeVolume = Math.max(5, Math.min(200, Number(percent) || 0)); // 5%: never quite silent
     if (typeof MIDI === 'undefined') return;
@@ -910,6 +939,8 @@ function GrooveUtils() {
     this.anno_start = function (type, start, stop, x, y, w, h) {};
     this.svg_highlight_y = 0;
     this.svg_highlight_h = 44;
+    /** @type {{x: number, end: number}|null} a grace note's box, waiting to be joined to its note's */
+    this.pendingGrace = null;
     this.anno_stop = function (type, start, stop, x, y, w, h) {
       // create a rectangle
       if (type == 'bar') {
@@ -917,7 +948,19 @@ function GrooveUtils() {
         this.svg_highlight_y = y + 5;
         this.svg_highlight_h = h + 10;
       }
-      if (type == 'note' || type == 'grace') {
+      // a grace note (a flam's, a drag's) comes just before its note: its box is held and joined to the note's,
+      // so the two light up as one box, with no gap between them (Mike's report)
+      if (type == 'grace') {
+        this.pendingGrace = joinedBox(this.pendingGrace, x, w);
+        return;
+      }
+      if (type == 'note' && this.pendingGrace) {
+        var joined = joinedBox(this.pendingGrace, x, w);
+        x = joined.x;
+        w = joined.end - joined.x;
+        this.pendingGrace = null;
+      }
+      if (type == 'note') {
         y = this.svg_highlight_y;
         h = this.svg_highlight_h;
         root.abc_obj.out_svg(
@@ -932,8 +975,7 @@ function GrooveUtils() {
 
         //console.log("Type:"+type+ "\t abcNoteNumIndex:"+root.abcNoteNumIndex+ "\t X:"+x+ "\t Y:"+y+ "\t W:"+w+ "\t H:"+h);
 
-        // don't increment on the grace note, since it is attached to the real note
-        if (type != 'grace') root.abcNoteNumIndex++;
+        root.abcNoteNumIndex++;
       }
     };
 
@@ -944,6 +986,11 @@ function GrooveUtils() {
 
     // -- optional attributes
     this.page_format = true; // define the non-page-breakable blocks
+  }
+  // the span from one box to another (a grace note's and its note's), across both
+  function joinedBox(box, x, w) {
+    if (!box) return { x: x, end: x + w };
+    return { x: Math.min(box.x, x), end: Math.max(box.end, x + w) };
   }
   var abcToSVGCallback = new SVGLibCallback(); // singleton
 
@@ -957,6 +1004,7 @@ function GrooveUtils() {
     abcToSVGCallback.abc_svg_output = ''; // clear
     abcToSVGCallback.abc_error_output = ''; // clear
 
+    abcToSVGCallback.pendingGrace = null;
     root.abc_obj.tosvg('SOURCE', abc_source);
     return {
       svg: drawExerciseNumber(evenBeamHeights(abcToSVGCallback.abc_svg_output)), // beams evened; the number's circle
@@ -1342,6 +1390,7 @@ function GrooveUtils() {
           );
         };
         applyDrumKit(); // a kit chosen before the player was ready (link or early click) takes effect now
+        applyPlayerVolume(root.getPlayerVolume()); // the volume chosen last time on this device
         root.midiEventCallbacks.midiInitialized(root.midiEventCallbacks.classRoot);
       },
     });

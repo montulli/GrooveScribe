@@ -1013,6 +1013,23 @@ function GrooveWriter() {
     }
   };
 
+  // the Options menu's Volume slider: the whole player, drums and click together (kept on this device)
+  root.setPlayerVolume = function (percent) {
+    var v = root.myGrooveUtils.setPlayerVolume(percent);
+    var output = document.getElementById('playerVolumeOutput');
+    if (output) output.textContent = v + '%';
+  };
+  // the slider shows the volume kept from last time
+  root.showPlayerVolume = function () {
+    var v = root.myGrooveUtils.getPlayerVolume();
+    var slider = /** @type {HTMLInputElement|null} */ (
+      document.getElementById('playerVolumeSlider')
+    );
+    var output = document.getElementById('playerVolumeOutput');
+    if (slider) slider.value = String(v);
+    if (output) output.textContent = v + '%';
+  };
+
   // the Options menu's Click volume slider: the click louder or softer than the drums, at once
   root.setMetronomeVolume = function (percent) {
     root.myGrooveUtils.setMetronomeVolume(percent);

@@ -289,9 +289,13 @@ button {
   font-size: 13px;
   white-space: nowrap;
 }
+.metronomeVolumeRow label {
+  flex: none;
+  width: 4.4em; /* "Volume": the two sliders line up */
+}
 .metronomeVolumeRow input {
   flex: 1;
-  min-width: 70px;
+  min-width: 140px; /* longer sliders (Mike) */
   margin: 0;
   accent-color: var(--player-menu-check);
 }

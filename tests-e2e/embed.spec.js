@@ -256,6 +256,15 @@ test.describe('metronome options menu', () => {
     await expect(metronome(page)).toHaveClass(/selected/);
   });
 
+  test('Volume sets the whole player and shares the setting with the editor', async ({ page }) => {
+    await openExpanded(page);
+    await options(page).click();
+    await expect(page.locator('.playerVolumeOutput')).toHaveText('100%');
+    await page.locator('.playerVolume').fill('30');
+    await expect(page.locator('.playerVolumeOutput')).toHaveText('30%');
+    expect(await page.evaluate(() => window.localStorage.getItem('gsVolume'))).toBe('30');
+  });
+
   test('Click volume sets the click apart from the drums and lights the Options button', async ({
     page,
   }) => {
