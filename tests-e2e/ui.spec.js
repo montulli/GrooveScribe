@@ -1299,6 +1299,22 @@ test.describe('Book page', () => {
   });
 });
 
+test.describe('the playing note highlight', () => {
+  test('a flam lights up as one box, grace note and note together, with no gap (Mike)', async ({
+    page,
+  }) => {
+    await page.goto(
+      '/index.html?TimeSig=4/4&Div=24&Tempo=50&Measures=1&H=|------------------------|&S=|OoOooofOoOooOooooofOoOoo|&K=|------------------------|'
+    );
+    await page.waitForSelector('#svgTarget rect.abcr');
+    const boxes = await page.evaluate(() => {
+      const ids = [...document.querySelectorAll('#svgTarget rect.abcr')].map((r) => r.id);
+      return { count: ids.length, unique: new Set(ids).size };
+    });
+    expect(boxes).toEqual({ count: 24, unique: 24 }); // one box a note, the flams' included
+  });
+});
+
 test.describe('snare clicks', () => {
   test('a click is a normal stroke, another turns it off, a double click is an accent (Mike)', async ({
     page,

@@ -52,29 +52,26 @@ l8.00 0.00v1.60l-8.00 0.00"></path>
 <path class="stroke" d="m126.58 74.04v-19.00"></path>
 <use x="120.48" y="74.04" xlink:href="#ghd"></use>
 <path class="stroke" d="m123.98 70.04l8.00 -19.00"></path>
-<rect style="fill: transparent;" class="abcr" id="abcNoteNum_1_2" x="111.48" y="56.04" width="30.50" height="42.00"></rect>
 <path class="stroke" d="m134.58 74.04v-19.00"></path>
 <use x="128.48" y="74.04" xlink:href="#ghd"></use>
-<rect style="fill: transparent;" class="abcr" id="abcNoteNum_1_2" x="111.48" y="56.04" width="30.50" height="42.00"></rect>
 <path class="stroke" d="m124.98 79.04
 c3.80 3.00 15.20 3.00 19.00 0.00"></path>
 <path class="stroke" d="m148.48 74.04v-41.20"></path>
 <use x="144.98" y="74.04" xlink:href="#hd"></use>
 <use x="144.98" y="62.04" xlink:href="#Xhead"></use>
-<rect style="fill: transparent;" class="abcr" id="abcNoteNum_1_2" x="142.98" y="56.04" width="8.50" height="42.00"></rect>
+<rect style="fill: transparent;" class="abcr" id="abcNoteNum_1_2" x="111.48" y="56.04" width="40.00" height="42.00"></rect>
 <path class="stroke" d="m185.35 74.04v-14.00"></path>
 <path class="fill" d="M185.35 60.04c0.6 3.4 5.6 3.8 3 10
 	c1.2 -4.4 -1.4 -7 -3 -7
 "></path>
 <use x="179.25" y="74.04" xlink:href="#ghd"></use>
 <path class="stroke" d="m182.75 70.04l9.00 -5.00"></path>
-<rect style="fill: transparent;" class="abcr" id="abcNoteNum_1_3" x="170.25" y="56.04" width="22.50" height="42.00"></rect>
 <path class="stroke" d="m183.75 79.04
 c2.20 3.00 8.80 3.00 11.00 0.00"></path>
 <path class="stroke" d="m199.25 74.04v-41.20"></path>
 <use x="195.75" y="74.04" xlink:href="#hd"></use>
 <use x="195.75" y="62.04" xlink:href="#Xhead"></use>
-<rect style="fill: transparent;" class="abcr" id="abcNoteNum_1_3" x="193.75" y="56.04" width="8.50" height="42.00"></rect>
+<rect style="fill: transparent;" class="abcr" id="abcNoteNum_1_3" x="170.25" y="56.04" width="32.00" height="42.00"></rect>
 <path class="fill" d="m249.69 31.84
 l137.78 0.00v3.20l-137.78 0.00"></path>
 <path class="fill" d="m250.03 36.84

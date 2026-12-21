@@ -46,29 +46,26 @@ l8.00 0.00v1.60l-8.00 0.00"></path>
 <path class="stroke" d="m98.22 75.04v-19.00"></path>
 <use x="92.12" y="75.04" xlink:href="#ghd"></use>
 <path class="stroke" d="m95.62 71.04l8.00 -19.00"></path>
-<rect style="fill: transparent;" class="abcr" id="abcNoteNum_1_1" x="88.12" y="57.04" width="30.50" height="42.00"></rect>
 <path class="stroke" d="m106.22 75.04v-19.00"></path>
 <use x="100.12" y="75.04" xlink:href="#ghd"></use>
-<rect style="fill: transparent;" class="abcr" id="abcNoteNum_1_1" x="88.12" y="57.04" width="30.50" height="42.00"></rect>
 <path class="stroke" d="m96.62 80.04
 c4.70 3.00 18.80 3.00 23.50 0.00"></path>
 <path class="stroke" d="m124.62 75.04v-36.20"></path>
 <use x="121.12" y="75.04" xlink:href="#hd"></use>
 <use x="121.12" y="63.04" xlink:href="#Xhead"></use>
-<rect style="fill: transparent;" class="abcr" id="abcNoteNum_1_1" x="119.12" y="57.04" width="8.50" height="42.00"></rect>
+<rect style="fill: transparent;" class="abcr" id="abcNoteNum_1_1" x="88.12" y="57.04" width="39.50" height="42.00"></rect>
 <path class="stroke" d="m178.84 75.04v-14.00"></path>
 <path class="fill" d="M178.84 61.04c0.6 3.4 5.6 3.8 3 10
 	c1.2 -4.4 -1.4 -7 -3 -7
 "></path>
 <use x="172.74" y="75.04" xlink:href="#ghd"></use>
 <path class="stroke" d="m176.24 71.04l9.00 -5.00"></path>
-<rect style="fill: transparent;" class="abcr" id="abcNoteNum_1_2" x="168.74" y="57.04" width="22.50" height="42.00"></rect>
 <path class="stroke" d="m177.24 80.04
 c3.10 3.00 12.40 3.00 15.50 0.00"></path>
 <path class="stroke" d="m197.24 75.04v-36.20"></path>
 <use x="193.74" y="75.04" xlink:href="#hd"></use>
 <use x="193.74" y="63.04" xlink:href="#Xhead"></use>
-<rect style="fill: transparent;" class="abcr" id="abcNoteNum_1_2" x="191.74" y="57.04" width="8.50" height="42.00"></rect>
+<rect style="fill: transparent;" class="abcr" id="abcNoteNum_1_2" x="168.74" y="57.04" width="31.50" height="42.00"></rect>
 <path class="fill" d="m258.21 37.84
 l123.29 0.00v3.20l-123.29 0.00"></path>
 <path class="stroke" d="m258.55 75.04v-36.20"></path>
