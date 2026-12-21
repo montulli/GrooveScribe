@@ -103,6 +103,7 @@ export default [
       'js/permutations.js',
       'js/hamburgerMenu.js',
       'js/bookPage.js',
+      'js/mikesCount.js',
       'js/screenOrientation.js',
       'js/sidebarNav.js',
       'js/embedFrame.js',

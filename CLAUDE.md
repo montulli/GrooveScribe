@@ -33,8 +33,8 @@ build step). A groove is encoded in the URL, rendered to sheet music as SVG
 
 | Command                | Expectation                                                                                                                                                                                                                                                                                                                |
 | ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `npm test`             | Vitest unit suite — **904 pass**                                                                                                                                                                                                                                                                                           |
-| `npm run test:e2e`     | Playwright golden-master + UI flows — **275 pass**. Byte-identical SVG+MIDI snapshots; this is the real proof that a refactor changed nothing functional. Finishes in <5 min by design. The `playback.spec.js` timing tests can fail on a busy or audio-less machine (no notes heard); rerun them before blaming a change. |
+| `npm test`             | Vitest unit suite — **910 pass**                                                                                                                                                                                                                                                                                           |
+| `npm run test:e2e`     | Playwright golden-master + UI flows — **276 pass**. Byte-identical SVG+MIDI snapshots; this is the real proof that a refactor changed nothing functional. Finishes in <5 min by design. The `playback.spec.js` timing tests can fail on a busy or audio-less machine (no notes heard); rerun them before blaming a change. |
 | `npm run lint`         | ESLint — **0 errors** (~29 SonarJS _warnings_ are an accepted refactor backlog, not failures)                                                                                                                                                                                                                              |
 | `npm run typecheck`    | `tsc --noEmit` checkJs via JSDoc — ~220 known errors baseline; changes should be typecheck-**neutral**                                                                                                                                                                                                                     |
 | `npm run knip`         | no unused exports/files                                                                                                                                                                                                                                                                                                    |
@@ -382,12 +382,17 @@ Entry/support: `main.js` (index.html bootstrap, wires `window.myGrooveWriter` et
   phones, or a line with a note on every 1/48, can still wrap. The embed player keeps one measure per line
   (`create_ABC_from_snare_HH_kick_arrays`, given whole 32-place measures); changing it would re-flow every
   embedded groove on Mike's lesson pages.
-- **Mike's count (planned):** a second click sound in Mike's own voice, chosen in the gear menu (Click sound: Click /
-  Mike's count), speaking the counts the sheet music shows (`figure_out_sticking_count_for_index`, noteArrays.js):
-  numbers 1-15, "e", "and", "a", "ga"; 1/32 notes "1 e & a 1 e & a" and septuplets "1 & a 1 & a ga" (Mike's
-  counting, as the sheet music already writes them). He is recording one long WAV: each word three times, in that
-  order, a second apart; cut, trim to the start of each sound and level it, send an MP3 demo at a few tempos, then
-  mock up the menu choice. At fast tempos the voice may say only the numbers (cut-off to be found from the takes).
+- **Mike's count** (gear menu, editor and embed player; `js/mikesCount.js`): Mike's own voice says the beat
+  numbers ("1, 2, 3, 4") in place of the click on each beat, the count-in too; with 1/8 or 1/16 chosen the click fills
+  in between (Mike's picks: he first had every syllable, "1 e & a", then chose the beats only). Kept on the device
+  (`localStorage` `gsClickSound`: 'voice' / 'click'). His numbers 1-15 are notes 78-92 (`constant_OUR_MIDI_VOICE_1`),
+  in their own soundfont, `soundfont/count/mike-ogg.js` / `-mp3.js` (`MIDI.MikesCount`), built by
+  `soundfont/NewDrumSamples/build_count.py` from `Mikes Count WAV/1.wav`...`15.wav` (cut from his recording, best
+  take of each, trimmed to start at most 60ms before the vowel, levelled to the beat-1 click). It loads only when
+  chosen and is added to the kit playing (`addMikesCountTo`, also in `drumKit.js` for kits loaded later); until it is
+  decoded the click plays (`useMikesCount`, asked by `voiceNoteForBeat` in midiFile.js). Not with an offset click,
+  and never in a downloaded MIDI file (notes 78 on are other drums in General MIDI). The Click slider sets it too.
+  `tests/groove_utils/mikes-count.test.js`, `ui.spec.js`.
 - **The playing note's highlight** on the sheet music is a box per written note (`anno_stop` in groove_utils.js,
   `rect.abcr`, id `abcNoteNum_<player>_<n>`); a grace note's box (a flam's or drag's) is joined to its note's as one
   box (`joinedBox`), since two boxes side by side left a thin gap between them (Mike's report).

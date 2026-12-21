@@ -615,11 +615,39 @@ test.describe('metronome options', () => {
       'Metronome only',
       'Auto speed up',
       'Count in',
+      "Mike's count",
       'Gap click',
       'Offset click',
       'Volume 100%',
       'Click 100%',
     ]);
+  });
+
+  test("Mike's count: his voice on the beats, ticked in the gear menu and kept on this device", async ({
+    page,
+  }) => {
+    await page.click('#metronomeOptionsAnchor');
+    await page.waitForTimeout(150);
+    await page.click('#metronomeOptionsContextMenuMikesCount');
+    await expect(page.locator('#metronomeOptionsContextMenuMikesCount')).toHaveClass(/menuChecked/);
+    // his numbers load and join the kit playing; the music then says them on the beats
+    await expect
+      .poll(() => page.evaluate(() => Boolean(window.MIDI.Soundfont.gunshot.Gb5)))
+      .toBe(true);
+    await expect
+      .poll(() => page.evaluate(() => window.myGrooveWriter.myGrooveUtils.useMikesCount()))
+      .toBe(true);
+    // kept after a reload
+    await page.reload();
+    await expect(page.locator('#metronomeOptionsContextMenuMikesCount')).toHaveClass(/menuChecked/);
+    // and off again
+    await page.click('#metronomeOptionsAnchor');
+    await page.waitForTimeout(150);
+    await page.click('#metronomeOptionsContextMenuMikesCount');
+    await expect(page.locator('#metronomeOptionsContextMenuMikesCount')).not.toHaveClass(
+      /menuChecked/
+    );
+    expect(await page.evaluate(() => window.localStorage.getItem('gsClickSound'))).toBe('click');
   });
 
   test('Volume sets the whole player, drums and click, and is kept on this device (Mike)', async ({

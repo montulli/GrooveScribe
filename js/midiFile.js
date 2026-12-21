@@ -45,6 +45,8 @@ import {
   constant_OUR_MIDI_METRONOME_1,
   constant_OUR_MIDI_METRONOME_NORMAL,
   constant_OUR_MIDI_METRONOME_SILENT,
+  constant_OUR_MIDI_VOICE_1,
+  constant_OUR_MIDI_VOICE_COUNT,
   constant_OUR_MIDI_SNARE_ACCENT,
   constant_OUR_MIDI_SNARE_BUZZ,
   constant_OUR_MIDI_SNARE_DRAG,
@@ -66,6 +68,14 @@ import {
   scaleNoteArrayToFullSize,
 } from './musicMath.js';
 
+// Mike's count (js/mikesCount.js): his voice says the beat number in place of the click on a beat, when it is chosen
+// and ready; never in a downloaded MIDI file (general_MIDI), where notes 78 on are other drums
+function voiceNoteForBeat(gu, beat, midi_output_type) {
+  if (midi_output_type == 'general_MIDI' || !gu.useMikesCount || !gu.useMikesCount()) return false;
+  if (beat < 1 || beat > constant_OUR_MIDI_VOICE_COUNT) return false;
+  return constant_OUR_MIDI_VOICE_1 + beat - 1;
+}
+
 export function MIDI_build_midi_url_count_in_track(gu, timeSigTop, timeSigBottom) {
   var midiFile = new Midi.File();
   var midiTrack = new Midi.Track();
@@ -84,17 +94,13 @@ export function MIDI_build_midi_url_count_in_track(gu, timeSigTop, timeSigBottom
     noteDelay = 64; // 8th notes over x/8 time
   else if (timeSigBottom == 16) noteDelay = 32; // 16th notes over x/16 time
 
-  // add count in
-  midiTrack.addNoteOn(9, constant_OUR_MIDI_METRONOME_1, 0, constant_OUR_MIDI_VELOCITY_NORMAL);
-  midiTrack.addNoteOff(9, constant_OUR_MIDI_METRONOME_1, noteDelay);
-  for (var i = 1; i < timeSigTop; i++) {
-    midiTrack.addNoteOn(
-      9,
-      constant_OUR_MIDI_METRONOME_NORMAL,
-      0,
-      constant_OUR_MIDI_VELOCITY_NORMAL
-    );
-    midiTrack.addNoteOff(9, constant_OUR_MIDI_METRONOME_NORMAL, noteDelay);
+  // add count in (in Mike's voice, "1, 2, 3, 4", when Mike's count is chosen)
+  for (var i = 0; i < timeSigTop; i++) {
+    var countNote =
+      voiceNoteForBeat(gu, i + 1, 'Custom') ||
+      (i === 0 ? constant_OUR_MIDI_METRONOME_1 : constant_OUR_MIDI_METRONOME_NORMAL);
+    midiTrack.addNoteOn(9, countNote, 0, constant_OUR_MIDI_VELOCITY_NORMAL);
+    midiTrack.addNoteOff(9, countNote, noteDelay);
   }
 
   var midi_url = 'data:audio/midi;base64,' + btoa(midiFile.toBytes());
@@ -282,6 +288,16 @@ export function MIDI_from_HH_Snare_Kick_Arrays(
           metronome_note = constant_OUR_MIDI_METRONOME_1; // 1 count
         } else if (metronome_specific_index % quarterNoteFrequency === 0) {
           metronome_note = constant_OUR_MIDI_METRONOME_NORMAL; // standard metronome click
+        }
+
+        // Mike's count: his voice says the beat's number in place of the click (not with an offset click,
+        // whose clicks are off the beat); the click still fills in the 1/8 or 1/16 notes between
+        if (metronome_note && offsetClickStartBeat == '1') {
+          var barLength = quarterNoteFrequency * timeSigTop * (4 / timeSigBottom);
+          var beat = Math.floor((metronome_specific_index % barLength) / quarterNoteFrequency) + 1;
+          metronome_note = /** @type {any} */ (
+            voiceNoteForBeat(gu, beat, midi_output_type) || metronome_note
+          );
         }
 
         if (!metronome_note && metronome_frequency == 8) {

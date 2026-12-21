@@ -13,6 +13,7 @@
 // fallback the standard sounds keep playing.
 
 import { constant_DRUM_KITS, constant_DEFAULT_DRUM_KIT } from './constants.js';
+import { addMikesCountTo } from './mikesCount.js';
 
 const INSTRUMENT = 'gunshot'; // the MIDI.js instrument name GrooveScribe's drum soundfont uses
 
@@ -71,6 +72,7 @@ export async function applyDrumKit() {
   try {
     const soundfont = await loadSoundfont(kit);
     if (thisRequest !== request) return loadedKit; // a newer choice took over
+    addMikesCountTo(soundfont); // Mike's count, if it is chosen, comes along to the new kit
     MIDI.Soundfont[INSTRUMENT] = soundfont;
     const ok = await new Promise((resolve) => MIDI.WebAudio.reloadInstrument(INSTRUMENT, resolve));
     if (ok) loadedKit = kit;

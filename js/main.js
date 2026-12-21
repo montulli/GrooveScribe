@@ -121,6 +121,7 @@ window.addEventListener('load', function () {
   myGrooveWriter.runsOnPageLoad();
   initCountScreen(myGrooveWriter); // after the player is built
   myGrooveWriter.showPlayerVolume(); // the gear menu's Volume, as kept from last time
+  myGrooveWriter.showClickSound(); // and Mike's count, ticked if chosen on this device
   initBookPage(myGrooveWriter); // the Book page strip, if a page is in progress
   initGridHelp(myGrooveWriter);
   initPlayerAlign(); // after the player is built

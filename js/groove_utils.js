@@ -32,6 +32,8 @@ import {
   constant_DEFAULT_TEMPO,
   constant_OUR_MIDI_METRONOME_1,
   constant_OUR_MIDI_METRONOME_NORMAL,
+  constant_OUR_MIDI_VOICE_1,
+  constant_OUR_MIDI_VOICE_COUNT,
   constant_OUR_MIDI_METRONOME_SILENT,
   constant_OUR_MIDI_HIHAT_NORMAL,
   constant_OUR_MIDI_HIHAT_OPEN,
@@ -57,6 +59,7 @@ import {
   constant_OUR_MIDI_TOM4_NORMAL,
 } from './constants.js';
 import { applyDrumKit } from './drumKit.js';
+import { applyMikesCount, useMikesCount } from './mikesCount.js';
 import {
   getBrowserInfo as _getBrowserInfo,
   is_touch_device as _is_touch_device,
@@ -439,12 +442,17 @@ function GrooveUtils() {
     return v;
   };
 
+  // Mike's count (js/mikesCount.js) is chosen and ready: midiFile.js then writes his numbers on the beats
+  root.useMikesCount = useMikesCount;
+
   root.setMetronomeVolume = function (percent) {
     root.metronomeVolume = Math.max(5, Math.min(200, Number(percent) || 0)); // 5%: never quite silent
     if (typeof MIDI === 'undefined') return;
     MIDI.noteVolume = MIDI.noteVolume || {};
     MIDI.noteVolume[constant_OUR_MIDI_METRONOME_1] = root.metronomeVolume / 100;
     MIDI.noteVolume[constant_OUR_MIDI_METRONOME_NORMAL] = root.metronomeVolume / 100;
+    for (var v = 0; v < constant_OUR_MIDI_VOICE_COUNT; v++)
+      MIDI.noteVolume[constant_OUR_MIDI_VOICE_1 + v] = root.metronomeVolume / 100; // Mike's count too
   };
 
   // Gap Click's pattern: bars of click, then bars of silence ('1+1', '2+2' or '3+1')
@@ -1390,6 +1398,10 @@ function GrooveUtils() {
           );
         };
         applyDrumKit(); // a kit chosen before the player was ready (link or early click) takes effect now
+        // Mike's count, if chosen on this device: its numbers are loaded, then the MIDI is built again with them
+        applyMikesCount().then(function (ok) {
+          if (ok) root.midiNoteHasChanged();
+        });
         applyPlayerVolume(root.getPlayerVolume()); // the volume chosen last time on this device
         root.midiEventCallbacks.midiInitialized(root.midiEventCallbacks.classRoot);
       },
@@ -1549,7 +1561,9 @@ function GrooveUtils() {
       if (
         data.note == constant_OUR_MIDI_METRONOME_1 ||
         data.note == constant_OUR_MIDI_METRONOME_NORMAL ||
-        data.note == constant_OUR_MIDI_METRONOME_SILENT // Gap Click: heard as nothing, shown as a click
+        data.note == constant_OUR_MIDI_METRONOME_SILENT || // Gap Click: heard as nothing, shown as a click
+        (data.note >= constant_OUR_MIDI_VOICE_1 && // Mike's count: a beat's number
+          data.note < constant_OUR_MIDI_VOICE_1 + constant_OUR_MIDI_VOICE_COUNT)
       ) {
         note_type = 'metronome';
       } else if (

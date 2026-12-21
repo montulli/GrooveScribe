@@ -84,6 +84,7 @@ import {
   constant_DRUM_KITS,
 } from './constants.js';
 import { getDrumKit, setDrumKit as _setDrumKit } from './drumKit.js';
+import { getClickSound, setClickSound } from './mikesCount.js';
 import * as _perm from './permutations.js';
 import * as _view from './viewHtml.js';
 import * as _grid from './gridState.js';
@@ -1019,6 +1020,14 @@ function GrooveWriter() {
     var output = document.getElementById('playerVolumeOutput');
     if (output) output.textContent = v + '%';
   };
+  // the gear menu shows the click sound kept from last time (Mike's count ticked or not)
+  root.showClickSound = function () {
+    addOrRemoveKeywordFromClassById(
+      'metronomeOptionsContextMenuMikesCount',
+      'menuChecked',
+      getClickSound() === 'voice'
+    );
+  };
   // the slider shows the volume kept from last time
   root.showPlayerVolume = function () {
     var v = root.myGrooveUtils.getPlayerVolume();
@@ -1163,7 +1172,8 @@ function GrooveWriter() {
   };
 
   root.metronomeOptionsMenuPopupClick = function (option_type) {
-    if (option_type === 'Solo' || option_type === 'CountIn') closeMetronomeOptionsSoon();
+    if (option_type === 'Solo' || option_type === 'CountIn' || option_type === 'MikesCount')
+      closeMetronomeOptionsSoon();
     switch (option_type) {
       case 'Solo':
         var current = root.myGrooveUtils.getMetronomeSolo();
@@ -1224,6 +1234,20 @@ function GrooveWriter() {
             true
           );
         }
+        break;
+
+      case 'MikesCount':
+        // Mike's voice on the beats in place of the click (kept on this device); the music is built again
+        // once his numbers are ready, so the next pass counts in his voice
+        var voice = getClickSound() !== 'voice';
+        addOrRemoveKeywordFromClassById(
+          'metronomeOptionsContextMenuMikesCount',
+          'menuChecked',
+          voice
+        );
+        setClickSound(voice ? 'voice' : 'click').then(function () {
+          root.myGrooveUtils.midiNoteHasChanged();
+        });
         break;
 
       case 'OffTheOne':
