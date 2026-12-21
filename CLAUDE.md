@@ -382,6 +382,12 @@ Entry/support: `main.js` (index.html bootstrap, wires `window.myGrooveWriter` et
   phones, or a line with a note on every 1/48, can still wrap. The embed player keeps one measure per line
   (`create_ABC_from_snare_HH_kick_arrays`, given whole 32-place measures); changing it would re-flow every
   embedded groove on Mike's lesson pages.
+- **Mike's count (planned):** a second click sound in Mike's own voice, chosen in the gear menu (Click sound: Click /
+  Mike's count), speaking the counts the sheet music shows (`figure_out_sticking_count_for_index`, noteArrays.js):
+  numbers 1-15, "e", "and", "a", "ga"; 1/32 notes "1 e & a 1 e & a" and septuplets "1 & a 1 & a ga" (Mike's
+  counting, as the sheet music already writes them). He is recording one long WAV: each word three times, in that
+  order, a second apart; cut, trim to the start of each sound and level it, send an MP3 demo at a few tempos, then
+  mock up the menu choice. At fast tempos the voice may say only the numbers (cut-off to be found from the takes).
 - **The playing note's highlight** on the sheet music is a box per written note (`anno_stop` in groove_utils.js,
   `rect.abcr`, id `abcNoteNum_<player>_<n>`); a grace note's box (a flam's or drag's) is joined to its note's as one
   box (`joinedBox`), since two boxes side by side left a thin gap between them (Mike's report).
