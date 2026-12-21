@@ -1049,7 +1049,7 @@ test.describe('phones held sideways', () => {
           shown: kit.width > 0,
           sameHeight: Math.round(kit.height) === Math.round(r('clickPill').height),
           sameLine: Math.abs(kit.top - r('clickPill').top) < 1,
-          afterGear: Math.round(kit.left - r('metronomeOptionsAnchor').right),
+          afterGear: Math.round(kit.left - r('countScreenButton').right), // after the last round button
           roomBeforeMenu: r('hamburgerButton').left - kit.right,
         };
       });
@@ -2015,7 +2015,7 @@ test.describe('drum kit', () => {
       const gap = await page.evaluate(() => {
         const r = (id) => document.getElementById(id).getBoundingClientRect();
         const kitShown = r('drumKitContainer').width > 0;
-        const lastRight = kitShown ? r('kitPill').right : r('metronomeOptionsAnchor').right;
+        const lastRight = kitShown ? r('kitPill').right : r('countScreenButton').right;
         return r('hamburgerButton').left - lastRight;
       });
       expect(gap, `at ${width}px wide`).toBeGreaterThan(0);
@@ -2205,8 +2205,8 @@ test.describe('player bar lines up with the top bar', () => {
           menu: Math.round(r('#hamburgerButton').right),
           gaps: [
             r('#clickPill').left - r('#metronomeLabel').right,
-            r('#countScreenButton').left - r('#clickPill').right,
-            r('#metronomeOptionsAnchor').left - r('#countScreenButton').right,
+            r('#metronomeOptionsAnchor').left - r('#clickPill').right, // the gear, then full screen (Mike)
+            r('#countScreenButton').left - r('#metronomeOptionsAnchor').right,
           ],
           bpm: Math.round(r('#midiPlayer .tempoLabel').left),
           swing: Math.round(r('#midiPlayer .swingLabel').left),

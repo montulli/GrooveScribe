@@ -421,14 +421,14 @@ Entry/support: `main.js` (index.html bootstrap, wires `window.myGrooveWriter` et
   lose 3px of padding above and below, so it is as tall as the round buttons). They share one slim
   width ("1/16", 1.8em, plus 12px a side); the drum kits (Pop, Jazz, Rock, Pad; Standard was renamed Pop) share
   theirs ("Rock", 2.6em, plus 16px a side), in a matching pill (`#kitPill`, Mike's pick), the playing kit blue. On phones held sideways (500px tall or less, from 640px
-  wide) the kit pill is back on the top line right after the gear, at the click pill's phone size and without its
-  label (Mike's pick); held upright it stays hidden (the kit is in the menu). The click options button is a round gear (Mike's pick over the word
+  wide) the kit pill is back on the top line right after the full-screen button, at the click pill's phone size and without its
+  label (Mike's pick), after the full-screen button; held upright it stays hidden (the kit is in the menu). The click options button is a round gear (Mike's pick over the word
   Options: an inline SVG drawn with the metronome icon's thin lines, `.gearIcon`; class `Round`, shared with the
-  full-screen button, which comes before it), lit blue, ring and all, while any of its options is on (`.selected`). Every button there, the round ones included,
+  full-screen button, which comes after it: Mike swapped them), lit blue, ring and all, while any of its options is on (`.selected`). Every button there, the round ones included,
   is one height (line-height 1.2; the outlines are inset shadows, not borders). On computers (sidebar showing)
   `playerAlign.js` lines the two bars up (Mike's design): the metronome icon ends where the time's digits (0:00)
-  end, the gear stays where the row puts it, and the pill and the full-screen button sit evenly between them
-  (three equal gaps, Mike's design; `evenOutClickRow`); BPM and SWING start 16px after the time's box.
+  end, the last round button (full screen) stays where the row puts it, and the pill and the gear sit evenly between
+  them (three equal gaps, Mike's design; `evenOutClickRow`); BPM and SWING start 16px after the time's box.
 - **The look, app-wide (Mike's design pass):** blue (`--ml-accent`) marks what is on everywhere: check marks in the
   menus, the Auto Speed Up sliders and summary, the permutation tick boxes (green is only for go: play and add
   measure). Icons are thin outline SVGs (stroke 1.3 to 1.6, `currentColor`) in outline circles where they are round
