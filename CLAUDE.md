@@ -538,7 +538,8 @@ Entry/support: `main.js` (index.html bootstrap, wires `window.myGrooveWriter` et
   use the app's near-black, cards, Montserrat and blue.
 - **The bottom action row** (`#bottomActionRow`, under the note grid) is evenly spaced: Toms, Stickings, Download,
   Print, Share, then a dimmer Clear all (`.bottomActionDanger`), last, so it is hard to hit by accident. Toms and
-  Stickings are lit while their rows show (class `rowShown`, set in `showHideToms` / `stickingsShowHide`). Mike's
+  Stickings are lit while their rows show (class `rowShown`, set in `showHideToms` / `stickingsShowHide`). Hiding
+  them leaves their notes out of the link (gone after a reload), as it always has: Mike's choice, kept as is. Mike's
   pre-release simplification (less is more) took the menu's copies away: Edit has Undo and Redo only, Display has
   Show legend and Reverse stickings, and the Grooves library has no "Empty 16th note groove" (Templates start blank);
   Help is one menu item opening the help page, which links to About; there is no Advanced Edit, no Share button
