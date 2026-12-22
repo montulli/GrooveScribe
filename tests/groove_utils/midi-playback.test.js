@@ -258,12 +258,30 @@ describe('GrooveUtils MIDI playback controls', () => {
 
   describe('startOrStopMIDI_playback', () => {
     it('calls stopMIDI_playback (MIDI.Player.stop) when playing', () => {
+      gu.startMIDI_playback(); // this player's groove is the one playing
       globalThis.MIDI.Player.playing = true;
+      globalThis.MIDI.Player.stop.mockClear();
+      globalThis.MIDI.Player.start.mockClear();
 
       gu.startOrStopMIDI_playback();
 
       expect(globalThis.MIDI.Player.stop).toHaveBeenCalledTimes(1);
       expect(globalThis.MIDI.Player.start).not.toHaveBeenCalled();
+    });
+
+    it("starts this groove when another player's groove is playing (a lesson page), stopping that one", async () => {
+      const other = await newGrooveUtils();
+      other.startMIDI_playback();
+      globalThis.MIDI.Player.playing = true;
+      globalThis.MIDI.Player.stop.mockImplementation(() => {
+        globalThis.MIDI.Player.playing = false;
+      });
+      globalThis.MIDI.Player.start.mockClear();
+
+      gu.startOrStopMIDI_playback();
+
+      expect(globalThis.MIDI.Player.start).toHaveBeenCalledTimes(1); // this one started
+      globalThis.MIDI.Player.stop.mockImplementation(() => {});
     });
 
     it('calls startMIDI_playback (MIDI.Player.start) when not playing', () => {
@@ -278,7 +296,9 @@ describe('GrooveUtils MIDI playback controls', () => {
 
   describe('startOrPauseMIDI_playback', () => {
     it('calls pauseMIDI_playback (MIDI.Player.pause) when playing', () => {
+      gu.startMIDI_playback(); // this player's groove is the one playing
       globalThis.MIDI.Player.playing = true;
+      globalThis.MIDI.Player.start.mockClear();
       gu.isMIDIPaused = false;
 
       gu.startOrPauseMIDI_playback();

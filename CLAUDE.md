@@ -22,7 +22,7 @@ build step). A groove is encoded in the URL, rendered to sheet music as SVG
 - **AWS Amplify** (where Mike's final build will live): `amplify.yml` runs `npm run build` and publishes `dist/`; no
   `npm ci` (the build uses only Node's own modules). Addresses written into the code still name the old homes and need
   the new domain when it is known: `index.html`'s Open Graph image (montulli.github.io), the embed player's link to
-  the editor (`groove_display.js`, mikeslessons.com/gscribe/) and the Share box's "full GrooveScribe" link
+  the editor (`groove_display.js`, https://www.mikeslessons.com/gscribe/) and the Share box's "full GrooveScribe" link
   (`urlSerialization.js`, www.mikeslessons.com/gscribe). The Share box's short-link option, which used Firebase Dynamic
   Links (shut down by Google in 2025), was removed: it could only ever untick itself.
 - **Windows:** setup is in `WINDOWS_SETUP.md`. The E2E snapshots are Linux-only
@@ -33,8 +33,8 @@ build step). A groove is encoded in the URL, rendered to sheet music as SVG
 
 | Command                | Expectation                                                                                                                                                                                                                                                                                                                |
 | ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `npm test`             | Vitest unit suite — **929 pass**                                                                                                                                                                                                                                                                                           |
-| `npm run test:e2e`     | Playwright golden-master + UI flows — **305 pass**. Byte-identical SVG+MIDI snapshots; this is the real proof that a refactor changed nothing functional. Finishes in <5 min by design. The `playback.spec.js` timing tests can fail on a busy or audio-less machine (no notes heard); rerun them before blaming a change. |
+| `npm test`             | Vitest unit suite — **930 pass**                                                                                                                                                                                                                                                                                           |
+| `npm run test:e2e`     | Playwright golden-master + UI flows — **312 pass**. Byte-identical SVG+MIDI snapshots; this is the real proof that a refactor changed nothing functional. Finishes in <5 min by design. The `playback.spec.js` timing tests can fail on a busy or audio-less machine (no notes heard); rerun them before blaming a change. |
 | `npm run lint`         | ESLint — **0 errors** (~29 SonarJS _warnings_ are an accepted refactor backlog, not failures)                                                                                                                                                                                                                              |
 | `npm run typecheck`    | `tsc --noEmit` checkJs via JSDoc — ~220 known errors baseline; changes should be typecheck-**neutral**                                                                                                                                                                                                                     |
 | `npm run knip`         | no unused exports/files                                                                                                                                                                                                                                                                                                    |
@@ -275,7 +275,12 @@ Pure / low-coupling core (extracted from the two big files, imported back):
   and resize; never under 330px), its layout following its own width by container queries (BPM and Swing on one row
   from 760px, stacked below; under 540px no labels or time, closer controls), a "swap" icon (two arrows) for reverse
   stickings, and the music capped at `100vh - 96px` tall so the whole player shows in the Share box's 240px embed
-  frame at any width (`embed.spec.js`, "the compact player").
+  frame at any width (`embed.spec.js`, "the compact player"): each line of music is capped, and a groove of more
+  lines (one measure a line) scrolls in that space, the line being played scrolled into it
+  (`keepPlayingLineInView` in groove_utils.js). A tap on the music opens the groove in GrooveScribe in a new tab
+  (`target="_blank"`, https). On a page with several players, starting one stops the one playing, its button too
+  (`soundingPlayer`, module level in groove_utils.js: the player whose groove the one shared MIDI player has).
+  `GrooveEmbed.html` has a viewport tag, for when it is opened on its own on a phone.
 - `embedFrame.js` — the editor inside another site's `<iframe>` (only then): posts `{type: 'groovescribe:height'}` to the
   page around it when the editor's height changes (measured from the content, so the frame can shrink back), and
   takes `{type: 'groovescribe:viewport', top, height}` back to put dialogs (`.navModal`) in the part of the frame on

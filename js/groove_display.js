@@ -319,10 +319,12 @@ if (typeof GrooveDisplay === 'undefined') {
         // console.log(abcNotation);
         var svgReturn = myGrooveUtils.renderABCtoSVG(abcNotation);
 
+        // a tap on the music opens the groove in GrooveScribe in a new tab (in the lesson page's frame it opened the
+        // editor inside the 240px frame); the same address as the player's g logo
         if (linkToEditor)
           svgTarget.innerHTML =
-            '<a style="text-decoration: none" href="http://mikeslessons.com/gscribe/' +
-            GrooveDefinition +
+            '<a style="text-decoration: none" target="_blank" rel="noopener" href="https://www.mikeslessons.com/gscribe/' +
+            String(GrooveDefinition).replace(/"/g, '%22').replace(/</g, '%3C') +
             '">' +
             svgReturn.svg +
             '</a>';

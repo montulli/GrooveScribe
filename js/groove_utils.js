@@ -139,6 +139,8 @@ var global_total_midi_repeats = 0;
 // clicked on, the first one until then. Every player registers here once its sounds are ready (setupHotKeys).
 var hotKeyPlayers = [];
 var activeHotKeyPlayer = null;
+// the player whose groove the one shared MIDI player is playing (or paused on): a lesson page has several
+var soundingPlayer = null;
 var hotKeyPlayerChosen = false; // a player was played or clicked on; until then, the one highest on the page
 var hotKeysInstalled = false;
 
@@ -1137,7 +1139,19 @@ function GrooveUtils() {
       myElements[i].setAttribute('class', myElements[i].getAttribute('class') + ' highlighted');
       root.abcNoteNumCurrentlyHighlighted = noteToHighlight;
     }
+    if (myElements.length) keepPlayingLineInView(myElements[0]);
   };
+
+  // An embedded player whose music is taller than its frame leaves (a groove of two or more lines in the Share
+  // box's 240px frame) scrolls its music area (player.css): the line being played is scrolled into it.
+  function keepPlayingLineInView(note) {
+    var area = note.closest ? note.closest('.GrooveDisplay .svgTarget') : null;
+    if (!area || area.scrollHeight <= area.clientHeight + 1) return;
+    var line = note.closest('svg') || note;
+    var top = line.getBoundingClientRect().top - area.getBoundingClientRect().top + area.scrollTop;
+    var bottom = top + line.getBoundingClientRect().height;
+    if (top < area.scrollTop || bottom > area.scrollTop + area.clientHeight) area.scrollTop = top;
+  }
 
   // cross index the percent complete with the myGrooveData note arrays to find the nth note
   // Then highlight the note
@@ -1356,6 +1370,9 @@ function GrooveUtils() {
 
   // play button or keypress
   root.startMIDI_playback = function () {
+    // another player on the page playing (or paused): it stops first, its button with it
+    if (soundingPlayer && soundingPlayer !== root) soundingPlayer.stopMIDI_playback();
+    soundingPlayer = root;
     if (MIDI.Player.playing) {
       return;
     } else if (
@@ -1380,6 +1397,7 @@ function GrooveUtils() {
 
   // stop button or keypress
   root.stopMIDI_playback = function () {
+    if (soundingPlayer === root) soundingPlayer = null;
     if (MIDI.Player.playing || root.isMIDIPaused) {
       root.isMIDIPaused = false;
       visualGeneration++;
@@ -1395,7 +1413,7 @@ function GrooveUtils() {
   root.startOrStopMIDI_playback = function () {
     activeHotKeyPlayer = root; // the player last played is the one the space bar works
     hotKeyPlayerChosen = true;
-    if (MIDI.Player.playing) {
+    if (MIDI.Player.playing && (soundingPlayer === root || !soundingPlayer)) {
       root.stopMIDI_playback();
     } else {
       root.startMIDI_playback();
@@ -1406,7 +1424,7 @@ function GrooveUtils() {
   root.startOrPauseMIDI_playback = function () {
     activeHotKeyPlayer = root;
     hotKeyPlayerChosen = true;
-    if (MIDI.Player.playing) {
+    if (MIDI.Player.playing && (soundingPlayer === root || !soundingPlayer)) {
       root.pauseMIDI_playback();
     } else {
       root.startMIDI_playback();

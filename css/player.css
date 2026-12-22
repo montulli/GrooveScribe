@@ -743,9 +743,15 @@ input[type='range']:active::-webkit-slider-thumb {
   }
 }
 /* in a frame (the Share box's embed code is 240px tall) the music never grows so tall that it pushes
-   the player out of view: its height is capped to what the frame leaves after the player */
+   the player out of view: a line of music is capped to what the frame leaves after the player, and a groove
+   of more lines scrolls in that space (the line being played is scrolled into it: keepPlayingLineInView) */
 .GrooveDisplay .svgTarget svg {
   max-height: calc(100vh - 96px);
+  vertical-align: top; /* no gap under a line, so a line that fits doesn't scroll */
+}
+.GrooveDisplay .svgTarget {
+  max-height: calc(100vh - 96px);
+  overflow-y: auto;
 }
 
 @media print {
