@@ -266,8 +266,12 @@ function abcNotationToTablaturePerNote(drumType, abcChar) {
 export function noteArraysFromURLData(drumType, noteString, notesPerMeasure, numberOfMeasures) {
   var retArray = [];
 
-  // decode the %7C url encoding types
-  noteString = decodeURIComponent(noteString);
+  // decode the %7C url encoding types (a broken escape, from a link cut short, is left as it is)
+  try {
+    noteString = decodeURIComponent(noteString);
+  } catch {
+    // keep the string as it is
+  }
 
   var retArraySize = notesPerMeasure * numberOfMeasures;
 

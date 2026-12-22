@@ -2,7 +2,7 @@
 // Extracted from groove_utils.js (Step 2 of the refactor). Both groove_utils.js
 // and groove_writer.js import what they need from here.
 
-export const constant_MAX_MEASURES = 10;
+export const constant_MAX_MEASURES = 16; // (Templates go up to 16 bars; the add-measure button stops there too)
 export const constant_DEFAULT_TEMPO = 80;
 
 // Drum kits the player can use (sound files: soundfont/kits/README.md). 'standard' is the original kit;

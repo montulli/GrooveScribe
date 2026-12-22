@@ -7,6 +7,7 @@ import {
   openGroup,
   chooseFromGroup,
   openGrooveSetup,
+  pressPlay,
 } from './helpers.js';
 
 // Functional end-to-end flows: drive the real UI and assert observable results.
@@ -171,7 +172,7 @@ test.describe('menus & popups', () => {
 
 test.describe('playback', () => {
   test('pressing play starts MIDI playback', async ({ page }) => {
-    await page.click('[id^="midiPlayImage"]');
+    await pressPlay(page);
     // Playback becomes active once the soundfont is ready.
     await expect
       .poll(() => page.evaluate(() => window.myGrooveWriter.myGrooveUtils.isPlaying()), {

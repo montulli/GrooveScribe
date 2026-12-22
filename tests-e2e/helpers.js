@@ -70,3 +70,13 @@ export async function openGrooveSetup(page) {
   await page.click('#grooveSetupItem');
   await page.waitForSelector('#grooveSetupModal.open');
 }
+
+// Press Play once the player is ready: the button only works once the drum sounds have loaded (until then it
+// has none of Stopped / Paused / Playing, and a click does nothing), which on a busy machine can be a moment
+// after the sheet music shows.
+export async function pressPlay(page) {
+  await page.waitForSelector('[id^="midiPlayImage"]:is(.Stopped, .Paused, .Playing)', {
+    timeout: 15000,
+  });
+  await page.click('[id^="midiPlayImage"]');
+}

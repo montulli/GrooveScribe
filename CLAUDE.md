@@ -33,13 +33,16 @@ build step). A groove is encoded in the URL, rendered to sheet music as SVG
 
 | Command                | Expectation                                                                                                                                                                                                                                                                                                                |
 | ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `npm test`             | Vitest unit suite — **921 pass**                                                                                                                                                                                                                                                                                           |
-| `npm run test:e2e`     | Playwright golden-master + UI flows — **289 pass**. Byte-identical SVG+MIDI snapshots; this is the real proof that a refactor changed nothing functional. Finishes in <5 min by design. The `playback.spec.js` timing tests can fail on a busy or audio-less machine (no notes heard); rerun them before blaming a change. |
+| `npm test`             | Vitest unit suite — **928 pass**                                                                                                                                                                                                                                                                                           |
+| `npm run test:e2e`     | Playwright golden-master + UI flows — **300 pass**. Byte-identical SVG+MIDI snapshots; this is the real proof that a refactor changed nothing functional. Finishes in <5 min by design. The `playback.spec.js` timing tests can fail on a busy or audio-less machine (no notes heard); rerun them before blaming a change. |
 | `npm run lint`         | ESLint — **0 errors** (~29 SonarJS _warnings_ are an accepted refactor backlog, not failures)                                                                                                                                                                                                                              |
 | `npm run typecheck`    | `tsc --noEmit` checkJs via JSDoc — ~220 known errors baseline; changes should be typecheck-**neutral**                                                                                                                                                                                                                     |
 | `npm run knip`         | no unused exports/files                                                                                                                                                                                                                                                                                                    |
 | `npm run format:check` | Prettier clean (`npm run format` to fix)                                                                                                                                                                                                                                                                                   |
 | `npm run check`        | lint + typecheck + format:check + test in one shot                                                                                                                                                                                                                                                                         |
+
+In browser tests, press Play with `pressPlay` (helpers.js): the button only works once the drum sounds have
+loaded, and a click before that is dropped.
 
 Standing rule for all refactoring here: **nothing functional may change** —
 prove it with the golden-master E2E, not by eyeballing.
@@ -438,6 +441,19 @@ Entry/support: `main.js` (index.html bootstrap, wires `window.myGrooveWriter` et
   after the last spot of the groove it starts on 1 again (Mike's picks; only R for now, not H / S / K). A new groove, a
   blank one, Clear all or a new subdivision start it on 1. Each press is one undo step; not while typing in a box or
   in a permutation mode. `ui.spec.js` ("the R key").
+- **Links are read defensively** (the pre-release audit): the title, author and comment are one line each
+  (`cleanTextLine` / `decodeLinkText` in grooveData.js: abc2svg runs a `%%beginjs` block in the notation as code, so
+  a line break in a link could have run code on the page), a `+` is a space and `%2B` a plus, a broken `%` escape
+  (a link cut short) is kept as text, an unknown `Div` is 1/16 and a time signature top that isn't a number is 4, a
+  book link that isn't one is ignored, and each start-up step in main.js runs on its own (`startUpStep`). Links keep
+  up to 16 measures (`constant_MAX_MEASURES`, the longest template; the add-measure button stops there). Loading a
+  groove (undo, redo, a link) lays the grid out again when its time signature or subdivision differs, even with as
+  many notes a measure (3/4 and 6/8 in 1/16; 2/4 1/16 and 4/4 1/8). Groove Info adds a time signature its lists
+  lack (1/4, 16/4 and up, x/2: links only) to them, so Done keeps it. The book page only keeps its strip when the
+  page reloads on its current exercise: opened any other way (the bare editor, a lesson link, a page or book link)
+  the page waits, so nothing is saved over an exercise, and going to another exercise starts Undo there
+  (`startUndoHistoryHere`), so Undo can't bring one exercise's groove into another. `ui.spec.js` ("pre-release
+  fixes"), `url-serialization-extended.test.js`.
 - **The space bar** plays / stops (a keyboard's play and stop keys too), except while typing in a box
   (`isTypingIn`). On a page with several players (Mike's lesson pages) it works the one last played or clicked on
   (`activeHotKeyPlayer`, module level in groove_utils.js: set by Play and by a click in a player's area,

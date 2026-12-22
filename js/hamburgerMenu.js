@@ -14,11 +14,26 @@ function currentTimeSignature() {
   return { top: top ? top.textContent : null, bottom: bottom ? bottom.textContent : null };
 }
 
+// Choose a number in a time signature list. A link can have one the list doesn't (1/4, 16/4 to 32/4, x/2): it
+// joins the list, in order, so the dialog shows it and Done doesn't take an empty choice for a change.
+function chooseNumber(select, value) {
+  if (!Array.from(select.options).some((option) => option.value === value)) {
+    const option = document.createElement('option');
+    option.value = value;
+    option.textContent = value;
+    const after = Array.from(select.options).find(
+      (other) => parseInt(other.value, 10) > parseInt(value, 10)
+    );
+    select.insertBefore(option, after || null);
+  }
+  select.value = value;
+}
+
 // time signature comes from the label GrooveWriter keeps current: <sup>top</sup>/<sub>bottom</sub>
 function syncTimeSignature() {
   const { top, bottom } = currentTimeSignature();
-  if (top) document.getElementById('timeSigPopupTimeSigTop').value = top;
-  if (bottom) document.getElementById('timeSigPopupTimeSigBottom').value = bottom;
+  if (top) chooseNumber(document.getElementById('timeSigPopupTimeSigTop'), top);
+  if (bottom) chooseNumber(document.getElementById('timeSigPopupTimeSigBottom'), bottom);
 }
 
 // a subdivision's option value as changeDivision takes it: a number, or 'custom' (a custom measure)

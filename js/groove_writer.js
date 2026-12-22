@@ -27,6 +27,7 @@
 import { cleanExerciseNumber } from './grooveData.js';
 import { GrooveUtils } from './groove_utils.js';
 import {
+  constant_MAX_MEASURES,
   constant_ABC_HH_Accent,
   constant_ABC_HH_Close,
   constant_ABC_HH_Cow_Bell,
@@ -1767,8 +1768,8 @@ function GrooveWriter() {
           case 'all_left':
             set_sticking_state(i, 'left', i == startIndex);
             break;
-          case 'alternate':
-            set_sticking_state(i, i % 2 === 0 ? 'right' : 'left', i == startIndex);
+          case 'alternate': // (counted from the measure's start, as a measure can have an odd number of places)
+            set_sticking_state(i, (i - startIndex) % 2 === 0 ? 'right' : 'left', i == startIndex);
             break;
           case 'doubles':
             set_sticking_state(i, STICKING_PATTERNS.doubles[(i - startIndex) % 4], i == startIndex);
@@ -1788,9 +1789,9 @@ function GrooveWriter() {
             break;
         }
       } else if (instrument == 'hh' && action == 'downbeats') {
-        set_hh_state(i, i % 2 === 0 ? 'normal' : 'off', i == startIndex);
+        set_hh_state(i, (i - startIndex) % 2 === 0 ? 'normal' : 'off', i == startIndex);
       } else if (instrument == 'hh' && action == 'upbeats') {
-        set_hh_state(i, i % 2 === 0 ? 'off' : 'normal', i == startIndex + 1);
+        set_hh_state(i, (i - startIndex) % 2 === 0 ? 'off' : 'normal', i == startIndex + 1);
       } else if (instrument == 'snare' && action == 'all_on') {
         set_snare_state(i, 'accent', i == startIndex);
       } else if (instrument == 'snare' && action == 'all_on_normal') {
@@ -2697,6 +2698,13 @@ function GrooveWriter() {
     document.getElementById('GrooveDB_source').value = DBString;
   };
 
+  // Undo starts here: the steps before are forgotten (the book page, on going to another exercise, so that Undo
+  // can't bring an earlier exercise's groove into this one)
+  root.startUndoHistoryHere = function () {
+    class_undo_stack = class_undo_stack.slice(-1);
+    class_redo_stack = [];
+  };
+
   root.undoCommand = function () {
     if (class_undo_stack.length > 1) {
       var undoURL = class_undo_stack.pop();
@@ -3240,6 +3248,7 @@ function GrooveWriter() {
   // currently always at the end of the measures
   // copy the notes from the last measure to the new measure
   root.addMeasureButtonClick = function (event) {
+    if (class_number_of_measures >= constant_MAX_MEASURES) return; // (a link keeps no more)
     var uiStickings = '';
     var uiHH = '';
     var uiTom1 = '';
@@ -3568,6 +3577,8 @@ function GrooveWriter() {
           if (saved[n] !== undefined) part.el.style.cssText = saved[n];
         });
       });
+      // a count sticking shows its own place's count ("e", "&"): the styles alone would show the cell's "C"
+      if (get_sticking_state(id, 'URL') === 'c') set_sticking_state(id, 'count', false);
     }
     syncGridStateClasses();
     updateSheetMusic(); // one undo step
@@ -4305,9 +4316,17 @@ function GrooveWriter() {
   // new subdivision at the same time, in a single relayout (so one Undo reverts the whole Done).
   // A requested subdivision that does not fit the new time signature is ignored; if the current
   // one no longer fits (triplets outside x/4), 1/16 notes are used. callback, if given, runs after.
+  // a whole number from 1 up, as a time signature's numbers are ("" or "abc" are not)
+  function isCountingNumber(text) {
+    var number = parseInt(text, 10);
+    return !isNaN(number) && number > 0;
+  }
+
   root.applyTimeSignature = function (newDivision, callback) {
     var newTimeSigTop = document.getElementById('timeSigPopupTimeSigTop').value;
     var newTimeSigBottom = document.getElementById('timeSigPopupTimeSigBottom').value;
+    // (nothing chosen in a list: keep the time signature)
+    if (!isCountingNumber(newTimeSigTop) || !isCountingNumber(newTimeSigBottom)) return;
 
     // the notes as written, read while the grid is still in the old time signature: each measure keeps
     // its notes where they are; a shorter measure loses those past its end, a longer one gains empty
@@ -4521,8 +4540,15 @@ function GrooveWriter() {
   // picked from the library leave the current permutation mode as it is
   // noteMemory: the note memory to go with the groove (undo / redo); a new groove starts with none
   function set_Default_notes(encodedURLData, applyPermutation, noteMemory) {
+    closeBeatChooser(); // (open over the groove being replaced: undo / redo by keyboard, a book exercise)
     class_note_memory = noteMemory || null;
     var myGrooveData = root.myGrooveUtils.getGrooveDataFromUrlString(encodedURLData);
+    // a groove in another time signature or subdivision lays the grid out again even when its measures have
+    // as many notes (2/4 1/16 and 4/4 1/8; 4/4 and 2/2): its labels, grouping and subdivision come from it
+    var gridChanged =
+      myGrooveData.numBeats != class_num_beats_per_measure ||
+      myGrooveData.noteValue != class_note_value_per_measure ||
+      myGrooveData.timeDivision != class_time_division;
 
     class_num_beats_per_measure = myGrooveData.numBeats; // TimeSigTop
     class_note_value_per_measure = myGrooveData.noteValue; // TimeSigBottom
@@ -4540,7 +4566,8 @@ function GrooveWriter() {
     if (
       myGrooveData.notesPerMeasure != class_notes_per_measure ||
       class_number_of_measures != myGrooveData.numberOfMeasures ||
-      customChanged
+      customChanged ||
+      gridChanged
     ) {
       class_number_of_measures = myGrooveData.numberOfMeasures;
       changeDivisionWithNotes(myGrooveData.timeDivision);
@@ -5080,6 +5107,7 @@ function GrooveWriter() {
   // Esc: close the beat chooser, if it is open (true when it was)
   function closeBeatChooser() {
     var chooser = document.getElementById('beatChooser');
+    class_custom_chooser = null;
     if (!chooser || chooser.style.display !== 'block') return false;
     root.myGrooveUtils.hideContextMenu(chooser);
     return true;
@@ -5090,7 +5118,8 @@ function GrooveWriter() {
   root.customBeatChoose = function (notesPerBeat) {
     var target = class_custom_chooser;
     closeBeatChooser(); // (a click elsewhere closes it too, but only from 100ms after it opened)
-    if (!target || !class_custom_beats) return;
+    if (!target || !class_custom_beats || !class_custom_beats[target.measure]) return;
+    if (target.beat >= class_custom_beats[target.measure].length) return; // (the measure has fewer beats now)
     if (customPatternOf(target.measure)[target.beat] === notesPerBeat) return;
     class_note_memory = noteMemoryAfterView();
     applyCustomBeats(withBeatSubdivision(target.measure, target.beat, notesPerBeat));

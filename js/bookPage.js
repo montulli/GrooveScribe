@@ -299,12 +299,16 @@ function squeeze(text) {
  * @returns {Promise<string>}
  */
 function unsqueeze(code) {
-  var binary = atob(code.replace(/-/g, '+').replace(/_/g, '/'));
-  var bytes = Uint8Array.from(binary, function (c) {
-    return c.charCodeAt(0);
-  });
-  var stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
-  return new Response(stream).text();
+  try {
+    var binary = atob(code.replace(/-/g, '+').replace(/_/g, '/'));
+    var bytes = Uint8Array.from(binary, function (c) {
+      return c.charCodeAt(0);
+    });
+    var stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+    return new Response(stream).text();
+  } catch (e) {
+    return Promise.reject(e); // (a link cut short: not a book; the page carries on)
+  }
 }
 
 /** @param {any} writer the page's GrooveWriter */
@@ -400,7 +404,9 @@ export function initBookPage(writer) {
     writer.refresh_ABC();
   }
 
-  function showExercise(n) {
+  // keepUndo: Undo may still bring back the groove that was on screen (Start new page); otherwise Undo starts at
+  // the exercise shown, so it can't bring another exercise's groove into this one (it would be saved over it)
+  function showExercise(n, keepUndo) {
     if (!page) return;
     var query = page.exercises[n];
     if (query) {
@@ -409,6 +415,7 @@ export function initBookPage(writer) {
       writer.startBlankGroove(page.bars); // keeps the time signature and subdivision: the page shares them
     }
     setExerciseNumber(n);
+    if (!keepUndo && writer.startUndoHistoryHere) writer.startUndoHistoryHere();
     page.current = n;
     save();
     renderBar();
@@ -1068,6 +1075,14 @@ export function initBookPage(writer) {
     return book ? squeeze(encodeBookFile(book)) : Promise.resolve('');
   };
 
+  // The editor shows the groove its address names, which is the current exercise only when the page reloads.
+  // Opened any other way (the bare editor, a lesson link, a page or book link), the page waits: its strip hides
+  // and nothing is saved over the exercise; Shift+B and Continue page bring it back.
+  if (page && page.active && OPENING_SEARCH !== (page.exercises[page.current] || '')) {
+    page.active = false;
+    save();
+  }
+
   // a page link (?Book=...): that page, at exercise 1, added to the book (or opened, if the book has it already)
   var opening = new URLSearchParams(OPENING_SEARCH);
   var linked = decodeBookPage(opening.get('Book'));
@@ -1082,6 +1097,7 @@ export function initBookPage(writer) {
     if (book && have >= 0) {
       book.current = have;
       page = book.pages[have];
+      page.active = true;
     } else {
       addPage(linked);
     }
@@ -1117,7 +1133,7 @@ export function initBookPage(writer) {
     rememberCurrent();
     addPage(newBookPage(titleField.value, subtitleField.value, stagedCount, stagedBars));
     if (book) book.title = bookTitleField.value.trim();
-    showExercise(1);
+    showExercise(1, true);
   });
 
   // Carry on with the saved page, at the exercise last worked on (its title and length may be changed here)

@@ -7,6 +7,7 @@
 // its HTMLforStaffContainer / HTMLforPermutationOptions methods here.
 
 import { customPlaceIsUsed, customBeatName } from './customMeasure.js';
+import { constant_MAX_MEASURES } from './constants.js';
 
 // Exact-string attribute/spacing helpers shared by the staff rows below.
 function noteClickAttrs(type, index) {
@@ -529,8 +530,8 @@ export function buildStaffContainerHTML(baseindex, indexStartForNotes, ctx) {
       '</span></span>';
   else newHTML += '<span class="closeMeasureButton"><i class="fa">&nbsp;&nbsp;&nbsp;</i></span>';
 
-  if (baseindex == ctx.numberOfMeasures)
-    // add new measure button
+  if (baseindex == ctx.numberOfMeasures && ctx.numberOfMeasures < constant_MAX_MEASURES)
+    // add new measure button (none at the most measures a link keeps)
     newHTML +=
       '<span id="addMeasureButton" title="Add measure" onClick="myGrooveWriter.addMeasureButtonClick(event)"><i class="fa fa-plus"></i></span>';
 

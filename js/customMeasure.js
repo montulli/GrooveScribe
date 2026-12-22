@@ -73,7 +73,13 @@ function cleanPattern(digits, numBeats) {
  */
 export function parseCustomBeats(value, numBeats, numberOfMeasures) {
   if (!value) return null;
-  var text = decodeURIComponent(String(value)).trim();
+  var text = String(value);
+  try {
+    text = decodeURIComponent(text);
+  } catch {
+    // a broken escape (a link cut short): the check below turns it away
+  }
+  text = text.trim();
   var parts = text.split('|').filter(function (part) {
     return part.length > 0;
   });

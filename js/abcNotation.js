@@ -4,6 +4,7 @@
 // helpers below are pure. GrooveUtils delegates its ABC methods here.
 
 import { constant_NUMBER_OF_TOMS, constant_ABC_STICK_COUNT } from './constants.js';
+import { cleanTextLine } from './grooveData.js';
 import {
   isTripletDivisionFromNotesPerMeasure,
   oddTupletSizeFromNotesPerMeasure,
@@ -1038,6 +1039,11 @@ export function get_top_ABC_BoilerPlate(
   renderWidth,
   exerciseNumber = ''
 ) {
+  // one line each: a line break would start a line of its own in the notation (see cleanTextLine)
+  tuneTitle = cleanTextLine(tuneTitle);
+  tuneAuthor = cleanTextLine(tuneAuthor);
+  tuneComments = cleanTextLine(tuneComments);
+
   // boiler plate
   var fullABC = '%abc\n%%fullsvg _' + gu.grooveUtilsUniqueIndex + '\nX:6\n';
 

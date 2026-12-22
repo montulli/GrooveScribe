@@ -1,4 +1,5 @@
 import { test, expect } from './fixtures.js';
+import { pressPlay } from './helpers.js';
 
 // Verifies the embed pages (which load groove_display.js as an ES module and
 // self-inject the MIDI/abc2svg libraries) actually render in a browser. These
@@ -339,7 +340,7 @@ test.describe('metronome options menu', () => {
     const tempo = () => page.locator('[id^="tempoTextField"]').inputValue();
     expect(await tempo()).toBe('200');
 
-    await page.click('[id^="midiPlayImage"]');
+    await pressPlay(page);
     await expect.poll(async () => Number(await tempo()), { timeout: 15000 }).toBeGreaterThan(200);
     await page.click('[id^="midiPlayImage"]');
     expect(errors, errors.join('\n')).toEqual([]);
@@ -437,7 +438,7 @@ test('the embedded player plays the drum kit its link asks for (&Kit=pad)', asyn
       return text.match(/"D2"\s*:\s*"data:audio\/ogg;base64,(.{40})/)[1];
     }, file);
   await page.goto('/GrooveEmbed.html' + GROOVE + '&Kit=pad');
-  await page.click('[id^="midiPlayImage"]');
+  await pressPlay(page);
   await expect.poll(snare, { timeout: 15000 }).toBe(await kitSnare('kits/pad-ogg.js'));
   expect(await kitSnare('kits/pad-ogg.js')).not.toBe(await kitSnare('gunshot-ogg.js'));
 });

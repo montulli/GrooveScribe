@@ -136,6 +136,33 @@ export function createGrooveData(config = {}) {
 }
 
 /**
+ * A line of text for the sheet music's title, author or comment: no line breaks or tabs. The notation the sheet
+ * music is drawn from takes a line break as a new line, where a crafted link could start one of its own
+ * (abc2svg would even run a %%beginjs block as code), so they become spaces.
+ * @param {string} text
+ * @returns {string}
+ */
+export function cleanTextLine(text) {
+  return String(text || '').replace(/[\r\n\t\f\v\u2028\u2029]+/g, ' ');
+}
+
+/**
+ * A link's text value (Title, Author, Comments): a + is a space (older links), %2B a plus; a broken escape (a
+ * link cut short) keeps the text as it is rather than stopping the page; and one line (cleanTextLine).
+ * @param {string|false|null|undefined} raw the value as it is in the link
+ * @returns {string}
+ */
+export function decodeLinkText(raw) {
+  var text = String(raw || '').replace(/\+/g, ' ');
+  try {
+    text = decodeURIComponent(text);
+  } catch {
+    // a broken escape: keep the text as it is
+  }
+  return cleanTextLine(text);
+}
+
+/**
  * The exercise number as it may be written: digits only, at most three.
  * @param {string} value what was typed, or found in a link
  * @returns {string}
