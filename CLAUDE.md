@@ -34,7 +34,7 @@ build step). A groove is encoded in the URL, rendered to sheet music as SVG
 | Command                | Expectation                                                                                                                                                                                                                                                                                                                |
 | ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `npm test`             | Vitest unit suite — **911 pass**                                                                                                                                                                                                                                                                                           |
-| `npm run test:e2e`     | Playwright golden-master + UI flows — **277 pass**. Byte-identical SVG+MIDI snapshots; this is the real proof that a refactor changed nothing functional. Finishes in <5 min by design. The `playback.spec.js` timing tests can fail on a busy or audio-less machine (no notes heard); rerun them before blaming a change. |
+| `npm run test:e2e`     | Playwright golden-master + UI flows — **278 pass**. Byte-identical SVG+MIDI snapshots; this is the real proof that a refactor changed nothing functional. Finishes in <5 min by design. The `playback.spec.js` timing tests can fail on a busy or audio-less machine (no notes heard); rerun them before blaming a change. |
 | `npm run lint`         | ESLint — **0 errors** (~29 SonarJS _warnings_ are an accepted refactor backlog, not failures)                                                                                                                                                                                                                              |
 | `npm run typecheck`    | `tsc --noEmit` checkJs via JSDoc — ~220 known errors baseline; changes should be typecheck-**neutral**                                                                                                                                                                                                                     |
 | `npm run knip`         | no unused exports/files                                                                                                                                                                                                                                                                                                    |
@@ -397,6 +397,11 @@ Entry/support: `main.js` (index.html bootstrap, wires `window.myGrooveWriter` et
   decoded the click plays (`useMikesCount`, asked by `voiceNoteForBeat` in midiFile.js). Not with an offset click,
   and never in a downloaded MIDI file (notes 78 on are other drums in General MIDI). The Click slider sets it too.
   `tests/groove_utils/mikes-count.test.js`, `ui.spec.js`.
+- **The space bar** plays / stops (a keyboard's play and stop keys too), except while typing in a box
+  (`isTypingIn`). On a page with several players (Mike's lesson pages) it works the one last played or clicked on
+  (`activeHotKeyPlayer`, module level in groove_utils.js: set by Play and by a click in a player's area,
+  `setHotKeyArea`, which GrooveDisplay gives each embed); until then the one highest on the page (players finish
+  loading in any order). One listener for the page (`onHotKey`). `tests-e2e/three-players.html`, `embed.spec.js`.
 - **The playing note's highlight** on the sheet music is a box per written note (`anno_stop` in groove_utils.js,
   `rect.abcr`, id `abcNoteNum_<player>_<n>`); a grace note's box (a flam's or drag's) is joined to its note's as one
   box (`joinedBox`), since two boxes side by side left a thin gap between them (Mike's report).

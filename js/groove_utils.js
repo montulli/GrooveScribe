@@ -135,6 +135,61 @@ var global_total_midi_repeats = 0;
 // (each declares it via its own `/* global GrooveUtils */` comment), so it
 // looks unused from this file's perspective alone.
 
+// The space bar plays / stops one player on the page (a keyboard's play and stop keys too): the one last played or
+// clicked on, the first one until then. Every player registers here once its sounds are ready (setupHotKeys).
+var hotKeyPlayers = [];
+var activeHotKeyPlayer = null;
+var hotKeyPlayerChosen = false; // a player was played or clicked on; until then, the one highest on the page
+var hotKeysInstalled = false;
+
+// the first player on the page (players finish loading in any order)
+function firstHotKeyPlayer() {
+  var first = hotKeyPlayers[0];
+  hotKeyPlayers.forEach(function (player) {
+    var a = player.hotKeyArea;
+    var b = first.hotKeyArea;
+    var aComesFirst =
+      Boolean(a && b) && (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
+    if (aComesFirst) first = player;
+  });
+  return first;
+}
+
+// true for a field being typed into (a text input, a textarea, or editable text such as the swing amount), where
+// the spacebar types a space rather than playing; sliders don't count
+function isTypingIn(target) {
+  if (target.isContentEditable) return true;
+  var tag = (target.tagName || '').toUpperCase();
+  return target.type != 'range' && (tag == 'INPUT' || tag == 'TEXTAREA');
+}
+
+function onHotKey(e) {
+  var player = activeHotKeyPlayer;
+  if (!player) return;
+  if (e.which == 32 && !isTypingIn(e.target)) {
+    // spacebar
+    player.startOrStopMIDI_playback();
+    e.preventDefault();
+  } else if (e.which == 179) {
+    // Play button
+    player.startOrPauseMIDI_playback();
+  } else if (e.which == 178) {
+    // Stop button
+    player.stopMIDI_playback();
+  }
+}
+
+function onPointerDownForHotKeys(e) {
+  for (var i = 0; i < hotKeyPlayers.length; i++) {
+    var area = hotKeyPlayers[i].hotKeyArea;
+    if (area && area.contains(e.target)) {
+      activeHotKeyPlayer = hotKeyPlayers[i];
+      hotKeyPlayerChosen = true;
+      return;
+    }
+  }
+}
+
 function GrooveUtils() {
   'use strict';
 
@@ -706,35 +761,23 @@ function GrooveUtils() {
     return _urlBuild(myGrooveData, url_destination);
   };
 
-  // true for a field being typed into (a text input, a textarea, or editable text such as the
-  // swing amount), where the spacebar types a space rather than playing; sliders don't count
-  function isTypingIn(target) {
-    if (target.isContentEditable) return true;
-    var tag = target.tagName.toUpperCase();
-    return target.type != 'range' && (tag == 'INPUT' || tag == 'TEXTAREA');
-  }
-
+  // the space bar (and a keyboard's play / stop keys) work this player while it is the one last played or clicked
+  // on; the page's first player until then (lesson pages can have several: Mike's request)
   function setupHotKeys() {
-    document.onkeydown = function (e) {
-      // only accept the event if it not going to an INPUT field
-      // otherwise we can't use spacebar in text fields :(
-      if (e.which == 32 && !isTypingIn(e.target)) {
-        // spacebar
-        root.startOrStopMIDI_playback();
-        return false;
-      }
-      if (e.which == 179) {
-        // Play button
-        root.startOrPauseMIDI_playback();
-      }
-      if (e.which == 178) {
-        // Stop button
-        root.stopMIDI_playback();
-      }
-
-      return true;
-    };
+    if (hotKeyPlayers.indexOf(root) < 0) hotKeyPlayers.push(root);
+    if (!hotKeyPlayerChosen) activeHotKeyPlayer = firstHotKeyPlayer();
+    if (hotKeysInstalled) return;
+    hotKeysInstalled = true;
+    document.addEventListener('keydown', onHotKey);
+    document.addEventListener('pointerdown', onPointerDownForHotKeys, true);
   }
+  // the part of the page that is this player's (an embed's music and player): a click there makes it the one the
+  // space bar works
+  /** @type {HTMLElement|null} */
+  root.hotKeyArea = null;
+  root.setHotKeyArea = function (element) {
+    root.hotKeyArea = element;
+  };
 
   // the top stuff in the ABC that doesn't depend on the notes
   root.get_top_ABC_BoilerPlate = function (
@@ -1345,6 +1388,8 @@ function GrooveUtils() {
 
   // modal play/stop button
   root.startOrStopMIDI_playback = function () {
+    activeHotKeyPlayer = root; // the player last played is the one the space bar works
+    hotKeyPlayerChosen = true;
     if (MIDI.Player.playing) {
       root.stopMIDI_playback();
     } else {
@@ -1354,6 +1399,8 @@ function GrooveUtils() {
 
   // modal play/pause button
   root.startOrPauseMIDI_playback = function () {
+    activeHotKeyPlayer = root;
+    hotKeyPlayerChosen = true;
     if (MIDI.Player.playing) {
       root.pauseMIDI_playback();
     } else {

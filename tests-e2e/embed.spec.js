@@ -441,3 +441,29 @@ test('the embedded player plays the drum kit its link asks for (&Kit=pad)', asyn
   await expect.poll(snare, { timeout: 15000 }).toBe(await kitSnare('kits/pad-ogg.js'));
   expect(await kitSnare('kits/pad-ogg.js')).not.toBe(await kitSnare('gunshot-ogg.js'));
 });
+
+// A lesson page with several grooves: the space bar plays / stops the one last played or clicked on, the first on
+// the page until then (Mike's request; it used to be whichever player loaded last)
+test('the space bar works the groove last played or clicked on', async ({ page }) => {
+  await page.goto('/tests-e2e/three-players.html');
+  await expect(page.locator('.midiPlayImage.Stopped')).toHaveCount(3);
+  const playing = () =>
+    page.evaluate(() =>
+      [...document.querySelectorAll('.midiPlayImage')]
+        .map((el, i) => (/Playing/.test(el.className) ? i + 1 : 0))
+        .filter(Boolean)
+    );
+  await page.keyboard.press('Space');
+  await expect.poll(playing).toEqual([1]); // the first on the page
+  await page.keyboard.press('Space');
+  await expect.poll(playing).toEqual([]);
+  await page.locator('.svgTarget').nth(1).click(); // a click on the second groove's music
+  await page.keyboard.press('Space');
+  await expect.poll(playing).toEqual([2]);
+  await page.keyboard.press('Space');
+  await expect.poll(playing).toEqual([]);
+  await page.locator('.midiPlayImage').nth(2).click(); // the third's play button
+  await expect.poll(playing).toEqual([3]);
+  await page.keyboard.press('Space');
+  await expect.poll(playing).toEqual([]);
+});
