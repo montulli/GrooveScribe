@@ -2039,6 +2039,105 @@ test.describe('pre-release fixes (touch screens)', () => {
   });
 });
 
+test.describe('pre-release fixes (smaller ones)', () => {
+  const link = (page, key) => new URL(page.url()).searchParams.get(key);
+
+  test('"Hi-Hat foot on the &s" puts the foot on each & in 1/8 triplets', async ({ page }) => {
+    await page.goto('/index.html?TimeSig=4/4&Div=12&Tempo=80&Measures=1&K=|o--o--o--o--|');
+    await page.waitForSelector('#hi-hat0');
+    await page.click(`[onclick*="noteLabelClick(event, 'kick', 1)"]`);
+    await page.evaluate(() => window.myGrooveWriter.noteLabelPopupClick('kick', 'hh_foot_ands_on'));
+    expect(link(page, 'K')).toBe('|ox-ox-ox-ox-|'); // the kicks kept (o), the foot (x) on "1 & a"'s &
+  });
+
+  test('a muted row stays muted through a new measure and a new subdivision', async ({ page }) => {
+    await page.goto('/index.html?TimeSig=4/4&Div=16&Tempo=80&Measures=1&S=|----O-------O---|');
+    await page.waitForSelector('#hi-hat0');
+    await page.evaluate(() => window.myGrooveWriter.muteInstrument('snare', 1, true));
+    const muted = () =>
+      page.evaluate(
+        () => getComputedStyle(document.getElementById('unmutesnareButton1')).display !== 'none'
+      );
+    expect(await muted()).toBe(true);
+    await page.click('#addMeasureButton');
+    expect(await muted()).toBe(true);
+    await page.evaluate(() => window.myGrooveWriter.changeDivision(8));
+    expect(await muted()).toBe(true);
+    // a different groove starts with nothing muted
+    await page.evaluate(() =>
+      window.myGrooveWriter.loadNewGroove(
+        '?TimeSig=4/4&Div=16&Tempo=90&Measures=1&S=|----O-------O---|'
+      )
+    );
+    expect(await muted()).toBe(false);
+  });
+
+  test('tempo changes in a row are one undo step, and the full-screen count adds none', async ({
+    page,
+  }) => {
+    await page.goto('/index.html?TimeSig=4/4&Div=16&Tempo=80&Measures=1&K=|o---------------|');
+    await page.waitForSelector('#hi-hat0');
+    await page.click('#kick8'); // a real edit
+    for (const tempo of [90, 100, 110]) {
+      await page.evaluate((t) => window.myGrooveWriter.myGrooveUtils.setTempo(t), tempo);
+      await expect.poll(() => link(page, 'Tempo')).toBe(String(tempo));
+    }
+    await page.evaluate(() => document.getElementById('countScreenButton').click());
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#countScreen')).not.toHaveClass(/open/);
+    const undo = () => page.evaluate(() => window.myGrooveWriter.undoCommand());
+    await undo(); // the three tempo changes
+    await expect.poll(() => link(page, 'Tempo')).toBe('80');
+    expect(link(page, 'K')).toBe('|o-------o-------|');
+    await undo(); // the kick
+    expect(link(page, 'K')).toBe('|o---------------|');
+  });
+
+  test('Show legend is kept on this device', async ({ page }) => {
+    await page.goto('/index.html');
+    await page.waitForSelector('#hi-hat0');
+    await page.evaluate(() => window.myGrooveWriter.toggleLegend());
+    await page.reload();
+    await page.waitForSelector('#hi-hat0');
+    expect(await page.evaluate(() => document.getElementById('showLegend').checked)).toBe(true);
+  });
+
+  test('a second editor tab never saves over the book, and a blank exercise shows as not written', async ({
+    page,
+    context,
+  }) => {
+    await page.goto('/index.html');
+    await page.waitForSelector('#hi-hat0');
+    await page.keyboard.press('Control+Alt+KeyB');
+    await page.fill('#bookPageTitle', 'Page 1');
+    await page.click('#bookPageStart');
+    await page.click('#kick0');
+    await page.click('.bookChip[data-exercise="2"]'); // exercise 2 visited, left blank
+    const other = await context.newPage(); // a second tab, on the bare editor
+    await other.goto('/index.html');
+    await other.waitForSelector('#hi-hat0');
+    await expect(other.locator('#bookBar')).toBeHidden(); // its page waits
+    // the first tab adds a page
+    await page.keyboard.press('Control+Alt+KeyB');
+    await page.fill('#bookPageTitle', 'Page 2');
+    await page.click('#bookPageStart');
+    await page.click('#kick4');
+    await page.click('.bookChip[data-exercise="2"]');
+    await other.close({ runBeforeUnload: true }); // the second tab closes
+    await page.click('.bookChip[data-exercise="1"]');
+    const pages = await page.evaluate(() =>
+      JSON.parse(window.localStorage.getItem('gsBook')).pages.map((p) => p.title)
+    );
+    expect(pages).toEqual(['Page 1', 'Page 2']);
+    // page 1's exercise 2 was only visited: the preview says it isn't written
+    await page.click('#bookBarPreview');
+    await page.click('.bookThumb[data-page="0"] img');
+    await expect(page.locator('.bookLine[data-exercise="2"] .bookEmpty')).toHaveText(
+      'Not written yet'
+    );
+  });
+});
+
 test.describe('pre-release fixes on a touch phone', () => {
   test.use({ hasTouch: true, isMobile: true, viewport: { width: 852, height: 393 } });
 

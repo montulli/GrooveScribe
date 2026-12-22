@@ -1552,6 +1552,33 @@ function GrooveWriter() {
     root.myGrooveUtils.midiNoteHasChanged();
   };
 
+  // the rows muted now, as [instrument, measure] (a mute lives on its row's unmute icon, which a new grid redraws)
+  function mutedRows() {
+    var rows = [];
+    document.querySelectorAll('[id^="unmute"]').forEach(function (button) {
+      var which = /^unmute(.+)Button(\d+)$/.exec(button.id);
+      var element = /** @type {HTMLElement} */ (button);
+      if (which && element.style.display == 'inline-block') rows.push([which[1], Number(which[2])]);
+    });
+    return rows;
+  }
+
+  // mute those rows again in the new grid; a removed measure's go, and the measures after it move up one
+  var class_removed_measure = 0; // set by closeMeasureButtonClick for the grid it rebuilds
+  function restoreMutes(rows) {
+    rows.forEach(function (row) {
+      var measure = row[1];
+      if (class_removed_measure && measure == class_removed_measure) return;
+      if (class_removed_measure && measure > class_removed_measure) measure--;
+      if (
+        measure <= class_number_of_measures &&
+        document.getElementById('unmute' + row[0] + 'Button' + measure)
+      )
+        root.muteInstrument(row[0], measure, true);
+    });
+    class_removed_measure = 0;
+  }
+
   function isInstrumentMuted(instrument, measure) {
     // find unmuteHHButton1  or unmuteSnareButton2
     var buttonName = 'unmute' + instrument + 'Button' + measure;
@@ -1730,6 +1757,26 @@ function GrooveWriter() {
     }
   }
 
+  // Where "Hi-Hat foot on the &s" goes in each count: its middle (1/16: the "&"); with an odd number of places a
+  // count (triplets "1 & a", quintuplets "1 e & a ga", septuplets) the "&" nearest the middle (a half would match
+  // no place, which took every foot note away); -1 when a count is one place (x/8 in 1/8 notes): no "&"
+  function andPlaceInCount(notesPerCount) {
+    if (notesPerCount % 2 === 0) return notesPerCount / 2;
+    var best = -1;
+    for (var k = 0; k < notesPerCount; k++) {
+      var count = root.myGrooveUtils.figure_out_sticking_count_for_index(
+        k,
+        class_notes_per_measure,
+        class_time_division,
+        class_note_value_per_measure
+      );
+      if (count !== '&') continue;
+      if (best < 0 || Math.abs(k - notesPerCount / 2) < Math.abs(best - notesPerCount / 2))
+        best = k;
+    }
+    return best;
+  }
+
   root.noteLabelPopupClick = function (instrument, action) {
     var labelInfo = INSTRUMENTS_BY_LABEL[instrument];
     if (!labelInfo) {
@@ -1802,13 +1849,19 @@ function GrooveWriter() {
         set_snare_state(i, 'ghost', i == startIndex);
       } else if (instrument == 'kick' && action == 'hh_foot_nums_on') {
         var num_notes_per_count = class_time_division / class_note_value_per_measure;
-        set_kick_state(i, kickStateWithHHFoot(i, i % num_notes_per_count === 0), i == startIndex);
-      } else if (instrument == 'kick' && action == 'hh_foot_ands_on') {
-        var notes_per_count = class_time_division / class_note_value_per_measure;
         set_kick_state(
           i,
-          kickStateWithHHFoot(i, i % notes_per_count === notes_per_count / 2),
-          i == startIndex + notes_per_count / 2
+          kickStateWithHHFoot(i, (i - startIndex) % num_notes_per_count === 0),
+          i == startIndex
+        );
+      } else if (instrument == 'kick' && action == 'hh_foot_ands_on') {
+        var notes_per_count = class_time_division / class_note_value_per_measure;
+        var andPlace = andPlaceInCount(notes_per_count);
+        if (andPlace < 0) continue; // a count of one place has no "&": the row stays as it is
+        set_kick_state(
+          i,
+          kickStateWithHHFoot(i, (i - startIndex) % notes_per_count === andPlace),
+          i == startIndex + andPlace
         );
       } else if (action == 'all_on') {
         setFunction(i, 'normal', i == startIndex);
@@ -2464,11 +2517,23 @@ function GrooveWriter() {
     return midi_url;
   }
 
+  // the downloaded file's name: the title, or "notation" without one (as the SVG and PNG downloads)
+  function downloadFileName(extension) {
+    var field = /** @type {HTMLInputElement|null} */ (document.getElementById('tuneTitle'));
+    var title = field ? field.value.trim() : '';
+    return (title || 'notation').replace(/[\\/:*?"<>|]/g, '') + '.' + extension;
+  }
+
   root.MIDISaveAs = function () {
     var midi_url = createMidiUrlFromClickableUI('general_MIDI');
 
-    // save as
-    document.location = midi_url;
+    // saved with a name, as the pictures are (opening the data address saved a file named "download")
+    var link = document.createElement('a');
+    link.href = midi_url;
+    link.download = downloadFileName('mid');
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
   };
 
   // creates a grooveData class from the clickable UI elements of the page
@@ -2705,9 +2770,11 @@ function GrooveWriter() {
   root.startUndoHistoryHere = function () {
     class_undo_stack = class_undo_stack.slice(-1);
     class_redo_stack = [];
+    class_top_is_settings_change = false;
   };
 
   root.undoCommand = function () {
+    class_top_is_settings_change = false; // (a tempo change after Undo is a step of its own)
     if (class_undo_stack.length > 1) {
       var undoURL = class_undo_stack.pop();
       root.AddItemToUndoOrRedoStack(undoURL, class_redo_stack); // add to redo stack
@@ -2719,6 +2786,7 @@ function GrooveWriter() {
   };
 
   root.redoCommand = function () {
+    class_top_is_settings_change = false;
     if (class_redo_stack.length > 0) {
       var redoURL = class_redo_stack.pop();
       root.AddItemToUndoOrRedoStack(redoURL, class_undo_stack); // add to undo stack
@@ -2756,6 +2824,20 @@ function GrooveWriter() {
     class_note_memory_by_url = kept;
   }
 
+  // A run of tempo and click changes in a row (a tempo slider dragged, Auto Speed Up's climb, the full-screen count
+  // turning the click on and off) is one undo step, so they don't push real edits out of the history; one that ends
+  // where it began is none.
+  var class_top_is_settings_change = false; // the newest undo step only changed the tempo or the click
+  function withoutSettings(urlFragment) {
+    return urlFragment
+      .replace(/^\?/, '')
+      .split('&')
+      .filter(function (part) {
+        return !/^(Tempo|MetronomeFreq)=/.test(part);
+      })
+      .join('&');
+  }
+
   root.AddFullURLToUndoStack = function (fullURL) {
     var urlFragment;
 
@@ -2766,10 +2848,25 @@ function GrooveWriter() {
     urlFragment = fullURL.slice(searchData).replace('Mode=view&', '');
     rememberNoteMemoryForUrl(urlFragment);
 
+    var top = class_undo_stack[class_undo_stack.length - 1];
+    var settingsOnly =
+      top !== undefined &&
+      top !== urlFragment &&
+      withoutSettings(top) === withoutSettings(urlFragment);
+    if (settingsOnly && class_top_is_settings_change) {
+      class_undo_stack[class_undo_stack.length - 1] = urlFragment; // the same step, with the latest settings
+      if (class_undo_stack[class_undo_stack.length - 2] === urlFragment) {
+        class_undo_stack.pop(); // back where the step began: no step
+        class_top_is_settings_change = false;
+      }
+      return;
+    }
+
     // clear redo array whenever we add a new valid element to the stack
     // when we undo, we end up with a null push that returns false here
     if (root.AddItemToUndoOrRedoStack(urlFragment, class_undo_stack)) {
       class_redo_stack = [];
+      class_top_is_settings_change = settingsOnly;
     }
   };
 
@@ -3164,8 +3261,7 @@ function GrooveWriter() {
   function downloadImages(imageType) {
     var abc_source = generate_ABC(800);
     var svg_obj = root.myGrooveUtils.renderABCtoSVG(abc_source);
-    var tune_title = document.getElementById('tuneTitle').value;
-    var filename = (tune_title.length == 0 ? 'notation' : tune_title) + '.' + imageType;
+    var filename = downloadFileName(imageType);
 
     Pablo(stackSVGLines(svg_obj.svg, 2000, 30)).download(imageType, filename, function (result) {
       if (result.error) {
@@ -3235,6 +3331,7 @@ function GrooveWriter() {
     if (class_custom_beats) class_custom_beats.splice(measureNum - 1, 1); // a custom measure's pattern
 
     class_number_of_measures--;
+    class_removed_measure = measureNum; // (its mutes go; the next measures' move up)
 
     root.expandAuthoringViewWhenNecessary(class_notes_per_measure, class_number_of_measures);
 
@@ -3462,8 +3559,25 @@ function GrooveWriter() {
     var checkbox = /** @type {HTMLInputElement} */ (document.getElementById('showLegend'));
     checkbox.checked = !checkbox.checked;
     addOrRemoveKeywordFromClassById('legendButton', 'ClickToHide', checkbox.checked);
+    try {
+      window.localStorage.setItem('gsShowLegend', checkbox.checked ? '1' : '0'); // kept on this device
+    } catch (e) {
+      console.debug('legend choice not kept', e);
+    }
     root.refresh_ABC();
   };
+
+  // the legend as it was left on this device (Display > Show legend)
+  function showLegendAsKept() {
+    var kept = null;
+    try {
+      kept = window.localStorage.getItem('gsShowLegend');
+    } catch (e) {
+      console.debug('legend choice not read', e);
+    }
+    var checkbox = /** @type {HTMLInputElement|null} */ (document.getElementById('showLegend'));
+    if (kept === '1' && checkbox && !checkbox.checked) root.toggleLegend();
+  }
 
   root.stickingsShowHideToggle = function () {
     var stickingsAreCurrentlyShown = isStickingsVisible();
@@ -3831,6 +3945,8 @@ function GrooveWriter() {
     // get updates when the tempo or the swing changes (the link keeps both)
     root.myGrooveUtils.tempoChangeCallback = root.tempoChangeCallback;
     root.myGrooveUtils.swingChangeCallback = root.tempoChangeCallback;
+
+    showLegendAsKept(); // Display > Show legend, as left on this device
   };
 
   // called right before the midi reloads for the next replay
@@ -4642,6 +4758,10 @@ function GrooveWriter() {
     class_ride_step = 0; // the R key starts on 1 again
     class_permutation_options_by_type = {}; // a different groove starts with the default options
     set_Default_notes(encodedURLData, Boolean(withPermutation));
+    // and with no rows muted (a mute is kept through edits, undo and a new subdivision, not into another groove)
+    mutedRows().forEach(function (row) {
+      root.muteInstrument(row[0], row[1], false);
+    });
   };
 
   function getABCDataWithLineEndings() {
@@ -4680,6 +4800,7 @@ function GrooveWriter() {
       class_note_value_per_measure
     );
 
+    var mutes = mutedRows(); // (kept through the new grid)
     var newHTML = '';
     for (var cur_measure = 1; cur_measure <= class_number_of_measures; cur_measure++) {
       newHTML += root.HTMLforStaffContainer(
@@ -4690,6 +4811,7 @@ function GrooveWriter() {
 
     // rewrite the HTML for the HTML note grid
     document.getElementById('measureContainer').innerHTML = newHTML;
+    restoreMutes(mutes);
     syncGridStateClasses();
     relabelSnareForKit();
 

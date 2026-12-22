@@ -511,6 +511,21 @@ export function initBookPage(writer) {
     return div.innerHTML;
   }
 
+  // an exercise with a note in it (one only visited is still blank: "Not written yet", like one never opened)
+  function isWritten(query) {
+    if (!query) return false;
+    var groove = writer.myGrooveUtils.getGrooveDataFromUrlString(query);
+    var rows = [
+      groove.hh_array,
+      groove.snare_array,
+      groove.kick_array,
+      groove.sticking_array,
+    ].concat(groove.toms_array || []);
+    return rows.some(function (row) {
+      return (row || []).some(Boolean);
+    });
+  }
+
   // one exercise's sheet music, without its title, comment or number (the page has its own), two bars a line
   function exerciseSVG(query) {
     var gu = writer.myGrooveUtils;
@@ -607,17 +622,18 @@ export function initBookPage(writer) {
     var rows = '';
     for (var n = 1; n <= pg.count; n++) {
       var query = pg.exercises[n];
+      var written = isWritten(query);
       rows +=
         '<div class="bookLine" data-exercise="' +
         n +
         '" title="Edit exercise ' +
         n +
         '"><div class="bookLineMusic' +
-        (query ? '' : ' empty') +
+        (written ? '' : ' empty') +
         '"><span class="bookNum">' +
         n +
         '</span>' +
-        (query ? exerciseSVG(query) : '<span class="bookEmpty">Not written yet</span>') +
+        (written ? exerciseSVG(query) : '<span class="bookEmpty">Not written yet</span>') +
         '</div></div>';
     }
     sheet.innerHTML =
@@ -1078,7 +1094,12 @@ export function initBookPage(writer) {
   // The editor shows the groove its address names, which is the current exercise only when the page reloads.
   // Opened any other way (the bare editor, a lesson link, a page or book link), the page waits: its strip hides
   // and nothing is saved over the exercise; Ctrl+Alt+B and Continue page bring it back.
-  if (page && page.active && OPENING_SEARCH !== (page.exercises[page.current] || '')) {
+  // (an exercise not saved yet matches nothing: the bare editor's empty address is not it)
+  if (
+    page &&
+    page.active &&
+    (!page.exercises[page.current] || OPENING_SEARCH !== page.exercises[page.current])
+  ) {
     page.active = false;
     save();
   }
@@ -1150,6 +1171,18 @@ export function initBookPage(writer) {
     page.active = true;
     if (page.current > page.count) page.current = page.count;
     showExercise(page.current);
+  });
+
+  // Another tab saved the book (a second editor tab): this one takes that book, and its own page waits (Ctrl+Alt+B,
+  // Continue page), so the two never save over each other's pages or exercises (a page added in one was lost)
+  window.addEventListener('storage', function (e) {
+    if (e.key !== BOOK_KEY || !e.newValue) return;
+    var fresh = parseBook(e.newValue, null);
+    if (!fresh) return;
+    book = fresh;
+    page = book.pages[book.current] || null;
+    if (page) page.active = false;
+    renderBar();
   });
 
   // keep the exercise on screen in the page when the tab is closed or hidden

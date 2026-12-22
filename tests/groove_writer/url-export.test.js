@@ -311,12 +311,28 @@ describe('GrooveWriter url-export (js/groove_writer.js)', () => {
     // requires the vendored jsmidgen `Midi` global, installed here the same
     // way tests/helpers/legacyLoader.js's installMidiGlobal() does for
     // groove_utils tests.
-    it('does not throw building the MIDI data: URL and assigning document.location', async () => {
+    it('saves the MIDI data: URL through a link named after the title ("notation" without one)', async () => {
       await installMidiGlobal();
       const gw = await newGrooveWriter();
       buildGridDOM(gw, 1);
+      const clicked = [];
+      const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function () {
+        clicked.push({ href: this.href, download: this.download });
+      });
 
       expect(() => gw.MIDISaveAs()).not.toThrow();
+      let title = document.getElementById('tuneTitle');
+      if (!title) {
+        title = document.createElement('input');
+        title.id = 'tuneTitle';
+        document.body.appendChild(title);
+      }
+      title.value = 'Bossa: Nova';
+      gw.MIDISaveAs();
+      click.mockRestore();
+
+      expect(clicked.map((c) => c.download)).toEqual(['notation.mid', 'Bossa Nova.mid']);
+      expect(clicked[0].href).toMatch(/^data:audio\/midi;base64,/);
     });
   });
 

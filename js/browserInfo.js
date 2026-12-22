@@ -44,6 +44,8 @@ export function getBrowserInfo() {
     platform = 'android';
   } else if (useragent.lastIndexOf('Macintosh') > 0) {
     platform = 'mac';
+  } else if (useragent.lastIndexOf('Linux') > 0 || useragent.lastIndexOf('CrOS') > 0) {
+    platform = 'linux'; // (it was taken for Windows, whose Chrome prints from a window of its own)
   }
 
   return {
