@@ -229,6 +229,25 @@ export function initHamburgerMenu() {
     });
   });
 
+  // Esc closes what is open, the top one first: a dialog (as its Cancel or close button would), the menu, or a
+  // popup menu (a note's, a row's, the gear's)
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    const dialog = document.querySelector('.navModal.open');
+    if (dialog) {
+      const cancel = dialog.querySelector('.navModalCancel, [id$="CloseButton"]');
+      if (cancel) cancel.click();
+      else closeModal(dialog);
+    } else if (menu.classList.contains('open')) {
+      closeMenu();
+    } else {
+      const utils = window.myGrooveWriter && window.myGrooveWriter.myGrooveUtils;
+      if (!utils || !utils.visible_context_menu) return;
+      utils.hideContextMenu(utils.visible_context_menu);
+    }
+    e.preventDefault();
+  });
+
   // Groove Setup
   let valuesOnOpen = null; // what the text fields held when the dialog was opened
   // Show each clear (x) button only while its input has text.

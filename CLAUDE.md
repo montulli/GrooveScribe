@@ -33,8 +33,8 @@ build step). A groove is encoded in the URL, rendered to sheet music as SVG
 
 | Command                | Expectation                                                                                                                                                                                                                                                                                                                |
 | ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `npm test`             | Vitest unit suite — **930 pass**                                                                                                                                                                                                                                                                                           |
-| `npm run test:e2e`     | Playwright golden-master + UI flows — **317 pass**. Byte-identical SVG+MIDI snapshots; this is the real proof that a refactor changed nothing functional. Finishes in <5 min by design. The `playback.spec.js` timing tests can fail on a busy or audio-less machine (no notes heard); rerun them before blaming a change. |
+| `npm test`             | Vitest unit suite — **931 pass**                                                                                                                                                                                                                                                                                           |
+| `npm run test:e2e`     | Playwright golden-master + UI flows — **322 pass**. Byte-identical SVG+MIDI snapshots; this is the real proof that a refactor changed nothing functional. Finishes in <5 min by design. The `playback.spec.js` timing tests can fail on a busy or audio-less machine (no notes heard); rerun them before blaming a change. |
 | `npm run lint`         | ESLint — **0 errors** (~29 SonarJS _warnings_ are an accepted refactor backlog, not failures)                                                                                                                                                                                                                              |
 | `npm run typecheck`    | `tsc --noEmit` checkJs via JSDoc — ~220 known errors baseline; changes should be typecheck-**neutral**                                                                                                                                                                                                                     |
 | `npm run knip`         | no unused exports/files                                                                                                                                                                                                                                                                                                    |
@@ -171,7 +171,7 @@ Pure / low-coupling core (extracted from the two big files, imported back):
   groove of 1 / 2 / 4 / 8 / 12 / 16 measures keeping the time signature and subdivision (permutation mode off; the old
   groove's title and comment cleared, the author kept; undoable).
 - `bookPage.js` — the **Book page** builder (Mike's design, option A; in progress, built in steps): a hidden
-  keyboard shortcut, **Shift+B** (Mike's choice, so students never meet it; not in the menu or the help), opens `#bookPageModal` (page title, subtitle, 4, 6 or 8 staffs, one exercise each, and 1 or 2 bars a
+  keyboard shortcut, **Ctrl+Alt+B** (Control+Option+B on a Mac, read by `e.code`; Mike's choice, so no one finds it by accident while it is in progress; it was Shift+B; not in the menu or the help), opens `#bookPageModal` (page title, subtitle, 4, 6 or 8 staffs, one exercise each, and 1 or 2 bars a
   line, where a new exercise starts; 6 staffs and 1 bar unless chosen, Mike's defaults, and a new page in a book starts with the page before's; Start new page / Continue page), and `#bookBar` over the sheet music picks the exercise on screen (`.bookChip`, the current
   one blue). Switching saves the exercise being left (its whole editor link, `location.search`) and loads the one
   picked, or starts it blank (`startBlankGroove(page.bars)`, keeping the time signature and subdivision, so the page shares
@@ -469,6 +469,11 @@ Entry/support: `main.js` (index.html bootstrap, wires `window.myGrooveWriter` et
   subdivision (`doesDivisionSupportSwing(timeDivision)`), not the notes a measure. A permutation works on one
   measure: no add-measure button while one is on (`#musicalInput.permutationOn`), and a groove of more put in during
   one keeps its first measure. `ui.spec.js` ("pre-release fixes"), `url-serialization-extended.test.js`.
+- **Keys, app-wide:** the editor's shortcuts (`answerEditorKey` in groove_writer.js: R, Ctrl+C / Ctrl+V, Ctrl+Z /
+  Ctrl+Y, the arrows for the tempo) do nothing while something covers the grid (`gridIsCovered`: a dialog, the
+  full-screen count, the book preview) or in a text box; in view mode only the arrows work (no editing). A focused
+  slider's arrows move that slider only. Esc closes the top dialog (as its Cancel or close button would), the menu,
+  or a popup menu (`initHamburgerMenu`). The metronome icon answers Enter only, so Space still plays / stops.
 - **The space bar** plays / stops (a keyboard's play and stop keys too), except while typing in a box
   (`isTypingIn`). On a page with several players (Mike's lesson pages) it works the one last played or clicked on
   (`activeHotKeyPlayer`, module level in groove_utils.js: set by Play and by a click in a player's area,

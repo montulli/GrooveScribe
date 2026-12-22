@@ -3621,58 +3621,48 @@ function GrooveWriter() {
     return false;
   }
 
+  // something covers the note grid: a dialog, the full-screen count or the book page's preview (its shortcuts
+  // must not change a groove that can't be seen)
+  function gridIsCovered() {
+    return (
+      Boolean(document.querySelector('.navModal.open')) ||
+      document.documentElement.classList.contains('countScreenOpen') ||
+      Boolean(document.querySelector('#bookPreview:not([hidden])'))
+    );
+  }
+
+  // What a key does in the editor (no text box in focus, nothing covering the grid): its note shortcuts (R,
+  // copy, paste), undo and redo, and the arrows for the tempo. View mode shows the music only: no editing there.
+  function answerEditorKey(e, target) {
+    var editing = !root.myGrooveUtils.viewMode;
+    if (editing && noteShortcut(e)) {
+      e.preventDefault();
+      return;
+    }
+    if (e.ctrlKey && editing && e.which == 90) root.undoCommand();
+    else if (e.ctrlKey && editing && e.which == 89) root.redoCommand();
+    else if (target.type == 'range')
+      return; // a slider with the focus moves itself, not the tempo too
+    else if (e.which == 37) root.myGrooveUtils.downTempo();
+    else if (e.which == 39) root.myGrooveUtils.upTempo();
+  }
+
   root.setupWriterHotKeys = function () {
     document.addEventListener('keydown', function (e) {
-      // only accept the event if it not going to an INPUT field   (allow for range types)
+      var target = /** @type {HTMLInputElement} */ (e.target);
+      var tag = target.tagName.toUpperCase();
+      // not while typing in a box (a text field, the player's swing amount); a range slider isn't one
       if (
-        !(/** @type {HTMLElement} */ (e.target).isContentEditable) && // e.g. the player's swing amount, being typed into
-        (e.target.type == 'range' ||
-          (e.target.tagName.toUpperCase() != 'INPUT' &&
-            e.target.tagName.toUpperCase() != 'TEXTAREA'))
-      ) {
-        if ((e.key === 'Escape' && closeBeatChooser()) || noteShortcut(e)) {
-          e.preventDefault();
-          return false;
-        }
-        switch (e.which) {
-          case 90: // ctrl-z
-            if (e.ctrlKey) {
-              // ctrl-z
-              root.undoCommand();
-              return false;
-            }
-            break;
-
-          case 89: // ctrl-y
-            if (e.ctrlKey) {
-              // ctrl-y
-              root.redoCommand();
-              return false;
-            }
-            break;
-
-          case 37: // left arrow
-            // left arrow
-            root.myGrooveUtils.downTempo();
-            return false;
-          //break;
-
-          case 39: // right arrow
-            // right arrow
-            root.myGrooveUtils.upTempo();
-            return false;
-          //break;
-
-          default:
-            /* DEBUG
-					else if(e.ctrlKey && e.which !=17 && e.target.type != "text") {
-					alert("Key is: " + e.which);
-					}
-					 */
-            break;
-        }
+        target.isContentEditable ||
+        tag == 'TEXTAREA' ||
+        (tag == 'INPUT' && target.type != 'range')
+      )
+        return;
+      if (e.key === 'Escape' && closeBeatChooser()) {
+        e.preventDefault();
+        return;
       }
-      return true; // let the default handler deal with the keypress
+      if (!gridIsCovered()) answerEditorKey(e, target);
     });
   };
 

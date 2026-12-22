@@ -1198,7 +1198,7 @@ test.describe('Book page', () => {
   }) => {
     page.on('dialog', (d) => d.accept());
     const newPage = async (title) => {
-      await page.keyboard.press('Shift+B');
+      await page.keyboard.press('Control+Alt+KeyB');
       await page.fill('#bookTitle', 'Groove Essentials');
       await page.fill('#bookPageTitle', title);
       await page.click('#bookPageModal [data-count="4"]');
@@ -1252,7 +1252,7 @@ test.describe('Book page', () => {
     await page.click('#hamburgerButton');
     await page.click('#grooveSetupItem');
     await page.click('#tuneTitle');
-    await page.keyboard.press('Shift+B');
+    await page.keyboard.press('Control+Alt+KeyB');
     await expect(page.locator('#bookPageModal')).not.toHaveClass(/open/);
     await page.click('#grooveSetupModalCancel');
 
@@ -1265,7 +1265,7 @@ test.describe('Book page', () => {
           kick: q.get('K'),
         };
       });
-    await page.keyboard.press('Shift+B'); // the hidden shortcut
+    await page.keyboard.press('Control+Alt+KeyB'); // the hidden shortcut
     await page.fill('#bookPageTitle', 'Sixteenth-Note Grooves');
     // Mike's defaults: 6 staffs, 1 bar a line
     await expect(page.locator('#bookPageModal [data-count="6"]')).toHaveClass(/on/);
@@ -1295,7 +1295,7 @@ test.describe('Book page', () => {
     // Done hides the strip; the menu's Continue brings the page back where it was
     await page.click('#bookBarDone');
     await expect(page.locator('#bookBar')).toBeHidden();
-    await page.keyboard.press('Shift+B'); // the hidden shortcut
+    await page.keyboard.press('Control+Alt+KeyB'); // the hidden shortcut
     await expect(page.locator('#bookPageTitle')).toHaveValue('Sixteenth-Note Grooves');
     await page.click('#bookPageContinue');
     expect(await state()).toEqual({ on: '2', exercise: '2', kick: second });
@@ -1335,7 +1335,7 @@ test.describe('Book page', () => {
     expect(await state()).toEqual({ on: '1', exercise: '1', kick: first });
 
     // 1 bar a line: the next new exercise starts 1 bar long; and a page of 4 staffs
-    await page.keyboard.press('Shift+B'); // the hidden shortcut
+    await page.keyboard.press('Control+Alt+KeyB'); // the hidden shortcut
     await page.click('#bookPageModal [data-bars="1"]');
     await page.click('#bookPageModal [data-count="4"]');
     await page.click('#bookPageContinue');
@@ -1460,7 +1460,7 @@ test.describe('pre-release fixes (code review)', () => {
   test('the book page never saves another groove over an exercise', async ({ page }) => {
     await page.goto('/index.html');
     await page.waitForSelector('#hi-hat0');
-    await page.keyboard.press('Shift+B');
+    await page.keyboard.press('Control+Alt+KeyB');
     await page.click('#bookPageStart');
     await page.click('#kick0'); // exercise 1: a kick on 1
     await page.click('.bookChip[data-exercise="2"]');
@@ -1489,8 +1489,8 @@ test.describe('pre-release fixes (code review)', () => {
     expect(exercises['1']).toContain('K=|o---');
     expect(exercises['1']).not.toContain('H=|X');
     expect(exercises['2']).toContain('S=|----o'); // (a click adds a normal stroke)
-    // Shift+B, Continue page brings exercise 1 back
-    await page.keyboard.press('Shift+B');
+    // Ctrl+Alt+B, Continue page brings exercise 1 back
+    await page.keyboard.press('Control+Alt+KeyB');
     await page.click('#bookPageContinue');
     await expect(page.locator('#bookBar')).toBeVisible();
     expect(await notes()).toEqual([1, 0]);
@@ -1564,7 +1564,7 @@ test.describe('pre-release fixes (code review)', () => {
     await page.goto('/index.html?BookAll=not-a-book');
     await page.waitForSelector('#hi-hat0');
     await expect(page.locator('#gridHelpButton')).toHaveCount(1);
-    await page.keyboard.press('Shift+B');
+    await page.keyboard.press('Control+Alt+KeyB');
     await expect(page.locator('#bookPageModal')).toHaveClass(/open/);
   });
 
@@ -1848,6 +1848,101 @@ test.describe('pre-release fixes (custom measure labels)', () => {
       };
     });
     expect(fit).toEqual({ scrolls: false, addInside: true });
+  });
+});
+
+test.describe('pre-release fixes (keyboard)', () => {
+  const G =
+    '/index.html?TimeSig=4/4&Div=16&Tempo=80&Measures=1&H=|----------------|&S=|----O-------O---|&K=|o-------o-------|';
+  const rides = (page) =>
+    page.evaluate(
+      () => window.myGrooveWriter.grooveDataFromClickableUI().hh_array.filter(Boolean).length
+    );
+  const tempo = (page) => page.evaluate(() => window.myGrooveWriter.myGrooveUtils.getTempo());
+
+  test('Space plays even after the metronome icon was clicked', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(G);
+    await page.waitForSelector('[id^="midiPlayImage"]:is(.Stopped, .Paused, .Playing)', {
+      timeout: 15000,
+    });
+    await page.click('#metronomeLabel'); // the click on (the icon keeps the focus)
+    await expect(page.locator('#metronomeLabel')).toHaveClass(/clickOn/);
+    await page.keyboard.press('Space');
+    await expect
+      .poll(() => page.evaluate(() => window.myGrooveWriter.myGrooveUtils.isPlaying()))
+      .toBe(true);
+    await expect(page.locator('#metronomeLabel')).toHaveClass(/clickOn/); // and the click is still on
+    await page.evaluate(() => window.myGrooveWriter.myGrooveUtils.stopMIDI_playback());
+  });
+
+  test('the arrow keys on a slider move that slider only', async ({ page }) => {
+    await page.goto(G);
+    await page.waitForSelector('#hi-hat0');
+    await page.focus('[id^="swingInput"]');
+    await page.keyboard.press('ArrowRight');
+    expect(await tempo(page)).toBe(80);
+    await page.focus('[id^="tempoInput"]');
+    await page.keyboard.press('ArrowRight');
+    expect(await tempo(page)).toBe(81); // one step, not two
+  });
+
+  test('shortcuts leave a groove alone while it is covered or in view mode', async ({ page }) => {
+    await page.goto(G);
+    await page.waitForSelector('#hi-hat0');
+    // Groove Info open, its time signature list in focus
+    await openGrooveSetup(page);
+    await page.focus('#timeSigPopupTimeSigTop');
+    await page.keyboard.press('r');
+    expect(await rides(page)).toBe(0);
+    await page.keyboard.press('Escape'); // closes it, as Cancel does
+    await expect(page.locator('#grooveSetupModal')).toBeHidden();
+    // view mode
+    await page.evaluate(() => window.myGrooveWriter.swapViewEditMode());
+    await page.keyboard.press('r');
+    await page.keyboard.press('Control+z');
+    expect(await rides(page)).toBe(0);
+    expect(
+      await page.evaluate(
+        () => window.myGrooveWriter.grooveDataFromClickableUI().kick_array.filter(Boolean).length
+      )
+    ).toBe(2);
+    await page.evaluate(() => window.myGrooveWriter.swapViewEditMode());
+    // behind the full-screen count
+    await page.click('#countScreenButton');
+    await page.keyboard.press('r');
+    await page.keyboard.press('Control+Alt+KeyB');
+    expect(await rides(page)).toBe(0);
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#bookPageModal')).not.toHaveClass(/open/);
+    // and in edit mode, with nothing over it, R works
+    await page.keyboard.press('r');
+    expect(await rides(page)).toBe(1);
+  });
+
+  test('the book page opens with Ctrl+Alt+B only (Shift+B no longer does: no one finds it by accident)', async ({
+    page,
+  }) => {
+    await page.goto(G);
+    await page.waitForSelector('#hi-hat0');
+    await page.keyboard.press('Shift+B');
+    await expect(page.locator('#bookPageModal')).not.toHaveClass(/open/);
+    await page.keyboard.press('Control+Alt+KeyB');
+    await expect(page.locator('#bookPageModal')).toHaveClass(/open/);
+  });
+
+  test('Esc closes the menu and the note menus', async ({ page }) => {
+    await page.goto(G);
+    await page.waitForSelector('#hi-hat0');
+    await page.click('#hamburgerButton');
+    await expect(page.locator('#hamburgerMenu')).toHaveClass(/open/);
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#hamburgerMenu')).not.toHaveClass(/open/);
+    await page.click('#snare4', { button: 'right' });
+    const menu = page.locator('#snareContextMenu');
+    await expect(menu).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(menu).toBeHidden();
   });
 });
 

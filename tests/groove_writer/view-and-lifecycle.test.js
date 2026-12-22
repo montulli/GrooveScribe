@@ -230,6 +230,7 @@ describe('GrooveWriter view & lifecycle', () => {
 
     async function setup() {
       const gw = await newGrooveWriter();
+      gw.myGrooveUtils.viewMode = false; // edit mode, as the editor page sets it on load
       gw.undoCommand = vi.fn();
       gw.redoCommand = vi.fn();
       gw.myGrooveUtils.downTempo = vi.fn();
@@ -237,6 +238,17 @@ describe('GrooveWriter view & lifecycle', () => {
       gw.setupWriterHotKeys();
       return gw;
     }
+
+    it('in view mode (music only) ctrl-z and ctrl-y leave the groove alone; the arrows still change the tempo', async () => {
+      const gw = await setup();
+      gw.myGrooveUtils.viewMode = true;
+      fireKeydown(gw, { which: 90, ctrlKey: true });
+      fireKeydown(gw, { which: 89, ctrlKey: true });
+      fireKeydown(gw, { which: 39 });
+      expect(gw.undoCommand).not.toHaveBeenCalled();
+      expect(gw.redoCommand).not.toHaveBeenCalled();
+      expect(gw.myGrooveUtils.upTempo).toHaveBeenCalledTimes(1);
+    });
 
     it('ctrl-z (which=90, ctrlKey) on a non-input target calls undoCommand', async () => {
       const gw = await setup();

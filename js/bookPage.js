@@ -1,5 +1,5 @@
 // The Book page builder (Mike's design, option A): a page of 4, 6 or 8 staffs (numbered exercises, one a line) for his books, each written
-// one at a time in the normal editor. Opened by a hidden keyboard shortcut, Shift+B (capital B, for book; Mike's
+// one at a time in the normal editor. Opened by a hidden keyboard shortcut, Ctrl+Alt+B (Control+Option+B on a Mac; B for book; Mike's
 // choice), so students never meet it. The strip
 // above the sheet music (#bookBar) picks the exercise: the one being left is saved (the editor's link holds all of
 // it), the one picked is loaded, or started blank, keeping the time signature and subdivision, so the whole page
@@ -1077,7 +1077,7 @@ export function initBookPage(writer) {
 
   // The editor shows the groove its address names, which is the current exercise only when the page reloads.
   // Opened any other way (the bare editor, a lesson link, a page or book link), the page waits: its strip hides
-  // and nothing is saved over the exercise; Shift+B and Continue page bring it back.
+  // and nothing is saved over the exercise; Ctrl+Alt+B and Continue page bring it back.
   if (page && page.active && OPENING_SEARCH !== (page.exercises[page.current] || '')) {
     page.active = false;
     save();
@@ -1115,14 +1115,17 @@ export function initBookPage(writer) {
     );
   }
 
-  // Shift+B (a capital B) opens the dialog, unless a box is being typed in or another dialog is open
+  // Ctrl+Alt+B (Control+Option+B on a Mac; Mike's choice, so no one comes across it by accident) opens the
+  // dialog, unless a box is being typed in or another dialog is open. By the key's place (code), as Option changes
+  // the letter a Mac reports.
   document.addEventListener('keydown', function (e) {
-    if (e.key !== 'B' || !e.shiftKey || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.code !== 'KeyB' || !e.ctrlKey || !e.altKey || e.shiftKey || e.metaKey) return;
     var target = /** @type {HTMLElement} */ (e.target);
     var tag = (target.tagName || '').toUpperCase();
     if (target.isContentEditable || tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT')
       return;
     if (document.querySelector('.navModal.open') || !preview.hidden) return;
+    if (document.documentElement.classList.contains('countScreenOpen')) return; // (behind the full-screen count)
     e.preventDefault();
     openDialog();
   });
