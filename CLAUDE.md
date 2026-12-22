@@ -416,6 +416,11 @@ Entry/support: `main.js` (index.html bootstrap, wires `window.myGrooveWriter` et
   by the title's size). abc2svg can't measure text, so widths are guessed from the letters: when the title and the
   author won't share a line, the author goes on the comment's line; a title wider than the music shrinks to fit, the
   author and the comment with it.
+- **The sticking letters** (R, L, R/L and the counts) are in the title's font, the device's own, at medium weight
+  (Mike's pick: option A, one weight lighter than semibold; they were Times, the "drum-book" serif), in the sheet
+  music (`STICKING_FONT` in abcNotation.js, `%%gchordfont`: the weight rides after the name, `;font-weight:500`) and
+  the grid's Stickings row (`modern.css`, `.sticking_right` ...). The rest of the note area keeps Times (the ghost
+  note's brackets, the ride's R).
 - **Two measures on a line** in the editor, in every subdivision (Mike's choice: 32nds, septuplets and Mixed
   Division used to get a line per measure; groove_writer.js lays out its own lines), with `%%maxshrink 1` so busy
   lines squeeze their notes rather than wrap (a line that already fits looks the same). Septuplets on the smallest

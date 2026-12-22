@@ -1096,8 +1096,21 @@ html {
 .sticking_left {
   color: transparent;
 }
-/* the sticking letters keep the browser's serif (Times on most computers), as in the sheet music
- * (%%gchordfont serif, js/abcNotation.js): Mike likes the old drum-book look */
+/* the sticking letters (R, L, R/L and the counts) in the sheet music title's font, the device's own, at medium weight
+ * (Mike's pick: option A, a weight lighter than semibold), as in the sheet music (js/abcNotation.js STICKING_FONT);
+ * they were Times, as the rest of the note area still is (the ghost note's brackets, the ride's R) */
+.sticking_right,
+.sticking_left,
+.sticking_both,
+.sticking_count {
+  font-family:
+    system-ui,
+    -apple-system,
+    BlinkMacSystemFont,
+    Arial,
+    sans-serif;
+  font-weight: 500;
+}
 .snare_accent {
   font-weight: bold;
 }

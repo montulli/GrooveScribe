@@ -145,7 +145,7 @@ describe('GrooveUtils ABC notation generation', () => {
           '%%titlefont system-ui,-apple-system,BlinkMacSystemFont,Arial,sans-serif-Bold 24\n' +
           '%%composerfont system-ui,-apple-system,BlinkMacSystemFont,Arial,sans-serif;fill:#6e6e73 15\n' +
           '%%partsfont system-ui,-apple-system,BlinkMacSystemFont,Arial,sans-serif;fill:#6e6e73;font-size:15px 24\n' +
-          '%%gchordfont serif 16\n' +
+          '%%gchordfont system-ui,-apple-system,BlinkMacSystemFont,Arial,sans-serif;font-weight:500 16\n' +
           '%%annotationfont calibri 16\n' +
           '%%infofont system-ui,-apple-system,BlinkMacSystemFont,Arial,sans-serif;font-size:15px;--gs-exercise:1 30\n' +
           '%%textfont calibri 16\n' +
@@ -359,7 +359,7 @@ describe('GrooveUtils ABC notation generation', () => {
           '%%titlefont system-ui,-apple-system,BlinkMacSystemFont,Arial,sans-serif-Bold 24\n' +
           '%%composerfont system-ui,-apple-system,BlinkMacSystemFont,Arial,sans-serif;fill:#6e6e73 15\n' +
           '%%partsfont system-ui,-apple-system,BlinkMacSystemFont,Arial,sans-serif;fill:#6e6e73;font-size:15px 24\n' +
-          '%%gchordfont serif 16\n' +
+          '%%gchordfont system-ui,-apple-system,BlinkMacSystemFont,Arial,sans-serif;font-weight:500 16\n' +
           '%%annotationfont calibri 16\n' +
           '%%infofont system-ui,-apple-system,BlinkMacSystemFont,Arial,sans-serif;font-size:15px;--gs-exercise:1 30\n' +
           '%%textfont calibri 16\n' +

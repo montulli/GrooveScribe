@@ -2,7 +2,7 @@
 <title>abc2svg - 6.</title><style type="text/css">
 .fill {fill: currentColor}
 .stroke {stroke: currentColor; fill: none; stroke-width: .7}
-.f1_1 {font:16px serif}
+.f1_1 {font:16px system-ui,-apple-system,BlinkMacSystemFont,Arial,sans-serif;font-weight:500}
 .f2_1 {font:16px calibri}
 </style><defs>
 <path id="pclef" class="stroke" style="stroke-width:1.4" d="m-4 10h5.4v-20h-5.4v20"></path>
@@ -12,13 +12,13 @@
 	<path d="m-4 0l8 -2l-8 -2" style="stroke-width:1.2"></path>
 </g>
 </defs><g transform="scale(0.75)"><g transform="translate(0,78.70)">
-<text class="f1_1" x="44.02" y="-42.56">R</text>
-<text class="f1_1" x="91.69" y="-42.56">L</text>
+<text class="f1_1" x="43.80" y="-42.56">R</text>
+<text class="f1_1" x="91.50" y="-42.56">L</text>
 <text class="f1_1" x="135.09" y="-42.56">R/L</text>
-<text class="f1_1" x="185.91" y="-42.56">R</text>
-<text class="f1_1" x="233.58" y="-42.56">L</text>
+<text class="f1_1" x="185.70" y="-42.56">R</text>
+<text class="f1_1" x="233.39" y="-42.56">L</text>
 <text class="f1_1" x="276.99" y="-42.56">R/L</text>
-<text class="f1_1" x="327.06" y="-42.56">&amp;</text>
+<text class="f1_1" x="326.81" y="-42.56">&amp;</text>
 </g>
 <path class="stroke" d="m800.00 100.04v-24.00"></path>
 <path class="stroke" d="m797.00 100.04v-24.00"></path>

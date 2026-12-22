@@ -879,6 +879,10 @@ function snare_HH_kick_ABC_for_quads(
 // a list works, and so does a fill after a ";" (the grey of the author and the comment).
 const HEADER_FONT = 'system-ui,-apple-system,BlinkMacSystemFont,Arial,sans-serif';
 const HEADER_GREY = '#6e6e73';
+// The sticking letters (R, L, R/L and the counts, written as chord symbols over the stickings voice): the title's
+// font at medium weight (Mike's pick, option A one weight down from semibold; they were the browser's serif, Times).
+// The weight rides after the name, as the grey does, so the SVG's CSS gets "font:16px <font>;font-weight:500".
+const STICKING_FONT = HEADER_FONT + ';font-weight:500';
 const HEADER_TITLE_SIZE = 24;
 // the author and the comment: the title's size over the golden ratio (24 / 1.618 = 15)
 const HEADER_AUTHOR_SIZE = 15;
@@ -1122,7 +1126,9 @@ export function get_top_ABC_BoilerPlate(
     'px ' +
     titleSize +
     '\n' +
-    '%%gchordfont serif 16\n' +
+    '%%gchordfont ' +
+    STICKING_FONT +
+    ' 16\n' +
     '%%annotationfont calibri 16\n' +
     // the exercise number: its row spaced for the circle drawn round it (drawExerciseNumber), the
     // number itself at 15; the custom property marks its text for drawExerciseNumber to find
