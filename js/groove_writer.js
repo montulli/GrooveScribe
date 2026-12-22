@@ -135,6 +135,10 @@ function GrooveWriter() {
   // private vars in the scope of the class
   var class_app_title = 'Groove Scribe';
   var class_permutation_type = 'none';
+  // the R key (Mike's shortcut): each press puts a ride note on the next spot of the grid, from 1; Shift+R skips a
+  // spot; after the last spot it starts on 1 again. A new groove, a blank one, Clear all or a new subdivision start
+  // it on 1 too.
+  var class_ride_step = 0;
   var class_permutation_options_by_type = {}; // each mode's ticked options (&PermOpts= code) when it was left
   var class_advancedEditIsOn = false;
   var class_measure_for_note_label_click = 0;
@@ -3175,6 +3179,7 @@ function GrooveWriter() {
   // signature and subdivision. Permutation mode is single-measure, so it is turned off. Undo
   // brings back the groove that was there.
   root.startBlankGroove = function (numberOfMeasures) {
+    class_ride_step = 0; // the R key starts on 1 again
     root.myGrooveUtils.hideContextMenu(document.getElementById('templatesContextMenu'));
     root.permutationPopupClick('none', true);
     class_permutation_options_by_type = {};
@@ -3198,6 +3203,7 @@ function GrooveWriter() {
   // clear everything the sheet music shows: the notes on all measures, and the title, author, comment and
   // exercise number (Mike: Clear all used to leave the words behind). Undo brings it all back.
   root.clearAllNotes = function () {
+    class_ride_step = 0; // the R key starts on 1 again
     class_note_memory = null;
     ['tuneTitle', 'tuneAuthor', 'tuneComments', 'tuneExercise'].forEach(function (id) {
       var field = /** @type {HTMLInputElement|null} */ (document.getElementById(id));
@@ -3315,6 +3321,17 @@ function GrooveWriter() {
     }
   };
 
+  // R: a ride note on the next spot (skip: Shift+R, the spot left as it is), then on to the one after
+  function rideStep(skip) {
+    var total = class_notes_per_measure * class_number_of_measures;
+    if (class_ride_step >= total) class_ride_step = 0;
+    if (!skip) {
+      set_hh_state(class_ride_step, 'ride', true);
+      updateSheetMusic();
+    }
+    class_ride_step = (class_ride_step + 1) % total;
+  }
+
   root.setupWriterHotKeys = function () {
     document.addEventListener('keydown', function (e) {
       // only accept the event if it not going to an INPUT field   (allow for range types)
@@ -3354,6 +3371,17 @@ function GrooveWriter() {
           //break;
 
           default:
+            if (
+              (e.key === 'r' || e.key === 'R') &&
+              !e.ctrlKey &&
+              !e.metaKey &&
+              !e.altKey &&
+              class_permutation_type == 'none'
+            ) {
+              rideStep(e.shiftKey);
+              e.preventDefault();
+              return false;
+            }
             /* DEBUG
 					else if(e.ctrlKey && e.which !=17 && e.target.type != "text") {
 					alert("Key is: " + e.which);
@@ -4323,6 +4351,7 @@ function GrooveWriter() {
   }
 
   root.loadNewGroove = function (encodedURLData) {
+    class_ride_step = 0; // the R key starts on 1 again
     class_permutation_options_by_type = {}; // a different groove starts with the default options
     set_Default_notes(encodedURLData);
   };
@@ -4584,6 +4613,7 @@ function GrooveWriter() {
   // noteMemory: the notes to lay out, when the caller has them (a time signature change reads them before
   // the time signature changes); otherwise they are read from the grid as it is now
   root.changeDivision = function (newDivision, noteMemory) {
+    class_ride_step = 0; // the R key starts on 1 again
     if (newDivision == 48 && !have_shown_mixed_division_message) {
       have_shown_mixed_division_message = true;
       showMessage(

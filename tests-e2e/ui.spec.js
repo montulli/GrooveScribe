@@ -1360,6 +1360,29 @@ test.describe('the playing note highlight', () => {
   });
 });
 
+test.describe('the R key (ride notes)', () => {
+  test('each press puts a ride on the next spot from 1, Shift+R skips one, and it wraps after the last (Mike)', async ({
+    page,
+  }) => {
+    await page.goto(
+      '/index.html?TimeSig=4/4&Div=16&Tempo=80&Measures=1&H=|----------------|&S=|----------------|&K=|----------------|'
+    );
+    await page.waitForSelector('#hi-hat0');
+    const H = () => page.evaluate(() => new URLSearchParams(location.search).get('H'));
+    await page.keyboard.press('r');
+    await page.keyboard.press('r');
+    await page.keyboard.press('Shift+R');
+    await page.keyboard.press('r');
+    await expect.poll(H).toBe('|rr-r------------|');
+    for (let i = 0; i < 12; i++) await page.keyboard.press('Shift+R'); // to the end of the measure
+    await page.keyboard.press('Control+z'); // undo the last ride, then put it back: one press, one step
+    await expect.poll(H).toBe('|rr--------------|');
+    await page.keyboard.press('Control+y');
+    await page.keyboard.press('r'); // past the last spot: back on 1
+    await expect.poll(H).toBe('|rr-r------------|');
+  });
+});
+
 test.describe('snare clicks', () => {
   test('a click is a normal stroke, another turns it off, a double click is an accent (Mike)', async ({
     page,
