@@ -23,8 +23,8 @@ build step). A groove is encoded in the URL, rendered to sheet music as SVG
   `npm ci` (the build uses only Node's own modules). Addresses written into the code still name the old homes and need
   the new domain when it is known: `index.html`'s Open Graph image (montulli.github.io), the embed player's link to
   the editor (`groove_display.js`, mikeslessons.com/gscribe/) and the Share box's "full GrooveScribe" link
-  (`urlSerialization.js`, www.mikeslessons.com/gscribe). The Share box's short links used Firebase Dynamic Links,
-  which Google shut down in 2025.
+  (`urlSerialization.js`, www.mikeslessons.com/gscribe). The Share box's short-link option, which used Firebase Dynamic
+  Links (shut down by Google in 2025), was removed: it could only ever untick itself.
 - **Windows:** setup is in `WINDOWS_SETUP.md`. The E2E snapshots are Linux-only
   (`*-chromium-linux.*`), so skip `npm run test:e2e` on Windows and never commit
   `*-win32.*` snapshots; everything else in the verify loop runs as normal.
@@ -33,8 +33,8 @@ build step). A groove is encoded in the URL, rendered to sheet music as SVG
 
 | Command                | Expectation                                                                                                                                                                                                                                                                                                                |
 | ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `npm test`             | Vitest unit suite — **925 pass**                                                                                                                                                                                                                                                                                           |
-| `npm run test:e2e`     | Playwright golden-master + UI flows — **285 pass**. Byte-identical SVG+MIDI snapshots; this is the real proof that a refactor changed nothing functional. Finishes in <5 min by design. The `playback.spec.js` timing tests can fail on a busy or audio-less machine (no notes heard); rerun them before blaming a change. |
+| `npm test`             | Vitest unit suite — **921 pass**                                                                                                                                                                                                                                                                                           |
+| `npm run test:e2e`     | Playwright golden-master + UI flows — **289 pass**. Byte-identical SVG+MIDI snapshots; this is the real proof that a refactor changed nothing functional. Finishes in <5 min by design. The `playback.spec.js` timing tests can fail on a busy or audio-less machine (no notes heard); rerun them before blaming a change. |
 | `npm run lint`         | ESLint — **0 errors** (~29 SonarJS _warnings_ are an accepted refactor backlog, not failures)                                                                                                                                                                                                                              |
 | `npm run typecheck`    | `tsc --noEmit` checkJs via JSDoc — ~220 known errors baseline; changes should be typecheck-**neutral**                                                                                                                                                                                                                     |
 | `npm run knip`         | no unused exports/files                                                                                                                                                                                                                                                                                                    |

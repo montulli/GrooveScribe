@@ -51,20 +51,22 @@
 
 	<section id="menu">
 		<h2>The menu</h2>
-		<p>Everything except the metronome, the player and the <b>Edit mode / View mode</b> switch lives in the menu at the top right.</p>
+		<p>The top bar has the metronome, the click and the drum kit; on a computer the sidebar on the left has the time signature and the subdivisions; the row under the note grid has Toms, Stickings, Download, Print, Share and Clear all. Everything else is in the menu at the top right.</p>
 		<div class="table-wrap">
 		<table>
 			<tr><th>Item</th><th>What it does</th></tr>
+			<tr><td>Edit mode / View mode</td><td>At the top of the menu: hides the editing grid so only the sheet music and the player show. It names the mode you will switch to. A link you share remembers which mode you were in.</td></tr>
 			<tr><td>Groove info</td><td>One dialog for the time signature, the subdivision (on phones and tablets; on a computer it is in the sidebar), and the title, author, comment and exercise number. Changes are only applied when you press <b>Done</b>; <b>Cancel</b> throws them away. Tapping outside the dialog does not close it.</td></tr>
+			<tr><td>Templates</td><td>Start over with a blank groove of 1 to 16 bars, keeping the time signature and subdivision (Undo brings back the groove that was there).</td></tr>
 			<tr><td>Edit</td><td>Undo, Redo, Clear all, and on touch devices Advanced Edit. Only shown in Edit mode.</td></tr>
 			<tr><td>Display</td><td>Show or hide the toms, the stickings and the legend, and reverse the stickings (R&harr;L).</td></tr>
+			<tr><td>Drum kit</td><td>Pop, Jazz, Rock or Pad (the same choice as the top bar&rsquo;s drum kit buttons, which phones held upright don&rsquo;t have room for).</td></tr>
 			<tr><td>Permutations</td><td>Practice kick, snare or stepped Hi-Hat permutations (4/4 time only). See <a href="#permutations">Permutations</a>.</td></tr>
 			<tr><td>Grooves</td><td>A library of ready-made grooves, including an empty groove to start from scratch.</td></tr>
 			<tr><td>Share &amp; Export</td><td>Share link, Print, and download the music as SVG, PNG or a MIDI file.</td></tr>
 			<tr><td>Help</td><td>This page and the About page.</td></tr>
 		</table>
 		</div>
-		<p><b>Edit mode / View mode</b> (top right, next to the menu) hides the editing grid so only the sheet music and the player show. The button names the mode you will switch to. A link you share remembers which mode you were in.</p>
 	</section>
 
 	<section id="editing">
@@ -142,7 +144,8 @@
 			<tr><td>Count in</td><td>When you press play, Mike counts you in, &ldquo;1, 2, 3, 4,&rdquo; for one measure before the groove starts.</td></tr>
 			<tr><td>Mike&rsquo;s count</td><td>Mike counts the beats out loud, &ldquo;1, 2, 3, 4,&rdquo; in place of the click on each beat. With 1/8 or 1/16 chosen, the click fills in the notes between. GrooveScribe remembers the choice on your device.</td></tr>
 			<tr><td>Gap click</td><td>The metronome plays for some measures, then is silent for some, and so on while the groove loops, so you can check that you keep time on your own. Choose the pattern in its submenu: <b>1 + 1</b> (one measure on, one off), <b>3 + 1</b> (three on, one off) or <b>2 + 2</b> (two on, two off); <b>Off</b> turns it off. The beats still light up in the silent measures. Turning it on with the metronome off switches the metronome to 4th. The embedded player&rsquo;s Options menu has it too (1 + 1).</td></tr>
-			<tr><td>Volume</td><td>A slider at the bottom of the menu: makes the metronome louder or softer than the drums, from very quiet (5%) to twice as loud (200%). It changes at once, even while the groove plays. The embedded player&rsquo;s Options menu has it too.</td></tr>
+			<tr><td>Volume</td><td>A slider near the bottom of the menu: how loud GrooveScribe plays, the drums and the click together, from silent to full, so you can match it to music playing on your device. It is remembered on your device.</td></tr>
+			<tr><td>Click</td><td>The slider under it: makes the click louder or softer than the drums, from very quiet (5%) to twice as loud (200%). It changes at once, even while the groove plays.</td></tr>
 			<tr><td>Offset click</td><td>Moves the metronome&rsquo;s accent so the pattern starts on the &ldquo;e&rdquo;, the &ldquo;&amp;&rdquo; or the &ldquo;a&rdquo; instead of the 1 (in triplets, the second or third note of the beat). <b>Rotate through</b> moves it to the next position each time the groove loops. Choose <b>Start on &ldquo;1&rdquo;</b> to go back to normal.</td></tr>
 		</table>
 		</div>
@@ -210,7 +213,6 @@
 		<p><span class="menu-path">Share &amp; Export</span> &rarr; <b>Share link</b> opens a box with the link to your groove.</p>
 		<ul>
 			<li><b>Copy</b> puts the link on your clipboard.</li>
-			<li><b>Short URL</b> asks for a shorter link that is easier to paste into messages. If it cannot make one, it unticks itself and the full link is used.</li>
 			<li><b>Embed Code</b> gives a snippet of HTML you can paste into your own web page to show the groove there with the player.</li>
 			<li>The buttons beside Copy share the link by email and on social sites.</li>
 		</ul>
@@ -261,7 +263,6 @@
 			<li><b>The Permutations menu is grey.</b> Permutations need the 4/4 time signature.</li>
 			<li><b>I lost some notes.</b> Changing the time signature or subdivision can drop notes that no longer fit. Use <b>Undo</b>.</li>
 			<li><b>Swing says N/A.</b> Swing is not used for triplet subdivisions or custom measures.</li>
-			<li><b>The Short URL box unticked itself.</b> The shortening service could not be reached; copy the full link instead.</li>
 		</ul>
 		<p>Questions, bugs or ideas? GrooveScribe is open source: see <a href="gscribe_about.html">About</a> and <a href="https://github.com/montulli/GrooveScribe">GitHub</a>.</p>
 	</section>

@@ -1360,6 +1360,74 @@ test.describe('the playing note highlight', () => {
   });
 });
 
+test.describe('pre-release fixes', () => {
+  test('a link opened in view mode shows no Toms or Clear all (they are for editing)', async ({
+    page,
+  }) => {
+    await page.goto(
+      '/index.html?Mode=view&TimeSig=4/4&Div=16&Tempo=80&Measures=1&H=|x-x-x-x-x-x-x-x-|&S=|----O-------O---|&K=|o-------o-------|'
+    );
+    await page.waitForSelector('#svgTarget svg');
+    await expect(page.locator('#bottomToms')).toBeHidden();
+    await expect(page.locator('#bottomClearAll')).toBeHidden();
+    await expect(page.locator('#bottomShare')).toBeVisible();
+    // and edit mode shows them again
+    await page.evaluate(() => window.myGrooveWriter.swapViewEditMode());
+    await expect(page.locator('#bottomToms')).toBeVisible();
+    await expect(page.locator('#bottomClearAll')).toBeVisible();
+  });
+
+  test('a kick or snare permutation hides its row with any number of bars', async ({ page }) => {
+    const two = (row) => '|' + row + '|' + row + '|';
+    for (const [mode, hidden] of [
+      ['kick_16ths', 'kickRowHidden'],
+      ['snare_16ths', 'snareRowHidden'],
+    ]) {
+      await page.goto(
+        `/index.html?TimeSig=4/4&Div=16&Tempo=80&Measures=2&H=${two('x-x-x-x-x-x-x-x-')}&S=${two('----O-------O---')}&K=${two('o-------o-------')}`
+      );
+      await page.waitForSelector('#hi-hat0');
+      await page.evaluate((mode) => window.myGrooveWriter.permutationPopupClick(mode), mode);
+      await expect
+        .poll(() =>
+          page.evaluate(
+            (cls) => document.querySelector('.notes-row-container').classList.contains(cls),
+            hidden
+          )
+        )
+        .toBe(true);
+    }
+  });
+
+  test('the Share box has no short link, and unticking Embed code puts the plain link back', async ({
+    page,
+  }) => {
+    await page.goto('/index.html');
+    await page.waitForSelector('#svgTarget svg');
+    await page.click('#bottomShare');
+    await expect(page.locator('#fullURLPopup')).toBeVisible();
+    await expect(page.locator('#shortenerCheckbox')).toHaveCount(0);
+    await page.check('#embedCodeCheckbox');
+    await expect(page.locator('#fullURLPopupTextField')).toHaveValue(/<iframe/);
+    await page.uncheck('#embedCodeCheckbox');
+    await expect(page.locator('#fullURLPopupTextField')).toHaveValue(/TimeSig=4\/4/);
+    await expect(page.locator('#fullURLPopupTextField')).not.toHaveValue(/<iframe/);
+  });
+});
+
+test.describe('pre-release fixes on a touch phone', () => {
+  test.use({ hasTouch: true, isMobile: true, viewport: { width: 852, height: 393 } });
+
+  test('the Edit menu shows no keyboard shortcuts on a touch screen', async ({ page }) => {
+    await page.goto('/index.html');
+    await page.waitForSelector('#hi-hat0');
+    await page.tap('#hamburgerButton');
+    await page.tap('#editAnchor');
+    await expect(page.locator('#undoButton')).toBeVisible();
+    await expect(page.locator('#undoButton .menuKeyHint')).toBeHidden();
+  });
+});
+
 test.describe('custom measure (each beat its own subdivision)', () => {
   const q = (page) =>
     page.evaluate(() => {

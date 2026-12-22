@@ -4352,7 +4352,6 @@ function GrooveWriter() {
 
   root.fillInFullURLInFullURLPopup = function () {
     document.getElementById('embedCodeCheckbox').checked = false; // uncheck embedCodeCheckbox
-    document.getElementById('shortenerCheckbox').checked = false; // uncheck shortenerCheckbox
 
     var popup = document.getElementById('fullURLPopup');
     if (popup) {
@@ -4424,10 +4423,9 @@ function GrooveWriter() {
       },
     });
 
-    // open the popup with full url and try to load short in the background
+    // open the popup with the full link (the short-link option went: the service it used, Firebase Dynamic
+    // Links, was shut down by Google in 2025)
     root.fillInFullURLInFullURLPopup();
-    // default is to use shortened url
-    fillInShortenedURLInFullURLPopup(get_FullURLForPage(), 'fullURLPopupTextField');
   };
 
   var copyLabelTimer = null; // puts the Copy button's label back after "Copied"
@@ -4458,43 +4456,9 @@ function GrooveWriter() {
     if (popup) popup.classList.remove('open');
   };
 
-  function fillInShortenedURLInFullURLPopup(fullURL, cssIdOfTextFieldToFill) {
-    document.getElementById('embedCodeCheckbox').checked = false; // uncheck embedCodeCheckbox, because it is not compatible
-
-    var params = {
-      dynamicLinkInfo: {
-        domainUriPrefix: 'https://gscribe.com/share',
-        link: fullURL,
-      },
-    };
-
-    var xhr = new XMLHttpRequest();
-    xhr.open(
-      'POST',
-      'https://firebasedynamiclinks.googleapis.com/v1/shortLinks?key=AIzaSyBx4So11fGFPgTI62nP-JmxrxHmuRpJ120'
-    );
-    xhr.setRequestHeader('Content-Type', 'application/json');
-    xhr.onload = function () {
-      if (xhr.status === 200) {
-        // success
-        var response = JSON.parse(xhr.responseText);
-        var textField = document.getElementById(cssIdOfTextFieldToFill);
-        textField.value = response.shortLink;
-        // select the URL for copy/paste
-        textField.focus();
-        textField.select();
-        document.getElementById('shortenerCheckbox').checked = true; // this is now true if isn't already
-      } else {
-        document.getElementById('shortenerCheckbox').checked = false; // request failed
-      }
-    };
-    xhr.send(JSON.stringify(params));
-  }
-
   // embed looks something like this:
   // <iframe width="100%" height="240" src="https://hosting.com/path/GrooveDisplay.html?Div=16&Title=Example..." frameborder="0" ></iframe>
   function fillInEmbedURLInFullURLPopup(fullURL, cssIdOfTextFieldToFill) {
-    document.getElementById('shortenerCheckbox').checked = false; // uncheck shortenerCheckbox, because it is not compatible
     document.getElementById('embedCodeCheckbox').checked = true; // this will be true if isn't already
 
     var embedText =
@@ -4508,19 +4472,11 @@ function GrooveWriter() {
     textField.select();
   }
 
-  root.shortenerCheckboxChanged = function () {
-    if (document.getElementById('shortenerCheckbox').checked) {
-      fillInShortenedURLInFullURLPopup(get_FullURLForPage(), 'fullURLPopupTextField');
-    } else {
-      root.fillInFullURLInFullURLPopup();
-    }
-  };
-
   root.embedCodeCheckboxChanged = function () {
     if (document.getElementById('embedCodeCheckbox').checked) {
       fillInEmbedURLInFullURLPopup(get_FullURLForPage('display'), 'fullURLPopupTextField');
     } else {
-      fillInShortenedURLInFullURLPopup(get_FullURLForPage(), 'fullURLPopupTextField');
+      root.fillInFullURLInFullURLPopup(); // the plain link again
     }
   };
 
@@ -4690,6 +4646,17 @@ function GrooveWriter() {
     if (wasStickingsVisable) root.stickingsShowHide(true, true, true);
 
     if (wasTomsVisable) root.showHideToms(true, true, true);
+
+    // a kick or snare permutation's row stays hidden in the new grid (choosing one removes the other measures,
+    // which lays the grid out again; so does a new subdivision)
+    if (class_permutation_type == 'kick_16ths' || class_permutation_type == 'snare_16ths') {
+      showHideCSS_ClassVisibility('.kick-container', true, class_permutation_type != 'kick_16ths');
+      showHideCSS_ClassVisibility(
+        '.snare-container',
+        true,
+        class_permutation_type != 'snare_16ths'
+      );
+    }
 
     // now set the right notes on and off
     if (Stickings && HH && Tom1 && Tom4 && Snare && Kick) {

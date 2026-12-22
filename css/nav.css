@@ -483,6 +483,12 @@ li#advancedEditSlot {
     display: none;
   }
 }
+/* keyboard shortcuts (Ctrl-Z, Ctrl-Y) mean nothing on a touch screen */
+@media (pointer: coarse) {
+  .menuKeyHint {
+    display: none;
+  }
+}
 
 /* ---- compact dialogs, so Groove Setup fits on a phone ---- */
 

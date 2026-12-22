@@ -22,24 +22,21 @@ function installAbcGlobal() {
 }
 
 // Builds the popup fixture used by fillInFullURLInFullURLPopup / show_.. /
-// close_.. / shortenerCheckboxChanged / embedCodeCheckboxChanged, matching the
-// ids in index.html (the "Share Your Groove" dialog): #fullURLPopup, #shortenerCheckbox,
-// #embedCodeCheckbox, #fullURLPopupTextField. The dialog is open while it has the .open class.
+// close_.. / embedCodeCheckboxChanged, matching the ids in index.html (the "Share Your Groove"
+// dialog): #fullURLPopup, #embedCodeCheckbox, #fullURLPopupTextField. The dialog is open while it
+// has the .open class. (Its short-link option went: Firebase Dynamic Links, shut down in 2025.)
 function buildURLPopupDOM() {
   const div = document.createElement('div');
   div.innerHTML = `
     <div id="fullURLPopup" class="navModal">
-      <input type="checkbox" id="shortenerCheckbox">
       <input type="checkbox" id="embedCodeCheckbox">
       <input type="text" id="fullURLPopupTextField">
     </div>`;
   document.body.appendChild(div);
 }
 
-// A fake `XMLHttpRequest` that records open()/send() calls and lets tests
-// manually drive `onload`, so we can exercise shortenerCheckboxChanged /
-// embedCodeCheckboxChanged's URL-shortening branch without making a real
-// network call to the (real, third-party) firebasedynamiclinks endpoint.
+// A fake `XMLHttpRequest` that records open()/send() calls, so a test can check that the Share box
+// makes no network call (it used to post every link to a link-shortening service).
 function installFakeXHR() {
   const instances = [];
   class FakeXHR {
@@ -105,19 +102,17 @@ describe('GrooveWriter url-export (js/groove_writer.js)', () => {
   });
 
   describe('fillInFullURLInFullURLPopup / show_FullURLPopup / close_FullURLPopup', () => {
-    it('fills the URL text field, shows the popup, and unchecks the short/embed checkboxes', async () => {
+    it('fills the URL text field, shows the popup, and unchecks the embed checkbox', async () => {
       const gw = await newGrooveWriter();
       buildGridDOM(gw, 1);
       buildURLPopupDOM();
-      // Pre-check both boxes to prove fillInFullURLInFullURLPopup resets them.
-      document.getElementById('shortenerCheckbox').checked = true;
+      // Pre-check the box to prove fillInFullURLInFullURLPopup resets it.
       document.getElementById('embedCodeCheckbox').checked = true;
 
       gw.fillInFullURLInFullURLPopup();
 
       expect(document.getElementById('fullURLPopup').classList.contains('open')).toBe(true);
       expect(document.getElementById('fullURLPopupTextField').value).toContain('TimeSig=4/4');
-      expect(document.getElementById('shortenerCheckbox').checked).toBe(false);
       expect(document.getElementById('embedCodeCheckbox').checked).toBe(false);
     });
 
@@ -203,69 +198,7 @@ describe('GrooveWriter url-export (js/groove_writer.js)', () => {
     });
   });
 
-  describe('shortenerCheckboxChanged / embedCodeCheckboxChanged', () => {
-    it('shortenerCheckboxChanged, when unchecked, fills the plain full URL synchronously (no network call)', async () => {
-      const instances = installFakeXHR();
-      const gw = await newGrooveWriter();
-      buildGridDOM(gw, 1);
-      buildURLPopupDOM();
-      document.getElementById('shortenerCheckbox').checked = false;
-
-      gw.shortenerCheckboxChanged();
-
-      expect(instances).toHaveLength(0);
-      expect(document.getElementById('fullURLPopupTextField').value).toContain('TimeSig=4/4');
-      expect(document.getElementById('fullURLPopup').classList.contains('open')).toBe(true);
-    });
-
-    it('shortenerCheckboxChanged, when checked, POSTs to the firebasedynamiclinks shortener with the full URL', async () => {
-      const instances = installFakeXHR();
-      const gw = await newGrooveWriter();
-      buildGridDOM(gw, 1);
-      buildURLPopupDOM();
-      document.getElementById('shortenerCheckbox').checked = true;
-
-      gw.shortenerCheckboxChanged();
-
-      expect(instances).toHaveLength(1);
-      expect(instances[0].method).toBe('POST');
-      expect(instances[0].url).toContain('firebasedynamiclinks.googleapis.com/v1/shortLinks');
-      const body = JSON.parse(instances[0].sentBody);
-      expect(body.dynamicLinkInfo.link).toContain('TimeSig=4/4');
-    });
-
-    it('shortenerCheckboxChanged fills the field and re-checks the box when the shortener XHR succeeds', async () => {
-      const instances = installFakeXHR();
-      const gw = await newGrooveWriter();
-      buildGridDOM(gw, 1);
-      buildURLPopupDOM();
-      document.getElementById('shortenerCheckbox').checked = true;
-
-      gw.shortenerCheckboxChanged();
-      Object.defineProperty(instances[0], 'status', { value: 200, configurable: true });
-      instances[0].responseText = JSON.stringify({ shortLink: 'https://gscribe.com/share/xyz' });
-      instances[0].onload();
-
-      expect(document.getElementById('fullURLPopupTextField').value).toBe(
-        'https://gscribe.com/share/xyz'
-      );
-      expect(document.getElementById('shortenerCheckbox').checked).toBe(true);
-    });
-
-    it('shortenerCheckboxChanged unchecks the box when the shortener XHR fails', async () => {
-      const instances = installFakeXHR();
-      const gw = await newGrooveWriter();
-      buildGridDOM(gw, 1);
-      buildURLPopupDOM();
-      document.getElementById('shortenerCheckbox').checked = true;
-
-      gw.shortenerCheckboxChanged();
-      Object.defineProperty(instances[0], 'status', { value: 500, configurable: true });
-      instances[0].onload();
-
-      expect(document.getElementById('shortenerCheckbox').checked).toBe(false);
-    });
-
+  describe('embedCodeCheckboxChanged', () => {
     it('embedCodeCheckboxChanged, when checked, fills an <iframe> embed snippet synchronously (no network call)', async () => {
       const instances = installFakeXHR();
       const gw = await newGrooveWriter();
@@ -280,20 +213,23 @@ describe('GrooveWriter url-export (js/groove_writer.js)', () => {
       expect(value).toMatch(/^<iframe width="100%" height="240" src="/);
       // "display" destination swaps index.html for GrooveEmbed.html.
       expect(value).toContain('GrooveEmbed.html?');
-      expect(document.getElementById('shortenerCheckbox').checked).toBe(false);
     });
 
-    it('embedCodeCheckboxChanged, when unchecked, falls back to the shortener XHR path', async () => {
+    it('embedCodeCheckboxChanged, when unchecked, puts the plain link back (no network call)', async () => {
       const instances = installFakeXHR();
       const gw = await newGrooveWriter();
       buildGridDOM(gw, 1);
       buildURLPopupDOM();
+      document.getElementById('embedCodeCheckbox').checked = true;
+      gw.embedCodeCheckboxChanged(); // the embed code first
       document.getElementById('embedCodeCheckbox').checked = false;
 
       gw.embedCodeCheckboxChanged();
 
-      expect(instances).toHaveLength(1);
-      expect(instances[0].url).toContain('firebasedynamiclinks.googleapis.com/v1/shortLinks');
+      expect(instances).toHaveLength(0);
+      const value = document.getElementById('fullURLPopupTextField').value;
+      expect(value).toContain('TimeSig=4/4');
+      expect(value).not.toContain('<iframe');
     });
   });
 

@@ -1209,6 +1209,11 @@ html {
   cursor: pointer;
   transition: color 0.15s ease;
 }
+/* an edit-only button (Toms, Clear all) stays hidden until edit mode shows it: a link opened in view mode never
+ * sets the inline display:block that edit mode does */
+.bottomAction.edit-block {
+  display: none;
+}
 /* edit/view mode sets display:block inline on .edit-block items; keep the content centred */
 .bottomAction[style*='block'] {
   display: flex !important;
@@ -1539,8 +1544,8 @@ div.navMenu li.grooveListHeaderLI {
   background: var(--ml-control-hover);
 }
 
-/* Share Your Groove dialog: a close (x) at the top right, the link in a pill field, the Short link /
- * Embed code choices, and the Share (networks list) and Copy buttons */
+/* Share Your Groove dialog: a close (x) at the top right, the link in a pill field, the Embed code choice, and
+ * the Share (networks list) and Copy buttons */
 /* the message box (showMessage in groove_writer.js) */
 #messageModalText {
   margin: -6px 0 20px;

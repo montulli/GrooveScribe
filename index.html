@@ -316,7 +316,7 @@
 		</div>
 		<div class="noteContextMenu">
 			<ul id="permutationDisabledContextMenu" class="list navMenu">
-				<li class="menuInfo">Permutations disabled if not in 4/4 time, or with quintuplets or septuplets</li>
+				<li class="menuInfo">Permutations disabled if not in 4/4 time, or with quintuplets, septuplets or a custom measure</li>
 			</ul>
 		</div>
 		<div class="noteContextMenu">
@@ -338,8 +338,8 @@
 		</div>
 		<div class="noteContextMenu">
 			<ul id="editContextMenu" class="list navMenu">
-				<li id="undoButton" onclick="myGrooveWriter.undoCommand();">Undo <span class="menuHint">Ctrl-Z</span></li>
-				<li id="redoButton" onclick="myGrooveWriter.redoCommand();">Redo <span class="menuHint">Ctrl-Y</span></li>
+				<li id="undoButton" onclick="myGrooveWriter.undoCommand();">Undo <span class="menuHint menuKeyHint">Ctrl-Z</span></li>
+				<li id="redoButton" onclick="myGrooveWriter.redoCommand();">Redo <span class="menuHint menuKeyHint">Ctrl-Y</span></li>
 				<li id="clearAllNotesButton" onclick="event.preventDefault(); myGrooveWriter.clearAllNotes();">Clear all</li>
 				<!-- Populated by js/main.js on touch devices (Advanced Edit). -->
 				<li id="advancedEditSlot"></li>
@@ -513,7 +513,6 @@
 				<div id="fullURLPopupSubTitle">Copy this link to share or save your groove. You can also bookmark this page.</div>
 				<div id="fullURLPopupTextFieldContainer"><input type="text" id="fullURLPopupTextField" aria-label="Link to this groove"></div>
 				<div id="fullURLPopupCheckboxes">
-					<label id="shortURLLabel" class="fullURLPopupCheckboxLabel"><input type="checkbox" id="shortenerCheckbox" onchange="myGrooveWriter.shortenerCheckboxChanged();">Short link</label>
 					<label id="embedCodeLabel" class="fullURLPopupCheckboxLabel"><input type="checkbox" id="embedCodeCheckbox" onchange="myGrooveWriter.embedCodeCheckboxChanged();">Embed code</label>
 				</div>
 				<div id="shareButtonContainer" class="navModalButtons">
