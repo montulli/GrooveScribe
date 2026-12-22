@@ -289,7 +289,7 @@
 		<div id="noteMenusSlot"></div>
 		<!-- A custom measure's beat chooser (js/groove_writer.js, beatLabelClick; Mike's design, option A): opened by a
 		     beat's label over the note grid. The choices in two rows of pills, the beat's own in blue; "Same in every
-		     measure" changes the beat in every measure (on unless turned off). -->
+		     measure" changes the beat in every measure (off unless ticked: each measure has its own pattern). -->
 		<div id="beatChooser" class="navMenu" role="dialog" aria-labelledby="beatChooserTitle">
 			<div id="beatChooserTitle" class="beatChooserTitle">Beat 1</div>
 			<div class="beatChooserRow">
@@ -304,7 +304,7 @@
 				<button type="button" class="beatChoice" data-notes="7" onclick="myGrooveWriter.customBeatChoose(7)">Septs</button>
 				<button type="button" class="beatChoice" data-notes="8" onclick="myGrooveWriter.customBeatChoose(8)">1/32</button>
 			</div>
-			<button type="button" id="beatChooserSame" class="beatChooserSame on" aria-pressed="true" onclick="myGrooveWriter.customSameToggle(event)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Same in every measure</button>
+			<button type="button" id="beatChooserSame" class="beatChooserSame" aria-pressed="false" onclick="myGrooveWriter.customSameToggle(event)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Same in every measure</button>
 		</div>
 		<div class="noteContextMenu">
 			<ul id="permutationContextMenu" class="list navMenu">

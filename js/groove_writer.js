@@ -153,9 +153,10 @@ function GrooveWriter() {
   var class_ride_step = 0;
   // The custom measure (customMeasure.js; Mike's design): every beat its own subdivision. While one is being
   // written, class_time_division is 32 (the grid it is stored on), class_custom_beats holds each measure's notes
-  // per beat, and class_custom_same is "Same in every measure" (a beat changed changes in every measure).
+  // per beat, and class_custom_same is "Same in every measure" (a beat changed changes in every measure). Each
+  // measure has its own pattern unless that is ticked (Mike: a second measure may want other subdivisions).
   var class_custom_beats = null;
-  var class_custom_same = true;
+  var class_custom_same = false;
   var class_custom_chooser = null; // the beat whose chooser is open: { measure, beat } (from 0)
   // Ctrl+C / Ctrl+V (Mike's shortcut): copy the beat being worked in (the one with the note last clicked), then
   // each paste puts it on the next beat, and the one after... (into the next measures; after the last beat, the first)
@@ -5056,7 +5057,7 @@ function GrooveWriter() {
           : customPatternForDivision(class_time_division, class_num_beats_per_measure)
       );
     }
-    if (!class_custom_beats) class_custom_same = true;
+    if (!class_custom_beats) class_custom_same = false; // each measure its own pattern (Mike)
     if (fullGridDivision() !== root.myGrooveUtils.fullGridDivision(CUSTOM_DIVISION))
       root.resetMetronomeOptionsMenuOffsetClick();
     applyCustomBeats(patterns);

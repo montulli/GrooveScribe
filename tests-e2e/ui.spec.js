@@ -1393,7 +1393,7 @@ test.describe('custom measure (each beat its own subdivision)', () => {
       .poll(() => q(page))
       .toMatchObject({
         Div: '32',
-        Beats: '4444',
+        Beats: '|4444|', // each measure its own pattern (Same in every measure off)
         H: '|x-x-----x-x-----x-x-----x-x-----|',
         S: '|--------O---------------O-------|',
       });
@@ -1405,7 +1405,7 @@ test.describe('custom measure (each beat its own subdivision)', () => {
     await expect(page.locator('#beatChooser')).toBeHidden();
     await expect
       .poll(() => q(page))
-      .toMatchObject({ Beats: '4544', S: '|--------O---------------O-------|' });
+      .toMatchObject({ Beats: '|4544|', S: '|--------O---------------O-------|' });
     expect(await shownSnares(page)).toBe(17);
     await expect(page.locator('#beatLabel0_1')).toHaveText('Quints');
     expect(await page.inputValue('#ABCsource')).toContain('V:Hands');
@@ -1413,14 +1413,36 @@ test.describe('custom measure (each beat its own subdivision)', () => {
     await choose(page, 0, 1, 4);
     await expect
       .poll(() => q(page))
-      .toMatchObject({ Beats: '4444', H: '|x-x-----x-x-----x-x-----x-x-----|' });
+      .toMatchObject({ Beats: '|4444|', H: '|x-x-----x-x-----x-x-----x-x-----|' });
     // undo goes back a beat change at a time
     await page.keyboard.press('Control+z');
-    await expect.poll(() => q(page)).toMatchObject({ Beats: '4544' });
+    await expect.poll(() => q(page)).toMatchObject({ Beats: '|4544|' });
     // a regular subdivision again
     await page.click('#sideDivision16');
     await expect.poll(() => q(page)).toMatchObject({ Div: '16', Beats: null });
     await expect(page.locator('.beatLabel')).toHaveCount(0);
+  });
+
+  test('a second measure starts as the first, and can have other subdivisions (Mike)', async ({
+    page,
+  }) => {
+    await page.goto(
+      '/index.html?TimeSig=4/4&Div=16&Tempo=80&Measures=1&H=|x-x-x-x-x-x-x-x-|&S=|----O-------O---|&K=|o-------o-------|'
+    );
+    await page.waitForSelector('#hi-hat0');
+    await page.click('#sideMore');
+    await page.click('#sideDivisionCustom');
+    await page.click('#addMeasureButton');
+    await expect.poll(async () => (await q(page)).Beats).toBe('|4444|4444|');
+    await choose(page, 1, 1, 5); // measure 2, beat 2: quintuplets, in measure 2 only
+    await expect.poll(async () => (await q(page)).Beats).toBe('|4444|4544|');
+    await expect(page.locator('#beatLabel0_1')).toHaveText('1/16');
+    await expect(page.locator('#beatLabel1_1')).toHaveText('Quints');
+    // ticking Same in every measure: every measure takes the pattern of the one it is ticked in
+    await page.click('#beatLabel0_0');
+    await expect(page.locator('#beatChooserTitle')).toHaveText('Measure 1 · Beat 1');
+    await page.click('#beatChooserSame');
+    await expect.poll(async () => (await q(page)).Beats).toBe('4444');
   });
 
   test('Same in every measure: on, a beat changes in every measure; off, in its own (Mike)', async ({
@@ -1481,7 +1503,7 @@ test.describe('custom measure on a phone held sideways', () => {
     await page.tap('#beatChooser .beatChoice[data-notes="3"]');
     await expect
       .poll(() => page.evaluate(() => new URLSearchParams(location.search).get('Beats')))
-      .toBe('4434');
+      .toBe('|4434|');
   });
 });
 
