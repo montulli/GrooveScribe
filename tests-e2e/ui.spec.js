@@ -1792,6 +1792,65 @@ test.describe('pre-release fixes (undo and links)', () => {
   });
 });
 
+test.describe('pre-release fixes (custom measure labels)', () => {
+  // how far each beat label's middle is from the middle of its beat's notes
+  const labelOffsets = (page) =>
+    page.evaluate(() => {
+      const per = 8; // places a beat on the custom grid (1/32)
+      const result = [];
+      document.querySelectorAll('.beatLabel').forEach((label) => {
+        const [, measure, beat] = /^beatLabel(\d+)_(\d+)$/.exec(label.id).map(Number);
+        const cells = [];
+        for (let k = 0; k < per; k++) {
+          const cell = document.getElementById('hi-hat' + (measure * 4 * per + beat * per + k));
+          if (cell && !cell.classList.contains('customUnused'))
+            cells.push(cell.getBoundingClientRect());
+        }
+        const left = Math.min(...cells.map((c) => c.left));
+        const right = Math.max(...cells.map((c) => c.right));
+        const l = label.getBoundingClientRect();
+        result.push(Math.round(Math.abs(l.left + l.width / 2 - (left + right) / 2)));
+      });
+      return result;
+    });
+
+  for (const [beats, width, height] of [
+    ['|4536|8812|', 1440, 900],
+    ['|3831|', 852, 393],
+    ['|8888|', 852, 393], // zoomed to fit
+    ['|4536|', 667, 375],
+  ]) {
+    test(`each beat label sits over its own notes (${beats} at ${width} x ${height})`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height });
+      await page.goto(
+        `/index.html?TimeSig=4/4&Div=32&Beats=${beats}&Tempo=80&Measures=${beats.split('|').length - 2}`
+      );
+      await page.waitForSelector('#hi-hat0');
+      for (const off of await labelOffsets(page)) expect(off).toBeLessThanOrEqual(1);
+    });
+  }
+
+  test('an iPad held sideways fits a custom measure with a 1/32 beat, add-measure button included', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1024, height: 768 });
+    await page.goto('/index.html?TimeSig=4/4&Div=32&Beats=4448&Tempo=80&Measures=1');
+    await page.waitForSelector('#hi-hat0');
+    const fit = await page.evaluate(() => {
+      const card = document.getElementById('musicalInput');
+      return {
+        scrolls: card.scrollWidth > card.clientWidth,
+        addInside:
+          document.getElementById('addMeasureButton').getBoundingClientRect().right <=
+          card.getBoundingClientRect().right,
+      };
+    });
+    expect(fit).toEqual({ scrolls: false, addInside: true });
+  });
+});
+
 test.describe('pre-release fixes on a touch phone', () => {
   test.use({ hasTouch: true, isMobile: true, viewport: { width: 852, height: 393 } });
 

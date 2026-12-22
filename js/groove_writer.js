@@ -4751,19 +4751,50 @@ function GrooveWriter() {
     fitCustomMeasureToScreen();
   }
 
-  // A custom measure can be wider than a 1/16 measure (a 1/32 beat has eight places): where the sidebar hides
-  // (phones, small windows) its grid shrinks to fit, as the smaller phones' grids do, down to 60%; past that it
-  // scrolls sideways, as 1/32 notes do. Any other grid keeps the stylesheet's size.
+  // A custom measure can be wider than a 1/16 measure (a 1/32 beat has eight places): on any screen its grid
+  // shrinks to fit the card, as the smaller phones' grids do, down to 60%; past that it scrolls sideways, as 1/32
+  // notes do. Any other grid keeps the stylesheet's size. Then each beat label is put over its notes.
   function fitCustomMeasureToScreen() {
+    fitCustomGrid();
+    placeBeatLabels();
+  }
+
+  // Each custom beat's label over the middle of its beat's notes. The spaces between the labels' spots are the
+  // notes' own (viewHtml.js), which lines them up at full size; a zoomed grid (smaller phones) rounds the two
+  // differently, so each label is measured against its notes and nudged into place.
+  function placeBeatLabels() {
+    if (!usingCustomMeasure()) return;
+    var container = document.getElementById('measureContainer');
+    var zoom = (container && parseFloat(getComputedStyle(container).zoom)) || 1;
+    var placesPerBeat = class_notes_per_measure / class_num_beats_per_measure;
+    document.querySelectorAll('.beatLabel').forEach(function (element) {
+      var label = /** @type {HTMLElement} */ (element);
+      var which = /^beatLabel(\d+)_(\d+)$/.exec(label.id);
+      if (!which) return;
+      var first = Number(which[1]) * class_notes_per_measure + Number(which[2]) * placesPerBeat;
+      var left = Infinity;
+      var right = -Infinity;
+      for (var k = 0; k < placesPerBeat; k++) {
+        var cell = document.getElementById('hi-hat' + (first + k));
+        if (!cell || cell.classList.contains('customUnused')) continue;
+        var box = cell.getBoundingClientRect();
+        left = Math.min(left, box.left);
+        right = Math.max(right, box.right);
+      }
+      if (left === Infinity) return;
+      label.style.marginLeft = '';
+      var at = label.getBoundingClientRect();
+      var off = (left + right) / 2 - (at.left + at.width / 2);
+      if (Math.abs(off) >= 0.5) label.style.marginLeft = off / zoom + 'px';
+    });
+  }
+
+  function fitCustomGrid() {
     var container = document.getElementById('measureContainer');
     var card = document.getElementById('musicalInput');
     if (!container || !card) return;
     container.style.zoom = '';
-    if (
-      !usingCustomMeasure() ||
-      !window.matchMedia('(max-width: 900px), (max-height: 500px)').matches
-    )
-      return;
+    if (!usingCustomMeasure()) return; // (any screen: an iPad held sideways scrolled a measure with a 1/32 beat)
     var cardStyle = getComputedStyle(card);
     var padding = parseFloat(cardStyle.paddingLeft) + parseFloat(cardStyle.paddingRight);
     var zoom = parseFloat(getComputedStyle(container).zoom) || 1;

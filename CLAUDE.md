@@ -34,7 +34,7 @@ build step). A groove is encoded in the URL, rendered to sheet music as SVG
 | Command                | Expectation                                                                                                                                                                                                                                                                                                                |
 | ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `npm test`             | Vitest unit suite — **930 pass**                                                                                                                                                                                                                                                                                           |
-| `npm run test:e2e`     | Playwright golden-master + UI flows — **312 pass**. Byte-identical SVG+MIDI snapshots; this is the real proof that a refactor changed nothing functional. Finishes in <5 min by design. The `playback.spec.js` timing tests can fail on a busy or audio-less machine (no notes heard); rerun them before blaming a change. |
+| `npm run test:e2e`     | Playwright golden-master + UI flows — **317 pass**. Byte-identical SVG+MIDI snapshots; this is the real proof that a refactor changed nothing functional. Finishes in <5 min by design. The `playback.spec.js` timing tests can fail on a busy or audio-less machine (no notes heard); rerun them before blaming a change. |
 | `npm run lint`         | ESLint — **0 errors** (~29 SonarJS _warnings_ are an accepted refactor backlog, not failures)                                                                                                                                                                                                                              |
 | `npm run typecheck`    | `tsc --noEmit` checkJs via JSDoc — ~220 known errors baseline; changes should be typecheck-**neutral**                                                                                                                                                                                                                     |
 | `npm run knip`         | no unused exports/files                                                                                                                                                                                                                                                                                                    |
@@ -235,14 +235,16 @@ Pure / low-coupling core (extracted from the two big files, imported back):
   `memoryPlaceOf` and `notesFromMemory(..., patterns)`) hides each beat's unused places (`.customUnused`,
   viewHtml.js `spotClass`), and puts a label over each beat (`beatLabelsRowHTML`; note-wide `.beatLabelSpot`s, so
   it lines up at every size) that opens `#beatChooser` (`beatLabelClick`, `customBeatChoose`,
-  `customSameToggle`; two pills like the click and kit pills; Esc closes). Each measure has its own pattern unless
+  `customSameToggle`; two pills like the click and kit pills; Esc closes). The label spots have the note rows'
+  spaces between them (a note's step is its width and a space), and `placeBeatLabels` then nudges each label over
+  the middle of its beat's notes (a zoomed grid rounds the spaces differently). Each measure has its own pattern unless
   "Same in every measure" is ticked (Mike's choice: off by default, as a second measure may want other subdivisions;
   a link records it by its form: `Beats=4536` ticked, `Beats=|4536|4448|` not). Switching to Custom starts from the
   subdivision's own count in every beat; a new measure copies the last; a time signature in x/4 keeps the
   patterns (a new beat copies the last one), elsewhere 1/16. Row menus, the R key and copy / paste skip unused
-  places and go by the beat (a pasted beat brings its subdivision). Where the sidebar hides, a custom grid wider
-  than the card shrinks to fit (`fitCustomMeasureToScreen`: an inline zoom on `#measureContainer` from the card's
-  real overflow, add-measure button included, down to 0.6; past that it scrolls, as 1/32 does). Mixed Division (Div=48) still opens from old
+  places and go by the beat (a pasted beat brings its subdivision). On any screen, a custom grid wider than the card
+  shrinks to fit (`fitCustomMeasureToScreen`: an inline zoom on `#measureContainer` from the card's real overflow,
+  add-measure button included, down to 0.6; past that it scrolls, as 1/32 does). Mixed Division (Div=48) still opens from old
   links: its tile (`#sideDivision48`) shows only while selected, and its Groove Info option waits in a hidden
   `#retiredSubdivisions` list until then (hamburgerMenu.js `placeMixedDivisionOption`).
   `tests/groove_utils/custom-measure.test.js`, `ui.spec.js` ("custom measure").

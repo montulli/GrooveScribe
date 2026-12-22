@@ -76,9 +76,12 @@ function beatLabelsRowHTML(baseindex, ctx) {
     '<div class="beat-labels-row-container"><div class="line-labels"></div>' +
     '<div class="music-line-container"><div class="notes-container"><div class="beat-labels-container">' +
     '<div class="opening_note_space"> </div>';
+  // (the spaces between the spots and around the slots are the ones between the note cells in the rows below:
+  // a note's step is its width and a space, so the labels line up with their notes)
   ctx.customBeats.forEach(function (notesPerBeat, beat) {
-    html += '<span class="beatLabelSlot">';
-    for (var k = 0; k < notesPerBeat; k++) html += '<span class="beatLabelSpot"></span>';
+    html += ' <span class="beatLabelSlot">';
+    for (var k = 0; k < notesPerBeat; k++)
+      html += (k ? ' ' : '') + '<span class="beatLabelSpot"></span>';
     html +=
       '<button type="button" class="beatLabel" id="beatLabel' +
       (baseindex - 1) +
@@ -96,9 +99,10 @@ function beatLabelsRowHTML(baseindex, ctx) {
       customBeatName(notesPerBeat) +
       CHEVRON +
       '</button></span>';
-    if (beat < ctx.customBeats.length - 1) html += '<div class="space_between_note_groups"> </div>';
+    if (beat < ctx.customBeats.length - 1)
+      html += ' <div class="space_between_note_groups"> </div>';
   });
-  return html + '<div class="end_note_space"></div></div></div></div></div>\n';
+  return html + ' <div class="end_note_space"></div></div></div></div></div>\n';
 }
 
 export function buildStaffContainerHTML(baseindex, indexStartForNotes, ctx) {
