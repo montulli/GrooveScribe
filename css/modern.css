@@ -1768,6 +1768,14 @@ div.navMenu li.grooveListHeaderLI {
     width: 40px;
     font-size: 14px;
   }
+  /* on a touch screen 16px: an iPhone zooms the page into a box with smaller text when it is tapped (and stays
+   * zoomed) */
+  @media (pointer: coarse) {
+    #midiPlayer .tempoTextField,
+    #midiPlayer .swingOutput {
+      font-size: 16px;
+    }
+  }
   #RightHandContent {
     padding: 12px 10px 24px;
   }
@@ -1958,48 +1966,57 @@ div.navMenu li.grooveListHeaderLI {
     padding-bottom: 7px;
   }
 }
-/* Smaller phones held sideways: the grid's side padding shrinks, then the measure (rows, labels and
+/* Smaller phones held sideways, and tablets held upright (600px wide and up, an iPad mini's 744px cut the
+ * add-measure button off): the grid's side padding shrinks, then the measure (rows, labels and
  * buttons) scales down a step at a time, so it still fits across, centred, with no sideways scrolling and
  * the add-measure button whole. A 1/16-note measure with its remove and add buttons is ~812px wide, and
  * relatively wider at the smaller steps (its thin lines don't shrink), so the steps were set by trying
  * every width from 560px up; ui.spec.js ("phones held sideways: the add-measure button") checks a few. */
-@media screen and (max-width: 854px) and (max-height: 500px) {
+@media screen and (max-width: 854px) and (max-height: 500px),
+  screen and (min-width: 600px) and (max-width: 854px) and (min-height: 501px) {
   #musicalInput {
     padding-right: 4px;
     padding-left: 4px;
   }
 }
-@media screen and (max-width: 850px) and (max-height: 500px) {
+@media screen and (max-width: 850px) and (max-height: 500px),
+  screen and (min-width: 600px) and (max-width: 850px) and (min-height: 501px) {
   #measureContainer {
     zoom: 0.95;
   }
 }
-@media screen and (max-width: 815px) and (max-height: 500px) {
+@media screen and (max-width: 815px) and (max-height: 500px),
+  screen and (min-width: 600px) and (max-width: 815px) and (min-height: 501px) {
   #measureContainer {
     zoom: 0.9;
   }
 }
-@media screen and (max-width: 760px) and (max-height: 500px) {
+@media screen and (max-width: 760px) and (max-height: 500px),
+  screen and (min-width: 600px) and (max-width: 760px) and (min-height: 501px) {
   #measureContainer {
     zoom: 0.85;
   }
 }
-@media screen and (max-width: 726px) and (max-height: 500px) {
+@media screen and (max-width: 726px) and (max-height: 500px),
+  screen and (min-width: 600px) and (max-width: 726px) and (min-height: 501px) {
   #measureContainer {
     zoom: 0.8;
   }
 }
-@media screen and (max-width: 691px) and (max-height: 500px) {
+@media screen and (max-width: 691px) and (max-height: 500px),
+  screen and (min-width: 600px) and (max-width: 691px) and (min-height: 501px) {
   #measureContainer {
     zoom: 0.75;
   }
 }
-@media screen and (max-width: 651px) and (max-height: 500px) {
+@media screen and (max-width: 651px) and (max-height: 500px),
+  screen and (min-width: 600px) and (max-width: 651px) and (min-height: 501px) {
   #measureContainer {
     zoom: 0.7;
   }
 }
-@media screen and (max-width: 616px) and (max-height: 500px) {
+@media screen and (max-width: 616px) and (max-height: 500px),
+  screen and (min-width: 600px) and (max-width: 616px) and (min-height: 501px) {
   #measureContainer {
     zoom: 0.65;
   }
@@ -2302,8 +2319,9 @@ html.countScreenOpen body {
   justify-self: end;
 }
 /* In full screen, Chrome and Edge show their own round "exit full screen" X at the top centre
- * when the pointer goes near the top, over the click switch: so there the whole top row sits lower. */
-@media screen and (min-height: 501px) {
+ * when the pointer goes near the top, over the click switch: so there the whole top row sits lower (computers
+ * and tablets: phones show no such X, and their narrow row has no room to spare). */
+@media screen and (min-height: 501px) and (min-width: 601px) {
   .countScreen:fullscreen .countTop {
     padding-top: 92px; /* the time signature, switch and close button all sit lower, in one row */
     padding-left: 82px; /* and the time signature and X 50px further in */
@@ -2412,6 +2430,9 @@ html.countScreenOpen body {
   gap: 24px;
   padding: 0 24px 36px;
 }
+.countControls > * {
+  flex: none; /* each keeps its size: none squashes (the - and + went oval, the BPM box two digits wide) */
+}
 .countRound {
   width: 76px;
   height: 76px;
@@ -2508,6 +2529,64 @@ html.countScreenOpen body {
   border: none;
   border-radius: 5px;
   background: var(--ml-paper);
+}
+/* phones held upright: the row (about 590px wide at full size) shrinks to fit, its gaps and buttons smaller */
+@media screen and (max-width: 600px) {
+  .countControls {
+    gap: 10px;
+    padding: 0 12px 28px;
+  }
+  .countRound,
+  .countPlay {
+    width: 52px;
+    height: 52px;
+    font-size: 30px;
+  }
+  .countPlay i {
+    margin-left: 4px;
+    border-left-width: 17px;
+    border-top-width: 11px;
+    border-bottom-width: 11px;
+  }
+  .countPill {
+    padding: 13px 15px;
+    font-size: 16px;
+  }
+  .countBpm {
+    font-size: 46px;
+  }
+  .countBpm span {
+    font-size: 12px;
+    letter-spacing: 2px;
+  }
+}
+@media screen and (max-width: 380px) {
+  .countTop {
+    padding: 16px 10px 0;
+    column-gap: 6px;
+  }
+  .countTop .countClose {
+    width: 44px;
+    height: 44px;
+  }
+  .countControls {
+    gap: 7px;
+    padding: 0 8px 24px;
+  }
+  .countRound,
+  .countPlay {
+    width: 46px;
+    height: 46px;
+    font-size: 26px;
+  }
+  .countPill {
+    padding: 11px 11px;
+    font-size: 14px;
+    letter-spacing: 0;
+  }
+  .countBpm {
+    font-size: 38px;
+  }
 }
 /* the click's volume: a slim slider above the controls (on short screens, upright at the right edge) */
 .countVolume {
@@ -2769,8 +2848,16 @@ html.countScreenOpen body {
 .gridHelp.open {
   display: block;
 }
-/* phones held sideways: no "?" (Mike's choice: the grid gets the room; Help in the menu explains it), and
- * the legend, should it open, in the middle of the screen, so it all shows */
+/* no "?" where the sidebar hides (phones either way, tablets held upright): Mike's choice for phones held
+ * sideways (the grid gets the room; Help in the menu explains it); held upright the rows ran under it, so a tap on
+ * it changed a note */
+@media screen and (max-width: 900px) {
+  .gridHelpButton {
+    display: none;
+  }
+}
+/* phones held sideways: no "?" (as above), and the legend, should it open, in the middle of the screen, so it
+ * all shows */
 @media screen and (max-height: 500px) {
   .gridHelpButton {
     display: none;
@@ -3019,6 +3106,14 @@ html.countScreenOpen body {
 .bookPreviewTools {
   display: flex;
   gap: 10px;
+}
+/* narrower screens (an iPad held upright): the page sits right of the page list instead of over it */
+@media screen and (max-width: 1000px) {
+  .bookPreview .bookSheet {
+    align-self: flex-end;
+    margin-right: 16px;
+    width: min(760px, calc((100vh - 100px) * 8.5 / 11), calc(100vw - 226px));
+  }
 }
 .bookSheet {
   position: relative;

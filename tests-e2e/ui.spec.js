@@ -1946,6 +1946,99 @@ test.describe('pre-release fixes (keyboard)', () => {
   });
 });
 
+test.describe('pre-release fixes (phones and tablets)', () => {
+  test('a tablet held upright fits a 1/16 measure and its add-measure button, with no "?" over the notes', async ({
+    page,
+  }) => {
+    for (const [width, height] of [
+      [744, 1133],
+      [600, 960],
+    ]) {
+      await page.setViewportSize({ width, height });
+      await page.goto('/index.html');
+      await page.waitForSelector('#hi-hat0');
+      const fit = await page.evaluate(() => {
+        const card = document.getElementById('musicalInput');
+        return {
+          scrolls: card.scrollWidth > card.clientWidth + 1,
+          addInside:
+            document.getElementById('addMeasureButton').getBoundingClientRect().right <=
+            card.getBoundingClientRect().right + 0.5,
+        };
+      });
+      expect(fit).toEqual({ scrolls: false, addInside: true });
+      await expect(page.locator('#gridHelpButton')).toBeHidden();
+    }
+  });
+
+  test('the full-screen count keeps every control on an upright phone', async ({ page }) => {
+    for (const [width, height] of [
+      [393, 852],
+      [320, 568],
+    ]) {
+      await page.setViewportSize({ width, height });
+      await page.goto('/index.html?TimeSig=4/4&Div=16&Tempo=120&Measures=1');
+      await page.waitForSelector('#hi-hat0');
+      await page.evaluate(() => document.getElementById('countScreenButton').click());
+      await expect(page.locator('#countScreen')).toHaveClass(/open/);
+      const inside = await page.evaluate(() =>
+        [...document.querySelectorAll('.countControls > *, .countClose')].every((el) => {
+          const box = el.getBoundingClientRect();
+          return box.left >= 0 && box.right <= window.innerWidth && box.width >= 40;
+        })
+      );
+      expect(inside).toBe(true);
+    }
+  });
+
+  test('the gear menu stays on a short screen, and menus close when the phone turns', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 734, height: 343 }); // an iPhone in Safari, held sideways
+    await page.goto('/index.html');
+    await page.waitForSelector('#hi-hat0');
+    await page.click('#metronomeOptionsAnchor');
+    const menu = page.locator('#metronomeOptionsContextMenu');
+    await expect(menu).toBeVisible();
+    const box = await menu.boundingBox();
+    expect(box.y).toBeGreaterThanOrEqual(0);
+    expect(box.y + box.height).toBeLessThanOrEqual(343);
+    await page.setViewportSize({ width: 343, height: 734 }); // turned upright
+    await expect(menu).toBeHidden();
+  });
+
+  test("the book preview's page list stays clear of the page on an iPad held upright", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 768, height: 1024 });
+    await page.goto('/index.html');
+    await page.waitForSelector('#hi-hat0');
+    await page.keyboard.press('Control+Alt+KeyB');
+    await page.click('#bookPageStart');
+    await page.click('#bookBarPreview');
+    const pages = await page.locator('#bookPages').boundingBox();
+    const sheet = await page.locator('#bookSheet').boundingBox();
+    expect(sheet.x).toBeGreaterThanOrEqual(pages.x + pages.width);
+  });
+});
+
+test.describe('pre-release fixes (touch screens)', () => {
+  test.use({ hasTouch: true, isMobile: true, viewport: { width: 852, height: 393 } });
+
+  test('the BPM and Swing boxes are 16px, so an iPhone does not zoom into them', async ({
+    page,
+  }) => {
+    await page.goto('/index.html');
+    await page.waitForSelector('#hi-hat0');
+    const sizes = await page.evaluate(() =>
+      ['[id^="tempoTextField"]', '[id^="swingOutput"]'].map(
+        (selector) => getComputedStyle(document.querySelector(selector)).fontSize
+      )
+    );
+    expect(sizes).toEqual(['16px', '16px']);
+  });
+});
+
 test.describe('pre-release fixes on a touch phone', () => {
   test.use({ hasTouch: true, isMobile: true, viewport: { width: 852, height: 393 } });
 
@@ -3381,6 +3474,31 @@ test.describe("inside another site's frame", () => {
     await expect.poll(() => frameHeight(page)).toBeGreaterThan(1200);
     await editor.evaluate(() => window.myGrooveWriter.permutationPopupClick('none'));
     await expect.poll(() => frameHeight(page)).toBe(800);
+  });
+
+  test("on a phone held sideways, Groove Info's Done can be reached inside the frame", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 852, height: 393 });
+    await page.goto('http://127.0.0.1:8000/tests-e2e/embed-host.html' + GROOVE);
+    const editor = await (await page.$('#groovescribe')).contentFrame();
+    await editor.waitForSelector('#svgTarget svg', { timeout: 15000 });
+    await page.waitForTimeout(300);
+    await editor.evaluate(() => document.getElementById('grooveSetupItem').click());
+    await expect(editor.locator('#grooveSetupModal')).toHaveClass(/open/);
+    // the card fits the part of the frame on screen, and scrolls to its Done button
+    const frameTop = await page.evaluate(
+      () => document.getElementById('groovescribe').getBoundingClientRect().top
+    );
+    const card = await editor.evaluate(() =>
+      document.querySelector('#grooveSetupModal .navModalCard').getBoundingClientRect().toJSON()
+    );
+    expect(frameTop + card.bottom).toBeLessThanOrEqual(393);
+    await editor.locator('#grooveSetupModalDone').scrollIntoViewIfNeeded();
+    const done = await editor.evaluate(() =>
+      document.getElementById('grooveSetupModalDone').getBoundingClientRect().toJSON()
+    );
+    expect(frameTop + done.bottom).toBeLessThanOrEqual(393);
   });
 
   test('a dialog opens in the part of the frame that is on screen', async ({ page }) => {

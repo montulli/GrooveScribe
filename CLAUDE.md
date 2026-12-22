@@ -34,7 +34,7 @@ build step). A groove is encoded in the URL, rendered to sheet music as SVG
 | Command                | Expectation                                                                                                                                                                                                                                                                                                                |
 | ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `npm test`             | Vitest unit suite — **931 pass**                                                                                                                                                                                                                                                                                           |
-| `npm run test:e2e`     | Playwright golden-master + UI flows — **322 pass**. Byte-identical SVG+MIDI snapshots; this is the real proof that a refactor changed nothing functional. Finishes in <5 min by design. The `playback.spec.js` timing tests can fail on a busy or audio-less machine (no notes heard); rerun them before blaming a change. |
+| `npm run test:e2e`     | Playwright golden-master + UI flows — **328 pass**. Byte-identical SVG+MIDI snapshots; this is the real proof that a refactor changed nothing functional. Finishes in <5 min by design. The `playback.spec.js` timing tests can fail on a busy or audio-less machine (no notes heard); rerun them before blaming a change. |
 | `npm run lint`         | ESLint — **0 errors** (~29 SonarJS _warnings_ are an accepted refactor backlog, not failures)                                                                                                                                                                                                                              |
 | `npm run typecheck`    | `tsc --noEmit` checkJs via JSDoc — ~220 known errors baseline; changes should be typecheck-**neutral**                                                                                                                                                                                                                     |
 | `npm run knip`         | no unused exports/files                                                                                                                                                                                                                                                                                                    |
@@ -547,6 +547,15 @@ Entry/support: `main.js` (index.html bootstrap, wires `window.myGrooveWriter` et
   the measure and the whole add-measure button still fit, centred. Tablets and small windows with the sidebar
   showing (901px to 1095px wide) scale it the same way (0.9, 0.8, 0.75), so the add-measure button and the "?" stay
   on screen.
+  Tablets held upright (600px to 900px wide, taller than 500px) get the same zoom steps as phones held sideways
+  (the same media queries, each with an upright clause), so a 1/16 measure and its add-measure button fit; upright
+  phones still scroll sideways. No "?" anywhere the sidebar hides. Popup menus taller than the screen sit at its top
+  and scroll (`showContextMenu`), and a change of width (a phone turned) closes open menus and the beat chooser.
+  The full-screen count's controls never squash (`flex: none`) and shrink in steps under 600px and 380px wide; the
+  full-screen top padding (for desktop Chrome's exit button) is only from 601px wide. On touch screens the player's
+  BPM and Swing boxes are 16px (an iPhone zooms into smaller text boxes). In an embedded editor a dialog fits the
+  part of the frame on screen and scrolls inside it (`embedFrame.js`). The book preview's page sits right of its
+  page list under 1000px wide.
   The practice counter (`#totalPlayTime`) is hidden. Phones held sideways (500px tall or less) also get tighter gaps
   between the player bar, the sheet music card and the grid (so one measure's notation and whole grid fit one
   screen, iPhone SE included), and slimmer

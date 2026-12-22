@@ -3768,6 +3768,12 @@ function GrooveWriter() {
     var resizeTimer = null;
     window.onresize = function () {
       if (window.innerWidth === lastRenderedWidth) return;
+      // a new width (a phone turned): open menus were placed for the old one, so they close
+      var utils = root.myGrooveUtils;
+      if (utils.visible_context_menu) utils.hideContextMenu(utils.visible_context_menu);
+      closeBeatChooser();
+      var hamburger = document.getElementById('hamburgerMenu');
+      if (hamburger) hamburger.classList.remove('open');
       window.clearTimeout(resizeTimer);
       resizeTimer = window.setTimeout(function () {
         lastRenderedWidth = window.innerWidth;

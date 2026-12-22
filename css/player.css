@@ -742,6 +742,14 @@ input[type='range']:active::-webkit-slider-thumb {
     font-size: 14px;
   }
 }
+/* on a touch screen 16px: an iPhone zooms the page into a box with smaller text when it is tapped (and stays
+   zoomed) */
+@media (pointer: coarse) {
+  .GrooveDisplay .tempoTextField,
+  .GrooveDisplay .swingOutput {
+    font-size: 16px;
+  }
+}
 /* in a frame (the Share box's embed code is 240px tall) the music never grows so tall that it pushes
    the player out of view: a line of music is capped to what the frame leaves after the player, and a groove
    of more lines scrolls in that space (the line being played is scrolled into it: keepPlayingLineInView) */

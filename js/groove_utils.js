@@ -323,10 +323,17 @@ function GrooveUtils() {
     root.visible_context_menu = contextMenu;
 
     // Check for screen visibility of the bottom of the menu
-    if (contextMenu.offsetTop + contextMenu.offsetHeight > document.documentElement.clientHeight) {
+    var screenHeight = document.documentElement.clientHeight;
+    contextMenu.style.maxHeight = '';
+    contextMenu.style.overflowY = '';
+    if (screenHeight > 0 && contextMenu.offsetHeight > screenHeight - 16) {
+      // taller than the screen (the gear menu on a phone held sideways): from the top, scrolling
+      contextMenu.style.top = '8px';
+      contextMenu.style.maxHeight = screenHeight - 16 + 'px';
+      contextMenu.style.overflowY = 'auto';
+    } else if (contextMenu.offsetTop + contextMenu.offsetHeight > screenHeight) {
       // the menu has gone off the bottom of the screen
-      contextMenu.style.top =
-        document.documentElement.clientHeight - contextMenu.offsetHeight + 'px';
+      contextMenu.style.top = screenHeight - contextMenu.offsetHeight + 'px';
     }
     // ... or off its right edge (a menu sized to its longest item can be wider than its caller allowed for)
     var menuRect = contextMenu.getBoundingClientRect();
