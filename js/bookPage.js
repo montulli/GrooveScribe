@@ -410,7 +410,7 @@ export function initBookPage(writer) {
     if (!page) return;
     var query = page.exercises[n];
     if (query) {
-      writer.loadNewGroove(query);
+      writer.loadNewGroove(query, true); // with its permutation, if it was written in one
     } else {
       writer.startBlankGroove(page.bars); // keeps the time signature and subdivision: the page shares them
     }

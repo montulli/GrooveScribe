@@ -1657,6 +1657,8 @@ function GrooveWriter() {
   function applySteppedHatsGridLook() {
     var grid = document.getElementById('musicalInput');
     if (grid) grid.classList.toggle('steppedHatsMode', hidesHiHatFoot());
+    // a permutation works on one measure: no add-measure button while one is on (modern.css)
+    if (grid) grid.classList.toggle('permutationOn', class_permutation_type != 'none');
   }
 
   // the Stickings row menu's rudiments (Mike's request), repeating from the start of each measure
@@ -2759,7 +2761,9 @@ function GrooveWriter() {
 
     var searchData = fullURL.indexOf('?');
 
-    urlFragment = fullURL.slice(searchData);
+    // (view or edit mode is how the groove is shown, not an edit: it is left out of the undo history, which
+    // got stuck when Undo brought back a step without it)
+    urlFragment = fullURL.slice(searchData).replace('Mode=view&', '');
     rememberNoteMemoryForUrl(urlFragment);
 
     // clear redo array whenever we add a new valid element to the stack
@@ -2770,7 +2774,10 @@ function GrooveWriter() {
   };
 
   // update the current URL so that reloads and history traversal and link shares and bookmarks work correctly
+  var class_loading_groove = false; // set_Default_notes is putting a groove in: the link is written once, at its end
+
   root.updateCurrentURL = function () {
+    if (class_loading_groove) return;
     var newURL = get_FullURLForPage();
     var newTitle = false;
 
@@ -3249,6 +3256,7 @@ function GrooveWriter() {
   // copy the notes from the last measure to the new measure
   root.addMeasureButtonClick = function (event) {
     if (class_number_of_measures >= constant_MAX_MEASURES) return; // (a link keeps no more)
+    if (class_permutation_type != 'none') return; // (a permutation works on one measure)
     var uiStickings = '';
     var uiHH = '';
     var uiTom1 = '';
@@ -3759,7 +3767,7 @@ function GrooveWriter() {
 
     // enable or disable swing
     root.myGrooveUtils.swingEnabled(
-      root.myGrooveUtils.doesDivisionSupportSwing(class_notes_per_measure) && !usingCustomMeasure()
+      root.myGrooveUtils.doesDivisionSupportSwing(class_time_division) && !usingCustomMeasure()
     );
 
     // The sheet music is drawn to fit the page WIDTH, so only a width change needs a redraw. Phones
@@ -3824,8 +3832,9 @@ function GrooveWriter() {
       }, 1000);
     }
 
-    // get updates when the tempo changes
+    // get updates when the tempo or the swing changes (the link keeps both)
     root.myGrooveUtils.tempoChangeCallback = root.tempoChangeCallback;
+    root.myGrooveUtils.swingChangeCallback = root.tempoChangeCallback;
   };
 
   // called right before the midi reloads for the next replay
@@ -4540,6 +4549,16 @@ function GrooveWriter() {
   // picked from the library leave the current permutation mode as it is
   // noteMemory: the note memory to go with the groove (undo / redo); a new groove starts with none
   function set_Default_notes(encodedURLData, applyPermutation, noteMemory) {
+    class_loading_groove = true;
+    try {
+      putGrooveIn(encodedURLData, applyPermutation, noteMemory);
+    } finally {
+      class_loading_groove = false;
+    }
+    updateSheetMusic(); // the sheet music and the link (one undo step), with all of the groove in it
+  }
+
+  function putGrooveIn(encodedURLData, applyPermutation, noteMemory) {
     closeBeatChooser(); // (open over the groove being replaced: undo / redo by keyboard, a book exercise)
     class_note_memory = noteMemory || null;
     var myGrooveData = root.myGrooveUtils.getGrooveDataFromUrlString(encodedURLData);
@@ -4580,16 +4599,28 @@ function GrooveWriter() {
     if (applyPermutation)
       setPermutationFromGrooveData(myGrooveData.permutation, myGrooveData.permutationOptions);
 
-    setNotesFromABCArray('Stickings', myGrooveData.sticking_array, class_number_of_measures);
-    setNotesFromABCArray('H', myGrooveData.hh_array, class_number_of_measures);
-    setNotesFromABCArray('T1', myGrooveData.toms_array[0], class_number_of_measures);
-    setNotesFromABCArray('T4', myGrooveData.toms_array[3], class_number_of_measures);
-    setNotesFromABCArray('S', myGrooveData.snare_array, class_number_of_measures);
-    setNotesFromABCArray('K', myGrooveData.kick_array, class_number_of_measures);
+    // a permutation works on one measure: a groove of more put in during one (a link or Undo with one, a groove
+    // picked from the library while one is on) keeps its first measure, as choosing a permutation does (the other
+    // measures' notes used to be squeezed into it)
+    if (class_permutation_type != 'none')
+      while (class_number_of_measures > 1) root.closeMeasureButtonClick(2);
+    var kept = function (notes) {
+      return class_number_of_measures < myGrooveData.numberOfMeasures
+        ? notes.slice(0, class_notes_per_measure * class_number_of_measures)
+        : notes;
+    };
 
-    if (myGrooveData.showToms) root.showHideToms(true, true, true);
+    setNotesFromABCArray('Stickings', kept(myGrooveData.sticking_array), class_number_of_measures);
+    setNotesFromABCArray('H', kept(myGrooveData.hh_array), class_number_of_measures);
+    setNotesFromABCArray('T1', kept(myGrooveData.toms_array[0]), class_number_of_measures);
+    setNotesFromABCArray('T4', kept(myGrooveData.toms_array[3]), class_number_of_measures);
+    setNotesFromABCArray('S', kept(myGrooveData.snare_array), class_number_of_measures);
+    setNotesFromABCArray('K', kept(myGrooveData.kick_array), class_number_of_measures);
 
-    if (myGrooveData.showStickings) root.stickingsShowHide(true, true, true);
+    // shown or hidden as the groove has them (Undo after Toms or Stickings on hides them again)
+    root.showHideToms(true, Boolean(myGrooveData.showToms), true);
+
+    root.stickingsShowHide(true, Boolean(myGrooveData.showStickings), true);
 
     document.getElementById('tuneTitle').value = myGrooveData.title;
 
@@ -4607,14 +4638,14 @@ function GrooveWriter() {
     root.setMetronomeFrequency(myGrooveData.metronomeFrequency);
 
     root.setDrumKit(myGrooveData.drumKit, true);
-
-    updateSheetMusic();
   }
 
-  root.loadNewGroove = function (encodedURLData) {
+  // withPermutation: the groove's own permutation mode (or none) is put in too (a book exercise); a groove from
+  // the library keeps the mode on screen
+  root.loadNewGroove = function (encodedURLData, withPermutation) {
     class_ride_step = 0; // the R key starts on 1 again
     class_permutation_options_by_type = {}; // a different groove starts with the default options
-    set_Default_notes(encodedURLData);
+    set_Default_notes(encodedURLData, Boolean(withPermutation));
   };
 
   function getABCDataWithLineEndings() {

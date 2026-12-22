@@ -33,8 +33,8 @@ build step). A groove is encoded in the URL, rendered to sheet music as SVG
 
 | Command                | Expectation                                                                                                                                                                                                                                                                                                                |
 | ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `npm test`             | Vitest unit suite — **928 pass**                                                                                                                                                                                                                                                                                           |
-| `npm run test:e2e`     | Playwright golden-master + UI flows — **300 pass**. Byte-identical SVG+MIDI snapshots; this is the real proof that a refactor changed nothing functional. Finishes in <5 min by design. The `playback.spec.js` timing tests can fail on a busy or audio-less machine (no notes heard); rerun them before blaming a change. |
+| `npm test`             | Vitest unit suite — **929 pass**                                                                                                                                                                                                                                                                                           |
+| `npm run test:e2e`     | Playwright golden-master + UI flows — **305 pass**. Byte-identical SVG+MIDI snapshots; this is the real proof that a refactor changed nothing functional. Finishes in <5 min by design. The `playback.spec.js` timing tests can fail on a busy or audio-less machine (no notes heard); rerun them before blaming a change. |
 | `npm run lint`         | ESLint — **0 errors** (~29 SonarJS _warnings_ are an accepted refactor backlog, not failures)                                                                                                                                                                                                                              |
 | `npm run typecheck`    | `tsc --noEmit` checkJs via JSDoc — ~220 known errors baseline; changes should be typecheck-**neutral**                                                                                                                                                                                                                     |
 | `npm run knip`         | no unused exports/files                                                                                                                                                                                                                                                                                                    |
@@ -452,8 +452,16 @@ Entry/support: `main.js` (index.html bootstrap, wires `window.myGrooveWriter` et
   lack (1/4, 16/4 and up, x/2: links only) to them, so Done keeps it. The book page only keeps its strip when the
   page reloads on its current exercise: opened any other way (the bare editor, a lesson link, a page or book link)
   the page waits, so nothing is saved over an exercise, and going to another exercise starts Undo there
-  (`startUndoHistoryHere`), so Undo can't bring one exercise's groove into another. `ui.spec.js` ("pre-release
-  fixes"), `url-serialization-extended.test.js`.
+  (`startUndoHistoryHere`), so Undo can't bring one exercise's groove into another; an exercise loads with its own
+  permutation (`loadNewGroove(query, true)`). Putting a groove in (`set_Default_notes`: undo, redo, links, the
+  library) writes the link once, at its end (`class_loading_groove` holds back `updateCurrentURL` meanwhile), with
+  the toms and stickings rows shown or hidden as the groove has them; a half-written step (new notes, old kit)
+  left Undo stuck. View / edit mode is left out of the undo history (`Mode=view&` stripped). Swing is saved in the
+  link like the tempo (`swingChangeCallback`, debounced), typed swing goes in 5s as the slider does, and the tempo
+  is kept to the slider's 30-300 (`playableTempo`; no number keeps the tempo). Swing is on or off by the
+  subdivision (`doesDivisionSupportSwing(timeDivision)`), not the notes a measure. A permutation works on one
+  measure: no add-measure button while one is on (`#musicalInput.permutationOn`), and a groove of more put in during
+  one keeps its first measure. `ui.spec.js` ("pre-release fixes"), `url-serialization-extended.test.js`.
 - **The space bar** plays / stops (a keyboard's play and stop keys too), except while typing in a box
   (`isTypingIn`). On a page with several players (Mike's lesson pages) it works the one last played or clicked on
   (`activeHotKeyPlayer`, module level in groove_utils.js: set by Play and by a click in a player's area,

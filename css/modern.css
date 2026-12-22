@@ -1209,6 +1209,11 @@ html {
   cursor: pointer;
   transition: color 0.15s ease;
 }
+/* a permutation works on one measure: no add-measure button while one is on (groove_writer.js applySteppedHatsGridLook) */
+#musicalInput.permutationOn #addMeasureButton {
+  visibility: hidden;
+}
+
 /* an edit-only button (Toms, Clear all) stays hidden until edit mode shows it: a link opened in view mode never
  * sets the inline display:block that edit mode does */
 .bottomAction.edit-block {

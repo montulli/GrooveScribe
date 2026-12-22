@@ -249,7 +249,7 @@ if (typeof GrooveDisplay === 'undefined') {
 
       myGrooveUtils.setGrooveData(myGrooveData);
 
-      myGrooveUtils.AddMidiPlayerToPage(midiPlayerTargetId, myGrooveData.notesPerMeasure, true);
+      myGrooveUtils.AddMidiPlayerToPage(midiPlayerTargetId, myGrooveData.timeDivision, true); // (swing by subdivision)
       myGrooveUtils.setHotKeyArea(document.getElementById(HtmlTagId)); // a click on it: the space bar plays it
       myGrooveUtils.expandOrRetractMIDI_playback(true, false); // make it small
       myGrooveUtils.setTempo(myGrooveData.tempo);
@@ -340,7 +340,7 @@ if (typeof GrooveDisplay === 'undefined') {
         myGrooveUtils.setGrooveData(GrooveData);
         //console.log(GrooveData);
 
-        myGrooveUtils.AddMidiPlayerToPage(midiPlayerTargetId, GrooveData.notesPerMeasure, true);
+        myGrooveUtils.AddMidiPlayerToPage(midiPlayerTargetId, GrooveData.timeDivision, true); // (swing by subdivision)
         myGrooveUtils.setHotKeyArea(document.getElementById(HtmlTagId)); // a click on it: the space bar plays it
         // always the full player: it has no expand / collapse button (expandPlayer is ignored)
         myGrooveUtils.expandOrRetractMIDI_playback(true, true);

@@ -239,6 +239,7 @@ function GrooveUtils() {
   root.noteCallback = null; //function triggered when a note is played
   root.playEventCallback = null; //triggered when the play button is pressed
   root.repeatCallback = null; //triggered when a groove is going to be repeated
+  root.swingChangeCallback = null; // triggered when the swing changes (the editor saves it in the link)
   root.tempoChangeCallback = null; //triggered when the tempo changes.  ARG1 is the new Tempo integer (needs to be very fast, it can get called a lot of times from the slider)
 
   root.visible_context_menu = false; // a single context menu can be visible at a time...
@@ -1727,11 +1728,20 @@ function GrooveUtils() {
 
     if (tempoInput) {
       tempo = parseInt(tempoInput.value, 10);
-      if (tempo < 19 && tempo > 281) tempo = constant_DEFAULT_TEMPO;
+      if (isNaN(tempo)) tempo = constant_DEFAULT_TEMPO;
     }
 
     return tempo;
   };
+
+  // a tempo the player can play: a whole number from 30 to 300 (the slider's range); NaN for no number
+  var TEMPO_MIN = 30;
+  var TEMPO_MAX = 300;
+  function playableTempo(value) {
+    var tempo = parseInt(String(value).trim(), 10);
+    if (isNaN(tempo)) return NaN;
+    return Math.max(TEMPO_MIN, Math.min(TEMPO_MAX, tempo));
+  }
 
   // we need code to make the range slider colors update properly
   function updateRangeSlider(sliderID) {
@@ -1795,8 +1805,10 @@ function GrooveUtils() {
     if (root.tempoChangeCallback) root.tempoChangeCallback(tempo);
   };
 
+  // a tempo typed in the box: kept to 30-300 and shown as it will play; no number puts the tempo back
   root.tempoUpdateFromTextField = function (event) {
-    var newTempo = event.target.value;
+    var newTempo = playableTempo(event.target.value);
+    if (isNaN(newTempo)) newTempo = root.getTempo();
 
     document.getElementById('tempoInput' + root.grooveUtilsUniqueIndex).value = newTempo;
     root.tempoUpdate(newTempo);
@@ -1827,7 +1839,8 @@ function GrooveUtils() {
   };
 
   root.setTempo = function (newTempo) {
-    if (newTempo < 19 && newTempo > 281) return;
+    newTempo = playableTempo(newTempo);
+    if (isNaN(newTempo)) return;
 
     document.getElementById('tempoInput' + root.grooveUtilsUniqueIndex).value = newTempo;
     root.tempoUpdate(newTempo);
@@ -1880,6 +1893,7 @@ function GrooveUtils() {
         '' + swingAmount + '%';
       root.swingPercent = swingAmount;
       root.midiNoteHasChanged();
+      if (root.swingChangeCallback) root.swingChangeCallback(swingAmount);
     }
   };
 
@@ -1926,7 +1940,7 @@ function GrooveUtils() {
     swingOutput.addEventListener('blur', function () {
       var typed = parseInt((swingOutput.textContent || '').replace(/\D/g, ''), 10);
       if (isNaN(typed)) typed = root.getSwing();
-      root.setSwing(Math.max(0, Math.min(50, typed)));
+      root.setSwing(Math.round(Math.max(0, Math.min(50, typed)) / 5) * 5); // in 5s, as the slider goes
     });
   }
 

@@ -1672,6 +1672,126 @@ test.describe('pre-release fixes (code review)', () => {
   });
 });
 
+test.describe('pre-release fixes (undo and links)', () => {
+  const BLANK =
+    '/index.html?TimeSig=4/4&Div=16&Tempo=80&Measures=1&H=|----------------|&S=|----------------|&K=|----------------|';
+  const kicks = (page) =>
+    page.evaluate(
+      () => window.myGrooveWriter.grooveDataFromClickableUI().kick_array.filter(Boolean).length
+    );
+  const undo = (page) => page.evaluate(() => window.myGrooveWriter.undoCommand());
+
+  test('Undo goes back through a drum kit change, Toms and View mode to the notes', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1600, height: 900 });
+    await page.goto(BLANK);
+    await page.waitForSelector('#hi-hat0');
+    await page.click('#kick0');
+    await page.click('#kick8');
+    await page.click('#drumKit_jazz');
+    await page.click('#bottomToms');
+    await expect(page.locator('.toms-container').first()).toBeVisible();
+    await page.evaluate(() => {
+      window.myGrooveWriter.swapViewEditMode();
+      window.myGrooveWriter.swapViewEditMode();
+    });
+    await undo(page); // Toms off again
+    await expect(page.locator('.toms-container').first()).toBeHidden();
+    await undo(page); // back to Pop
+    await expect(page.locator('#drumKit_standard')).toHaveClass(/buttonSelected/);
+    expect(await kicks(page)).toBe(2);
+    await undo(page);
+    expect(await kicks(page)).toBe(1);
+    await undo(page);
+    expect(await kicks(page)).toBe(0);
+    // and Redo goes forward again
+    await page.evaluate(() => window.myGrooveWriter.redoCommand());
+    expect(await kicks(page)).toBe(1);
+  });
+
+  test('swing is saved in the link, and typed swing goes in 5s like the slider', async ({
+    page,
+  }) => {
+    await page.goto(
+      '/index.html?TimeSig=4/4&Div=8&Tempo=90&Measures=1&H=|xxxxxxxx|&S=|--O---O-|&K=|o---o---|'
+    );
+    await page.waitForSelector('#hi-hat0');
+    await page.evaluate(() => {
+      const slider = document.querySelector('[id^="swingInput"]');
+      slider.value = '30';
+      slider.dispatchEvent(new Event('input'));
+    });
+    await expect.poll(() => new URL(page.url()).searchParams.get('Swing')).toBe('30');
+    await page.reload();
+    await page.waitForSelector('#hi-hat0');
+    await expect(page.locator('[id^="swingOutput"]')).toHaveText('30%');
+    await page.click('[id^="swingOutput"]');
+    await page.keyboard.type('7');
+    await page.keyboard.press('Enter');
+    await expect(page.locator('[id^="swingOutput"]')).toHaveText('5%');
+  });
+
+  test('the tempo box keeps to 30-300 and ignores a box left empty', async ({ page }) => {
+    await page.goto(BLANK);
+    await page.waitForSelector('#hi-hat0');
+    const box = page.locator('[id^="tempoTextField"]');
+    await box.fill('');
+    await box.press('Enter');
+    await page.click('#svgTarget');
+    await expect(box).toHaveValue('80');
+    await box.fill('500');
+    await box.press('Enter');
+    await page.click('#svgTarget');
+    await expect(box).toHaveValue('300');
+    await expect.poll(() => new URL(page.url()).searchParams.get('Tempo')).toBe('300');
+  });
+
+  test('swing follows the subdivision, in any time signature', async ({ page }) => {
+    await page.goto('/index.html?TimeSig=3/4&Div=16&Tempo=80&Measures=1&Swing=30&H=|x-x-x-x-x-x-|');
+    await page.waitForSelector('#hi-hat0');
+    await expect(page.locator('[id^="swingOutput"]')).toHaveText('30%');
+    await page.goto('/index.html?TimeSig=3/4&Div=12&Tempo=80&Measures=1&H=|xxxxxxxxx|');
+    await page.waitForSelector('#hi-hat0');
+    await expect(page.locator('[id^="swingOutput"]')).toHaveText('N/A');
+    await page.goto(
+      '/GrooveEmbed.html?TimeSig=3/4&Div=16&Tempo=80&Measures=1&Swing=30&H=|x-x-x-x-x-x-|'
+    );
+    await page.waitForSelector('svg');
+    await expect(page.locator('[id^="swingOutput"]')).toHaveText('30%');
+  });
+
+  test('a permutation keeps to one bar: no add button, and a two-bar groove picked keeps its first', async ({
+    page,
+  }) => {
+    await page.goto(
+      '/index.html?TimeSig=4/4&Div=16&Tempo=80&Measures=1&H=|x-x-x-x-x-x-x-x-|&S=|----O-------O---|&K=|o-------o-------|'
+    );
+    await page.waitForSelector('#hi-hat0');
+    await page.evaluate(() => window.myGrooveWriter.permutationPopupClick('kick_16ths'));
+    await expect(page.locator('#addMeasureButton')).toBeHidden();
+    // a groove from the library (two bars) while the permutation is on
+    await page.evaluate(() =>
+      window.myGrooveWriter.loadNewGroove(
+        '?TimeSig=4/4&Div=8&Tempo=80&Measures=2&H=|x-x-x-x-|xxxxxxxx|&S=|--O---O-|-O-O-O-O|&K=|o---o---|o-o-o-o-|'
+      )
+    );
+    await expect(page.locator('.staff-container')).toHaveCount(1);
+    const hh = () =>
+      page.evaluate(() =>
+        window.myGrooveWriter
+          .grooveDataFromClickableUI()
+          .hh_array.map((n) => (n ? 'x' : '-'))
+          .join('')
+      );
+    const before = await hh();
+    expect(before).toBe('x-x-x-x-');
+    await page.reload();
+    await page.waitForSelector('#hi-hat0');
+    expect(await hh()).toBe(before); // not the two bars squeezed into one
+  });
+});
+
 test.describe('pre-release fixes on a touch phone', () => {
   test.use({ hasTouch: true, isMobile: true, viewport: { width: 852, height: 393 } });
 
