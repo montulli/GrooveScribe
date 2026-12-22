@@ -118,13 +118,6 @@
 #permutationAnchor.buttonSelected {
   color: var(--gray-93);
 }
-/* Advanced Edit is on: a green check on the right instead of a highlighted row */
-#advancedEditAnchor.buttonSelected:after {
-  float: right;
-  font-family: FontAwesome;
-  content: '\f00c';
-  color: var(--ml-accent); /* blue: on */
-}
 
 /* ---- dialogs (.navModal): Groove Setup, Auto Speed Up ---- */
 .navModal {
@@ -463,10 +456,6 @@ div.navMenu li {
 }
 .ClickToHide .stateHideLabel {
   display: inline;
-}
-/* the Advanced Edit slot is replaced on touch devices; elsewhere it must not leave an empty row */
-li#advancedEditSlot {
-  display: none;
 }
 
 /* separator between the text fields and the time signature in the Groove Setup dialog */

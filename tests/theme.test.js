@@ -10,7 +10,7 @@ const root = join(__dirname, '..');
 const read = (path) => readFileSync(join(root, path), 'utf8');
 const stripComments = (css) => css.replace(/\/\*[\s\S]*?\*\//g, '');
 
-// The stylesheets we maintain. (Not: the vendored share-button / Font Awesome CSS.)
+// The stylesheets we maintain. (Not: the vendored Font Awesome CSS.)
 const STYLESHEETS = ['editor.css', 'player.css', 'nav.css', 'info.css', 'modern.css'].map(
   (name) => `css/${name}`
 );

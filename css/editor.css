@@ -741,17 +741,6 @@ input[type='checkbox']:not(:checked) + label {
   color: var(--gray-53);
   cursor: pointer;
 }
-#totalPlayTime {
-  z-index: 999;
-  position: fixed;
-  bottom: 3px;
-  right: 3px;
-  margin-right: 20px;
-  color: var(--highlight-color);
-}
-.totalTimeNum {
-  color: var(--gray-93);
-}
 .myCheckbox {
   display: none;
 } /* to hide the checkbox itself */

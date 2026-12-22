@@ -199,7 +199,6 @@ test.describe('the page does not do needless work while playing', () => {
           childList: true,
         });
       watch(document.querySelector('[id^="MIDIPlayTime"]'));
-      watch(document.getElementById('totalPlayTime'));
     });
     await play(page);
     await page.waitForTimeout(6000); // ~250 notes

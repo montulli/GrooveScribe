@@ -65,13 +65,6 @@ if (!utils.grooveDBAuthoring) {
       '<span class="menuLabel" id="view-edit-switch">Edit mode</span></span>'
   );
 }
-if (utils.is_touch_device()) {
-  replaceSlot(
-    'advancedEditSlot',
-    '<li class="edit-block" id="advancedEditAnchor" ' +
-      'onclick="event.preventDefault(); myGrooveWriter.toggleAdvancedEdit()">Advanced Edit</li>'
-  );
-}
 
 // Dynamic content regions previously built with document.write.
 fillContainer('noteMenusSlot', buildNoteMenusHTML());

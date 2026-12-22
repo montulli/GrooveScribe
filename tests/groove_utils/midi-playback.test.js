@@ -413,23 +413,6 @@ describe('GrooveUtils MIDI playback controls', () => {
       expect(t2.getTime()).toBe(7000);
     });
 
-    it('getMidiPlayTime updates the #totalPlayTime element with accumulated play time/notes/repetitions when present', () => {
-      vi.useFakeTimers();
-      vi.setSystemTime(new Date('2024-01-01T00:00:00.000Z'));
-      const totalEl = addElement('totalPlayTime');
-      // totalPlayTime is a <div>, addElement makes a <span> - fine, id lookup only cares about the id.
-
-      gu.startMIDI_playback();
-      vi.setSystemTime(new Date('2024-01-01T00:00:05.000Z'));
-
-      gu.getMidiPlayTime();
-
-      expect(totalEl.innerHTML).toContain('Total Play Time:');
-      expect(totalEl.innerHTML).toContain('0:05');
-      expect(totalEl.innerHTML).toContain('notes:');
-      expect(totalEl.innerHTML).toContain('repetitions:');
-    });
-
     it('updateMidiPlayTime writes the elapsed mm:ss string into #MIDIPlayTime<index> when present', () => {
       vi.useFakeTimers();
       vi.setSystemTime(new Date('2024-01-01T00:00:00.000Z'));

@@ -706,7 +706,7 @@ export function buildPermutationOptionsHTML(permutationType, usingTriplets) {
   return newHTML;
 }
 
-// Context menus that pop up over the note grid (right-click / Advanced Edit) and over
+// Context menus that pop up over the note grid (right-click / double tap) and over
 // the row labels. Each entry is [action, label HTML] or [action, label HTML, <li> id];
 // the instrument table in groove_writer.js decides what an action does.
 const NOTE_MENUS = {

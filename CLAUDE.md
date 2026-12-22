@@ -33,8 +33,8 @@ build step). A groove is encoded in the URL, rendered to sheet music as SVG
 
 | Command                | Expectation                                                                                                                                                                                                                                                                                                                |
 | ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `npm test`             | Vitest unit suite — **932 pass**                                                                                                                                                                                                                                                                                           |
-| `npm run test:e2e`     | Playwright golden-master + UI flows — **333 pass**. Byte-identical SVG+MIDI snapshots; this is the real proof that a refactor changed nothing functional. Finishes in <5 min by design. The `playback.spec.js` timing tests can fail on a busy or audio-less machine (no notes heard); rerun them before blaming a change. |
+| `npm test`             | Vitest unit suite — **928 pass**                                                                                                                                                                                                                                                                                           |
+| `npm run test:e2e`     | Playwright golden-master + UI flows — **331 pass**. Byte-identical SVG+MIDI snapshots; this is the real proof that a refactor changed nothing functional. Finishes in <5 min by design. The `playback.spec.js` timing tests can fail on a busy or audio-less machine (no notes heard); rerun them before blaming a change. |
 | `npm run lint`         | ESLint — **0 errors** (~29 SonarJS _warnings_ are an accepted refactor backlog, not failures)                                                                                                                                                                                                                              |
 | `npm run typecheck`    | `tsc --noEmit` checkJs via JSDoc — ~220 known errors baseline; changes should be typecheck-**neutral**                                                                                                                                                                                                                     |
 | `npm run knip`         | no unused exports/files                                                                                                                                                                                                                                                                                                    |
@@ -150,8 +150,8 @@ Pure / low-coupling core (extracted from the two big files, imported back):
 - `browserInfo.js` — user-agent / touch / phone probes. On touch devices a tap on a note toggles it, as a click does, and a
   double tap (second tap on the same note within 300ms) takes the first back and opens the note's menu (`noteLeftClick`,
   `handledAsDoubleTap` in groove_writer.js; a tap's preview sound waits those 300ms, so a double tap makes none;
-  `#musicalInput` has `touch-action: manipulation` so it doesn't zoom). Advanced
-  Edit (Edit menu, touch devices) makes every tap open the menu; it starts off.
+  `#musicalInput` has `touch-action: manipulation` so it doesn't zoom). (Advanced Edit, which made every tap open
+  the menu, was removed before release: Mike's choice, the double tap does it.)
 - `permutations.js` — pure permutation-mode note-array generators (+ kick-array merge/filter), and the
   `&PermOpts=` code for the ticked permutation options (`encodePermutationOptions` / `decodePermutationOptions`).
   Links carry the permutation mode as `&Perm=kick|snare|hhfoot` (`grooveData.permutation`; `hhfoot` = the Hi-Hat Foot permutation, "stepped hats" in the code, the kick's
@@ -537,7 +537,12 @@ Entry/support: `main.js` (index.html bootstrap, wires `window.myGrooveWriter` et
   the menu says only "Doubles" and "Paradiddles": drummers know them). The help and About pages (`info.css`)
   use the app's near-black, cards, Montserrat and blue.
 - **The bottom action row** (`#bottomActionRow`, under the note grid) is evenly spaced: Toms, Stickings, Download,
-  Print, Share, then a dimmer Clear all (`.bottomActionDanger`), last, so it is hard to hit by accident. Clear all
+  Print, Share, then a dimmer Clear all (`.bottomActionDanger`), last, so it is hard to hit by accident. Toms and
+  Stickings are lit while their rows show (class `rowShown`, set in `showHideToms` / `stickingsShowHide`). Mike's
+  pre-release simplification (less is more) took the menu's copies away: Edit has Undo and Redo only, Display has
+  Show legend and Reverse stickings, and the Grooves library has no "Empty 16th note groove" (Templates start blank);
+  Help is one menu item opening the help page, which links to About; there is no Advanced Edit, no Share button
+  (the share-button library with its Facebook SDK) in the Share box, and no practice counter (Total Play Time). Clear all
   (`clearAllNotes`) clears everything the sheet music shows: the notes, and the title, author, comment and exercise
   number (Mike's choice; Templates keeps the author); Undo brings them back.
 - **Measures that don't fit side by side wrap** one under another in the note grid (`#musicalInput` is
@@ -567,7 +572,7 @@ Entry/support: `main.js` (index.html bootstrap, wires `window.myGrooveWriter` et
   BPM and Swing boxes are 16px (an iPhone zooms into smaller text boxes). In an embedded editor a dialog fits the
   part of the frame on screen and scrolls inside it (`embedFrame.js`). The book preview's page sits right of its
   page list under 1000px wide.
-  The practice counter (`#totalPlayTime`) is hidden. Phones held sideways (500px tall or less) also get tighter gaps
+  Phones held sideways (500px tall or less) also get tighter gaps
   between the player bar, the sheet music card and the grid (so one measure's notation and whole grid fit one
   screen, iPhone SE included), and slimmer
   bars: a 48px top bar and a 44px player bar with BPM and Swing on one row (content from 92px, not 116px).
@@ -579,7 +584,8 @@ Entry/support: `main.js` (index.html bootstrap, wires `window.myGrooveWriter` et
 - **Link previews** (`index.html` head): Open Graph / Twitter tags point at `images/GrooveScribe_share.png`
   (1200x630) by its absolute live URL, `https://montulli.github.io/GrooveScribe/images/GrooveScribe_share.png`,
   since link scrapers need an absolute address and don't run JavaScript. Update it if the site moves.
-- Vendored globals (don't redefine): `Midi`, `MIDI`, `Abc`, `Share`, `ShareButton`, `Pablo`.
+- Vendored globals (don't redefine): `Midi`, `MIDI`, `Abc`, `Pablo`. (The Share box's Share button, the share-button
+  library with its Facebook / Reddit / Email list, was removed before release, Mike's choice: Copy covers sharing.)
 
 ## Refactor status (strangler-fig, ES-module migration)
 

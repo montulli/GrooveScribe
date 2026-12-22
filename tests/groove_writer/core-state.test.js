@@ -112,8 +112,8 @@ function buildFixture(gw, measures = 1) {
     '<div id="diverr"></div>' +
     '<div id="timeSigLabel"></div>' +
     '<div id="ABC_Results"></div>' +
-    '<span id="showHideTomsButton"></span>' +
-    '<span id="stickingsButton"></span>' +
+    '<button id="bottomToms"></button>' +
+    '<button id="bottomStickings"></button>' +
     '<input id="showLegend" type="checkbox">' +
     '<div id="swingOutput' +
     gw.myGrooveUtils.grooveUtilsUniqueIndex +

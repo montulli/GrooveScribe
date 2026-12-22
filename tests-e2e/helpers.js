@@ -52,7 +52,7 @@ export async function openMenu(page) {
 }
 
 // Open one of the menu's cascading groups (editAnchor, displayAnchor, drumKitAnchor,
-// shareExportAnchor, permutationAnchor, groovesAnchor, helpAnchor).
+// shareExportAnchor, permutationAnchor, groovesAnchor).
 export async function openGroup(page, anchorId) {
   await openMenu(page);
   await page.click('#' + anchorId);

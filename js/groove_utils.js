@@ -124,11 +124,6 @@ var global_midiInitialized = false;
 
 // make these global so that they are shared among all the GrooveUtils classes invoked
 var global_current_midi_start_time = 0;
-var global_last_midi_update_time = 0;
-var global_total_midi_play_time_msecs = 0;
-var global_last_total_text_write = 0; // when the "Total Play Time" text was last rewritten
-var global_total_midi_notes = 0;
-var global_total_midi_repeats = 0;
 
 // GrooveUtils class.   The only one in this file.
 // Consumed cross-file as a global by groove_display.js and groove_writer.js
@@ -1387,12 +1382,10 @@ function GrooveUtils() {
       false === root.midiEventCallbacks.doesMidiDataNeedRefresh(root.midiEventCallbacks.classRoot)
     ) {
       global_current_midi_start_time = new Date();
-      global_last_midi_update_time = 0;
       MIDI.Player.resume();
     } else {
       MIDI.Player.ctx.resume();
       global_current_midi_start_time = new Date();
-      global_last_midi_update_time = 0;
       root.midiEventCallbacks.loadMidiDataEvent(root.midiEventCallbacks.classRoot, true);
       MIDI.Player.stop();
       MIDI.Player.loop(root.shouldMIDIRepeat); // set the loop parameter
@@ -1514,43 +1507,6 @@ function GrooveUtils() {
     var time_now = new Date();
     var play_time_diff = new Date(time_now.getTime() - global_current_midi_start_time.getTime());
 
-    var TotalPlayTime = document.getElementById('totalPlayTime');
-    if (TotalPlayTime) {
-      if (global_last_midi_update_time === 0)
-        global_last_midi_update_time = global_current_midi_start_time;
-      var delta_time_diff = new Date(time_now - global_last_midi_update_time);
-      global_total_midi_play_time_msecs += delta_time_diff.getTime();
-    }
-    // The totals are kept up to date on every call, but the text is only rewritten about once a
-    // second and only when it changed: this runs for every note, and each write forced a layout.
-    var nowMs = time_now.getTime();
-    if (TotalPlayTime && nowMs - global_last_total_text_write >= 1000) {
-      global_last_total_text_write = nowMs;
-      var totalTime = new Date(global_total_midi_play_time_msecs);
-      var time_string = '';
-      if (totalTime.getUTCHours() > 0)
-        time_string = totalTime.getUTCHours() + ':' + (totalTime.getUTCMinutes() < 10 ? '0' : '');
-      time_string +=
-        totalTime.getUTCMinutes() +
-        ':' +
-        (totalTime.getSeconds() < 10 ? '0' : '') +
-        totalTime.getSeconds();
-      var total_text =
-        'Total Play Time: <span class="totalTimeNum">' +
-        time_string +
-        '</span> notes: <span class="totalTimeNum">' +
-        global_total_midi_notes +
-        '</span> repetitions: <span class="totalTimeNum">' +
-        global_total_midi_repeats +
-        '</span>';
-      if (total_text !== TotalPlayTime.getAttribute('data-text')) {
-        TotalPlayTime.setAttribute('data-text', total_text);
-        TotalPlayTime.innerHTML = total_text;
-      }
-    }
-
-    global_last_midi_update_time = time_now;
-
     return play_time_diff; // a time struct that represents the total time played so far since the last play button push
   };
 
@@ -1623,8 +1579,6 @@ function GrooveUtils() {
       root.midiEventCallbacks.notePlaying(root.midiEventCallbacks.classRoot, 'complete', 1);
 
       if (root.shouldMIDIRepeat) {
-        global_total_midi_repeats += root.midiFilePasses; // a Gap Click file can hold two passes
-
         // regenerate the MIDI if the data needs refreshing or the OffsetClick is rotating every time
         // advanceMetronomeOptionsOffsetClickStartRotation will return false if not rotating
         if (
@@ -1699,7 +1653,6 @@ function GrooveUtils() {
         note_type = 'tom';
       }
       if (note_type) {
-        global_total_midi_notes++;
         // the sound reaches the speaker outputLatency after the audio clock says so (tens of ms on
         // a phone, hundreds over Bluetooth), so show the note when it can actually be heard
         showWhenHeard(function () {

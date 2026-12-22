@@ -4,7 +4,6 @@ import { grooveUrl } from './corpus.js';
 import {
   loadGroove,
   getSvg,
-  grooveData,
   openMenu,
   openGroup,
   chooseFromGroup,
@@ -131,19 +130,15 @@ test.describe('hamburger menu', () => {
     await expect(display).toBeHidden();
     await expect(page.locator('#hamburgerMenu')).toBeVisible();
     // and a click still opens one
-    await page.click('#helpAnchor');
-    await expect(page.locator('#helpContextMenu')).toBeVisible();
+    await page.click('#editAnchor');
+    await expect(page.locator('#editContextMenu')).toBeVisible();
   });
 
   test('a group opens its submenu and keeps the main menu open', async ({ page }) => {
     await openGroup(page, 'editAnchor');
     await expect(page.locator('#editContextMenu')).toBeVisible();
     await expect(page.locator('#hamburgerMenu')).toBeVisible();
-    expect(await visibleEntries(page, 'editContextMenu')).toEqual([
-      'Undo Ctrl-Z',
-      'Redo Ctrl-Y',
-      'Clear all',
-    ]);
+    expect(await visibleEntries(page, 'editContextMenu')).toEqual(['Undo Ctrl-Z', 'Redo Ctrl-Y']);
   });
 
   test('Share & Export lists share, print and the three downloads', async ({ page }) => {
@@ -172,35 +167,31 @@ test.describe('hamburger menu', () => {
     await expect(page.locator('#drumKitMenu_standard')).toHaveClass(/menuChecked/);
   });
 
-  test('Help lists Help and About (undo and redo moved to Edit)', async ({ page }) => {
-    await openGroup(page, 'helpAnchor');
-    expect(await visibleEntries(page, 'helpContextMenu')).toEqual(['Help', 'About']);
+  test('Help is one item (no submenu): it opens the help page, which links to About', async ({
+    page,
+    context,
+  }) => {
+    await openMenu(page);
+    await expect(page.locator('#helpContextMenu')).toHaveCount(0);
+    const [popup] = await Promise.all([context.waitForEvent('page'), page.click('#helpAnchor')]);
+    await popup.waitForLoadState();
+    expect(popup.url()).toContain('gscribe_help.html');
+    await expect(popup.locator('a[href="gscribe_about.html"]')).toHaveCount(1);
   });
 
   test('Display toggles read Show / Hide and flip when used', async ({ page }) => {
     await openGroup(page, 'displayAnchor');
     expect(await visibleEntries(page, 'displayContextMenu')).toEqual([
-      'Show toms',
-      'Show stickings',
       'Show legend',
       'Reverse stickings R/L',
     ]);
-    await page.click('#showHideTomsButton');
-    await openGroup(page, 'displayAnchor');
-    await page.click('#stickingsButton');
-    await openGroup(page, 'displayAnchor');
     await page.click('#legendButton');
 
     await openGroup(page, 'displayAnchor');
     expect(await visibleEntries(page, 'displayContextMenu')).toEqual([
-      'Hide toms',
-      'Hide stickings',
       'Hide legend',
       'Reverse stickings R/L',
     ]);
-    const gd = await grooveData(page);
-    expect(gd.showToms).toBe(true);
-    expect(gd.showStickings).toBe(true);
     // the legend adds its key to the music
     expect(await getSvg(page)).toContain('Hi-Hat');
   });
@@ -923,24 +914,14 @@ test.describe('phones', () => {
       'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1',
   });
 
-  test('Advanced Edit is in the Edit menu, and starts off', async ({ page }) => {
+  test("the Edit menu has Undo and Redo only (no Advanced Edit: a double tap opens a note's menu)", async ({
+    page,
+  }) => {
     await page.reload();
     await page.waitForSelector('#svgTarget svg');
     await openGroup(page, 'editAnchor');
-    await expect(page.locator('#advancedEditAnchor')).toBeVisible();
-    await expect(page.locator('#advancedEditAnchor')).not.toHaveClass(/buttonSelected/);
-  });
-
-  test('Advanced Edit can be switched on: then a tap opens the menu', async ({ page }) => {
-    await loadGroove(page, GROOVE);
-    await openGroup(page, 'editAnchor');
-    // popups only start closing on a tap 100ms after they open; a person is never that quick
-    await page.waitForTimeout(150);
-    await page.click('#advancedEditAnchor');
-    await expect(page.locator('#advancedEditAnchor')).toHaveClass(/buttonSelected/);
-    await expect(page.locator('#editContextMenu')).toBeHidden();
-    await page.tap('#snare1');
-    await expect(page.locator('#snareContextMenu')).toBeVisible();
+    await expect(page.locator('#editContextMenu li')).toHaveCount(2);
+    await expect(page.locator('#advancedEditAnchor')).toHaveCount(0);
   });
 
   test("a tap's sound comes a moment later; a double tap makes no sound", async ({ page }) => {
@@ -1040,7 +1021,7 @@ test.describe('phones', () => {
     expect(shown.highlightReachesKick).toBe(true);
     expect(shown.scrollsSideways).toBe(false);
     expect(shown.addButtonInside).toBe(true);
-    await expect(page.locator('#totalPlayTime')).toBeHidden(); // the practice counter
+    await expect(page.locator('#totalPlayTime')).toHaveCount(0); // no practice counter (removed before release)
     // with the toms shown, their rows come back between them
     await page.click('#bottomToms');
     expect((await layout()).rowsTouch).toBe(false);
@@ -2514,12 +2495,9 @@ test.describe('info pages', () => {
     expect(text).not.toContain('Firebase');
   });
 
-  test('the menu opens the Help and About pages', async ({ page, context }) => {
-    await openGroup(page, 'helpAnchor');
-    const [popup] = await Promise.all([
-      context.waitForEvent('page'),
-      page.click('#helpContextMenu li:first-child'),
-    ]);
+  test('the menu opens the Help page', async ({ page, context }) => {
+    await openMenu(page);
+    const [popup] = await Promise.all([context.waitForEvent('page'), page.click('#helpAnchor')]);
     await popup.waitForLoadState();
     expect(popup.url()).toContain('gscribe_help.html');
   });
@@ -2588,7 +2566,7 @@ test.describe('bottom action row', () => {
     expect(await tomsShown()).toBe('hidden');
     await page.click('#bottomToms');
     expect(await tomsShown()).toBe('visible');
-    await expect(page.locator('#showHideTomsButton')).toHaveClass(/ClickToHide/);
+    await expect(page.locator('#bottomToms')).toHaveClass(/\browShown\b/);
     await expect
       .poll(() =>
         page.evaluate(() => getComputedStyle(document.getElementById('bottomToms')).color)
@@ -2641,15 +2619,8 @@ test.describe('bottom action row', () => {
     await page.click('#embedCodeCheckbox');
     expect(await page.inputValue('#fullURLPopupTextField')).toMatch(/^<iframe /);
 
-    // Share offers Facebook, Reddit and Email (no Twitter)
-    await page.click('#fullURLPopup share-button');
-    const networks = page.locator('#fullURLPopup .sb-social li.enabled');
-    await expect(networks).toHaveCount(3);
-    expect(await networks.evaluateAll((lis) => lis.map((li) => li.classList[0]))).toEqual([
-      'facebook',
-      'reddit',
-      'email',
-    ]);
+    // no Share button (its Facebook / Reddit / Email list): Copy covers sharing
+    await expect(page.locator('#fullURLPopup share-button')).toHaveCount(0);
 
     await page.click('#fullURLPopupCloseButton');
     await expect(dialog).toBeHidden();

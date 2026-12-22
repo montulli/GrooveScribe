@@ -1249,9 +1249,9 @@ html {
   margin: 0 1px;
   vertical-align: middle;
 }
-/* Toms / Stickings are "on": the menu items carry the state (groove_writer.js adds .ClickToHide) */
-body:has(#showHideTomsButton.ClickToHide) #bottomToms,
-body:has(#stickingsButton.ClickToHide) #bottomStickings {
+/* Toms / Stickings are lit while shown (groove_writer.js adds .rowShown) */
+#bottomToms.rowShown,
+#bottomStickings.rowShown {
   color: var(--ml-accent-hover);
 }
 #downloadContextMenu {
@@ -1311,9 +1311,6 @@ body:has(#stickingsButton.ClickToHide) #bottomStickings {
 #permutationAnchor.enabled,
 #permutationAnchor.buttonSelected {
   color: var(--ml-text);
-}
-#advancedEditAnchor.buttonSelected:after {
-  color: var(--ml-accent); /* blue: on, like every check mark */
 }
 
 /* the menus the hamburger opens (Edit, Display, Grooves, Share & Export, Help, metronome Options) */
@@ -1454,10 +1451,6 @@ div.navMenu li.grooveListHeaderLI {
 .navModal {
   right: auto;
   width: min(100%, 1820px);
-}
-/* the total play time readout sits at the app's bottom-right corner */
-#totalPlayTime {
-  right: max(3px, calc(100% - 1820px + 3px));
 }
 .navModalCard {
   padding: 20px 22px 22px;
@@ -1614,8 +1607,7 @@ div.navMenu li.grooveListHeaderLI {
   accent-color: var(--ml-accent);
   cursor: pointer;
 }
-#fullURLPopupCopyButton,
-#fullURLPopup share-button {
+#fullURLPopupCopyButton {
   display: flex;
   flex: 1 1 0;
   align-items: center;
@@ -1639,31 +1631,6 @@ div.navMenu li.grooveListHeaderLI {
 }
 #fullURLPopupCopyButton:hover {
   background: var(--ml-accent-hover);
-}
-#fullURLPopup share-button,
-#fullURLPopup share-button:hover {
-  display: flex !important; /* the share-button library sets display: initial inline */
-  background: var(--ml-control);
-  color: var(--ml-text);
-}
-#fullURLPopup share-button:hover {
-  background: var(--ml-control-hover);
-}
-/* the share-button library draws its icon (black) at the left edge: put it beside the label, light */
-#fullURLPopup share-button::before {
-  display: block;
-  position: static;
-  flex: none;
-  width: 16px;
-  height: 16px;
-  background-size: contain;
-  filter: invert(1);
-}
-/* its list of networks (each in the network's own colour) as one rounded strip */
-#fullURLPopup share-button .sb-social ul {
-  overflow: hidden;
-  border-radius: 12px;
-  box-shadow: 0 12px 30px var(--ml-shadow);
 }
 
 /* ------------------------------------------------------------ small screens */
@@ -1874,10 +1841,6 @@ div.navMenu li.grooveListHeaderLI {
   .notes-row-container:not(.tomsShown):not(.hasHiHatFoot) .bg-highlight,
   #musicalInput.steppedHatsMode .notes-row-container:not(.tomsShown) .bg-highlight {
     height: 114px;
-  }
-  /* the practice counter (Total Play Time, notes, repetitions) would sit over the note grid */
-  #totalPlayTime {
-    display: none;
   }
   /* tighter spacing between the player bar, the sheet music card and the note grid */
   #RightHandContent {

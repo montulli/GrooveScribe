@@ -186,15 +186,6 @@ describe('GrooveWriter clickable grid: noteLeftClick', () => {
       expect(gw.grooveDataFromClickableUI().sticking_array[0]).toBe(expected);
     });
   });
-
-  it('routes to noteRightClick instead when advanced-edit mode is on', () => {
-    gw.toggleAdvancedEdit(); // turns class_advancedEditIsOn on
-    gw.noteLeftClick(ev, 'hh', 0);
-    // A plain left click never reaches set_hh_state in advanced-edit mode, so
-    // the note stays off; instead the hh context menu should have opened.
-    expect(gw.grooveDataFromClickableUI().hh_array[0]).toBe(false);
-    expect(document.getElementById('hhContextMenu').style.display).toBe('block');
-  });
 });
 
 describe('GrooveWriter clickable grid: noteRightClick / notePopupClick', () => {

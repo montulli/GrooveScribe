@@ -14,15 +14,9 @@ export default defineConfig({
       provider: 'v8',
       reportsDirectory: './coverage',
       // Measure coverage of our own source only; the vendored third-party
-      // libraries (abc2svg, pablo, jsmidgen, share-button) are out of scope.
+      // libraries (abc2svg, pablo, jsmidgen) are out of scope.
       include: ['js/**/*.js'],
-      exclude: [
-        'js/abc2svg-1.js',
-        'js/pablo.min.js',
-        'js/jsmidgen.js',
-        'js/share-button.min.js',
-        'js/*.min.js',
-      ],
+      exclude: ['js/abc2svg-1.js', 'js/pablo.min.js', 'js/jsmidgen.js', 'js/*.min.js'],
     },
   },
 });

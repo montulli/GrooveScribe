@@ -22,7 +22,7 @@
 //  along with Groove Scribe.  If not, see <http://www.gnu.org/licenses/>.
 
 // GrooveUtils and the drum-notation / MIDI constants come from groove_utils.js.
-// Vendored libraries (Midi, MIDI, Pablo, ShareButton) remain window globals
+// Vendored libraries (Midi, MIDI, Pablo) remain window globals
 // provided by the classic <script> tags loaded before this module.
 import { cleanExerciseNumber } from './grooveData.js';
 import { GrooveUtils } from './groove_utils.js';
@@ -165,7 +165,6 @@ function GrooveWriter() {
   var class_copied_beat = null;
   var class_paste_next_beat = 0;
   var class_permutation_options_by_type = {}; // each mode's ticked options (&PermOpts= code) when it was left
-  var class_advancedEditIsOn = false;
   var class_measure_for_note_label_click = 0;
   var class_which_index_last_clicked = 0; // which note was last clicked for the context menu
 
@@ -1052,15 +1051,6 @@ function GrooveWriter() {
     }
   };
 
-  // the user has clicked on the help menu
-  root.helpAnchorClick = function (event) {
-    var contextMenu = document.getElementById('helpContextMenu');
-    if (contextMenu) {
-      positionMenuBesideItem(contextMenu, 'helpAnchor');
-      root.myGrooveUtils.showContextMenu(contextMenu);
-    }
-  };
-
   // the user has clicked on one of the hamburger menu's groups (Edit, Display, Share & Export):
   // open its submenu beside the panel, level with the item
   root.menuGroupClick = function (menuId, itemId) {
@@ -1606,18 +1596,6 @@ function GrooveWriter() {
     }
   };
 
-  // user has clicked on the advanced edit button
-  this.toggleAdvancedEdit = function () {
-    if (class_advancedEditIsOn) {
-      // turn it off
-      class_advancedEditIsOn = false;
-      unselectButton(document.getElementById('advancedEditAnchor'));
-    } else {
-      class_advancedEditIsOn = true;
-      selectButton(document.getElementById('advancedEditAnchor'));
-    }
-  };
-
   // context menu for labels
   root.noteLabelClick = function (event, instrument, measure) {
     var contextMenu = false;
@@ -1964,13 +1942,8 @@ function GrooveWriter() {
 
   root.noteLeftClick = function (event, type, id) {
     class_last_note_id = id; // Ctrl+C copies this note's beat
-    // use a popup if advanced edit is on
-    if (class_advancedEditIsOn === true) {
-      root.noteRightClick(event, type, id);
-      return;
-    }
     if (handledAsDoubleTap(event, type, id)) return;
-    // this is a non advanced edit left click; remember the cell as it was, for a double tap
+    // remember the cell as it was, for a double tap
     var cell = event && event.currentTarget;
     var stylesBefore = cell && cell.querySelectorAll ? noteCellStyles(cell) : null;
     var touch = Boolean(stylesBefore) && root.myGrooveUtils.is_touch_device();
@@ -3519,8 +3492,8 @@ function GrooveWriter() {
   root.showHideToms = function (force, showElseHide, dontRefreshScreen) {
     var OnElseOff = showHideCSS_ClassVisibility('.toms-container', force, showElseHide);
     showHideCSS_ClassVisibility('.tom-label', force, showElseHide);
-    if (OnElseOff) addOrRemoveKeywordFromClassById('showHideTomsButton', 'ClickToHide', true);
-    else addOrRemoveKeywordFromClassById('showHideTomsButton', 'ClickToHide', false);
+    var tomsButton = document.getElementById('bottomToms'); // the bottom row's Toms, lit while shown
+    if (tomsButton) tomsButton.classList.toggle('rowShown', Boolean(OnElseOff));
 
     if (!dontRefreshScreen) updateSheetMusic();
 
@@ -3539,11 +3512,8 @@ function GrooveWriter() {
   root.stickingsShowHide = function (force, showElseHide, dontRefreshScreen) {
     var OnElseOff = showHideCSS_ClassDisplay('.stickings-container', force, showElseHide, 'block');
     showHideCSS_ClassDisplay('.stickings-label', force, showElseHide, 'block');
-    if (OnElseOff) {
-      addOrRemoveKeywordFromClassById('stickingsButton', 'ClickToHide', true);
-    } else {
-      addOrRemoveKeywordFromClassById('stickingsButton', 'ClickToHide', false);
-    }
+    var stickingsButton = document.getElementById('bottomStickings'); // lit while shown
+    if (stickingsButton) stickingsButton.classList.toggle('rowShown', Boolean(OnElseOff));
 
     if (!dontRefreshScreen) {
       updateSheetMusic();
@@ -4508,61 +4478,6 @@ function GrooveWriter() {
   };
 
   root.show_FullURLPopup = function () {
-    document.getElementById('fullURLPopup');
-
-    // the ShareButton API is constructor-driven: it builds its UI as a side effect
-    // eslint-disable-next-line sonarjs/constructor-for-side-effects
-    new ShareButton({
-      ui: {
-        flyout: 'bottom center', // change the flyout direction of the shares. chose from `top left`, `top center`, `top right`, `bottom left`, `bottom right`, `bottom center`, `middle left`, or `middle right` [Default: `top center`]
-        button_font: false, // include the Lato font set from the Google Fonts API. [Default: `true`]
-        buttonText: 'Share', // change the text of the button, [Default: `Share`]
-        icon_font: false, // include the minified Entypo font set. [Default: `true`]
-      },
-      networks: {
-        facebook: {
-          before: function () {
-            this.url = document.getElementById('fullURLPopupTextField').value;
-            this.description = 'Check out this groove.';
-          },
-          //app_id : "839699029418014"    // staging id
-          // app_id : "1499163983742002"   // MLDC id, lou created
-          appId: '445510575651140', // MLDC id, brad created
-          loadSdk: true,
-        },
-        googlePlus: {
-          enabled: false,
-        },
-        twitter: {
-          enabled: false,
-        },
-        reddit: {
-          before: function () {
-            this.url = document.getElementById('fullURLPopupTextField').value;
-            this.title =
-              'Check out this groove: ' + document.getElementById('fullURLPopupTextField').value;
-          },
-        },
-        email: {
-          before: function () {
-            this.url = document.getElementById('fullURLPopupTextField').value;
-            this.description =
-              'Check out this groove. %0A%0A ' +
-              encodeURIComponent(document.getElementById('fullURLPopupTextField').value);
-          },
-        },
-        pinterest: {
-          enabled: false,
-        },
-        linkedin: {
-          enabled: false,
-        },
-        whatsapp: {
-          enabled: false,
-        },
-      },
-    });
-
     // open the popup with the full link (the short-link option went: the service it used, Firebase Dynamic
     // Links, was shut down by Google in 2025)
     root.fillInFullURLInFullURLPopup();

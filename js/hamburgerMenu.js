@@ -131,7 +131,6 @@ const CASCADING_ITEM_IDS = [
   'permutationAnchor',
   'groovesAnchor',
   'shareExportAnchor',
-  'helpAnchor',
 ];
 // the submenus those items open (the permutation item opens the "disabled" one outside 4/4)
 const SUBMENU_IDS = [
@@ -143,7 +142,6 @@ const SUBMENU_IDS = [
   'permutationDisabledContextMenu',
   'grooveListWrapper',
   'shareExportContextMenu',
-  'helpContextMenu',
 ];
 const SUBMENU_HOVER_MS = 150;
 
