@@ -1328,9 +1328,6 @@ function GrooveWriter() {
         openMetronomeOptionsSubmenu(contextMenu, 'metronomeOptionsContextMenuOffTheOne');
         break;
 
-      case 'Dropper':
-        break;
-
       default:
         console.log('bad case in metronomeOptionsMenuPopupClick()');
         break;
@@ -2773,14 +2770,11 @@ function GrooveWriter() {
     if (!ourStack) return false;
 
     if (newURL == class_undo_stack[class_undo_stack.length - 1]) {
-      //debugPrintUndoRedoStack();
       return false; // no change, so don't push
     }
 
     ourStack.push(newURL);
     while (ourStack.length > constant_undo_stack_max_size) ourStack.shift();
-
-    //debugPrintUndoRedoStack();
 
     return true;
   };
@@ -3867,29 +3861,6 @@ function GrooveWriter() {
     };
 
     root.browserInfo = root.myGrooveUtils.getBrowserInfo();
-    if (root.browserInfo.browser == 'MSIE' && root.browserInfo.version < 10) {
-      window.alert(
-        'This browser has been detected as: ' +
-          root.browserInfo.browser +
-          ' ver: ' +
-          root.browserInfo.version +
-          '.\n' +
-          'This version of IE is unsupported.   Please use Chrome or Firefox instead'
-      );
-    } else if (
-      root.browserInfo.browser == 'Safari' &&
-      root.browserInfo.platform == 'windows' &&
-      root.browserInfo.version < 535
-    ) {
-      window.alert(
-        'This browser has been detected as: ' +
-          root.browserInfo.browser +
-          ' ver: ' +
-          root.browserInfo.version +
-          '.\n' +
-          'This version of Safari is unsupported.   Please use Chrome instead'
-      );
-    }
     if (root.myGrooveUtils.debugMode) {
       var debugOutput = document.getElementById('debugOutput');
       if (debugOutput) {

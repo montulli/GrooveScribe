@@ -1192,19 +1192,14 @@ function GrooveUtils() {
       baseLocation = global_grooveUtilsScriptSrc.slice(0, lastSlash + 1);
     }
 
-    if (baseLocation.length < 1) {
-      baseLocation =
-        'https://b125c4f8bf7d89726feec9ab8202d31e0c8d14d8.googledrive.com/host/0B2wxVWzVoWGYfnB5b3VTekxyYUowVjZ5YVE3UllLaVk5dVd4TzF4Q2ZaUXVsazhNSTdRM1E/';
-    }
+    // (no script address: the page's own folder; this used to name a Google Drive host, gone since 2016)
+    if (baseLocation.length < 1) baseLocation = './';
 
     return baseLocation;
   };
 
   root.getMidiSoundFontLocation = function () {
     return root.getGrooveUtilsBaseLocation() + 'soundfont/';
-  };
-  root.getMidiImageLocation = function () {
-    return root.getGrooveUtilsBaseLocation() + 'images/';
   };
 
   root.midiEventCallbackClass = function (classRoot) {
@@ -1249,14 +1244,6 @@ function GrooveUtils() {
     this.stopEvent = function (root) {
       var icon = document.getElementById('midiPlayImage' + root.grooveUtilsUniqueIndex);
       if (icon) icon.className = 'midiPlayImage Stopped';
-    };
-    this.repeatChangeEvent = function (root, newValue) {
-      if (newValue)
-        document.getElementById('midiRepeatImage' + root.grooveUtilsUniqueIndex).src =
-          root.getMidiImageLocation() + 'repeat.png';
-      else
-        document.getElementById('midiRepeatImage' + root.grooveUtilsUniqueIndex).src =
-          root.getMidiImageLocation() + 'grey_repeat.png';
     };
     this.percentProgress = function (root, percent) {};
     this.notePlaying = function (root, note_type, note_position) {};
@@ -1433,20 +1420,6 @@ function GrooveUtils() {
 
   root.isPlaying = function () {
     return MIDI.Player.playing;
-  };
-
-  root.repeatMIDI_playback = function () {
-    if (root.shouldMIDIRepeat === false) {
-      root.shouldMIDIRepeat = true;
-      MIDI.Player.loop(true);
-    } else {
-      root.shouldMIDIRepeat = false;
-      MIDI.Player.loop(false);
-    }
-    root.midiEventCallbacks.repeatChangeEvent(
-      root.midiEventCallbacks.classRoot,
-      root.shouldMIDIRepeat
-    );
   };
 
   root.oneTimeInitializeMidi = function () {
@@ -1672,28 +1645,6 @@ function GrooveUtils() {
     // this used to work when we used note 60 as a spacer between chords
     //if(data.note == 60)
     //	class_midi_note_num++;
-    /*
-		if (0 && data.message == 144) {
-		debug_note_count++;
-		// my debugging code for midi
-		var newHTML = "";
-		if (data.note != 60)
-		newHTML += "<b>";
-
-		newHTML += note_type + " total notes: " + debug_note_count + " - count#: " + class_midi_note_num +
-		" now: " + data.now +
-		" note: " + data.note +
-		" message: " + data.message +
-		" channel: " + data.channel +
-		" velocity: " + data.velocity +
-		"<br>";
-
-		if (data.note != 60)
-		newHTML += "</b>";
-
-		document.getElementById("midiTextOutput").innerHTML += newHTML;
-		}
-		 */
   }
 
   function midiLoaderCallback() {
@@ -2133,16 +2084,9 @@ function GrooveUtils() {
     var html_element = document.getElementById(HTML_Id_to_attach_to);
     if (html_element) html_element.innerHTML = root.HTMLForMidiPlayer(expandable);
 
-    var browserInfo = root.getBrowserInfo();
-    var isIE10 = false;
-    if (browserInfo.browser == 'MSIE' && browserInfo.version < 12) isIE10 = true;
-
     // now attach the onclicks
     html_element = document.getElementById('tempoInput' + root.grooveUtilsUniqueIndex);
-    if (html_element) {
-      if (isIE10) html_element.addEventListener('click', root.tempoUpdateFromSlider, false);
-      else html_element.addEventListener('input', root.tempoUpdateFromSlider, false);
-    }
+    if (html_element) html_element.addEventListener('input', root.tempoUpdateFromSlider, false);
 
     html_element = document.getElementById('tempoTextField' + root.grooveUtilsUniqueIndex);
     if (html_element) {
@@ -2152,15 +2096,7 @@ function GrooveUtils() {
     swingTypedEvents(document.getElementById('swingOutput' + root.grooveUtilsUniqueIndex));
 
     html_element = document.getElementById('swingInput' + root.grooveUtilsUniqueIndex);
-    if (html_element) {
-      if (isIE10) html_element.addEventListener('click', root.swingUpdateEvent, false);
-      else html_element.addEventListener('input', root.swingUpdateEvent, false);
-    }
-
-    html_element = document.getElementById('midiRepeatImage' + root.grooveUtilsUniqueIndex);
-    if (html_element) {
-      html_element.addEventListener('click', root.repeatMIDI_playback, false);
-    }
+    if (html_element) html_element.addEventListener('input', root.swingUpdateEvent, false);
 
     html_element = document.getElementById('midiGSLogo' + root.grooveUtilsUniqueIndex);
     if (html_element) {

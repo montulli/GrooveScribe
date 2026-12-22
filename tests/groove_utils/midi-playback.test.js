@@ -317,38 +317,9 @@ describe('GrooveUtils MIDI playback controls', () => {
     });
   });
 
-  describe('repeatMIDI_playback', () => {
-    it('defaults shouldMIDIRepeat to true on a fresh instance', () => {
+  describe('looping', () => {
+    it('loops by default (shouldMIDIRepeat; the old repeat button is gone)', () => {
       expect(gu.shouldMIDIRepeat).toBe(true);
-    });
-
-    it('toggles shouldMIDIRepeat true -> false and calls MIDI.Player.loop(false)', () => {
-      addElement('midiRepeatImage' + gu.grooveUtilsUniqueIndex);
-      gu.shouldMIDIRepeat = true;
-
-      gu.repeatMIDI_playback();
-
-      expect(gu.shouldMIDIRepeat).toBe(false);
-      expect(globalThis.MIDI.Player.loop).toHaveBeenCalledWith(false);
-    });
-
-    it('toggles shouldMIDIRepeat false -> true and calls MIDI.Player.loop(true)', () => {
-      addElement('midiRepeatImage' + gu.grooveUtilsUniqueIndex);
-      gu.shouldMIDIRepeat = false;
-
-      gu.repeatMIDI_playback();
-
-      expect(gu.shouldMIDIRepeat).toBe(true);
-      expect(globalThis.MIDI.Player.loop).toHaveBeenCalledWith(true);
-    });
-
-    it('updates the repeat icon src via the default repeatChangeEvent callback', () => {
-      const icon = addElement('midiRepeatImage' + gu.grooveUtilsUniqueIndex);
-      gu.shouldMIDIRepeat = true; // -> toggles to false
-
-      gu.repeatMIDI_playback();
-
-      expect(icon.src).toContain('grey_repeat.png');
     });
   });
 

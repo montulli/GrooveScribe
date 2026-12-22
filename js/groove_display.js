@@ -104,7 +104,6 @@ if (typeof GrooveDisplay === 'undefined') {
     root.loadjscssfile('../MIDI.js/inc/jasmid/midifile.js', 'js');
     root.loadjscssfile('../MIDI.js/inc/jasmid/replayer.js', 'js');
     //	<!-- extras -->
-    root.loadjscssfile('../MIDI.js/inc/Base64.js', 'js');
     root.loadjscssfile('../MIDI.js/inc/base64binary.js', 'js');
     //	<!-- jsmidgen -->
     root.loadjscssfile('./jsmidgen.js', 'js');
@@ -115,8 +114,6 @@ if (typeof GrooveDisplay === 'undefined') {
 
     // (groove_utils.js is imported as an ES module above, not injected.)
 
-    // stylesheet
-    root.loadjscssfile('https://fonts.googleapis.com/css?family=Lato:400,700,300', 'css');
     // the player's font, as in the editor
     root.loadjscssfile(
       'https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=swap',

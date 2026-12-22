@@ -53,8 +53,6 @@ body {
   height: 30px;
 }
 
-#metronomeContainer {
-}
 #metronomeLabel {
   display: inline-block;
   height: 20px;
@@ -690,11 +688,7 @@ body {
   /* height: auto; */
 }
 
-.sheetMusicInputField {
-}
 /* Context Menu */
-.noteContextMenu {
-}
 .metronomeOptionsContextMenuItem:before,
 .metronomeOptionsOffsetClickContextMenuItem:before {
   font-family: FontAwesome;

@@ -33,7 +33,7 @@ build step). A groove is encoded in the URL, rendered to sheet music as SVG
 
 | Command                | Expectation                                                                                                                                                                                                                                                                                                                |
 | ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `npm test`             | Vitest unit suite — **928 pass**                                                                                                                                                                                                                                                                                           |
+| `npm test`             | Vitest unit suite — **924 pass**                                                                                                                                                                                                                                                                                           |
 | `npm run test:e2e`     | Playwright golden-master + UI flows — **331 pass**. Byte-identical SVG+MIDI snapshots; this is the real proof that a refactor changed nothing functional. Finishes in <5 min by design. The `playback.spec.js` timing tests can fail on a busy or audio-less machine (no notes heard); rerun them before blaming a change. |
 | `npm run lint`         | ESLint — **0 errors** (~29 SonarJS _warnings_ are an accepted refactor backlog, not failures)                                                                                                                                                                                                                              |
 | `npm run typecheck`    | `tsc --noEmit` checkJs via JSDoc — ~220 known errors baseline; changes should be typecheck-**neutral**                                                                                                                                                                                                                     |
@@ -584,6 +584,12 @@ Entry/support: `main.js` (index.html bootstrap, wires `window.myGrooveWriter` et
 - **Link previews** (`index.html` head): Open Graph / Twitter tags point at `images/GrooveScribe_share.png`
   (1200x630) by its absolute live URL, `https://montulli.github.io/GrooveScribe/images/GrooveScribe_share.png`,
   since link scrapers need an absolute address and don't run JavaScript. Update it if the site moves.
+- **Trimmed before release** (nothing on screen changed; the site 5.0 MB to 3.6 MB): MIDI.js's Flash fallback
+  (`MIDI.js/inc/SoundManager2`, no browser can use it) and its `Base64.js` polyfill (every browser has `btoa`), Font
+  Awesome's sources and old font formats (its `font-awesome.min.css` and the woff2 / woff files stay; the css still
+  names the others, which browsers never fetch), the unused Lato web font, the broken `GrooveJSSwapTest.html`, the
+  old repeat button's code, the IE and old-Safari checks, a dead Google Drive fallback, debug leftovers, and unused
+  colour variables and empty rules.
 - Vendored globals (don't redefine): `Midi`, `MIDI`, `Abc`, `Pablo`. (The Share box's Share button, the share-button
   library with its Facebook / Reddit / Email list, was removed before release, Mike's choice: Copy covers sharing.)
 

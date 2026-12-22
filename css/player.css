@@ -24,7 +24,6 @@
 .abcr {
   /* rectangles enclosing notes in ABC SVG */
   fill: transparent;
-  fill-opactity: 0.25;
 }
 .abcr.highlighted {
   fill: var(--note-highlight) !important;
@@ -68,7 +67,6 @@ button {
 .playerControlsRow {
   display: flex;
   padding-left: 6px;
-  flex-flow: flex-start;
   flex-wrap: nowrap;
 }
 .playerControlsRow.large,
@@ -346,7 +344,6 @@ button {
 .swingRow {
   display: flex;
   height: 22px;
-  flex-flow: flex-start;
   flex-wrap: nowrap;
 }
 .tempoTextField {

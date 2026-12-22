@@ -33,7 +33,6 @@
 	    <link rel="stylesheet" type="text/css" href="css/editor.css">
 		<link rel="stylesheet" type="text/css" href="css/player.css">
 		<link rel="stylesheet" type="text/css" href="css/nav.css">
-		<link href='https://fonts.googleapis.com/css?family=Lato:400,700,300' rel='stylesheet' type='text/css'>
 		<link href='https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&family=Roboto+Mono:wght@700&display=swap' rel='stylesheet' type='text/css'>
 		<!-- MikesLessons.com look, layered over editor/player/nav (colours come from theme.css) -->
 		<link rel="stylesheet" type="text/css" href="css/modern.css">
@@ -48,7 +47,6 @@
 		<script src="./MIDI.js/inc/jasmid/stream.js"></script>
 		<script src="./MIDI.js/inc/jasmid/midifile.js"></script>
 		<script src="./MIDI.js/inc/jasmid/replayer.js"></script>
-		<script src="./MIDI.js/inc/Base64.js"></script>
 		<script src="./MIDI.js/inc/base64binary.js"></script>
 
 		<!-- script to render ABC to an SVG image -->
@@ -194,9 +192,6 @@
 				</div>
 
 
-				<div id="midiTextOutput">
-				</div>
-
 				<span id="hiddenDescription">
 					GrooveScribe allows drummers to easily create grooves, listen, share, print sheet music, and more.
 					Use the GrooveScribe to create new grooves, figure out the groove to your favorite song,
@@ -215,8 +210,6 @@
 				</div>
 
 				<div id="debugDisplayArea">
-					<span id="undoStack"></span>
-					<span id="redoStack"></span>
 					<span id="URLSearchData"></span>
 					<!-- ABC notation -->
 					<A href="" id="showHideABC" onclick="event.preventDefault(); myGrooveWriter.ShowHideABCResults();">Show/Hide ABC Notation</a>
@@ -251,9 +244,6 @@
 				<!-- a slider: clicks on it must not close the menu -->
 				<li class="metronomeVolumeItem" id="metronomeOptionsContextMenuPlayerVolume" onclick="event.stopPropagation();" title="How loud GrooveScribe plays: drums and click together"><label for="playerVolumeSlider">Volume</label><input type="range" id="playerVolumeSlider" min="0" max="100" step="5" value="100" oninput="myGrooveWriter.setPlayerVolume(this.value);"><output id="playerVolumeOutput" for="playerVolumeSlider">100%</output></li>
 				<li class="metronomeVolumeItem" id="metronomeOptionsContextMenuVolume" onclick="event.stopPropagation();" title="How loud the click is, apart from the drums"><label for="metronomeVolumeSlider">Click</label><input type="range" id="metronomeVolumeSlider" min="5" max="200" step="5" value="100" oninput="myGrooveWriter.setMetronomeVolume(this.value);"><output id="metronomeVolumeOutput" for="metronomeVolumeSlider">100%</output></li>
-				<!--
-				<li id="metronomeOptionsContextMenuDropper"   onclick='myGrooveWriter.metronomeOptionsMenuPopupClick("Dropper")'  >Beat Dropper</li>
-				-->
 			</ul>
 		</div>
 		<div class="noteContextMenu">
