@@ -21,10 +21,25 @@ function syncTimeSignature() {
   if (bottom) document.getElementById('timeSigPopupTimeSigBottom').value = bottom;
 }
 
+// a subdivision's option value as changeDivision takes it: a number, or 'custom' (a custom measure)
+const asDivision = (value) => (value === 'custom' ? 'custom' : parseInt(value, 10));
+
+// Mixed Division is retired (the custom measure took its place): its option is in the list only while an old
+// link's groove uses it; otherwise it waits in a hidden list (index.html), where the editor still finds it
+function placeMixedDivisionOption(select) {
+  const mixed = document.getElementById('subdivision_48ths');
+  const holder = document.getElementById('retiredSubdivisions');
+  if (!mixed || !holder) return;
+  const inUse = mixed.classList.contains('buttonSelected');
+  if (inUse && mixed.parentElement !== select) select.appendChild(mixed);
+  else if (!inUse && mixed.parentElement === select) holder.appendChild(mixed);
+}
+
 // Mirror the current subdivision into the dropdown, and grey out the ones that do not fit the
 // time signature *as staged in the dialog* (so a user can change both at once).
 function syncSubdivision() {
   const select = document.getElementById('subdivisionSelect');
+  placeMixedDivisionOption(select);
   for (const option of select.options) {
     if (option.classList.contains('buttonSelected')) select.value = option.value;
   }
@@ -37,7 +52,7 @@ function syncDisabledSubdivisions() {
   const bottom = document.getElementById('timeSigPopupTimeSigBottom').value;
   for (const option of select.options) {
     option.disabled = !window.myGrooveWriter.divisionFitsTimeSignature(
-      parseInt(option.value, 10),
+      asDivision(option.value),
       top,
       bottom
     );
@@ -64,9 +79,9 @@ function writeTextFields(values) {
 
 function applyStagedChoices(valuesOnOpen) {
   const subdivisionSelect = document.getElementById('subdivisionSelect');
-  const stagedDivision = parseInt(subdivisionSelect.value, 10);
+  const stagedDivision = asDivision(subdivisionSelect.value);
   const currentOption = subdivisionSelect.querySelector('.buttonSelected');
-  const divisionChanged = !currentOption || stagedDivision !== parseInt(currentOption.value, 10);
+  const divisionChanged = !currentOption || stagedDivision !== asDivision(currentOption.value);
 
   const { top, bottom } = currentTimeSignature();
   const newTop = document.getElementById('timeSigPopupTimeSigTop').value;

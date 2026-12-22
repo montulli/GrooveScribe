@@ -67,6 +67,7 @@ import {
   oddTupletSizeFromNotesPerMeasure,
   scaleNoteArrayToFullSize,
 } from './musicMath.js';
+import { customStepsPerBeat, spreadCustomMeasure } from './customMeasure.js';
 
 // Mike's count (js/mikesCount.js): his voice says the beat number in place of the click on a beat, when it is chosen
 // and ready; never in a downloaded MIDI file (general_MIDI), where notes 78 on are other drums
@@ -141,7 +142,8 @@ export function MIDI_from_HH_Snare_Kick_Arrays(
   num_notes_for_swing,
   swing_percentage,
   timeSigTop,
-  timeSigBottom
+  timeSigBottom,
+  customPattern
 ) {
   var prev_hh_note = 46; // default to open hi-hat so that the first hi-hat note also mutes any previous hh open.
   var midi_channel = 9; // percussion
@@ -166,10 +168,32 @@ export function MIDI_from_HH_Snare_Kick_Arrays(
   var silentClicks = Boolean(gu.isMetronomeGapBar && gu.isMetronomeGapBar(barIndex));
   if (silentClicks && midi_output_type == 'general_MIDI') metronome_frequency = 0;
 
+  // A custom measure (customMeasure.js): its notes spread out onto steps even in time, enough to the beat
+  // for every place of every beat and every 1/16 note (60 for 1/16 + quints + 1/8 trip + 1/16 trip), so the
+  // 1/8 and 1/16 clicks, and an offset click, land in time whatever the beat's subdivision. From there it
+  // plays as any measure does; no swing.
+  var customSteps = 0;
+  if (customPattern) {
+    customSteps = customStepsPerBeat([customPattern]);
+    HH_Array = spreadCustomMeasure(HH_Array, customPattern, customSteps);
+    Snare_Array = spreadCustomMeasure(Snare_Array, customPattern, customSteps);
+    Kick_Array = spreadCustomMeasure(Kick_Array, customPattern, customSteps);
+    if (Toms_Array)
+      Toms_Array = Toms_Array.map(function (toms) {
+        return spreadCustomMeasure(toms, customPattern, customSteps);
+      });
+    num_notes = customPattern.length * customSteps;
+    swing_percentage = 0;
+  }
+
   // 5 for quintuplets, 7 for septuplets, 0 otherwise
-  var tupletSize = oddTupletSizeFromNotesPerMeasure(num_notes, timeSigTop, timeSigBottom);
+  var tupletSize = customSteps
+    ? 0
+    : oddTupletSizeFromNotesPerMeasure(num_notes, timeSigTop, timeSigBottom);
   var isTriplets =
-    !tupletSize && isTripletDivisionFromNotesPerMeasure(num_notes, timeSigTop, timeSigBottom);
+    !customSteps &&
+    !tupletSize &&
+    isTripletDivisionFromNotesPerMeasure(num_notes, timeSigTop, timeSigBottom);
   var offsetClickStartBeat = gu.getMetronomeOptionsOffsetClickStartRotation(isTriplets);
   var delay_for_next_note = 0;
 
@@ -182,7 +206,13 @@ export function MIDI_from_HH_Snare_Kick_Arrays(
   for (var i = 0; i < num_notes; i++) {
     var duration = 0;
 
-    if (tupletSize) {
+    if (customSteps) {
+      // 128 ticks a beat over the steps, from the rounded running total: every beat exactly 128 ticks
+      var step_in_beat = i % customSteps;
+      duration =
+        Math.round(((step_in_beat + 1) * 128) / customSteps) -
+        Math.round((step_in_beat * 128) / customSteps);
+    } else if (tupletSize) {
       // 128 ticks per quarter note over five places = 25.6 ticks (seven: 18.29). MIDI times are whole
       // ticks, so use the rounded running total (26, 25, 26, 25, 26 / 18, 19, 18, 18, 19, 18, 18):
       // every beat is exactly 128 ticks, no drift.
@@ -243,6 +273,11 @@ export function MIDI_from_HH_Snare_Kick_Arrays(
         quarterNoteFrequency = tupletSize;
         eighthNoteFrequency = tupletSize;
         sixteenthNoteFrequency = 1;
+      } else if (customSteps) {
+        // a custom measure's steps: the clicks on the 1/8 and 1/16 notes, in time
+        quarterNoteFrequency = customSteps;
+        eighthNoteFrequency = customSteps / 2;
+        sixteenthNoteFrequency = customSteps / 4;
       }
 
       var metronome_specific_index = i;
@@ -694,7 +729,8 @@ export function create_MIDIURLFromGrooveData(gu, myGrooveData, MIDI_type) {
         num_notes_for_swing,
         swing_percentage,
         myGrooveData.numBeats,
-        myGrooveData.noteValue
+        myGrooveData.noteValue,
+        myGrooveData.customBeats ? myGrooveData.customBeats[measureIndex] : undefined
       );
     }
     // Gap Click: write the measures again until the file holds whole click / silence cycles, so it loops

@@ -104,6 +104,7 @@ export default [
       'js/hamburgerMenu.js',
       'js/bookPage.js',
       'js/mikesCount.js',
+      'js/customMeasure.js',
       'js/screenOrientation.js',
       'js/sidebarNav.js',
       'js/embedFrame.js',

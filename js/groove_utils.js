@@ -950,7 +950,8 @@ function GrooveUtils() {
     kick_stems_up,
     timeSigTop,
     timeSigBottom,
-    measuresPerLine
+    measuresPerLine,
+    customBeats
   ) {
     return _create_ABC_from_snare_HH_kick_arrays(
       root,
@@ -966,7 +967,8 @@ function GrooveUtils() {
       kick_stems_up,
       timeSigTop,
       timeSigBottom,
-      measuresPerLine
+      measuresPerLine,
+      customBeats
     );
   };
 
@@ -1296,7 +1298,8 @@ function GrooveUtils() {
     num_notes_for_swing,
     swing_percentage,
     timeSigTop,
-    timeSigBottom
+    timeSigBottom,
+    customPattern
   ) {
     return _MIDI_from_HH_Snare_Kick_Arrays(
       root,
@@ -1311,7 +1314,8 @@ function GrooveUtils() {
       num_notes_for_swing,
       swing_percentage,
       timeSigTop,
-      timeSigBottom
+      timeSigBottom,
+      customPattern
     );
   };
 
@@ -2177,8 +2181,15 @@ function GrooveUtils() {
     }
 
     // enable or disable swing
-    root.swingEnabled(root.doesDivisionSupportSwing(division));
+    root.swingEnabled(grooveCanSwing(division));
   };
+
+  // can this groove swing? Not a custom measure (customMeasure.js)
+  function grooveCanSwing(division) {
+    var groove = /** @type {any} */ (root.myGrooveData);
+    var custom = groove && groove.customBeats;
+    return root.doesDivisionSupportSwing(division) && !custom;
+  }
 } // end of class
 
 // ES module exports: the GrooveUtils constructor plus the constants that other

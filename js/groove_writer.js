@@ -89,6 +89,18 @@ import * as _perm from './permutations.js';
 import * as _view from './viewHtml.js';
 import * as _grid from './gridState.js';
 import { notesAreAllEighths } from './midiFile.js';
+import { create_note_mapping_array_for_custom } from './abcNotation.js';
+import {
+  CUSTOM_DIVISION,
+  CUSTOM_PLACES_PER_BEAT,
+  customBeatName,
+  customCount,
+  customPatternForDivision,
+  customPlaceInTime,
+  customPlaceIsUsed,
+  customStepsPerBeat,
+  resizeCustomPattern,
+} from './customMeasure.js';
 
 // GrooveWriter class.   The only one in this file.
 
@@ -139,6 +151,12 @@ function GrooveWriter() {
   // spot; after the last spot it starts on 1 again. A new groove, a blank one, Clear all or a new subdivision start
   // it on 1 too.
   var class_ride_step = 0;
+  // The custom measure (customMeasure.js; Mike's design): every beat its own subdivision. While one is being
+  // written, class_time_division is 32 (the grid it is stored on), class_custom_beats holds each measure's notes
+  // per beat, and class_custom_same is "Same in every measure" (a beat changed changes in every measure).
+  var class_custom_beats = null;
+  var class_custom_same = true;
+  var class_custom_chooser = null; // the beat whose chooser is open: { measure, beat } (from 0)
   // Ctrl+C / Ctrl+V (Mike's shortcut): copy the beat being worked in (the one with the note last clicked), then
   // each paste puts it on the next beat, and the one after... (into the next measures; after the last beat, the first)
   var class_last_note_id = 0;
@@ -186,11 +204,35 @@ function GrooveWriter() {
     return root.myGrooveUtils.fullGridDivision(class_time_division);
   }
 
-  // permutations need 4/4 time and a straight or triplet division
+  // permutations need 4/4 time and a straight or triplet division (not a custom measure)
   function permutationsAvailable() {
     return (
-      class_num_beats_per_measure == 4 && class_note_value_per_measure == 4 && !usingOddTuplets()
+      class_num_beats_per_measure == 4 &&
+      class_note_value_per_measure == 4 &&
+      !usingOddTuplets() &&
+      !usingCustomMeasure()
     );
+  }
+
+  function usingCustomMeasure() {
+    return class_custom_beats !== null;
+  }
+  // a measure's notes per beat (measure from 0), or null outside a custom measure
+  function customPatternOf(measure) {
+    if (!class_custom_beats) return null;
+    return class_custom_beats[Math.min(measure, class_custom_beats.length - 1)];
+  }
+  // is grid place i one the grid shows? (a custom measure's beat uses only its first places)
+  function placeIsUsed(i) {
+    if (!class_custom_beats) return true;
+    return customPlaceIsUsed(
+      i % class_notes_per_measure,
+      customPatternOf(Math.floor(i / class_notes_per_measure))
+    );
+  }
+  // the subdivision as the menus name it: a division, or 'custom'
+  function currentDivisionChoice() {
+    return class_custom_beats ? 'custom' : class_time_division;
   }
 
   function addOrRemoveKeywordFromClass(tag_class, keyword, addElseRemove) {
@@ -631,12 +673,17 @@ function GrooveWriter() {
           constant_sticking_both_on_color_rgb;
         break;
       case 'count':
-        var count_state = root.myGrooveUtils.figure_out_sticking_count_for_index(
-          id,
-          class_notes_per_measure,
-          class_time_division,
-          class_note_value_per_measure
-        );
+        var count_state = usingCustomMeasure()
+          ? customCount(
+              id % class_notes_per_measure,
+              customPatternOf(Math.floor(id / class_notes_per_measure))
+            )
+          : root.myGrooveUtils.figure_out_sticking_count_for_index(
+              id,
+              class_notes_per_measure,
+              class_time_division,
+              class_note_value_per_measure
+            );
 
         document.getElementById('sticking_count' + id).style.color =
           constant_sticking_count_on_color_rgb;
@@ -760,6 +807,23 @@ function GrooveWriter() {
     // if we are in a permutation, hightlight each measure as it goes
     if (class_permutation_type != 'none')
       percent_complete = (percent_complete * get_numberOfActivePermutationSections()) % 1.0;
+
+    if (usingCustomMeasure()) {
+      // a custom measure: find the beat, then the place in it (each beat has its own number of places)
+      var beatsSoFar = percent_complete * class_num_beats_per_measure * class_number_of_measures;
+      var beatIndex = Math.floor(beatsSoFar);
+      var measure = Math.floor(beatIndex / class_num_beats_per_measure);
+      var beatInMeasure = beatIndex % class_num_beats_per_measure;
+      var pattern = customPatternOf(measure);
+      if (!pattern) return;
+      var n = pattern[beatInMeasure];
+      var place = Math.min(n - 1, Math.floor((beatsSoFar - beatIndex) * n + 1e-9));
+      hilight_all_notes_on_same_beat(
+        instrument,
+        measure * class_notes_per_measure + beatInMeasure * CUSTOM_PLACES_PER_BEAT + place
+      );
+      return;
+    }
 
     var note_id_in_32 = Math.floor(
       percent_complete *
@@ -1599,6 +1663,69 @@ function GrooveWriter() {
     paradiddles: ['right', 'left', 'right', 'right', 'left', 'right', 'left', 'left'], // R L R R  L R L L
   };
 
+  // One place of a custom measure for a row menu's action (noteLabelPopupClick): as in any measure, but the
+  // rules that go by the beat use the place's beat: "every other" counts within the beat, the hi-hat foot's
+  // numbers are each beat's first place, and its &s the beat's middle place (in an even number of places).
+  function customLabelAction(instrument, action, i, indexInMeasure, pattern, playSound) {
+    if (instrument == 'kick' && hidesHiHatFoot() && (action == 'all_off' || action == 'all_on')) {
+      setKickKeepingHiddenFoot(i, action == 'all_on', playSound);
+      return;
+    }
+    var state;
+    if (action == 'all_off') state = 'off';
+    else if (instrument == 'stickings')
+      state = customStickingState(action, customPlacesBefore(indexInMeasure, pattern));
+    else
+      state = customActionState(
+        instrument + ' ' + action,
+        i,
+        indexInMeasure % CUSTOM_PLACES_PER_BEAT,
+        pattern[Math.floor(indexInMeasure / CUSTOM_PLACES_PER_BEAT)]
+      );
+    if (state) INSTRUMENTS_BY_LABEL[instrument].set(i, state, playSound);
+  }
+
+  // a custom measure's places before this one (Alternate, Doubles and Paradiddles count them)
+  function customPlacesBefore(indexInMeasure, pattern) {
+    var count = 0;
+    for (var j = 0; j < indexInMeasure; j++) if (customPlaceIsUsed(j, pattern)) count++;
+    return count;
+  }
+
+  function customStickingState(action, nth) {
+    return {
+      all_right: 'right',
+      all_left: 'left',
+      alternate: nth % 2 === 0 ? 'right' : 'left',
+      doubles: STICKING_PATTERNS.doubles[nth % 4],
+      paradiddles: STICKING_PATTERNS.paradiddles[nth % 8],
+      all_count: 'count',
+    }[action];
+  }
+
+  // the state an action ('<row> <action>') gives a custom measure's place: inBeat, its place in its beat, of
+  // beatPlaces; null leaves it as it is
+  function customActionState(rowAction, i, inBeat, beatPlaces) {
+    switch (rowAction) {
+      case 'hh downbeats':
+        return inBeat % 2 === 0 ? 'normal' : 'off';
+      case 'hh upbeats':
+        return inBeat % 2 === 0 ? 'off' : 'normal';
+      case 'snare all_on':
+        return 'accent';
+      case 'snare all_on_normal':
+        return 'normal';
+      case 'snare all_on_ghost':
+        return 'ghost';
+      case 'kick hh_foot_nums_on':
+        return kickStateWithHHFoot(i, inBeat === 0);
+      case 'kick hh_foot_ands_on':
+        return kickStateWithHHFoot(i, beatPlaces % 2 === 0 && inBeat === beatPlaces / 2);
+      default:
+        return / all_on$/.test(rowAction) ? 'normal' : null;
+    }
+  }
+
   root.noteLabelPopupClick = function (instrument, action) {
     var labelInfo = INSTRUMENTS_BY_LABEL[instrument];
     if (!labelInfo) {
@@ -1616,7 +1743,17 @@ function GrooveWriter() {
     // notes for that measure
     // the last boolean in the setFunction should only be true on the first call (plays a sound)
     var startIndex = class_notes_per_measure * (class_measure_for_note_label_click - 1);
+    // a custom measure: only each beat's own places, "every other note" counted within the beat, and the
+    // first place written plays the sound
+    var customPattern = customPatternOf(class_measure_for_note_label_click - 1);
+    var nth = -1; // the place's number among the measure's places
     for (var i = startIndex; i - startIndex < class_notes_per_measure; i++) {
+      if (customPattern && !customPlaceIsUsed(i - startIndex, customPattern)) continue;
+      nth++;
+      if (customPattern) {
+        customLabelAction(instrument, action, i, i - startIndex, customPattern, nth === 0);
+        continue;
+      }
       if (instrument == 'kick' && hidesHiHatFoot() && (action == 'all_off' || action == 'all_on')) {
         setKickKeepingHiddenFoot(i, action == 'all_on', i == startIndex);
       } else if (action == 'all_off') {
@@ -2280,7 +2417,7 @@ function GrooveWriter() {
         num_notes_for_swing =
           ((swingEighths ? 8 : 16) * class_num_beats_per_measure) / class_note_value_per_measure;
 
-        measures.forEach(function (m) {
+        measures.forEach(function (m, measureIndex) {
           root.myGrooveUtils.MIDI_from_HH_Snare_Kick_Arrays(
             midiTrack,
             m.HH,
@@ -2293,7 +2430,8 @@ function GrooveWriter() {
             num_notes_for_swing,
             swing_percentage,
             class_num_beats_per_measure,
-            class_note_value_per_measure
+            class_note_value_per_measure,
+            usingCustomMeasure() ? customPatternOf(measureIndex) : undefined
           );
         });
         break;
@@ -2352,6 +2490,12 @@ function GrooveWriter() {
     myGrooveData.drumKit = getDrumKit();
     myGrooveData.permutation = class_permutation_type;
     myGrooveData.permutationOptions = permutationOptionsCodeFromUI();
+    myGrooveData.customBeats = class_custom_beats
+      ? class_custom_beats.map(function (pattern) {
+          return pattern.slice();
+        })
+      : null;
+    myGrooveData.customBeatsSame = class_custom_same;
     myGrooveData.kickStemsUp = true;
 
     // (the loop that used to wrap this reused its counter below, so it only ever ran once)
@@ -2873,16 +3017,27 @@ function GrooveWriter() {
             num_notes,
             true,
             class_num_beats_per_measure,
-            class_note_value_per_measure
+            class_note_value_per_measure,
+            undefined,
+            usingCustomMeasure() ? [customPatternOf(i)] : undefined
           );
           root.myGrooveUtils.note_mapping_array = root.myGrooveUtils.note_mapping_array.concat(
-            root.myGrooveUtils.create_note_mapping_array_for_highlighting(
-              HH_Array,
-              Snare_Array,
-              Kick_Array,
-              Toms_Array,
-              num_notes
-            )
+            usingCustomMeasure()
+              ? // even steps of time, the same number to the beat in every measure (customStepsPerBeat)
+                create_note_mapping_array_for_custom(
+                  [HH_Array, Snare_Array, Kick_Array].concat(Toms_Array),
+                  num_notes,
+                  1,
+                  [customPatternOf(i)],
+                  customStepsPerBeat(class_custom_beats)
+                )
+              : root.myGrooveUtils.create_note_mapping_array_for_highlighting(
+                  HH_Array,
+                  Snare_Array,
+                  Kick_Array,
+                  Toms_Array,
+                  num_notes
+                )
           );
         }
 
@@ -3061,6 +3216,7 @@ function GrooveWriter() {
     for (var m = 0; m < class_number_of_measures; m++)
       if (m !== measureNum - 1) fromMeasures.push(m);
     rearrangeNoteMemory(fromMeasures);
+    if (class_custom_beats) class_custom_beats.splice(measureNum - 1, 1); // a custom measure's pattern
 
     class_number_of_measures--;
 
@@ -3116,6 +3272,9 @@ function GrooveWriter() {
     for (i = 0; i < class_number_of_measures; i++) fromMeasures.push(i);
     fromMeasures.push(class_number_of_measures - 1); // the new measure copies the last one
     rearrangeNoteMemory(fromMeasures);
+    // a custom measure: the new one has the last one's pattern
+    if (class_custom_beats)
+      class_custom_beats.push(class_custom_beats[class_custom_beats.length - 1].slice());
 
     class_number_of_measures++;
 
@@ -3192,6 +3351,12 @@ function GrooveWriter() {
     class_permutation_options_by_type = {};
     class_note_memory = null;
     class_number_of_measures = numberOfMeasures;
+    if (class_custom_beats) {
+      // a custom measure keeps its patterns: each measure its own, new ones the last one's
+      var patterns = [];
+      for (var m = 0; m < numberOfMeasures; m++) patterns.push(customPatternOf(m).slice());
+      class_custom_beats = patterns;
+    }
     // a new groove: the old one's title and comment go (a tester's report); the author is kept (that is
     // usually the person writing), as are the tempo, swing, drum kit and metronome
     /** @type {HTMLInputElement} */ (document.getElementById('tuneTitle')).value = '';
@@ -3355,6 +3520,11 @@ function GrooveWriter() {
     }
     return out;
   }
+  // a custom measure's beat (counted from the groove's first): its notes per beat
+  function customBeatPlaces(beat) {
+    var pattern = customPatternOf(Math.floor(beat / class_num_beats_per_measure));
+    return pattern ? pattern[beat % class_num_beats_per_measure] : 0;
+  }
   function copyBeat() {
     if (class_permutation_type != 'none') return false;
     var beat = Math.floor(class_last_note_id / slotsPerBeat());
@@ -3362,6 +3532,7 @@ function GrooveWriter() {
     class_copied_beat = {
       per: slotsPerBeat(),
       division: class_notes_per_measure,
+      custom: usingCustomMeasure() ? customBeatPlaces(beat) : 0, // a custom beat: its subdivision too
       styles: beatStyles(beat),
     };
     class_paste_next_beat = beat + 1;
@@ -3371,7 +3542,20 @@ function GrooveWriter() {
     var copy = class_copied_beat;
     if (!copy || class_permutation_type != 'none') return false;
     if (copy.per !== slotsPerBeat() || copy.division !== class_notes_per_measure) return false; // a new grid
+    if (Boolean(copy.custom) !== usingCustomMeasure()) return false; // a custom grid, or not
     var beat = class_paste_next_beat % totalBeats();
+    if (copy.custom && customBeatPlaces(beat) !== copy.custom) {
+      // a custom beat brings its subdivision along (every measure's, with "Same in every measure")
+      class_note_memory = noteMemoryAfterView();
+      applyCustomBeats(
+        withBeatSubdivision(
+          Math.floor(beat / class_num_beats_per_measure),
+          beat % class_num_beats_per_measure,
+          copy.custom
+        ),
+        true
+      );
+    }
     var i = 0;
     for (var k = 0; k < copy.per; k++) {
       var id = beat * copy.per + k;
@@ -3394,6 +3578,8 @@ function GrooveWriter() {
   function rideStep(skip) {
     var total = class_notes_per_measure * class_number_of_measures;
     if (class_ride_step >= total) class_ride_step = 0;
+    // past a custom beat's unused places (every beat has at least one place, so this ends)
+    while (!placeIsUsed(class_ride_step)) class_ride_step = (class_ride_step + 1) % total;
     if (!skip) {
       set_hh_state(class_ride_step, 'ride', true);
       updateSheetMusic();
@@ -3424,7 +3610,7 @@ function GrooveWriter() {
           (e.target.tagName.toUpperCase() != 'INPUT' &&
             e.target.tagName.toUpperCase() != 'TEXTAREA'))
       ) {
-        if (noteShortcut(e)) {
+        if ((e.key === 'Escape' && closeBeatChooser()) || noteShortcut(e)) {
           e.preventDefault();
           return false;
         }
@@ -3561,7 +3747,7 @@ function GrooveWriter() {
 
     // enable or disable swing
     root.myGrooveUtils.swingEnabled(
-      root.myGrooveUtils.doesDivisionSupportSwing(class_notes_per_measure)
+      root.myGrooveUtils.doesDivisionSupportSwing(class_notes_per_measure) && !usingCustomMeasure()
     );
 
     // The sheet music is drawn to fit the page WIDTH, so only a width change needs a redraw. Phones
@@ -3575,6 +3761,7 @@ function GrooveWriter() {
       window.clearTimeout(resizeTimer);
       resizeTimer = window.setTimeout(function () {
         lastRenderedWidth = window.innerWidth;
+        fitCustomMeasureToScreen();
         root.refresh_ABC();
       }, 150);
     };
@@ -4079,12 +4266,14 @@ function GrooveWriter() {
       addOrRemoveKeywordFromClassById('subdivision_48ths', 'disabled', true);
       addOrRemoveKeywordFromClassById('subdivision_20ths', 'disabled', true); // quintuplets: x/4 only too
       addOrRemoveKeywordFromClassById('subdivision_28ths', 'disabled', true); // septuplets: x/4 only too
+      addOrRemoveKeywordFromClassById('subdivision_customths', 'disabled', true); // custom: x/4 only too
     } else {
       addOrRemoveKeywordFromClassById('subdivision_12ths', 'disabled', false);
       addOrRemoveKeywordFromClassById('subdivision_24ths', 'disabled', false);
       addOrRemoveKeywordFromClassById('subdivision_48ths', 'disabled', false);
       addOrRemoveKeywordFromClassById('subdivision_20ths', 'disabled', false);
       addOrRemoveKeywordFromClassById('subdivision_28ths', 'disabled', false);
+      addOrRemoveKeywordFromClassById('subdivision_customths', 'disabled', false);
     }
   };
 
@@ -4103,6 +4292,7 @@ function GrooveWriter() {
   // Is this subdivision usable in this time signature? (Mirrors the two guards in changeDivision,
   // which alert and bail out; this is for callers that want to decide quietly.)
   root.divisionFitsTimeSignature = function (division, timeSigTop, timeSigBottom) {
+    if (division === 'custom') return timeSigBottom == 4; // a custom measure: x/4 time only
     if (((division * timeSigTop) / timeSigBottom) % 1 != 0) return false; // e.g. 1/8 notes in 9/16
     if (root.myGrooveUtils.isTripletDivision(division) && timeSigBottom != 4) return false;
     if (root.myGrooveUtils.oddTupletSize(division) && timeSigBottom != 4) return false;
@@ -4127,7 +4317,7 @@ function GrooveWriter() {
       newTimeSigBottom
     );
 
-    var division = class_time_division;
+    var division = currentDivisionChoice(); // a custom measure stays one, a beat longer or shorter
     if (newDivision && divisionFitsTimeSignature(newDivision, newTimeSigTop, newTimeSigBottom)) {
       division = newDivision;
     } else if (!divisionFitsTimeSignature(division, newTimeSigTop, newTimeSigBottom)) {
@@ -4137,7 +4327,7 @@ function GrooveWriter() {
     class_num_beats_per_measure = newTimeSigTop;
     class_note_value_per_measure = newTimeSigBottom;
     var new_notes_per_measure = root.myGrooveUtils.calc_notes_per_measure(
-      division,
+      division === 'custom' ? CUSTOM_DIVISION : division,
       class_num_beats_per_measure,
       class_note_value_per_measure
     );
@@ -4380,9 +4570,20 @@ function GrooveWriter() {
     class_num_beats_per_measure = myGrooveData.numBeats; // TimeSigTop
     class_note_value_per_measure = myGrooveData.noteValue; // TimeSigBottom
 
+    // a custom measure's patterns (or none): a different set lays the grid out again
+    var customChanged =
+      JSON.stringify(myGrooveData.customBeats) !== JSON.stringify(class_custom_beats);
+    class_custom_beats = myGrooveData.customBeats
+      ? myGrooveData.customBeats.map(function (pattern) {
+          return pattern.slice();
+        })
+      : null;
+    class_custom_same = myGrooveData.customBeatsSame;
+
     if (
       myGrooveData.notesPerMeasure != class_notes_per_measure ||
-      class_number_of_measures != myGrooveData.numberOfMeasures
+      class_number_of_measures != myGrooveData.numberOfMeasures ||
+      customChanged
     ) {
       class_number_of_measures = myGrooveData.numberOfMeasures;
       changeDivisionWithNotes(myGrooveData.timeDivision);
@@ -4499,11 +4700,13 @@ function GrooveWriter() {
       setNotesFromURLData('K', Kick, class_number_of_measures);
     }
 
-    // un-highlight the old div
+    // un-highlight the old div (a custom measure's grid is 1/32's: either may have been chosen)
     unselectButton(document.getElementById('subdivision_' + oldDivision + 'ths'));
+    unselectButton(document.getElementById('subdivision_customths'));
 
     // highlight the new div
-    selectButton(document.getElementById('subdivision_' + class_time_division + 'ths'));
+    unselectButton(document.getElementById('subdivision_' + class_time_division + 'ths'));
+    selectButton(document.getElementById('subdivision_' + currentDivisionChoice() + 'ths'));
 
     // This may disable or enable the menu
     setupPermutationMenu();
@@ -4514,8 +4717,37 @@ function GrooveWriter() {
     // change the time label
     root.setTimeSigLabel();
 
-    // enable or disable swing
-    root.myGrooveUtils.swingEnabled(root.myGrooveUtils.doesDivisionSupportSwing(newDivision));
+    // enable or disable swing (a custom measure has none)
+    root.myGrooveUtils.swingEnabled(
+      root.myGrooveUtils.doesDivisionSupportSwing(newDivision) && !usingCustomMeasure()
+    );
+
+    fitCustomMeasureToScreen();
+  }
+
+  // A custom measure can be wider than a 1/16 measure (a 1/32 beat has eight places): where the sidebar hides
+  // (phones, small windows) its grid shrinks to fit, as the smaller phones' grids do, down to 60%; past that it
+  // scrolls sideways, as 1/32 notes do. Any other grid keeps the stylesheet's size.
+  function fitCustomMeasureToScreen() {
+    var container = document.getElementById('measureContainer');
+    var card = document.getElementById('musicalInput');
+    if (!container || !card) return;
+    container.style.zoom = '';
+    if (
+      !usingCustomMeasure() ||
+      !window.matchMedia('(max-width: 900px), (max-height: 500px)').matches
+    )
+      return;
+    var cardStyle = getComputedStyle(card);
+    var padding = parseFloat(cardStyle.paddingLeft) + parseFloat(cardStyle.paddingRight);
+    var zoom = parseFloat(getComputedStyle(container).zoom) || 1;
+    // what the card would scroll (the add-measure button included), shrunk away; checked again, as text and
+    // borders do not shrink quite evenly
+    for (var tries = 0; tries < 3 && card.scrollWidth > card.clientWidth && zoom > 0.6; tries++) {
+      var fit = (card.clientWidth - padding) / (card.scrollWidth - padding);
+      zoom = Math.max(0.6, Math.floor(zoom * fit * 100) / 100);
+      container.style.zoom = String(zoom);
+    }
   }
 
   root.expandAuthoringViewWhenNecessary = function (numNotesPerMeasure, numberOfMeasures) {
@@ -4598,13 +4830,24 @@ function GrooveWriter() {
     Object.keys(NOTE_MEMORY_VOICES).forEach(function (voice) {
       var notes = usable ? Object.assign({}, old.voices[voice]) : {};
       for (var i = 0; i < total; i++) {
+        var place = memoryPlaceOf(i, step);
+        if (place < 0) continue; // one of a custom beat's unused places: not on the grid
         var note = NOTE_MEMORY_VOICES[voice](i);
-        if (note === '-') delete notes[i * step];
-        else notes[i * step] = note;
+        if (note === '-') delete notes[place];
+        else notes[place] = note;
       }
       memory.voices[voice] = notes;
     });
     return memory;
+  }
+
+  // the note memory's place for grid place i (step places of memory per grid place); in a custom measure
+  // each beat's places are spread across its beat, and its unused places have none (-1)
+  function memoryPlaceOf(i, step) {
+    if (!class_custom_beats) return i * step;
+    var measure = Math.floor(i / class_notes_per_measure);
+    var place = customPlaceInTime(i % class_notes_per_measure, customPatternOf(measure));
+    return place < 0 ? -1 : measure * noteMemoryPlacesPerMeasure() + place;
   }
 
   // The note memory moved to another time signature: every note keeps its place within its measure (in
@@ -4668,16 +4911,23 @@ function GrooveWriter() {
   }
 
   // The memory's notes written out on a grid of notesPerMeasure places per measure: each place
-  // shows the note remembered at that moment, if any.
-  function notesFromMemory(memory, notesPerMeasure) {
+  // shows the note remembered at that moment, if any. patterns: the custom measures' notes per beat, when
+  // the grid is a custom measure's (each beat's places spread across the beat, its unused places empty).
+  function notesFromMemory(memory, notesPerMeasure, patterns) {
     var step = noteMemoryPlacesPerMeasure() / notesPerMeasure;
+    var perMeasure = noteMemoryPlacesPerMeasure();
     var strings = {};
     Object.keys(memory.voices).forEach(function (voice) {
       var notes = '';
       for (var measure = 0; measure < class_number_of_measures; measure++) {
         notes += '|';
         for (var place = 0; place < notesPerMeasure; place++) {
-          var note = memory.voices[voice][(measure * notesPerMeasure + place) * step];
+          var note;
+          if (patterns) {
+            var pattern = patterns[Math.min(measure, patterns.length - 1)];
+            var inTime = customPlaceInTime(place, pattern);
+            note = inTime < 0 ? '' : memory.voices[voice][measure * perMeasure + inTime];
+          } else note = memory.voices[voice][(measure * notesPerMeasure + place) * step];
           notes += note || '-';
         }
       }
@@ -4690,6 +4940,10 @@ function GrooveWriter() {
   // the time signature changes); otherwise they are read from the grid as it is now
   root.changeDivision = function (newDivision, noteMemory) {
     class_ride_step = 0; // the R key starts on 1 again
+    if (newDivision === 'custom') {
+      changeToCustomMeasure(noteMemory);
+      return;
+    }
     if (newDivision == 48 && !have_shown_mixed_division_message) {
       have_shown_mixed_division_message = true;
       showMessage(
@@ -4761,6 +5015,8 @@ function GrooveWriter() {
     if (fullGridDivision() !== root.myGrooveUtils.fullGridDivision(newDivision))
       root.resetMetronomeOptionsMenuOffsetClick();
 
+    class_custom_beats = null; // (the notes above were read while the grid was still a custom one)
+
     root.expandAuthoringViewWhenNecessary(newDivision, class_number_of_measures);
 
     changeDivisionWithNotes(
@@ -4775,6 +5031,161 @@ function GrooveWriter() {
 
     updateSheetMusic();
   };
+
+  // Custom (the sidebar's Custom Measure tile, Groove Info's "Custom measure"): every beat its own subdivision.
+  // It starts as the subdivision it replaces (1/16 notes: four 1/16 places a beat), so the groove stays as it
+  // was; already in one (a new time signature), each measure keeps its pattern, a beat longer or shorter.
+  function changeToCustomMeasure(noteMemory) {
+    if (class_note_value_per_measure != 4) {
+      showMessage(
+        'Subdivision not available',
+        'Custom measures are disabled in ' +
+          class_num_beats_per_measure +
+          '/' +
+          class_note_value_per_measure +
+          ' time. Use x/4 time for custom measures.'
+      );
+      return;
+    }
+    class_note_memory = noteMemory || noteMemoryAfterView();
+    var patterns = [];
+    for (var measure = 0; measure < class_number_of_measures; measure++) {
+      patterns.push(
+        class_custom_beats
+          ? resizeCustomPattern(customPatternOf(measure), class_num_beats_per_measure)
+          : customPatternForDivision(class_time_division, class_num_beats_per_measure)
+      );
+    }
+    if (!class_custom_beats) class_custom_same = true;
+    if (fullGridDivision() !== root.myGrooveUtils.fullGridDivision(CUSTOM_DIVISION))
+      root.resetMetronomeOptionsMenuOffsetClick();
+    applyCustomBeats(patterns);
+  }
+
+  // ---- the beat chooser (#beatChooser in index.html; Mike's design, option A): a tap on a beat's label over the
+  // note grid opens it under the label; a choice changes the beat (and closes it, as any menu item does); "Same in
+  // every measure" turns on or off without closing it. Esc or a click elsewhere closes it.
+  root.beatLabelClick = function (event, measure, beat) {
+    // this tap must not reach the page's "a click elsewhere closes the menu" (which a quick earlier choice can
+    // leave set): it would close the chooser it opens
+    if (event) event.stopPropagation();
+    if (!class_custom_beats) return;
+    var chooser = document.getElementById('beatChooser');
+    if (!chooser) return;
+    class_custom_chooser = { measure: measure, beat: beat };
+    showBeatChooserState();
+    var label = /** @type {HTMLElement} */ (event.currentTarget || event.target);
+    var at = label.getBoundingClientRect();
+    chooser.style.display = 'block'; // to measure it
+    var width = chooser.offsetWidth;
+    var screenWidth = document.documentElement.clientWidth;
+    chooser.style.left =
+      Math.max(8, Math.min(at.left + at.width / 2 - width / 2, screenWidth - width - 8)) + 'px';
+    chooser.style.top = at.bottom + 8 + 'px';
+    root.myGrooveUtils.showContextMenu(chooser); // moves it up if it would run off the screen
+  };
+
+  // the chooser's title, its chosen subdivision (blue) and its "Same in every measure" tick, for the beat it is open for
+  function showBeatChooserState() {
+    var target = class_custom_chooser;
+    var chooser = document.getElementById('beatChooser');
+    if (!target || !chooser || !class_custom_beats) return;
+    var notesPerBeat = customPatternOf(target.measure)[target.beat];
+    var title = 'Beat ' + (target.beat + 1);
+    if (!class_custom_same && class_number_of_measures > 1)
+      title = 'Measure ' + (target.measure + 1) + ' · ' + title;
+    document.getElementById('beatChooserTitle').textContent = title;
+    chooser.querySelectorAll('.beatChoice').forEach(function (choice) {
+      var chosen = Number(/** @type {HTMLElement} */ (choice).dataset.notes) === notesPerBeat;
+      choice.classList.toggle('selected', chosen);
+      choice.setAttribute('aria-pressed', String(chosen));
+      choice.setAttribute(
+        'title',
+        customBeatName(Number(/** @type {HTMLElement} */ (choice).dataset.notes), true)
+      );
+    });
+    var same = document.getElementById('beatChooserSame');
+    same.classList.toggle('on', class_custom_same);
+    same.setAttribute('aria-pressed', String(class_custom_same));
+  }
+
+  // Esc: close the beat chooser, if it is open (true when it was)
+  function closeBeatChooser() {
+    var chooser = document.getElementById('beatChooser');
+    if (!chooser || chooser.style.display !== 'block') return false;
+    root.myGrooveUtils.hideContextMenu(chooser);
+    return true;
+  }
+
+  // a choice in the chooser: the beat's new subdivision (every measure's, with "Same in every measure"), the notes
+  // kept where it has a place for them: one undo step
+  root.customBeatChoose = function (notesPerBeat) {
+    var target = class_custom_chooser;
+    closeBeatChooser(); // (a click elsewhere closes it too, but only from 100ms after it opened)
+    if (!target || !class_custom_beats) return;
+    if (customPatternOf(target.measure)[target.beat] === notesPerBeat) return;
+    class_note_memory = noteMemoryAfterView();
+    applyCustomBeats(withBeatSubdivision(target.measure, target.beat, notesPerBeat));
+  };
+
+  // "Same in every measure": on, every measure takes the pattern of the measure the chooser is open for; off, a
+  // beat changed changes in its own measure only (the link records which)
+  root.customSameToggle = function (event) {
+    if (event) event.stopPropagation(); // the chooser stays open
+    var target = class_custom_chooser;
+    if (!target || !class_custom_beats) return;
+    class_custom_same = !class_custom_same;
+    var pattern = customPatternOf(target.measure);
+    var differ = class_custom_beats.some(function (other) {
+      return other.join('') !== pattern.join('');
+    });
+    if (class_custom_same && differ) {
+      class_note_memory = noteMemoryAfterView();
+      applyCustomBeats(
+        class_custom_beats.map(function () {
+          return pattern.slice();
+        })
+      );
+    } else updateSheetMusic(); // the link: one pattern, or one per measure
+    showBeatChooserState();
+  };
+
+  // the custom patterns with one beat's subdivision changed: in its measure, or in every measure while "Same in
+  // every measure" is on
+  function withBeatSubdivision(measure, beat, notesPerBeat) {
+    return class_custom_beats.map(function (pattern, m) {
+      var changed = pattern.slice();
+      if (class_custom_same || m === measure) changed[beat] = notesPerBeat;
+      return changed;
+    });
+  }
+
+  // Lay the grid out for these custom patterns (one per measure) with the notes in the note memory, each
+  // where its beat has a place for it (the memory keeps the others, so changing a beat back brings them back),
+  // and redraw: one undo step. Read the memory (class_note_memory) first.
+  function applyCustomBeats(patterns, dontRedraw) {
+    var carried = notesFromMemory(
+      class_note_memory,
+      root.myGrooveUtils.calc_notes_per_measure(
+        CUSTOM_DIVISION,
+        class_num_beats_per_measure,
+        class_note_value_per_measure
+      ),
+      patterns
+    );
+    class_custom_beats = patterns;
+    root.expandAuthoringViewWhenNecessary(CUSTOM_DIVISION, class_number_of_measures);
+    changeDivisionWithNotes(
+      CUSTOM_DIVISION,
+      carried.Stickings,
+      carried.HH,
+      carried.Tom1,
+      carried.Tom4,
+      carried.Snare,
+      carried.Kick
+    );
+    if (!dontRedraw) updateSheetMusic();
+  }
 
   // public function
   // function to create HTML for the music staff and notes.   We usually want more than one of these
@@ -4799,6 +5210,7 @@ function GrooveWriter() {
 
   root.HTMLforStaffContainer = function (baseindex, indexStartForNotes) {
     return _view.buildStaffContainerHTML(baseindex, indexStartForNotes, {
+      customBeats: customPatternOf(baseindex - 1), // a custom measure's notes per beat, or null
       notesPerMeasure: class_notes_per_measure,
       numBeatsPerMeasure: class_num_beats_per_measure,
       noteValuePerMeasure: class_note_value_per_measure,

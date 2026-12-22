@@ -3,7 +3,7 @@
 // triplet / sticking-count helpers that remain in GrooveUtils; the internal
 // helpers below are pure. GrooveUtils delegates its ABC methods here.
 
-import { constant_NUMBER_OF_TOMS } from './constants.js';
+import { constant_NUMBER_OF_TOMS, constant_ABC_STICK_COUNT } from './constants.js';
 import {
   isTripletDivisionFromNotesPerMeasure,
   oddTupletSizeFromNotesPerMeasure,
@@ -14,6 +14,12 @@ import {
   create_note_mapping_array_for_highlighting,
   convert_sticking_counts_to_actual_counts,
 } from './noteArrays.js';
+import {
+  CUSTOM_PLACES_PER_BEAT,
+  customCount,
+  customStepsPerBeat,
+  spreadCustomMeasure,
+} from './customMeasure.js';
 
 function moveAccentsOrOtherModifiersOutsideOfGroup(abcNoteStrings, modifier_to_look_for) {
   var found_modifier = false;
@@ -572,6 +578,169 @@ function snare_HH_kick_ABC_for_odd_tuplets(
   );
 }
 
+// A custom measure (customMeasure.js): every beat its own subdivision. The arrays hold each beat on eight
+// places (the 32nd-note grid), of which it uses the first n. As with quintuplets, every beat in every voice is
+// written exactly one quarter note long, so the voices stay aligned, and as simply as it can be: an empty
+// beat is a quarter note rest, and a beat whose only note is on the beat is a quarter note.
+// - 1/4, 1/8, 1/16 and 1/32 beats are spread onto the beat's eight 1/32 places and written as a regular
+//   measure writes them (each note lasting to the next, leading rests joined): 8th-note hi-hats in a 1/16
+//   beat are 8th notes.
+// - triplet, quintuplet and septuplet beats are one tuplet with a note or rest in each place: "(3:2:3"
+//   (three 1/8 notes in the time of two), "(5:4:5", "(6:4:6" and "(7:4:7" (1/16 notes in the time of four).
+//   A 1/16 triplet beat that only uses 1/8 triplet places is written as 1/8 triplets, and one with notes
+//   only on the 1 and the & as two 1/8 notes.
+var CUSTOM_TUPLETS = { 3: '(3:2:3', 5: '(5:4:5', 6: '(6:4:6', 7: '(7:4:7' };
+
+// one beat of one voice. arrays: the voice's note arrays, cut to this beat's eight places
+function customBeatABC(arrays, n, rest, quarterRest) {
+  if (count_active_notes_in_arrays(arrays, 0, n) === 0) return quarterRest;
+  if (count_active_notes_in_arrays(arrays, 1, n - 1) === 0) return getABCforNote(arrays, 0, 1, 8);
+  var places = null; // the places to write, for a 1/16 triplet beat written more simply
+  if (n === 6) {
+    if (
+      count_active_notes_in_arrays(arrays, 1, 1) +
+        count_active_notes_in_arrays(arrays, 3, 1) +
+        count_active_notes_in_arrays(arrays, 5, 1) ===
+      0
+    )
+      places = [0, 2, 4]; // 1/8 triplets
+    else if (
+      count_active_notes_in_arrays(arrays, 1, 2) + count_active_notes_in_arrays(arrays, 4, 2) ===
+      0
+    )
+      places = [0, 3]; // two 1/8 notes
+  }
+  if (places) {
+    arrays = arrays.map(function (notes) {
+      return places.map(function (k) {
+        return notes[k] === undefined ? false : notes[k];
+      });
+    });
+    n = places.length;
+  }
+  if (!CUSTOM_TUPLETS[n]) {
+    // 1/4, 1/8, 1/16, 1/32: on the beat's eight 1/32 places, as a regular measure
+    var spread = arrays.map(function (notes) {
+      var onThirtySeconds = [false, false, false, false, false, false, false, false];
+      for (var k = 0; k < n; k++) {
+        if (notes[k] !== undefined) onThirtySeconds[(k * 8) / n] = notes[k];
+      }
+      return onThirtySeconds;
+    });
+    var straight = getABCforRest(spread, 0, 8, 1, rest === 'x');
+    for (var i = 0; i < 8; i++) straight += getABCforNote(spread, i, 8 - i, 1);
+    return straight;
+  }
+  var unit = n === 3 ? 4 : 2; // 1/8 or 1/16 notes (L:1/32)
+  var tuplet = CUSTOM_TUPLETS[n];
+  for (var place = 0; place < n; place++) {
+    var note = getABCforNote(arrays, place, 1, unit);
+    tuplet += note !== '' ? note : rest + unit;
+  }
+  return tuplet;
+}
+
+function snare_HH_kick_ABC_for_custom(
+  sticking_array,
+  HH_array,
+  snare_array,
+  kick_array,
+  toms_array,
+  post_voice_abc,
+  num_notes,
+  notes_per_measure,
+  kick_stems_up,
+  numberOfMeasuresPerLine,
+  customBeats
+) {
+  // the stickings voice keeps the tuplets, to stay in time with the hands, but does not draw them
+  var stickings_voice_string = 'V:Stickings\n%%tuplets 1 0 2\n';
+  var hh_snare_voice_string = 'V:Hands stem=up\n%%voicemap drum\n%%tuplets 0 0 0\n';
+  var kick_voice_string = 'V:Feet stem=down\n%%voicemap drum\n%%tuplets 0 0 0\n';
+  var all_drum_array_of_array = kick_stems_up
+    ? [snare_array, HH_array, kick_array]
+    : [snare_array, HH_array]; // exclude the kick
+  if (toms_array) all_drum_array_of_array = all_drum_array_of_array.concat(toms_array);
+
+  function cut(arrays, start) {
+    return arrays.map(function (notes) {
+      return notes.slice(start, start + CUSTOM_PLACES_PER_BEAT);
+    });
+  }
+
+  var numMeasures = Math.round(num_notes / notes_per_measure);
+  for (var measure = 0; measure < numMeasures; measure++) {
+    var pattern = customBeats[Math.min(measure, customBeats.length - 1)];
+    for (var beat = 0; beat < pattern.length; beat++) {
+      var start = measure * notes_per_measure + beat * CUSTOM_PLACES_PER_BEAT;
+      var n = pattern[beat];
+      stickings_voice_string += customBeatABC(cut([sticking_array], start), n, 'x', 'x8') + ' ';
+      hh_snare_voice_string +=
+        customBeatABC(cut(all_drum_array_of_array, start), n, 'z', 'z8') + ' ';
+      if (!kick_stems_up)
+        kick_voice_string += customBeatABC(cut([kick_array], start), n, 'x', 'x8') + ' ';
+    }
+    // a bar line every measure, and a line break every numberOfMeasuresPerLine measures
+    stickings_voice_string += '|';
+    hh_snare_voice_string += '|';
+    kick_voice_string += '|';
+    if (measure < numMeasures - 1 && (measure + 1) % numberOfMeasuresPerLine === 0) {
+      stickings_voice_string += '\n';
+      hh_snare_voice_string += '\n';
+      kick_voice_string += '\n';
+    }
+  }
+
+  if (kick_stems_up)
+    return stickings_voice_string + post_voice_abc + hh_snare_voice_string + post_voice_abc;
+  return (
+    stickings_voice_string +
+    post_voice_abc +
+    hh_snare_voice_string +
+    post_voice_abc +
+    kick_voice_string +
+    post_voice_abc
+  );
+}
+
+/**
+ * The playing highlight's map for custom measures: one entry per even step in time (customStepsPerBeat
+ * steps a beat, the same in every measure, so progress through the groove finds its step), true where a
+ * note is written.
+ * @param {Array<Array<any>>} arrays the hi-hat, snare and kick arrays (and the toms)
+ * @param {number} notes_per_measure
+ * @param {number} numMeasures
+ * @param {number[][]} customBeats one pattern per measure
+ * @param {number} [stepsPerBeat] the steps a beat (the editor maps a measure at a time, so it gives the
+ *   whole groove's); customStepsPerBeat(customBeats) when not given
+ * @returns {boolean[]}
+ */
+export function create_note_mapping_array_for_custom(
+  arrays,
+  notes_per_measure,
+  numMeasures,
+  customBeats,
+  stepsPerBeat
+) {
+  var steps = stepsPerBeat || customStepsPerBeat(customBeats);
+  var mapping = [];
+  for (var measure = 0; measure < numMeasures; measure++) {
+    var pattern = customBeats[Math.min(measure, customBeats.length - 1)];
+    var start = measure * notes_per_measure;
+    var spread = arrays.map(function (notes) {
+      return spreadCustomMeasure(notes.slice(start, start + notes_per_measure), pattern, steps);
+    });
+    for (var step = 0; step < pattern.length * steps; step++) {
+      mapping.push(
+        spread.some(function (notes) {
+          return notes[step] !== false;
+        })
+      );
+    }
+  }
+  return mapping;
+}
+
 function snare_HH_kick_ABC_for_quads(
   sticking_array,
   HH_array,
@@ -1029,16 +1198,28 @@ export function create_ABC_from_snare_HH_kick_arrays(
   kick_stems_up,
   timeSigTop,
   timeSigBottom,
-  measuresPerLine
+  measuresPerLine,
+  customBeats
 ) {
   // convert sticking count symbol to the actual count
   // do this right before ABC output so it can't every get encoded into something that gets saved.
-  convert_sticking_counts_to_actual_counts(
-    sticking_array,
-    time_division,
-    timeSigTop,
-    timeSigBottom
-  );
+  if (customBeats) {
+    // a custom measure counts each beat in its own subdivision
+    for (var c = 0; c < sticking_array.length; c++) {
+      if (sticking_array[c] == constant_ABC_STICK_COUNT) {
+        var countPattern =
+          customBeats[Math.min(Math.floor(c / notes_per_measure), customBeats.length - 1)];
+        sticking_array[c] = '"' + customCount(c % notes_per_measure, countPattern) + '"x';
+      }
+    }
+  } else {
+    convert_sticking_counts_to_actual_counts(
+      sticking_array,
+      time_division,
+      timeSigTop,
+      timeSigBottom
+    );
+  }
 
   var numberOfMeasuresPerLine = 2; // Default
 
@@ -1050,6 +1231,22 @@ export function create_ABC_from_snare_HH_kick_arrays(
   }
   // a caller may ask for its own (the Book page: two a line, as in the editor)
   if (measuresPerLine) numberOfMeasuresPerLine = measuresPerLine;
+
+  if (customBeats) {
+    return snare_HH_kick_ABC_for_custom(
+      sticking_array,
+      HH_array,
+      snare_array,
+      kick_array,
+      toms_array,
+      post_voice_abc,
+      num_notes,
+      notes_per_measure,
+      kick_stems_up,
+      numberOfMeasuresPerLine,
+      customBeats
+    );
+  }
 
   var tupletSize = oddTupletSizeFromNotesPerMeasure(notes_per_measure, timeSigTop, timeSigBottom);
   if (tupletSize) {
@@ -1195,16 +1392,26 @@ export function createABCFromGrooveData(gu, myGrooveData, renderWidth, measuresP
     myGrooveData.kickStemsUp,
     myGrooveData.numBeats,
     myGrooveData.noteValue,
-    measuresPerLine
+    measuresPerLine,
+    myGrooveData.customBeats
   );
 
-  gu.note_mapping_array = create_note_mapping_array_for_highlighting(
-    FullNoteHHArray,
-    FullNoteSnareArray,
-    FullNoteKickArray,
-    FullNoteTomsArray,
-    FullNoteHHArray.length
-  );
+  if (myGrooveData.customBeats) {
+    gu.note_mapping_array = create_note_mapping_array_for_custom(
+      [FullNoteHHArray, FullNoteSnareArray, FullNoteKickArray].concat(FullNoteTomsArray),
+      FullNoteHHArray.length / myGrooveData.numberOfMeasures,
+      myGrooveData.numberOfMeasures,
+      myGrooveData.customBeats
+    );
+  } else {
+    gu.note_mapping_array = create_note_mapping_array_for_highlighting(
+      FullNoteHHArray,
+      FullNoteSnareArray,
+      FullNoteKickArray,
+      FullNoteTomsArray,
+      FullNoteHHArray.length
+    );
+  }
 
   // console.log(fullABC);
   return fullABC;

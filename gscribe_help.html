@@ -125,7 +125,7 @@
 			<tr><th>Setting</th><th>What you hear</th></tr>
 			<tr><td>1/4</td><td>A click on every beat, with a distinct sound on the 1.</td></tr>
 			<tr><td>1/8</td><td>The above, plus a click on every &ldquo;and&rdquo;. In a triplet subdivision it clicks on eighth-note triplets.</td></tr>
-			<tr><td>1/16</td><td>The above, plus a quieter click on every 16th note. In a triplet subdivision it clicks on sixteenth-note triplets.</td></tr>
+			<tr><td>1/16</td><td>The above, plus a quieter click on every 16th note. In a triplet subdivision it clicks on sixteenth-note triplets. In a custom measure the clicks stay on the 1/8 and 1/16 notes, whatever each beat&rsquo;s subdivision.</td></tr>
 		</table>
 		</div>
 
@@ -166,11 +166,11 @@
 
 	<section id="time">
 		<h2>Time signature &amp; subdivision</h2>
-		<p>Both are in <span class="menu-path">Groove info</span> (on a computer, only the time signature: the sidebar has the subdivisions). Change them, then press <b>Done</b>. On a computer the sidebar on the left changes the subdivision in one click: <b>1/8</b> and <b>1/16</b> notes and their triplets are always there, and <b>More</b> shows the rest (quintuplets, septuplets, 1/32 notes and Mixed); it stays open if you leave it open.</p>
+		<p>Both are in <span class="menu-path">Groove info</span> (on a computer, only the time signature: the sidebar has the subdivisions). Change them, then press <b>Done</b>. On a computer the sidebar on the left changes the subdivision in one click: <b>1/8</b> and <b>1/16</b> notes and their triplets are always there, and <b>More</b> shows the rest (quintuplets, septuplets, 1/32 notes and <b>Custom</b>); it stays open if you leave it open.</p>
 		<ul>
 			<li><b>Time signature:</b> the top number goes from 2 to 15, the bottom number is 4, 8 or 16.</li>
 			<li><b>Subdivision</b> is how finely each measure is divided into notes: <b>1/8 notes</b>, <b>1/16 notes</b>, <b>1/32 notes</b>, <b>1/8 triplets</b> or <b>1/16 triplets</b>.</li>
-			<li><b>Mixed division</b> lets one measure combine triplets and straight notes. Use every 3rd note for 16ths and every 6th note for 8th notes.</li>
+			<li><b>Custom measure</b> gives every beat its own subdivision: 1/16 notes on beat 1, quintuplets on beat 2 and 1/8 triplets on beat 3, say. Choose <b>Custom</b> (on phones, <b>Custom measure</b> in Groove info), and a label sits over each beat of the note grid. Tap a beat&rsquo;s label to choose its subdivision: 1/4, 1/8, 1/8 triplets, 1/16, quintuplets, 1/16 triplets, septuplets or 1/32. Notes stay where the new subdivision has a place for them; change it back and the others come back. <b>Same in every measure</b> (under the choices) changes that beat in every measure; turn it off to give each measure its own pattern. A new measure starts with the one before&rsquo;s. It works when the bottom number of the time signature is 4, and the sheet music, playback, the metronome and the counts all follow each beat. (Custom took the place of Mixed division; old links that use Mixed division still open.)</li>
 			<li>Some combinations are not available, and those options are greyed out. 1/8 notes are unavailable in time signatures where they do not divide a measure evenly, and the triplet subdivisions only work when the bottom number is 4.</li>
 		</ul>
 		<p class="tip"><strong>Careful:</strong> when a new time signature or subdivision has fewer notes per measure than the old one, notes that no longer fit are dropped. If that happens, <b>Undo</b> brings them back.</p>
@@ -260,7 +260,7 @@
 			<li><b>No sound.</b> Check the device volume, and press play once: browsers do not allow audio until you have interacted with the page. If <b>Metronome only</b> is on, the groove itself is muted. Individual rows can also be muted from their row label menu.</li>
 			<li><b>The Permutations menu is grey.</b> Permutations need the 4/4 time signature.</li>
 			<li><b>I lost some notes.</b> Changing the time signature or subdivision can drop notes that no longer fit. Use <b>Undo</b>.</li>
-			<li><b>Swing says N/A.</b> Swing is not used for triplet subdivisions.</li>
+			<li><b>Swing says N/A.</b> Swing is not used for triplet subdivisions or custom measures.</li>
 			<li><b>The Short URL box unticked itself.</b> The shortening service could not be reached; copy the full link instead.</li>
 		</ul>
 		<p>Questions, bugs or ideas? GrooveScribe is open source: see <a href="gscribe_about.html">About</a> and <a href="https://github.com/montulli/GrooveScribe">GitHub</a>.</p>

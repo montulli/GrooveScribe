@@ -78,6 +78,9 @@ const EMPTY_NOTE_ARRAY = [
  * @property {string} permutation     Permutation practice mode: 'none', 'kick_16ths', 'snare_16ths' or 'hhfoot_16ths' (stepped hats).
  * @property {string} permutationOptions  The ticked permutation options as a code (permutations.js
  *                                    encodePermutationOptions); '' means the menu's defaults.
+ * @property {?Array<Array<number>>} customBeats  A custom measure's notes per beat, one pattern per
+ *                                    measure (customMeasure.js; timeDivision is then 32), or null.
+ * @property {boolean} customBeatsSame  The custom measure's "Same in every measure".
  * @property {(boolean|number)} debugMode  Debug flag inherited from the owning GrooveUtils.
  * @property {boolean} grooveDBAuthoring   GrooveDB authoring mode flag.
  * @property {boolean} viewMode        View (vs. edit) mode flag.
@@ -124,6 +127,8 @@ export function createGrooveData(config = {}) {
     drumKit: constant_DEFAULT_DRUM_KIT, // 'standard', 'jazz', 'rock' or 'pad'
     permutation: 'none', // 'none', 'kick_16ths', 'snare_16ths' or 'hhfoot_16ths'
     permutationOptions: '', // '' = the default options
+    customBeats: null, // a custom measure: notes per beat, one pattern per measure (customMeasure.js)
+    customBeatsSame: true,
     debugMode: config.debugMode ?? false,
     grooveDBAuthoring: config.grooveDBAuthoring ?? false,
     viewMode: config.viewMode ?? true,

@@ -12,6 +12,7 @@ import {
   constant_DEFAULT_DRUM_KIT,
 } from './constants.js';
 import { parseTimeSigString, calc_notes_per_measure } from './musicMath.js';
+import { parseCustomBeats, customBeatsUrlValue, CUSTOM_DIVISION } from './customMeasure.js';
 import {
   noteArraysFromURLData,
   tabLineFromAbcNoteArray,
@@ -36,6 +37,26 @@ export function getQueryVariableFromString(variable, def_value, my_string) {
     }
   }
   return def_value;
+}
+
+// A custom measure (customMeasure.js): each beat its own subdivision, on the 32nd-note grid; x/4 time only.
+// Read before the notes, which it lays out.
+function readCustomBeats(myGrooveData, encodedURLData) {
+  if (myGrooveData.noteValue != 4) return;
+  var customBeats = parseCustomBeats(
+    getQueryVariableFromString('Beats', false, encodedURLData),
+    myGrooveData.numBeats,
+    myGrooveData.numberOfMeasures
+  );
+  if (!customBeats) return;
+  myGrooveData.customBeats = customBeats.patterns;
+  myGrooveData.customBeatsSame = customBeats.same;
+  myGrooveData.timeDivision = CUSTOM_DIVISION;
+  myGrooveData.notesPerMeasure = calc_notes_per_measure(
+    CUSTOM_DIVISION,
+    myGrooveData.numBeats,
+    myGrooveData.noteValue
+  );
 }
 
 /**
@@ -85,6 +106,8 @@ export function getGrooveDataFromUrlString(encodedURLData, config = {}) {
     myGrooveData.numberOfMeasures = 1;
   else if (myGrooveData.numberOfMeasures > constant_MAX_MEASURES)
     myGrooveData.numberOfMeasures = constant_MAX_MEASURES;
+
+  readCustomBeats(myGrooveData, encodedURLData);
 
   Stickings_string = getQueryVariableFromString('Stickings', false, encodedURLData);
   if (!Stickings_string) {
@@ -285,6 +308,11 @@ export function getUrlStringFromGrooveData(myGrooveData, url_destination) {
 
   // # of notes
   fullURL += '&Div=' + myGrooveData.timeDivision;
+
+  // a custom measure: its notes per beat (customMeasure.js)
+  if (myGrooveData.customBeats)
+    fullURL +=
+      '&Beats=' + customBeatsUrlValue(myGrooveData.customBeats, myGrooveData.customBeatsSame);
 
   if (myGrooveData.title !== '') fullURL += '&Title=' + encodeURIComponent(myGrooveData.title);
 

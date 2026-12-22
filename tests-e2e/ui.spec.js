@@ -1360,6 +1360,131 @@ test.describe('the playing note highlight', () => {
   });
 });
 
+test.describe('custom measure (each beat its own subdivision)', () => {
+  const q = (page) =>
+    page.evaluate(() => {
+      const u = new URLSearchParams(location.search);
+      return { Div: u.get('Div'), Beats: u.get('Beats'), H: u.get('H'), S: u.get('S') };
+    });
+  const shownSnares = (page) =>
+    page.evaluate(
+      () =>
+        [...document.querySelectorAll('#staff-container1 .snare')].filter(
+          (e) => e.offsetParent !== null
+        ).length
+    );
+  const choose = async (page, measure, beat, notesPerBeat) => {
+    await page.click(`#beatLabel${measure}_${beat}`);
+    await expect(page.locator('#beatChooser')).toBeVisible();
+    await page.click(`#beatChooser .beatChoice[data-notes="${notesPerBeat}"]`);
+  };
+
+  test('Custom keeps the groove, puts a label over each beat, and a beat changes from its label (Mike)', async ({
+    page,
+  }) => {
+    await page.goto(
+      '/index.html?TimeSig=4/4&Div=16&Tempo=80&Measures=1&H=|x-x-x-x-x-x-x-x-|&S=|----O-------O---|&K=|o-------o-------|'
+    );
+    await page.waitForSelector('#hi-hat0');
+    await page.click('#sideMore');
+    await page.click('#sideDivisionCustom');
+    await expect(page.locator('#sideDivisionCustom')).toHaveClass(/selected/);
+    await expect
+      .poll(() => q(page))
+      .toMatchObject({
+        Div: '32',
+        Beats: '4444',
+        H: '|x-x-----x-x-----x-x-----x-x-----|',
+        S: '|--------O---------------O-------|',
+      });
+    await expect(page.locator('.beatLabel')).toHaveText(['1/16', '1/16', '1/16', '1/16']);
+    expect(await shownSnares(page)).toBe(16);
+
+    // beat 2 to quintuplets: five places, the snare on its 1 kept, the sheet music a 5
+    await choose(page, 0, 1, 5);
+    await expect(page.locator('#beatChooser')).toBeHidden();
+    await expect
+      .poll(() => q(page))
+      .toMatchObject({ Beats: '4544', S: '|--------O---------------O-------|' });
+    expect(await shownSnares(page)).toBe(17);
+    await expect(page.locator('#beatLabel0_1')).toHaveText('Quints');
+    expect(await page.inputValue('#ABCsource')).toContain('V:Hands');
+    // the 8th-note hi-hat on beat 2's & has no quintuplet place: set aside, and back with 1/16 notes
+    await choose(page, 0, 1, 4);
+    await expect
+      .poll(() => q(page))
+      .toMatchObject({ Beats: '4444', H: '|x-x-----x-x-----x-x-----x-x-----|' });
+    // undo goes back a beat change at a time
+    await page.keyboard.press('Control+z');
+    await expect.poll(() => q(page)).toMatchObject({ Beats: '4544' });
+    // a regular subdivision again
+    await page.click('#sideDivision16');
+    await expect.poll(() => q(page)).toMatchObject({ Div: '16', Beats: null });
+    await expect(page.locator('.beatLabel')).toHaveCount(0);
+  });
+
+  test('Same in every measure: on, a beat changes in every measure; off, in its own (Mike)', async ({
+    page,
+  }) => {
+    const empty = '|' + '-'.repeat(32) + '|' + '-'.repeat(32) + '|';
+    await page.goto(
+      `/index.html?TimeSig=4/4&Div=32&Beats=4536&Tempo=80&Measures=2&H=${empty}&S=${empty}&K=${empty}`
+    );
+    await page.waitForSelector('#beatLabel1_0');
+    await choose(page, 1, 0, 8);
+    await expect.poll(async () => (await q(page)).Beats).toBe('8536');
+    await page.click('#beatLabel1_0');
+    await page.click('#beatChooserSame'); // stays open
+    await expect(page.locator('#beatChooser')).toBeVisible();
+    await expect(page.locator('#beatChooserTitle')).toHaveText('Measure 2 · Beat 1');
+    await expect.poll(async () => (await q(page)).Beats).toBe('|8536|8536|');
+    await page.click('#beatChooser .beatChoice[data-notes="2"]');
+    await expect.poll(async () => (await q(page)).Beats).toBe('|8536|2536|');
+    // on again: every measure takes this one's pattern
+    await page.click('#beatLabel1_0');
+    await page.click('#beatChooserSame');
+    await expect.poll(async () => (await q(page)).Beats).toBe('2536');
+  });
+
+  test('an old Mixed Division link still opens as one, its tile showing only then', async ({
+    page,
+  }) => {
+    await page.goto(
+      '/index.html?TimeSig=4/4&Div=48&Tempo=80&Measures=1&H=|x--x--x--x--x--x--x--x--x--x--x--x--x--x--x--x--|&S=|------------O-----------------------O-----------|&K=|o-----------------------o-----------------------|'
+    );
+    await page.waitForSelector('#hi-hat0');
+    await expect(page.locator('#sideDivision48')).toBeVisible();
+    await expect(page.locator('#sideDivision48')).toHaveClass(/selected/);
+    expect((await q(page)).Div).toBe('48');
+    await page.click('#sideDivision16');
+    await expect(page.locator('#sideDivision48')).toBeHidden();
+  });
+});
+
+test.describe('custom measure on a phone held sideways', () => {
+  test.use({ hasTouch: true, isMobile: true, viewport: { width: 852, height: 393 } });
+
+  test('Groove info offers Custom measure (not Mixed division), and its labels work by touch', async ({
+    page,
+  }) => {
+    await page.goto(
+      '/index.html?TimeSig=4/4&Div=16&Tempo=80&Measures=1&H=|x-x-x-x-x-x-x-x-|&S=|----O-------O---|&K=|o-------o-------|'
+    );
+    await page.waitForSelector('#hi-hat0');
+    await openGrooveSetup(page);
+    const options = await page.locator('#subdivisionSelect option').allTextContents();
+    expect(options).toContain('Custom measure');
+    expect(options).not.toContain('Mixed division');
+    await page.selectOption('#subdivisionSelect', 'custom');
+    await page.click('#grooveSetupModalDone');
+    await page.tap('#beatLabel0_2');
+    await page.tap('#beatChooser .beatChoice[data-notes="3"]');
+    await expect
+      .poll(() => page.evaluate(() => new URLSearchParams(location.search).get('Beats')))
+      .toBe('4434');
+  });
+});
+
 test.describe('copy and paste a beat (Ctrl+C / Ctrl+V)', () => {
   test('copies the beat of the note last clicked and pastes it on the next beats, one at a time (Mike)', async ({
     page,
@@ -1927,7 +2052,8 @@ test.describe('septuplets', () => {
     const sidebar = await page
       .locator('.sideDivision')
       .evaluateAll((buttons) => buttons.map((b) => b.dataset.division));
-    expect(sidebar).toEqual(['8', '12', '16', '24', '20', '28', '32', '48']);
+    // Custom took Mixed Division's place (its tile, 48, shows only while an old link's groove uses it)
+    expect(sidebar).toEqual(['8', '12', '16', '24', '20', '28', '32', 'custom', '48']);
     const options = await page.locator('#subdivisionSelect option').allTextContents();
     expect(options.indexOf('1/16 septuplets')).toBe(options.indexOf('1/16 triplets') + 1);
     expect(options.indexOf('1/32 notes')).toBe(options.indexOf('1/16 septuplets') + 1);
@@ -2496,7 +2622,7 @@ test.describe('permutations in links', () => {
 });
 
 test.describe('menus and notices', () => {
-  test('Mixed Division explains itself in a GrooveScribe message box, not a browser alert', async ({
+  test('a subdivision that does not fit says so in a GrooveScribe message box, not a browser alert', async ({
     page,
   }) => {
     const dialogs = [];
@@ -2504,12 +2630,14 @@ test.describe('menus and notices', () => {
       dialogs.push(d.message());
       return d.dismiss();
     });
-    await page.goto('/index.html');
+    await page.goto('/index.html?TimeSig=6/8&Div=16&Tempo=80&Measures=1');
     await page.waitForSelector('#svgTarget svg');
-    await clickSideDivision(page, 48);
+    // (the sidebar greys out what does not fit and skips it quietly; the editor itself explains)
+    await page.evaluate(() => window.myGrooveWriter.changeDivision('custom'));
     const box = page.locator('#messageModal');
     await expect(box).toBeVisible();
-    await expect(page.locator('#messageModalTitle')).toHaveText('Mixed Division');
+    await expect(page.locator('#messageModalTitle')).toHaveText('Subdivision not available');
+    await expect(page.locator('#messageModalText')).toContainText('x/4 time');
     await page.click('#messageModalOK');
     await expect(box).toBeHidden();
     expect(dialogs).toEqual([]);

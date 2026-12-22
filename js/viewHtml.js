@@ -6,6 +6,8 @@
 // context object / arguments, so GrooveWriter (which owns that state) delegates
 // its HTMLforStaffContainer / HTMLforPermutationOptions methods here.
 
+import { customPlaceIsUsed, customBeatName } from './customMeasure.js';
+
 // Exact-string attribute/spacing helpers shared by the staff rows below.
 function noteClickAttrs(type, index) {
   return (
@@ -55,12 +57,59 @@ const MUTE_ICON =
   '<path d="M3 9.5h3.6L11.5 5.5v13L6.6 14.5H3z" fill="currentColor"/>' +
   '<path d="M15.5 9.5l5 5M20.5 9.5l-5 5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" fill="none"/>' +
   '</svg></span>';
+// A custom measure (ctx.customBeats, its notes per beat: customMeasure.js) shows each beat's own places only;
+// the others are there, hidden, so every measure keeps its eight places a beat.
+function spotClass(i, indexStartForNotes, ctx) {
+  if (!ctx.customBeats) return '';
+  return customPlaceIsUsed(i - indexStartForNotes, ctx.customBeats) ? '' : ' customUnused';
+}
+
+// A custom measure's beat labels, one over each beat ("1/16", "Quints", ...): a tap opens the beat's chooser
+// (GrooveWriter.beatLabelClick). Each label sits over as many note-wide spaces as its beat has places, with the
+// rows' gaps between beats, so it lines up with its beat at every size.
+const CHEVRON =
+  '<svg class="beatLabelChevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
+function beatLabelsRowHTML(baseindex, ctx) {
+  if (!ctx.customBeats) return '';
+  var html =
+    '<div class="beat-labels-row-container"><div class="line-labels"></div>' +
+    '<div class="music-line-container"><div class="notes-container"><div class="beat-labels-container">' +
+    '<div class="opening_note_space"> </div>';
+  ctx.customBeats.forEach(function (notesPerBeat, beat) {
+    html += '<span class="beatLabelSlot">';
+    for (var k = 0; k < notesPerBeat; k++) html += '<span class="beatLabelSpot"></span>';
+    html +=
+      '<button type="button" class="beatLabel" id="beatLabel' +
+      (baseindex - 1) +
+      '_' +
+      beat +
+      '" aria-haspopup="true" title="Beat ' +
+      (beat + 1) +
+      ': ' +
+      customBeatName(notesPerBeat, true) +
+      '" onclick="myGrooveWriter.beatLabelClick(event, ' +
+      (baseindex - 1) +
+      ', ' +
+      beat +
+      ')">' +
+      customBeatName(notesPerBeat) +
+      CHEVRON +
+      '</button></span>';
+    if (beat < ctx.customBeats.length - 1) html += '<div class="space_between_note_groups"> </div>';
+  });
+  return html + '<div class="end_note_space"></div></div></div></div></div>\n';
+}
+
 export function buildStaffContainerHTML(baseindex, indexStartForNotes, ctx) {
   var newHTML =
     '\
-						<div class="staff-container" id="staff-container' +
+						<div class="staff-container' +
+    (ctx.customBeats ? ' customMeasure' : '') +
+    '" id="staff-container' +
     baseindex +
-    '">\
+    '">' +
+    beatLabelsRowHTML(baseindex, ctx) +
+    '\
 							<div class="stickings-row-container">\
 								<div class="line-labels">\
 									<div class="stickings-label" ' +
@@ -81,7 +130,9 @@ export function buildStaffContainerHTML(baseindex, indexStartForNotes, ctx) {
       '\
 														<div id="sticking' +
       i +
-      '" class="sticking">\n\
+      '" class="sticking' +
+      spotClass(i, indexStartForNotes, ctx) +
+      '">\n\
 															<div class="sticking_right note_part"  id="sticking_right' +
       i +
       '"  ' +
@@ -161,7 +212,9 @@ export function buildStaffContainerHTML(baseindex, indexStartForNotes, ctx) {
     newHTML +=
       '						<div id="bg-highlight' +
       i +
-      '" class="bg-highlight" >\
+      '" class="bg-highlight' +
+      spotClass(i, indexStartForNotes, ctx) +
+      '" >\
 												</div>\n';
 
     newHTML += groupGap(
@@ -183,7 +236,9 @@ export function buildStaffContainerHTML(baseindex, indexStartForNotes, ctx) {
       '\
 														<div id="hi-hat' +
       i +
-      '" class="hi-hat" ' +
+      '" class="hi-hat' +
+      spotClass(i, indexStartForNotes, ctx) +
+      '" ' +
       noteClickAttrs('hh', i) +
       ' ' +
       noteMouseEnterAttr('hh', i) +
@@ -251,7 +306,9 @@ export function buildStaffContainerHTML(baseindex, indexStartForNotes, ctx) {
       '\
 						<div id="tom1-' +
       i +
-      '" class="tom" ' +
+      '" class="tom' +
+      spotClass(i, indexStartForNotes, ctx) +
+      '" ' +
       noteClickAttrs('tom1', i) +
       ' ' +
       noteMouseEnterAttr('tom1', i) +
@@ -288,7 +345,9 @@ export function buildStaffContainerHTML(baseindex, indexStartForNotes, ctx) {
       '' +
       '<div id="snare' +
       i +
-      '" class="snare" ' +
+      '" class="snare' +
+      spotClass(i, indexStartForNotes, ctx) +
+      '" ' +
       noteClickAttrs('snare', i) +
       ' ' +
       noteMouseEnterAttr('snare', i) +
@@ -382,7 +441,9 @@ export function buildStaffContainerHTML(baseindex, indexStartForNotes, ctx) {
       '\
 						<div id="tom4-' +
       i +
-      '" class="tom" ' +
+      '" class="tom' +
+      spotClass(i, indexStartForNotes, ctx) +
+      '" ' +
       noteClickAttrs('tom4', i) +
       ' ' +
       noteMouseEnterAttr('tom4', i) +
@@ -419,7 +480,9 @@ export function buildStaffContainerHTML(baseindex, indexStartForNotes, ctx) {
       '\
 														<div id="kick' +
       j +
-      '" class="kick" ' +
+      '" class="kick' +
+      spotClass(j, indexStartForNotes, ctx) +
+      '" ' +
       noteClickAttrs('kick', j) +
       ' ' +
       noteMouseEnterAttr('kick', j) +

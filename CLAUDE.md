@@ -33,8 +33,8 @@ build step). A groove is encoded in the URL, rendered to sheet music as SVG
 
 | Command                | Expectation                                                                                                                                                                                                                                                                                                                |
 | ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `npm test`             | Vitest unit suite — **911 pass**                                                                                                                                                                                                                                                                                           |
-| `npm run test:e2e`     | Playwright golden-master + UI flows — **280 pass**. Byte-identical SVG+MIDI snapshots; this is the real proof that a refactor changed nothing functional. Finishes in <5 min by design. The `playback.spec.js` timing tests can fail on a busy or audio-less machine (no notes heard); rerun them before blaming a change. |
+| `npm test`             | Vitest unit suite — **925 pass**                                                                                                                                                                                                                                                                                           |
+| `npm run test:e2e`     | Playwright golden-master + UI flows — **284 pass**. Byte-identical SVG+MIDI snapshots; this is the real proof that a refactor changed nothing functional. Finishes in <5 min by design. The `playback.spec.js` timing tests can fail on a busy or audio-less machine (no notes heard); rerun them before blaming a change. |
 | `npm run lint`         | ESLint — **0 errors** (~29 SonarJS _warnings_ are an accepted refactor backlog, not failures)                                                                                                                                                                                                                              |
 | `npm run typecheck`    | `tsc --noEmit` checkJs via JSDoc — ~220 known errors baseline; changes should be typecheck-**neutral**                                                                                                                                                                                                                     |
 | `npm run knip`         | no unused exports/files                                                                                                                                                                                                                                                                                                    |
@@ -198,7 +198,7 @@ Pure / low-coupling core (extracted from the two big files, imported back):
 - `sidebarNav.js` — the time signature + subdivision sidebar (`#divisionSidebar`, edit mode; hidden at 900px wide or 500px tall and below;
   slim, 96px, each choice its fraction over a small label, so the notation gets the room; all CSS in `modern.css`):
   1/8, 1/8 triplets, 1/16 and 1/16 triplets are the big tiles; the rest (quints, septs,
-  1/32, Mix) sit in `#sideMoreGroup` behind
+  1/32, Custom; Mix only while an old link's groove uses it) sit in `#sideMoreGroup` behind
   the **More** button (`#sideMore`, open state remembered in `localStorage` `gsSideMoreOpen`), and the selected one
   always shows even while it is closed. Its buttons call `changeDivision`; it keeps no state, mirroring the `buttonSelected` / `disabled` classes
   groove_writer.js keeps on the `<option id="subdivision_*">` elements and `#timeSigLabel`. Its time
@@ -213,6 +213,34 @@ Pure / low-coupling core (extracted from the two big files, imported back):
   `beatAtPercent(percent, barsInPass, beatsPerBar)` (`GrooveWriter.countScreenState` gives the bars in one pass, as
   `hilight_note` counts them); `tapTempo` averages the last taps. Uses the Fullscreen API and a screen wake lock where
   the browser has them. Styling in `modern.css` ("Full-screen count").
+- `customMeasure.js` — the **custom measure** (Mike's design, option A; it took Mixed Division's place): every
+  beat its own subdivision, 1 to 8 notes a beat (1/4, 1/8, 1/8 trip, 1/16, quints, 1/16 trip, septs, 1/32). Each
+  beat is stored on the 32nd-note grid (Div=32, eight places a beat) using its first n, so measures keep one length
+  and only what depends on time reads the pattern: links `&Div=32&Beats=4536` (one pattern, "Same in every measure")
+  or `&Beats=|4536|4448|` (one per measure), x/4 only (`parseCustomBeats` / `customBeatsUrlValue`, read in
+  `urlSerialization.js`); `grooveData.customBeats` / `customBeatsSame`. Pure helpers: places in time (840ths of a
+  beat, `customPlaceInTime` / `customIndexAtTime`), Mike's counts (`customCount`: 1 e & a, 1 & a, 1 e & a ga,
+  1 & a 1 & a, 1 & a 1 & a ga, 1 e & a 1 e & a), and even steps for playback and the playing highlight
+  (`customStepsPerBeat`, lcm of 4 and the beats' counts; `spreadCustomMeasure`). The sheet music
+  (`snare_HH_kick_ABC_for_custom` in abcNotation.js): straight beats spread onto their beat's eight 1/32 places and
+  written as regular measures do, tuplet beats as `(3:2:3` / `(5:4:5` / `(6:4:6` / `(7:4:7`, an empty beat a
+  quarter rest, a lone note on the beat a quarter note, 1/16-triplet beats on 1/8-triplet places as 1/8 triplets
+  and on the 1 and & as two 1/8 notes; every beat one quarter long in every voice. Playback
+  (`MIDI_from_HH_Snare_Kick_Arrays`' `customPattern`): the measure spread onto even steps, so every beat is 128
+  ticks and the 1/8 and 1/16 clicks (and Mike's count) stay in time; no swing. The editor (groove_writer.js:
+  `class_custom_beats` / `class_custom_same`, `changeToCustomMeasure`, `applyCustomBeats`, the note memory's
+  `memoryPlaceOf` and `notesFromMemory(..., patterns)`) hides each beat's unused places (`.customUnused`,
+  viewHtml.js `spotClass`), and puts a label over each beat (`beatLabelsRowHTML`; note-wide `.beatLabelSpot`s, so
+  it lines up at every size) that opens `#beatChooser` (`beatLabelClick`, `customBeatChoose`,
+  `customSameToggle`; two pills like the click and kit pills; Esc closes). Switching to Custom starts from the
+  subdivision's own count in every beat; a new measure copies the last; a time signature in x/4 keeps the
+  patterns (a new beat copies the last one), elsewhere 1/16. Row menus, the R key and copy / paste skip unused
+  places and go by the beat (a pasted beat brings its subdivision). Where the sidebar hides, a custom grid wider
+  than the card shrinks to fit (`fitCustomMeasureToScreen`: an inline zoom on `#measureContainer` from the card's
+  real overflow, add-measure button included, down to 0.6; past that it scrolls, as 1/32 does). Mixed Division (Div=48) still opens from old
+  links: its tile (`#sideDivision48`) shows only while selected, and its Groove Info option waits in a hidden
+  `#retiredSubdivisions` list until then (hamburgerMenu.js `placeMixedDivisionOption`).
+  `tests/groove_utils/custom-measure.test.js`, `ui.spec.js` ("custom measure").
 - `gridHelp.js` — help with the note grid that stays out of the way (`initGridHelp` in main.js): on computers
   (`(hover: hover) and (pointer: fine)`) hovering an empty note gives it the class `previewNote` (a faint fill,
   CSS only: the grid is read from the parts' inline colours, so a preview is never a note), and resting 700ms
