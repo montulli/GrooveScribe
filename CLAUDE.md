@@ -480,6 +480,10 @@ Entry/support: `main.js` (index.html bootstrap, wires `window.myGrooveWriter` et
   screen, iPhone SE included), and slimmer
   bars: a 48px top bar and a 44px player bar with BPM and Swing on one row (content from 92px, not 116px).
   `ui.spec.js` ("phones", "phones held sideways") checks it.
+- **The icon** (browser tab, bookmarks): the white g with its green dot on black, in a green frame with rounded
+  corners (Mike's pick, after trying a green tile and a white one): `images/gscribe-icon.svg`, drawn from
+  `GScribe_Logo_lone_g.svg`, and the PNGs made from it (`gscribe-icon-96.png`, `-192.png`), linked with `?v=2` so
+  browsers fetch them again. `apple-touch-icon.png` (the phone's home screen) is unchanged: the phone rounds it itself.
 - **Link previews** (`index.html` head): Open Graph / Twitter tags point at `images/GrooveScribe_share.png`
   (1200x630) by its absolute live URL, `https://montulli.github.io/GrooveScribe/images/GrooveScribe_share.png`,
   since link scrapers need an absolute address and don't run JavaScript. Update it if the site moves.
