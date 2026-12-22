@@ -139,6 +139,11 @@ function GrooveWriter() {
   // spot; after the last spot it starts on 1 again. A new groove, a blank one, Clear all or a new subdivision start
   // it on 1 too.
   var class_ride_step = 0;
+  // Ctrl+C / Ctrl+V (Mike's shortcut): copy the beat being worked in (the one with the note last clicked), then
+  // each paste puts it on the next beat, and the one after... (into the next measures; after the last beat, the first)
+  var class_last_note_id = 0;
+  var class_copied_beat = null;
+  var class_paste_next_beat = 0;
   var class_permutation_options_by_type = {}; // each mode's ticked options (&PermOpts= code) when it was left
   var class_advancedEditIsOn = false;
   var class_measure_for_note_label_click = 0;
@@ -1684,6 +1689,7 @@ function GrooveWriter() {
   // returns false if working.  (this is because of the onContextMenu handler
   root.noteRightClick = function (event, type, id) {
     class_which_index_last_clicked = id;
+    class_last_note_id = id;
     var contextMenu;
 
     if (INSTRUMENTS[type]) {
@@ -1763,6 +1769,7 @@ function GrooveWriter() {
   }
 
   root.noteLeftClick = function (event, type, id) {
+    class_last_note_id = id; // Ctrl+C copies this note's beat
     // use a popup if advanced edit is on
     if (class_advancedEditIsOn === true) {
       root.noteRightClick(event, type, id);
@@ -3321,6 +3328,68 @@ function GrooveWriter() {
     }
   };
 
+  // ---- copy and paste a beat (Ctrl+C / Ctrl+V). Every row of the grid is copied as it looks (each cell's parts
+  // and their colours), so every kind of note comes along, accents, flams, stickings and all.
+  var BEAT_ROWS = ['hi-hat', 'tom1-', 'snare', 'tom4-', 'kick', 'sticking'];
+
+  function slotsPerBeat() {
+    return Math.max(1, Math.round(class_notes_per_measure / class_num_beats_per_measure));
+  }
+  function totalBeats() {
+    return Math.floor((class_notes_per_measure * class_number_of_measures) / slotsPerBeat());
+  }
+  function textIsSelected() {
+    var sel = window.getSelection && window.getSelection();
+    return Boolean(sel && String(sel).length);
+  }
+  // every row's cells of one beat, as their parts' styles
+  function beatStyles(beat) {
+    var out = [];
+    var per = slotsPerBeat();
+    for (var k = 0; k < per; k++) {
+      var id = beat * per + k;
+      BEAT_ROWS.forEach(function (prefix) {
+        var cell = document.getElementById(prefix + id);
+        out.push(cell ? noteCellStyles(cell).map((saved) => saved.css) : null);
+      });
+    }
+    return out;
+  }
+  function copyBeat() {
+    if (class_permutation_type != 'none') return false;
+    var beat = Math.floor(class_last_note_id / slotsPerBeat());
+    if (beat >= totalBeats()) beat = 0;
+    class_copied_beat = {
+      per: slotsPerBeat(),
+      division: class_notes_per_measure,
+      styles: beatStyles(beat),
+    };
+    class_paste_next_beat = beat + 1;
+    return true;
+  }
+  function pasteBeat() {
+    var copy = class_copied_beat;
+    if (!copy || class_permutation_type != 'none') return false;
+    if (copy.per !== slotsPerBeat() || copy.division !== class_notes_per_measure) return false; // a new grid
+    var beat = class_paste_next_beat % totalBeats();
+    var i = 0;
+    for (var k = 0; k < copy.per; k++) {
+      var id = beat * copy.per + k;
+      BEAT_ROWS.forEach(function (prefix) {
+        var saved = copy.styles[i++];
+        var cell = document.getElementById(prefix + id);
+        if (!saved || !cell) return;
+        noteCellStyles(cell).forEach(function (part, n) {
+          if (saved[n] !== undefined) part.el.style.cssText = saved[n];
+        });
+      });
+    }
+    syncGridStateClasses();
+    updateSheetMusic(); // one undo step
+    class_paste_next_beat = beat + 1;
+    return true;
+  }
+
   // R: a ride note on the next spot (skip: Shift+R, the spot left as it is), then on to the one after
   function rideStep(skip) {
     var total = class_notes_per_measure * class_number_of_measures;
@@ -3332,6 +3401,20 @@ function GrooveWriter() {
     class_ride_step = (class_ride_step + 1) % total;
   }
 
+  // Mike's note shortcuts: R (a ride on the next spot), Ctrl+C / Ctrl+V (Cmd on a Mac: copy a beat, paste it on the
+  // next). True when the key was one of them and was used.
+  function noteShortcut(e) {
+    var command = e.ctrlKey || e.metaKey;
+    if (e.altKey) return false;
+    if (!command && (e.key === 'r' || e.key === 'R') && class_permutation_type == 'none') {
+      rideStep(e.shiftKey);
+      return true;
+    }
+    if (command && e.which == 67) return !textIsSelected() && copyBeat(); // text selected: copy it as usual
+    if (command && e.which == 86) return pasteBeat();
+    return false;
+  }
+
   root.setupWriterHotKeys = function () {
     document.addEventListener('keydown', function (e) {
       // only accept the event if it not going to an INPUT field   (allow for range types)
@@ -3341,6 +3424,10 @@ function GrooveWriter() {
           (e.target.tagName.toUpperCase() != 'INPUT' &&
             e.target.tagName.toUpperCase() != 'TEXTAREA'))
       ) {
+        if (noteShortcut(e)) {
+          e.preventDefault();
+          return false;
+        }
         switch (e.which) {
           case 90: // ctrl-z
             if (e.ctrlKey) {
@@ -3371,17 +3458,6 @@ function GrooveWriter() {
           //break;
 
           default:
-            if (
-              (e.key === 'r' || e.key === 'R') &&
-              !e.ctrlKey &&
-              !e.metaKey &&
-              !e.altKey &&
-              class_permutation_type == 'none'
-            ) {
-              rideStep(e.shiftKey);
-              e.preventDefault();
-              return false;
-            }
             /* DEBUG
 					else if(e.ctrlKey && e.which !=17 && e.target.type != "text") {
 					alert("Key is: " + e.which);

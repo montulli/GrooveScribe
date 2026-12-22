@@ -34,7 +34,7 @@ build step). A groove is encoded in the URL, rendered to sheet music as SVG
 | Command                | Expectation                                                                                                                                                                                                                                                                                                                |
 | ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `npm test`             | Vitest unit suite — **911 pass**                                                                                                                                                                                                                                                                                           |
-| `npm run test:e2e`     | Playwright golden-master + UI flows — **279 pass**. Byte-identical SVG+MIDI snapshots; this is the real proof that a refactor changed nothing functional. Finishes in <5 min by design. The `playback.spec.js` timing tests can fail on a busy or audio-less machine (no notes heard); rerun them before blaming a change. |
+| `npm run test:e2e`     | Playwright golden-master + UI flows — **280 pass**. Byte-identical SVG+MIDI snapshots; this is the real proof that a refactor changed nothing functional. Finishes in <5 min by design. The `playback.spec.js` timing tests can fail on a busy or audio-less machine (no notes heard); rerun them before blaming a change. |
 | `npm run lint`         | ESLint — **0 errors** (~29 SonarJS _warnings_ are an accepted refactor backlog, not failures)                                                                                                                                                                                                                              |
 | `npm run typecheck`    | `tsc --noEmit` checkJs via JSDoc — ~220 known errors baseline; changes should be typecheck-**neutral**                                                                                                                                                                                                                     |
 | `npm run knip`         | no unused exports/files                                                                                                                                                                                                                                                                                                    |
@@ -397,6 +397,12 @@ Entry/support: `main.js` (index.html bootstrap, wires `window.myGrooveWriter` et
   decoded the click plays (`useMikesCount`, asked by `voiceNoteForBeat` in midiFile.js). Not with an offset click,
   and never in a downloaded MIDI file (notes 78 on are other drums in General MIDI). The Click slider sets it too.
   `tests/groove_utils/mikes-count.test.js`, `ui.spec.js`.
+- **Copy and paste a beat** (Mike's shortcut; `copyBeat` / `pasteBeat`, `noteShortcut` in groove_writer.js):
+  Ctrl+C (Cmd+C) copies the beat of the note last clicked (`class_last_note_id`; a beat is the time signature's
+  top number's share of the measure), every row of it as it looks (each cell's parts' styles: accents, flams,
+  stickings and all); each Ctrl+V pastes it on the next beat, on into the next measures, and after the last beat
+  on beat 1. One paste is one undo step. Text selected on the page is copied as usual; a paste after a subdivision
+  change does nothing (a different grid). `ui.spec.js` ("copy and paste a beat").
 - **The R key** (Mike's shortcut; `rideStep` in groove_writer.js): each press puts a ride note (the hi-hat row's
   'ride') on the next spot of the grid, from 1, in the subdivision shown; Shift+R skips a spot, leaving it as it is;
   after the last spot of the groove it starts on 1 again (Mike's picks; only R for now, not H / S / K). A new groove, a

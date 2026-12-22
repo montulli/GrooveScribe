@@ -1360,6 +1360,38 @@ test.describe('the playing note highlight', () => {
   });
 });
 
+test.describe('copy and paste a beat (Ctrl+C / Ctrl+V)', () => {
+  test('copies the beat of the note last clicked and pastes it on the next beats, one at a time (Mike)', async ({
+    page,
+  }) => {
+    await page.goto(
+      '/index.html?TimeSig=4/4&Div=16&Tempo=80&Measures=1&H=|----------------|&S=|----------------|&K=|----------------|'
+    );
+    await page.waitForSelector('#hi-hat0');
+    // write beat 2 (1/16 notes 4 to 7): hi-hats on 2 and &, a snare on the e, a kick on 2
+    for (const id of ['#hi-hat4', '#hi-hat6', '#snare5', '#kick4']) await page.click(id);
+    const q = () =>
+      page.evaluate(() => {
+        const u = new URLSearchParams(location.search);
+        return [u.get('H'), u.get('S'), u.get('K')];
+      });
+    await page.keyboard.press('Control+c'); // the last note clicked was on beat 2
+    await page.keyboard.press('Control+v'); // beat 3
+    await page.keyboard.press('Control+v'); // beat 4
+    await expect
+      .poll(q)
+      .toEqual(['|----x-x-x-x-x-x-|', '|-----o---o---o--|', '|----o---o---o---|']);
+    await page.keyboard.press('Control+v'); // past the last beat: beat 1
+    await expect
+      .poll(q)
+      .toEqual(['|x-x-x-x-x-x-x-x-|', '|-o---o---o---o--|', '|o---o---o---o---|']);
+    await page.keyboard.press('Control+z'); // one paste, one undo
+    await expect
+      .poll(q)
+      .toEqual(['|----x-x-x-x-x-x-|', '|-----o---o---o--|', '|----o---o---o---|']);
+  });
+});
+
 test.describe('the R key (ride notes)', () => {
   test('each press puts a ride on the next spot from 1, Shift+R skips one, and it wraps after the last (Mike)', async ({
     page,
