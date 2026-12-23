@@ -709,6 +709,24 @@ test.describe('metronome options', () => {
     });
   });
 
+  test("the arrows point the way the submenus open: the gear menu's right, the main menu's left (Mike)", async ({
+    page,
+  }) => {
+    const arrow = (selector) =>
+      page.locator(selector).evaluate((e) => getComputedStyle(e, '::after').content);
+    expect(await arrow('#editAnchor')).toBe('"\uf0d9"'); // the main menu's submenus open to its left
+    await page.click('#metronomeOptionsAnchor');
+    for (const item of [
+      '#metronomeOptionsContextMenuGapClick',
+      '#metronomeOptionsContextMenuOffTheOne',
+    ])
+      expect(await arrow(item)).toBe('"\uf0da"');
+    await page.click('#metronomeOptionsContextMenuGapClick');
+    const menu = await page.locator('#metronomeOptionsContextMenu').boundingBox();
+    const submenu = await page.locator('#metronomeOptionsGapClickContextMenu').boundingBox();
+    expect(submenu.x).toBeGreaterThanOrEqual(menu.x + menu.width - 1); // it did open on the right
+  });
+
   test('Gap click: its submenu offers Off, 1+1, 3+1, 2+2, and 1+1 silences every other bar', async ({
     page,
   }) => {
@@ -912,6 +930,20 @@ test.describe('phones', () => {
     isMobile: true,
     userAgent:
       'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1',
+  });
+
+  test("the gear menu's arrows point down: on an upright phone its submenus open below it", async ({
+    page,
+  }) => {
+    await page.click('#metronomeOptionsAnchor');
+    const arrow = (selector) =>
+      page.locator(selector).evaluate((e) => getComputedStyle(e, '::after').content);
+    expect(await arrow('#metronomeOptionsContextMenuGapClick')).toBe('"\uf0d7"');
+    expect(await arrow('#metronomeOptionsContextMenuOffTheOne')).toBe('"\uf0d7"');
+    await page.click('#metronomeOptionsContextMenuGapClick');
+    const menu = await page.locator('#metronomeOptionsContextMenu').boundingBox();
+    const submenu = await page.locator('#metronomeOptionsGapClickContextMenu').boundingBox();
+    expect(submenu.y).toBeGreaterThanOrEqual(menu.y + menu.height - 1);
   });
 
   test("the Edit menu has Undo and Redo only (no Advanced Edit: a double tap opens a note's menu)", async ({

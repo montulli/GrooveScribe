@@ -389,7 +389,11 @@ Entry/support: `main.js` (index.html bootstrap, wires `window.myGrooveWriter` et
 - **Gap Click** (metronome Options, editor and embed player): bars of click, then bars without, across loop
   passes; the editor's submenu picks the pattern (`setMetronomeGapClickPattern`: '1+1', '2+2', '3+1'; the embed
   player uses 1+1). On computers (`(hover: hover) and (pointer: fine)`) the Gap click and Offset click submenus also
-  open when the pointer rests on their item for 150ms (`setupMetronomeSubmenuHover`); taps and clicks still work. `MIDI_from_HH_Snare_Kick_Arrays` writes one bar per call and counts them on the track (`gsBarCount`);
+  open when the pointer rests on their item for 150ms (`setupMetronomeSubmenuHover`); taps and clicks still work. A submenu
+  opens to the gear menu's left if there's room, else its right, else below (`metronomeSubmenuSide`), and the items'
+  arrows point that way (Mike: the arrow shows the way it opens; `pointMetronomeSubmenuArrows` sets `data-opens` as
+  the gear menu opens, read by `nav.css`): in practice right, and down on a phone held upright. The main menu's
+  submenus open to its left, so its arrows point left. `MIDI_from_HH_Snare_Kick_Arrays` writes one bar per call and counts them on the track (`gsBarCount`);
   `GrooveUtils.isMetronomeGapBar` marks every other bar of the file, whose clicks become
   `constant_OUR_MIDI_METRONOME_SILENT` (note 120: no kit has a sample for it, so nothing sounds, but the player still
   reports it and the beats light up as usual; downloads, `general_MIDI`, leave them out). A groove's bars (or permutation

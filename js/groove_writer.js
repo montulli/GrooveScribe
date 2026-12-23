@@ -996,6 +996,7 @@ function GrooveWriter() {
       }
 
       root.myGrooveUtils.showContextMenu(contextMenu);
+      pointMetronomeSubmenuArrows(contextMenu);
     }
   };
 
@@ -1138,6 +1139,39 @@ function GrooveWriter() {
     );
   }
 
+  // the side of the options menu a submenu this wide opens on: 'left' if there's room, else 'right', else
+  // 'below' (a phone held upright)
+  function metronomeSubmenuSide(parentRect, childWidth) {
+    if (parentRect.left >= childWidth + 4) return 'left';
+    if (parentRect.right + childWidth + 4 <= document.documentElement.clientWidth) return 'right';
+    return 'below';
+  }
+
+  // the submenu an options menu item opens: Gap click's, or Offset click's (its own for triplets)
+  function metronomeSubmenuOf(itemId) {
+    if (itemId === 'metronomeOptionsContextMenuGapClick')
+      return document.getElementById('metronomeOptionsGapClickContextMenu');
+    return document.getElementById(
+      usingTriplets()
+        ? 'metronomeOptionsOffsetClickForTripletsContextMenu'
+        : 'metronomeOptionsOffsetClickContextMenu'
+    );
+  }
+
+  // each item with a submenu gets an arrow pointing at the side its submenu opens on (Mike: the arrow shows
+  // the way it opens), read by nav.css from data-opens; the main menu's submenus always open to its left
+  function pointMetronomeSubmenuArrows(parentMenu) {
+    var parentRect = parentMenu.getBoundingClientRect();
+    parentMenu.querySelectorAll('.menuCascade').forEach(function (item) {
+      var submenu = metronomeSubmenuOf(item.id);
+      if (submenu && submenu.style.display !== 'block')
+        item.setAttribute(
+          'data-opens',
+          metronomeSubmenuSide(parentRect, measureContextMenuWidth(submenu))
+        );
+    });
+  }
+
   function openMetronomeOptionsSubmenu(contextMenu, anchorId) {
     if (!contextMenu) return;
     if (contextMenu.style.display === 'block') {
@@ -1161,10 +1195,11 @@ function GrooveWriter() {
     if (anchorPoint && parentMenu) {
       var parentRect = parentMenu.getBoundingClientRect();
       var childWidth = measureContextMenuWidth(contextMenu);
-      if (parentRect.left >= childWidth + 4) {
+      var side = metronomeSubmenuSide(parentRect, childWidth);
+      if (side === 'left') {
         contextMenu.style.left = parentRect.left - childWidth + 'px';
         contextMenu.style.top = anchorPoint.getBoundingClientRect().top + 'px';
-      } else if (parentRect.right + childWidth + 4 <= document.documentElement.clientWidth) {
+      } else if (side === 'right') {
         contextMenu.style.left = parentRect.right + 'px';
         contextMenu.style.top = anchorPoint.getBoundingClientRect().top + 'px';
       } else {
@@ -1256,7 +1291,7 @@ function GrooveWriter() {
       case 'GapClick':
         // its submenu: Off, 1+1, 2+2, 3+1 (bars of click + bars of silence)
         openMetronomeOptionsSubmenu(
-          document.getElementById('metronomeOptionsGapClickContextMenu'),
+          metronomeSubmenuOf('metronomeOptionsContextMenuGapClick'),
           'metronomeOptionsContextMenuGapClick'
         );
         break;
@@ -1318,14 +1353,10 @@ function GrooveWriter() {
 
       case 'OffTheOne':
         // bring up the next menu to be clicked
-        var contextMenu;
-
-        if (usingTriplets())
-          contextMenu = document.getElementById(
-            'metronomeOptionsOffsetClickForTripletsContextMenu'
-          );
-        else contextMenu = document.getElementById('metronomeOptionsOffsetClickContextMenu');
-        openMetronomeOptionsSubmenu(contextMenu, 'metronomeOptionsContextMenuOffTheOne');
+        openMetronomeOptionsSubmenu(
+          metronomeSubmenuOf('metronomeOptionsContextMenuOffTheOne'),
+          'metronomeOptionsContextMenuOffTheOne'
+        );
         break;
 
       default:
