@@ -464,7 +464,8 @@ Entry/support: `main.js` (index.html bootstrap, wires `window.myGrooveWriter` et
 - **The help page's keyboard shortcuts** open with Mike's shortcut sheet (the picture he approved: Write notes,
   grouped by drum row, beside Play and Edit, Mac keys under each where they differ), built into the page rather than pasted in as an image, so
   it stays sharp and stacks into one column on a phone (`.keySheet` in `info.css`, markup in `gscribe_help.html`; the
-  book page's shortcut stays off it, Mike's choice). A new shortcut goes in the sheet and in the table under it.
+  book page's shortcut stays off it, Mike's choice). It took the place of the old written table (Mike's choice); a new
+  shortcut goes in the sheet.
 - **Links are read defensively** (the pre-release audit): the title, author and comment are one line each
   (`cleanTextLine` / `decodeLinkText` in grooveData.js: abc2svg runs a `%%beginjs` block in the notation as code, so
   a line break in a link could have run code on the page), a `+` is a space and `%2B` a plus, a broken `%` escape
