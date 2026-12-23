@@ -460,6 +460,10 @@ Entry/support: `main.js` (index.html bootstrap, wires `window.myGrooveWriter` et
   and F each keep the other on that spot (`putOnKickRow`). A new groove, a blank one, Clear all or a new subdivision
   start them all on 1 (`startNoteKeysOnOne`). Each press is one undo step; not with Ctrl / Cmd / Alt (the browser's
   shortcuts), while typing in a box or in a permutation mode. `ui.spec.js` ("the note keys").
+- **The help page's keyboard shortcuts** open with Mike's shortcut sheet (the picture he approved: Play and Write
+  notes beside Edit, Mac keys under each where they differ), built into the page rather than pasted in as an image, so
+  it stays sharp and stacks into one column on a phone (`.keySheet` in `info.css`, markup in `gscribe_help.html`; the
+  book page's shortcut stays off it, Mike's choice). A new shortcut goes in the sheet and in the table under it.
 - **Links are read defensively** (the pre-release audit): the title, author and comment are one line each
   (`cleanTextLine` / `decodeLinkText` in grooveData.js: abc2svg runs a `%%beginjs` block in the notation as code, so
   a line break in a link could have run code on the page), a `+` is a space and `%2B` a plus, a broken `%` escape
