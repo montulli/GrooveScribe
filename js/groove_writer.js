@@ -3770,14 +3770,23 @@ function GrooveWriter() {
 
   // What a key does in the editor (no text box in focus, nothing covering the grid): its note shortcuts (R,
   // copy, paste), undo and redo, and the arrows for the tempo. View mode shows the music only: no editing there.
+  // undo / redo keys: Ctrl+Z / Ctrl+Y, and on a Mac Cmd+Z / Cmd+Shift+Z (Ctrl+Shift+Z redoes too). Not Cmd+Y: a
+  // Mac's browser opens its history with it.
+  function undoRedoKey(e) {
+    if ((e.ctrlKey || e.metaKey) && e.which == 90) return e.shiftKey ? 'redo' : 'undo';
+    if (e.ctrlKey && e.which == 89) return 'redo';
+    return '';
+  }
+
   function answerEditorKey(e, target) {
     var editing = !root.myGrooveUtils.viewMode;
     if (editing && noteShortcut(e)) {
       e.preventDefault();
       return;
     }
-    if (e.ctrlKey && editing && e.which == 90) root.undoCommand();
-    else if (e.ctrlKey && editing && e.which == 89) root.redoCommand();
+    var undoRedo = editing ? undoRedoKey(e) : '';
+    if (undoRedo === 'undo') root.undoCommand();
+    else if (undoRedo === 'redo') root.redoCommand();
     else if (target.type == 'range')
       return; // a slider with the focus moves itself, not the tempo too
     else if (e.which == 37) root.myGrooveUtils.downTempo();

@@ -2394,6 +2394,22 @@ test.describe('the note keys (R, H, S and K)', () => {
     await page.keyboard.press('Control+h');
     await expect.poll(() => row('H')).toBe('|xxxxr-----------|');
   });
+
+  test('on a Mac, Cmd+Z undoes and Cmd+Shift+Z redoes, as Ctrl+Z and Ctrl+Y do', async ({
+    page,
+  }) => {
+    await page.goto(
+      '/index.html?TimeSig=4/4&Div=16&Tempo=80&Measures=1&H=|----------------|&S=|----------------|&K=|----------------|'
+    );
+    await page.waitForSelector('#hi-hat0');
+    const H = () => page.evaluate(() => new URLSearchParams(location.search).get('H'));
+    await page.keyboard.press('h');
+    await expect.poll(H).toBe('|x---------------|');
+    await page.keyboard.press('Meta+z');
+    await expect.poll(H).toBe('|----------------|');
+    await page.keyboard.press('Meta+Shift+z');
+    await expect.poll(H).toBe('|x---------------|');
+  });
 });
 
 test.describe('snare clicks', () => {
