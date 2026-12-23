@@ -22,9 +22,9 @@ build step). A groove is encoded in the URL, rendered to sheet music as SVG
 - **AWS Amplify** (where Mike's final build will live): `amplify.yml` runs `npm run build` and publishes `dist/`; no
   `npm ci` (the build uses only Node's own modules). Addresses written into the code still name the old homes and need
   the new domain when it is known: `index.html`'s Open Graph image (montulli.github.io), the embed player's link to
-  the editor (`groove_display.js`, mikeslessons.com/gscribe/) and the Share box's "full GrooveScribe" link
-  (`urlSerialization.js`, www.mikeslessons.com/gscribe). The Share box's short links used Firebase Dynamic Links,
-  which Google shut down in 2025.
+  the editor (`groove_display.js`, https://www.mikeslessons.com/gscribe/) and the Share box's "full GrooveScribe" link
+  (`urlSerialization.js`, www.mikeslessons.com/gscribe). The Share box's short-link option, which used Firebase Dynamic
+  Links (shut down by Google in 2025), was removed: it could only ever untick itself.
 - **Windows:** setup is in `WINDOWS_SETUP.md`. The E2E snapshots are Linux-only
   (`*-chromium-linux.*`), so skip `npm run test:e2e` on Windows and never commit
   `*-win32.*` snapshots; everything else in the verify loop runs as normal.
@@ -33,13 +33,16 @@ build step). A groove is encoded in the URL, rendered to sheet music as SVG
 
 | Command                | Expectation                                                                                                                                                                                                                                                                                                                |
 | ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `npm test`             | Vitest unit suite — **904 pass**                                                                                                                                                                                                                                                                                           |
-| `npm run test:e2e`     | Playwright golden-master + UI flows — **275 pass**. Byte-identical SVG+MIDI snapshots; this is the real proof that a refactor changed nothing functional. Finishes in <5 min by design. The `playback.spec.js` timing tests can fail on a busy or audio-less machine (no notes heard); rerun them before blaming a change. |
+| `npm test`             | Vitest unit suite — **926 pass**                                                                                                                                                                                                                                                                                           |
+| `npm run test:e2e`     | Playwright golden-master + UI flows — **336 pass**. Byte-identical SVG+MIDI snapshots; this is the real proof that a refactor changed nothing functional. Finishes in <5 min by design. The `playback.spec.js` timing tests can fail on a busy or audio-less machine (no notes heard); rerun them before blaming a change. |
 | `npm run lint`         | ESLint — **0 errors** (~29 SonarJS _warnings_ are an accepted refactor backlog, not failures)                                                                                                                                                                                                                              |
 | `npm run typecheck`    | `tsc --noEmit` checkJs via JSDoc — ~220 known errors baseline; changes should be typecheck-**neutral**                                                                                                                                                                                                                     |
 | `npm run knip`         | no unused exports/files                                                                                                                                                                                                                                                                                                    |
 | `npm run format:check` | Prettier clean (`npm run format` to fix)                                                                                                                                                                                                                                                                                   |
 | `npm run check`        | lint + typecheck + format:check + test in one shot                                                                                                                                                                                                                                                                         |
+
+In browser tests, press Play with `pressPlay` (helpers.js): the button only works once the drum sounds have
+loaded, and a click before that is dropped.
 
 Standing rule for all refactoring here: **nothing functional may change** —
 prove it with the golden-master E2E, not by eyeballing.
@@ -147,8 +150,8 @@ Pure / low-coupling core (extracted from the two big files, imported back):
 - `browserInfo.js` — user-agent / touch / phone probes. On touch devices a tap on a note toggles it, as a click does, and a
   double tap (second tap on the same note within 300ms) takes the first back and opens the note's menu (`noteLeftClick`,
   `handledAsDoubleTap` in groove_writer.js; a tap's preview sound waits those 300ms, so a double tap makes none;
-  `#musicalInput` has `touch-action: manipulation` so it doesn't zoom). Advanced
-  Edit (Edit menu, touch devices) makes every tap open the menu; it starts off.
+  `#musicalInput` has `touch-action: manipulation` so it doesn't zoom). (Advanced Edit, which made every tap open
+  the menu, was removed before release: Mike's choice, the double tap does it.)
 - `permutations.js` — pure permutation-mode note-array generators (+ kick-array merge/filter), and the
   `&PermOpts=` code for the ticked permutation options (`encodePermutationOptions` / `decodePermutationOptions`).
   Links carry the permutation mode as `&Perm=kick|snare|hhfoot` (`grooveData.permutation`; `hhfoot` = the Hi-Hat Foot permutation, "stepped hats" in the code, the kick's
@@ -168,7 +171,7 @@ Pure / low-coupling core (extracted from the two big files, imported back):
   groove of 1 / 2 / 4 / 8 / 12 / 16 measures keeping the time signature and subdivision (permutation mode off; the old
   groove's title and comment cleared, the author kept; undoable).
 - `bookPage.js` — the **Book page** builder (Mike's design, option A; in progress, built in steps): a hidden
-  keyboard shortcut, **Shift+B** (Mike's choice, so students never meet it; not in the menu or the help), opens `#bookPageModal` (page title, subtitle, 4, 6 or 8 staffs, one exercise each, and 1 or 2 bars a
+  keyboard shortcut, **Ctrl+Alt+B** (Control+Option+B on a Mac, read by `e.code`; Mike's choice, so no one finds it by accident while it is in progress; it was Shift+B; not in the menu or the help), opens `#bookPageModal` (page title, subtitle, 4, 6 or 8 staffs, one exercise each, and 1 or 2 bars a
   line, where a new exercise starts; 6 staffs and 1 bar unless chosen, Mike's defaults, and a new page in a book starts with the page before's; Start new page / Continue page), and `#bookBar` over the sheet music picks the exercise on screen (`.bookChip`, the current
   one blue). Switching saves the exercise being left (its whole editor link, `location.search`) and loads the one
   picked, or starts it blank (`startBlankGroove(page.bars)`, keeping the time signature and subdivision, so the page shares
@@ -198,7 +201,7 @@ Pure / low-coupling core (extracted from the two big files, imported back):
 - `sidebarNav.js` — the time signature + subdivision sidebar (`#divisionSidebar`, edit mode; hidden at 900px wide or 500px tall and below;
   slim, 96px, each choice its fraction over a small label, so the notation gets the room; all CSS in `modern.css`):
   1/8, 1/8 triplets, 1/16 and 1/16 triplets are the big tiles; the rest (quints, septs,
-  1/32, Mix) sit in `#sideMoreGroup` behind
+  1/32, Custom; Mix only while an old link's groove uses it) sit in `#sideMoreGroup` behind
   the **More** button (`#sideMore`, open state remembered in `localStorage` `gsSideMoreOpen`), and the selected one
   always shows even while it is closed. Its buttons call `changeDivision`; it keeps no state, mirroring the `buttonSelected` / `disabled` classes
   groove_writer.js keeps on the `<option id="subdivision_*">` elements and `#timeSigLabel`. Its time
@@ -213,6 +216,38 @@ Pure / low-coupling core (extracted from the two big files, imported back):
   `beatAtPercent(percent, barsInPass, beatsPerBar)` (`GrooveWriter.countScreenState` gives the bars in one pass, as
   `hilight_note` counts them); `tapTempo` averages the last taps. Uses the Fullscreen API and a screen wake lock where
   the browser has them. Styling in `modern.css` ("Full-screen count").
+- `customMeasure.js` — the **custom measure** (Mike's design, option A; it took Mixed Division's place): every
+  beat its own subdivision, 1 to 8 notes a beat (1/4, 1/8, 1/8 trip, 1/16, quints, 1/16 trip, septs, 1/32). Each
+  beat is stored on the 32nd-note grid (Div=32, eight places a beat) using its first n, so measures keep one length
+  and only what depends on time reads the pattern: links `&Div=32&Beats=4536` (one pattern, "Same in every measure")
+  or `&Beats=|4536|4448|` (one per measure), x/4 only (`parseCustomBeats` / `customBeatsUrlValue`, read in
+  `urlSerialization.js`); `grooveData.customBeats` / `customBeatsSame`. Pure helpers: places in time (840ths of a
+  beat, `customPlaceInTime` / `customIndexAtTime`), Mike's counts (`customCount`: 1 e & a, 1 & a, 1 e & a ga,
+  1 & a 1 & a, 1 & a 1 & a ga, 1 e & a 1 e & a), and even steps for playback and the playing highlight
+  (`customStepsPerBeat`, lcm of 4 and the beats' counts; `spreadCustomMeasure`). The sheet music
+  (`snare_HH_kick_ABC_for_custom` in abcNotation.js): straight beats spread onto their beat's eight 1/32 places and
+  written as regular measures do, tuplet beats as `(3:2:3` / `(5:4:5` / `(6:4:6` / `(7:4:7`, an empty beat a
+  quarter rest, a lone note on the beat a quarter note, 1/16-triplet beats on 1/8-triplet places as 1/8 triplets
+  and on the 1 and & as two 1/8 notes; every beat one quarter long in every voice. Playback
+  (`MIDI_from_HH_Snare_Kick_Arrays`' `customPattern`): the measure spread onto even steps, so every beat is 128
+  ticks and the 1/8 and 1/16 clicks (and Mike's count) stay in time; no swing. The editor (groove_writer.js:
+  `class_custom_beats` / `class_custom_same`, `changeToCustomMeasure`, `applyCustomBeats`, the note memory's
+  `memoryPlaceOf` and `notesFromMemory(..., patterns)`) hides each beat's unused places (`.customUnused`,
+  viewHtml.js `spotClass`), and puts a label over each beat (`beatLabelsRowHTML`; note-wide `.beatLabelSpot`s, so
+  it lines up at every size) that opens `#beatChooser` (`beatLabelClick`, `customBeatChoose`,
+  `customSameToggle`; two pills like the click and kit pills; Esc closes). The label spots have the note rows'
+  spaces between them (a note's step is its width and a space), and `placeBeatLabels` then nudges each label over
+  the middle of its beat's notes (a zoomed grid rounds the spaces differently). Each measure has its own pattern unless
+  "Same in every measure" is ticked (Mike's choice: off by default, as a second measure may want other subdivisions;
+  a link records it by its form: `Beats=4536` ticked, `Beats=|4536|4448|` not). Switching to Custom starts from the
+  subdivision's own count in every beat; a new measure copies the last; a time signature in x/4 keeps the
+  patterns (a new beat copies the last one), elsewhere 1/16. Row menus, the R key and copy / paste skip unused
+  places and go by the beat (a pasted beat brings its subdivision). On any screen, a custom grid wider than the card
+  shrinks to fit (`fitCustomMeasureToScreen`: an inline zoom on `#measureContainer` from the card's real overflow,
+  add-measure button included, down to 0.6; past that it scrolls, as 1/32 does). Mixed Division (Div=48) still opens from old
+  links: its tile (`#sideDivision48`) shows only while selected, and its Groove Info option waits in a hidden
+  `#retiredSubdivisions` list until then (hamburgerMenu.js `placeMixedDivisionOption`).
+  `tests/groove_utils/custom-measure.test.js`, `ui.spec.js` ("custom measure").
 - `gridHelp.js` — help with the note grid that stays out of the way (`initGridHelp` in main.js): on computers
   (`(hover: hover) and (pointer: fine)`) hovering an empty note gives it the class `previewNote` (a faint fill,
   CSS only: the grid is read from the parts' inline colours, so a preview is never a note), and resting 700ms
@@ -242,7 +277,12 @@ Pure / low-coupling core (extracted from the two big files, imported back):
   and resize; never under 330px), its layout following its own width by container queries (BPM and Swing on one row
   from 760px, stacked below; under 540px no labels or time, closer controls), a "swap" icon (two arrows) for reverse
   stickings, and the music capped at `100vh - 96px` tall so the whole player shows in the Share box's 240px embed
-  frame at any width (`embed.spec.js`, "the compact player").
+  frame at any width (`embed.spec.js`, "the compact player"): each line of music is capped, and a groove of more
+  lines (one measure a line) scrolls in that space, the line being played scrolled into it
+  (`keepPlayingLineInView` in groove_utils.js). A tap on the music opens the groove in GrooveScribe in a new tab
+  (`target="_blank"`, https). On a page with several players, starting one stops the one playing, its button too
+  (`soundingPlayer`, module level in groove_utils.js: the player whose groove the one shared MIDI player has).
+  `GrooveEmbed.html` has a viewport tag, for when it is opened on its own on a phone.
 - `embedFrame.js` — the editor inside another site's `<iframe>` (only then): posts `{type: 'groovescribe:height'}` to the
   page around it when the editor's height changes (measured from the content, so the frame can shrink back), and
   takes `{type: 'groovescribe:viewport', top, height}` back to put dialogs (`.navModal`) in the part of the frame on
@@ -349,7 +389,11 @@ Entry/support: `main.js` (index.html bootstrap, wires `window.myGrooveWriter` et
 - **Gap Click** (metronome Options, editor and embed player): bars of click, then bars without, across loop
   passes; the editor's submenu picks the pattern (`setMetronomeGapClickPattern`: '1+1', '2+2', '3+1'; the embed
   player uses 1+1). On computers (`(hover: hover) and (pointer: fine)`) the Gap click and Offset click submenus also
-  open when the pointer rests on their item for 150ms (`setupMetronomeSubmenuHover`); taps and clicks still work. `MIDI_from_HH_Snare_Kick_Arrays` writes one bar per call and counts them on the track (`gsBarCount`);
+  open when the pointer rests on their item for 150ms (`setupMetronomeSubmenuHover`); taps and clicks still work. A submenu
+  opens to the gear menu's left if there's room, else its right, else below (`metronomeSubmenuSide`), and the items'
+  arrows point that way (Mike: the arrow shows the way it opens; `pointMetronomeSubmenuArrows` sets `data-opens` as
+  the gear menu opens, read by `nav.css`): in practice right, and down on a phone held upright. The main menu's
+  submenus open to its left, so its arrows point left. `MIDI_from_HH_Snare_Kick_Arrays` writes one bar per call and counts them on the track (`gsBarCount`);
   `GrooveUtils.isMetronomeGapBar` marks every other bar of the file, whose clicks become
   `constant_OUR_MIDI_METRONOME_SILENT` (note 120: no kit has a sample for it, so nothing sounds, but the player still
   reports it and the beats light up as usual; downloads, `general_MIDI`, leave them out). A groove's bars (or permutation
@@ -376,18 +420,95 @@ Entry/support: `main.js` (index.html bootstrap, wires `window.myGrooveWriter` et
   by the title's size). abc2svg can't measure text, so widths are guessed from the letters: when the title and the
   author won't share a line, the author goes on the comment's line; a title wider than the music shrinks to fit, the
   author and the comment with it.
+- **The sticking letters** (R, L, R/L and the counts) are in the title's font, the device's own, at medium weight
+  (Mike's pick: option A, one weight lighter than semibold; they were Times, the "drum-book" serif), in the sheet
+  music (`STICKING_FONT` in abcNotation.js, `%%gchordfont`: the weight rides after the name, `;font-weight:500`) and
+  the grid's Stickings row (`modern.css`, `.sticking_right` ...). The rest of the note area keeps Times (the ghost
+  note's brackets, the ride's R).
 - **Two measures on a line** in the editor, in every subdivision (Mike's choice: 32nds, septuplets and Mixed
   Division used to get a line per measure; groove_writer.js lays out its own lines), with `%%maxshrink 1` so busy
   lines squeeze their notes rather than wrap (a line that already fits looks the same). Septuplets on the smallest
   phones, or a line with a note on every 1/48, can still wrap. The embed player keeps one measure per line
   (`create_ABC_from_snare_HH_kick_arrays`, given whole 32-place measures); changing it would re-flow every
   embedded groove on Mike's lesson pages.
-- **Mike's count (planned):** a second click sound in Mike's own voice, chosen in the gear menu (Click sound: Click /
-  Mike's count), speaking the counts the sheet music shows (`figure_out_sticking_count_for_index`, noteArrays.js):
-  numbers 1-15, "e", "and", "a", "ga"; 1/32 notes "1 e & a 1 e & a" and septuplets "1 & a 1 & a ga" (Mike's
-  counting, as the sheet music already writes them). He is recording one long WAV: each word three times, in that
-  order, a second apart; cut, trim to the start of each sound and level it, send an MP3 demo at a few tempos, then
-  mock up the menu choice. At fast tempos the voice may say only the numbers (cut-off to be found from the takes).
+- **Mike's count** (gear menu, editor and embed player; `js/mikesCount.js`): Mike's own voice says the beat
+  numbers ("1, 2, 3, 4") in place of the click on each beat. The count-in is always in his voice, Mike's count
+  chosen or not (Mike's choice): the editor loads his numbers quietly 1.5s after its sounds (`mikesCountForCountIn`,
+  so the first count-in has them; turning Count in on also asks, `prepareMikesCountForCountIn`), and it clicks only
+  until they are loaded (`mikesCountLoaded`); with 1/8 or 1/16 chosen the click fills
+  in between (Mike's picks: he first had every syllable, "1 e & a", then chose the beats only). Kept on the device
+  (`localStorage` `gsClickSound`: 'voice' / 'click'). His numbers 1-15 are notes 78-92 (`constant_OUR_MIDI_VOICE_1`),
+  in their own soundfont, `soundfont/count/mike-mp3.js` (`MIDI.MikesCount`; one light MP3 for every browser, 64 kbps,
+  about 53 KB, which starts on the same sample as the WAV), built by
+  `soundfont/NewDrumSamples/build_count.py` from `Mikes Count WAV/1.wav`...`15.wav` (cut from his recording, best
+  take of each, trimmed to start at most 60ms before the vowel, levelled to the beat-1 click). The embed player loads it only when
+  chosen; it is added to the kit playing (`addMikesCountTo`, also in `drumKit.js` for kits loaded later); until it is
+  decoded the click plays (`useMikesCount`, asked by `voiceNoteForBeat` in midiFile.js). Not with an offset click,
+  and never in a downloaded MIDI file (notes 78 on are other drums in General MIDI). The Click slider sets it too.
+  `tests/groove_utils/mikes-count.test.js`, `ui.spec.js`.
+- **Copy and paste a beat** (Mike's shortcut; `copyBeat` / `pasteBeat`, `noteShortcut` in groove_writer.js):
+  Ctrl+C (Cmd+C) copies the beat of the note last clicked (`class_last_note_id`; a beat is the time signature's
+  top number's share of the measure), every row of it as it looks (each cell's parts' styles: accents, flams,
+  stickings and all); each Ctrl+V pastes it on the next beat, on into the next measures, and after the last beat
+  on beat 1. One paste is one undo step. Text selected on the page is copied as usual; a paste after a subdivision
+  change does nothing (a different grid). `ui.spec.js` ("copy and paste a beat").
+- **The note keys** (Mike's shortcuts; `NOTE_KEYS` / `noteKeyStep` in groove_writer.js): on the hi-hat row H (a
+  hi-hat), O (open), R (a ride), B (the ride's bell) and C (a crash); on the snare row S (a snare), A (an accent) and
+  G (a ghost note); on the kick row K (a kick) and F (the hi-hat foot). Each press puts its note on the next spot of
+  its row, from 1, in the subdivision shown; Shift with the letter skips a spot, leaving it as it is; after the last
+  spot of the groove it starts on 1 again (Mike's picks, R first, then H / S / K, F, then O / B / C / A / G). The keys
+  of a row share its place (`class_note_key_steps`), and K and F each keep the other on that spot (`putOnKickRow`). A
+  new groove, a blank one, Clear all or a new subdivision start them all on 1 (`startNoteKeysOnOne`). Each press is
+  one undo step; not with Ctrl / Cmd / Alt (so Ctrl+C still copies, Ctrl+Alt+B opens the book page and the browser's
+  shortcuts work), while typing in a box or in a permutation mode. `ui.spec.js` ("the note keys").
+- **The help page's keyboard shortcuts** open with Mike's shortcut sheet (the picture he approved: Write notes,
+  grouped by drum row, beside Play and Edit, Mac keys under each where they differ), built into the page rather than pasted in as an image, so
+  it stays sharp and stacks into one column on a phone (`.keySheet` in `info.css`, markup in `gscribe_help.html`; the
+  book page's shortcut stays off it, Mike's choice). It took the place of the old written table (Mike's choice); a new
+  shortcut goes in the sheet.
+- **Links are read defensively** (the pre-release audit): the title, author and comment are one line each
+  (`cleanTextLine` / `decodeLinkText` in grooveData.js: abc2svg runs a `%%beginjs` block in the notation as code, so
+  a line break in a link could have run code on the page), a `+` is a space and `%2B` a plus, a broken `%` escape
+  (a link cut short) is kept as text, an unknown `Div` is 1/16 and a time signature top that isn't a number is 4, a
+  book link that isn't one is ignored, and each start-up step in main.js runs on its own (`startUpStep`). Links keep
+  up to 16 measures (`constant_MAX_MEASURES`, the longest template; the add-measure button stops there). Loading a
+  groove (undo, redo, a link) lays the grid out again when its time signature or subdivision differs, even with as
+  many notes a measure (3/4 and 6/8 in 1/16; 2/4 1/16 and 4/4 1/8). Groove Info adds a time signature its lists
+  lack (1/4, 16/4 and up, x/2: links only) to them, so Done keeps it. The book page only keeps its strip when the
+  page reloads on its current exercise: opened any other way (the bare editor, a lesson link, a page or book link)
+  the page waits, so nothing is saved over an exercise, and going to another exercise starts Undo there
+  (`startUndoHistoryHere`), so Undo can't bring one exercise's groove into another; an exercise loads with its own
+  permutation (`loadNewGroove(query, true)`). Putting a groove in (`set_Default_notes`: undo, redo, links, the
+  library) writes the link once, at its end (`class_loading_groove` holds back `updateCurrentURL` meanwhile), with
+  the toms and stickings rows shown or hidden as the groove has them; a half-written step (new notes, old kit)
+  left Undo stuck. View / edit mode is left out of the undo history (`Mode=view&` stripped). A run of tempo and click changes in a
+  row is one undo step (`class_top_is_settings_change`, `withoutSettings`: a slider drag, Auto Speed Up's climb, the
+  full-screen count turning the click on and off), and one that ends where it began is none. Swing is saved in the
+  link like the tempo (`swingChangeCallback`, debounced), typed swing goes in 5s as the slider does, and the tempo
+  is kept to the slider's 30-300 (`playableTempo`; no number keeps the tempo). Swing is on or off by the
+  subdivision (`doesDivisionSupportSwing(timeDivision)`), not the notes a measure. A permutation works on one
+  measure: no add-measure button while one is on (`#musicalInput.permutationOn`), and a groove of more put in during
+  one keeps its first measure. `ui.spec.js` ("pre-release fixes"), `url-serialization-extended.test.js`.
+- **Row mutes** are kept through a rebuilt grid (a new measure, Undo, a new subdivision: `mutedRows` /
+  `restoreMutes`; a removed measure's go, the later ones move up) and cleared when another groove is loaded; still
+  not in links. **Show legend** is kept on the device (`gsShowLegend`). Downloads are named after the title
+  (`downloadFileName`; the MIDI file through an `<a download>`). The kick row's "Hi-Hat foot on the &s" goes on each
+  count's middle, or with an odd number of places a count (triplets, quintuplets, septuplets) the "&" nearest it
+  (`andPlaceInCount`); a count of one place (x/8 in 1/8 notes) leaves the row alone. Linux and ChromeOS are told
+  from Windows (`browserInfo.js`), whose Chrome prints from a window of its own. The book page: a second editor
+  tab takes the book another tab saves and its own page waits (`storage` event), and an exercise without a note
+  shows as "Not written yet" in the preview.
+- **Keys, app-wide:** the editor's shortcuts (`answerEditorKey` in groove_writer.js: the note keys, Ctrl+C / Ctrl+V, Ctrl+Z /
+  Ctrl+Y, the arrows for the tempo; on a Mac Cmd+C / Cmd+V, Cmd+Z and Cmd+Shift+Z, `undoRedoKey`, but not Cmd+Y, the
+  browser's history) do nothing while something covers the grid (`gridIsCovered`: a dialog, the
+  full-screen count, the book preview) or in a text box; in view mode only the arrows work (no editing). A focused
+  slider's arrows move that slider only. Esc closes the top dialog (as its Cancel or close button would), the menu,
+  or a popup menu (`initHamburgerMenu`). The metronome icon answers Enter only, so Space still plays / stops.
+- **The space bar** plays / stops (a keyboard's play and stop keys too), except while typing in a box
+  (`isTypingIn`). On a page with several players (Mike's lesson pages) it works the one last played or clicked on
+  (`activeHotKeyPlayer`, module level in groove_utils.js: set by Play and by a click in a player's area,
+  `setHotKeyArea`, which GrooveDisplay gives each embed); until then the one highest on the page (players finish
+  loading in any order). One listener for the page (`onHotKey`). `tests-e2e/three-players.html`, `embed.spec.js`.
 - **The playing note's highlight** on the sheet music is a box per written note (`anno_stop` in groove_utils.js,
   `rect.abcr`, id `abcNoteNum_<player>_<n>`); a grace note's box (a flam's or drag's) is joined to its note's as one
   box (`joinedBox`), since two boxes side by side left a thin gap between them (Mike's report).
@@ -416,14 +537,14 @@ Entry/support: `main.js` (index.html bootstrap, wires `window.myGrooveWriter` et
   lose 3px of padding above and below, so it is as tall as the round buttons). They share one slim
   width ("1/16", 1.8em, plus 12px a side); the drum kits (Pop, Jazz, Rock, Pad; Standard was renamed Pop) share
   theirs ("Rock", 2.6em, plus 16px a side), in a matching pill (`#kitPill`, Mike's pick), the playing kit blue. On phones held sideways (500px tall or less, from 640px
-  wide) the kit pill is back on the top line right after the gear, at the click pill's phone size and without its
-  label (Mike's pick); held upright it stays hidden (the kit is in the menu). The click options button is a round gear (Mike's pick over the word
+  wide) the kit pill is back on the top line right after the full-screen button, at the click pill's phone size and without its
+  label (Mike's pick), after the full-screen button; held upright it stays hidden (the kit is in the menu). The click options button is a round gear (Mike's pick over the word
   Options: an inline SVG drawn with the metronome icon's thin lines, `.gearIcon`; class `Round`, shared with the
-  full-screen button, which comes before it), lit blue, ring and all, while any of its options is on (`.selected`). Every button there, the round ones included,
+  full-screen button, which comes after it: Mike swapped them), lit blue, ring and all, while any of its options is on (`.selected`). Every button there, the round ones included,
   is one height (line-height 1.2; the outlines are inset shadows, not borders). On computers (sidebar showing)
   `playerAlign.js` lines the two bars up (Mike's design): the metronome icon ends where the time's digits (0:00)
-  end, the gear stays where the row puts it, and the pill and the full-screen button sit evenly between them
-  (three equal gaps, Mike's design; `evenOutClickRow`); BPM and SWING start 16px after the time's box.
+  end, the last round button (full screen) stays where the row puts it, and the pill and the gear sit evenly between
+  them (three equal gaps, Mike's design; `evenOutClickRow`); BPM and SWING start 16px after the time's box.
 - **The look, app-wide (Mike's design pass):** blue (`--ml-accent`) marks what is on everywhere: check marks in the
   menus, the Auto Speed Up sliders and summary, the permutation tick boxes (green is only for go: play and add
   measure). Icons are thin outline SVGs (stroke 1.3 to 1.6, `currentColor`) in outline circles where they are round
@@ -435,7 +556,13 @@ Entry/support: `main.js` (index.html bootstrap, wires `window.myGrooveWriter` et
   the menu says only "Doubles" and "Paradiddles": drummers know them). The help and About pages (`info.css`)
   use the app's near-black, cards, Montserrat and blue.
 - **The bottom action row** (`#bottomActionRow`, under the note grid) is evenly spaced: Toms, Stickings, Download,
-  Print, Share, then a dimmer Clear all (`.bottomActionDanger`), last, so it is hard to hit by accident. Clear all
+  Print, Share, then a dimmer Clear all (`.bottomActionDanger`), last, so it is hard to hit by accident. Toms and
+  Stickings are lit while their rows show (class `rowShown`, set in `showHideToms` / `stickingsShowHide`). Hiding
+  them leaves their notes out of the link (gone after a reload), as it always has: Mike's choice, kept as is. Mike's
+  pre-release simplification (less is more) took the menu's copies away: Edit has Undo and Redo only, Display has
+  Show legend and Reverse stickings, and the Grooves library has no "Empty 16th note groove" (Templates start blank);
+  Help is one menu item opening the help page, which links to About; there is no Advanced Edit, no Share button
+  (the share-button library with its Facebook SDK) in the Share box, and no practice counter (Total Play Time). Clear all
   (`clearAllNotes`) clears everything the sheet music shows: the notes, and the title, author, comment and exercise
   number (Mike's choice; Templates keeps the author); Undo brings them back.
 - **Measures that don't fit side by side wrap** one under another in the note grid (`#musicalInput` is
@@ -456,15 +583,35 @@ Entry/support: `main.js` (index.html bootstrap, wires `window.myGrooveWriter` et
   the measure and the whole add-measure button still fit, centred. Tablets and small windows with the sidebar
   showing (901px to 1095px wide) scale it the same way (0.9, 0.8, 0.75), so the add-measure button and the "?" stay
   on screen.
-  The practice counter (`#totalPlayTime`) is hidden. Phones held sideways (500px tall or less) also get tighter gaps
+  Tablets held upright (600px to 900px wide, taller than 500px) get the same zoom steps as phones held sideways
+  (the same media queries, each with an upright clause), so a 1/16 measure and its add-measure button fit; upright
+  phones still scroll sideways. No "?" anywhere the sidebar hides. Popup menus taller than the screen sit at its top
+  and scroll (`showContextMenu`), and a change of width (a phone turned) closes open menus and the beat chooser.
+  The full-screen count's controls never squash (`flex: none`) and shrink in steps under 600px and 380px wide; the
+  full-screen top padding (for desktop Chrome's exit button) is only from 601px wide. On touch screens the player's
+  BPM and Swing boxes are 16px (an iPhone zooms into smaller text boxes). In an embedded editor a dialog fits the
+  part of the frame on screen and scrolls inside it (`embedFrame.js`). The book preview's page sits right of its
+  page list under 1000px wide.
+  Phones held sideways (500px tall or less) also get tighter gaps
   between the player bar, the sheet music card and the grid (so one measure's notation and whole grid fit one
   screen, iPhone SE included), and slimmer
   bars: a 48px top bar and a 44px player bar with BPM and Swing on one row (content from 92px, not 116px).
   `ui.spec.js` ("phones", "phones held sideways") checks it.
+- **The icon** (browser tab, bookmarks): the white g with its green dot on black, in a green frame with rounded
+  corners (Mike's pick, after trying a green tile and a white one): `images/gscribe-icon.svg`, drawn from
+  `GScribe_Logo_lone_g.svg`, and the PNGs made from it (`gscribe-icon-96.png`, `-192.png`), linked with `?v=2` so
+  browsers fetch them again. `apple-touch-icon.png` (the phone's home screen) is unchanged: the phone rounds it itself.
 - **Link previews** (`index.html` head): Open Graph / Twitter tags point at `images/GrooveScribe_share.png`
   (1200x630) by its absolute live URL, `https://montulli.github.io/GrooveScribe/images/GrooveScribe_share.png`,
   since link scrapers need an absolute address and don't run JavaScript. Update it if the site moves.
-- Vendored globals (don't redefine): `Midi`, `MIDI`, `Abc`, `Share`, `ShareButton`, `Pablo`.
+- **Trimmed before release** (nothing on screen changed; the site 5.0 MB to 3.6 MB): MIDI.js's Flash fallback
+  (`MIDI.js/inc/SoundManager2`, no browser can use it) and its `Base64.js` polyfill (every browser has `btoa`), Font
+  Awesome's sources and old font formats (its `font-awesome.min.css` and the woff2 / woff files stay; the css still
+  names the others, which browsers never fetch), the unused Lato web font, the broken `GrooveJSSwapTest.html`, the
+  old repeat button's code, the IE and old-Safari checks, a dead Google Drive fallback, debug leftovers, and unused
+  colour variables and empty rules.
+- Vendored globals (don't redefine): `Midi`, `MIDI`, `Abc`, `Pablo`. (The Share box's Share button, the share-button
+  library with its Facebook / Reddit / Email list, was removed before release, Mike's choice: Copy covers sharing.)
 
 ## Refactor status (strangler-fig, ES-module migration)
 

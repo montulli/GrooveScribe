@@ -53,8 +53,6 @@ body {
   height: 30px;
 }
 
-#metronomeContainer {
-}
 #metronomeLabel {
   display: inline-block;
   height: 20px;
@@ -305,6 +303,12 @@ body {
   display: inline-block;
   width: 35px;
   height: 192px;
+}
+/* a custom measure's beat labels sit over note-wide spaces, as wide as a note's column (.bg-highlight) */
+.beatLabelSpot {
+  display: inline-block;
+  width: 35px;
+  height: 1px;
 }
 .hi-hat {
   display: inline-block;
@@ -684,11 +688,7 @@ body {
   /* height: auto; */
 }
 
-.sheetMusicInputField {
-}
 /* Context Menu */
-.noteContextMenu {
-}
 .metronomeOptionsContextMenuItem:before,
 .metronomeOptionsOffsetClickContextMenuItem:before {
   font-family: FontAwesome;
@@ -734,17 +734,6 @@ input[type='checkbox']:checked + label {
 input[type='checkbox']:not(:checked) + label {
   color: var(--gray-53);
   cursor: pointer;
-}
-#totalPlayTime {
-  z-index: 999;
-  position: fixed;
-  bottom: 3px;
-  right: 3px;
-  margin-right: 20px;
-  color: var(--highlight-color);
-}
-.totalTimeNum {
-  color: var(--gray-93);
 }
 .myCheckbox {
   display: none;

@@ -9,8 +9,10 @@
 //
 // On the editor's own page and in the apps (no frame around it) none of this runs. Only numbers are passed.
 
-// the tallest dialog (Groove Setup) with some room around it: a dialog area is never shorter than this
-const DIALOG_MIN_HEIGHT = 560;
+// A dialog area is the part of the frame on screen, never shorter than this; a dialog taller than its area (Groove
+// Info on a phone held sideways) scrolls inside it, so Done and Cancel can be reached. (It used to be at least 560px,
+// the tallest dialog's height, which put Done below a phone's screen.)
+const DIALOG_MIN_HEIGHT = 240;
 
 // how far down the page an element's content reaches (its children's bottoms, not its own box, which can
 // be stretched to the frame's height and would then never let the frame shrink again)
@@ -44,6 +46,8 @@ function showDialogsIn(top, height) {
     dialog.style.top = areaTop + 'px';
     dialog.style.bottom = 'auto';
     dialog.style.height = areaHeight + 'px';
+    const card = dialog.querySelector('.navModalCard');
+    if (card) card.style.maxHeight = areaHeight - 16 + 'px'; // (the stylesheet's 100dvh is the whole frame's)
   }
 }
 

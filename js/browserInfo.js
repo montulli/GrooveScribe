@@ -44,6 +44,8 @@ export function getBrowserInfo() {
     platform = 'android';
   } else if (useragent.lastIndexOf('Macintosh') > 0) {
     platform = 'mac';
+  } else if (useragent.lastIndexOf('Linux') > 0 || useragent.lastIndexOf('CrOS') > 0) {
+    platform = 'linux'; // (it was taken for Windows, whose Chrome prints from a window of its own)
   }
 
   return {
@@ -62,7 +64,7 @@ export function is_touch_device() {
   );
 }
 
-// Is this a phone (as opposed to a desktop, laptop or tablet)? Used to start with Advanced Edit on.
+// Is this a phone (as opposed to a desktop, laptop or tablet)?
 // A phone is a touch device that either says so in its user agent (iPhone / iPod / Android
 // "Mobile" / Windows Phone -- Android tablets and iPads omit those) or has a phone-sized screen.
 export function is_mobile_phone() {

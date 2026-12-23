@@ -1,5 +1,5 @@
 // The Book page builder (Mike's design, option A): a page of 4, 6 or 8 staffs (numbered exercises, one a line) for his books, each written
-// one at a time in the normal editor. Opened by a hidden keyboard shortcut, Shift+B (capital B, for book; Mike's
+// one at a time in the normal editor. Opened by a hidden keyboard shortcut, Ctrl+Alt+B (Control+Option+B on a Mac; B for book; Mike's
 // choice), so students never meet it. The strip
 // above the sheet music (#bookBar) picks the exercise: the one being left is saved (the editor's link holds all of
 // it), the one picked is loaded, or started blank, keeping the time signature and subdivision, so the whole page
@@ -299,12 +299,16 @@ function squeeze(text) {
  * @returns {Promise<string>}
  */
 function unsqueeze(code) {
-  var binary = atob(code.replace(/-/g, '+').replace(/_/g, '/'));
-  var bytes = Uint8Array.from(binary, function (c) {
-    return c.charCodeAt(0);
-  });
-  var stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
-  return new Response(stream).text();
+  try {
+    var binary = atob(code.replace(/-/g, '+').replace(/_/g, '/'));
+    var bytes = Uint8Array.from(binary, function (c) {
+      return c.charCodeAt(0);
+    });
+    var stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+    return new Response(stream).text();
+  } catch (e) {
+    return Promise.reject(e); // (a link cut short: not a book; the page carries on)
+  }
 }
 
 /** @param {any} writer the page's GrooveWriter */
@@ -400,15 +404,18 @@ export function initBookPage(writer) {
     writer.refresh_ABC();
   }
 
-  function showExercise(n) {
+  // keepUndo: Undo may still bring back the groove that was on screen (Start new page); otherwise Undo starts at
+  // the exercise shown, so it can't bring another exercise's groove into this one (it would be saved over it)
+  function showExercise(n, keepUndo) {
     if (!page) return;
     var query = page.exercises[n];
     if (query) {
-      writer.loadNewGroove(query);
+      writer.loadNewGroove(query, true); // with its permutation, if it was written in one
     } else {
       writer.startBlankGroove(page.bars); // keeps the time signature and subdivision: the page shares them
     }
     setExerciseNumber(n);
+    if (!keepUndo && writer.startUndoHistoryHere) writer.startUndoHistoryHere();
     page.current = n;
     save();
     renderBar();
@@ -502,6 +509,21 @@ export function initBookPage(writer) {
     var div = document.createElement('div');
     div.textContent = text;
     return div.innerHTML;
+  }
+
+  // an exercise with a note in it (one only visited is still blank: "Not written yet", like one never opened)
+  function isWritten(query) {
+    if (!query) return false;
+    var groove = writer.myGrooveUtils.getGrooveDataFromUrlString(query);
+    var rows = [
+      groove.hh_array,
+      groove.snare_array,
+      groove.kick_array,
+      groove.sticking_array,
+    ].concat(groove.toms_array || []);
+    return rows.some(function (row) {
+      return (row || []).some(Boolean);
+    });
   }
 
   // one exercise's sheet music, without its title, comment or number (the page has its own), two bars a line
@@ -600,17 +622,18 @@ export function initBookPage(writer) {
     var rows = '';
     for (var n = 1; n <= pg.count; n++) {
       var query = pg.exercises[n];
+      var written = isWritten(query);
       rows +=
         '<div class="bookLine" data-exercise="' +
         n +
         '" title="Edit exercise ' +
         n +
         '"><div class="bookLineMusic' +
-        (query ? '' : ' empty') +
+        (written ? '' : ' empty') +
         '"><span class="bookNum">' +
         n +
         '</span>' +
-        (query ? exerciseSVG(query) : '<span class="bookEmpty">Not written yet</span>') +
+        (written ? exerciseSVG(query) : '<span class="bookEmpty">Not written yet</span>') +
         '</div></div>';
     }
     sheet.innerHTML =
@@ -1068,6 +1091,19 @@ export function initBookPage(writer) {
     return book ? squeeze(encodeBookFile(book)) : Promise.resolve('');
   };
 
+  // The editor shows the groove its address names, which is the current exercise only when the page reloads.
+  // Opened any other way (the bare editor, a lesson link, a page or book link), the page waits: its strip hides
+  // and nothing is saved over the exercise; Ctrl+Alt+B and Continue page bring it back.
+  // (an exercise not saved yet matches nothing: the bare editor's empty address is not it)
+  if (
+    page &&
+    page.active &&
+    (!page.exercises[page.current] || OPENING_SEARCH !== page.exercises[page.current])
+  ) {
+    page.active = false;
+    save();
+  }
+
   // a page link (?Book=...): that page, at exercise 1, added to the book (or opened, if the book has it already)
   var opening = new URLSearchParams(OPENING_SEARCH);
   var linked = decodeBookPage(opening.get('Book'));
@@ -1082,6 +1118,7 @@ export function initBookPage(writer) {
     if (book && have >= 0) {
       book.current = have;
       page = book.pages[have];
+      page.active = true;
     } else {
       addPage(linked);
     }
@@ -1099,14 +1136,17 @@ export function initBookPage(writer) {
     );
   }
 
-  // Shift+B (a capital B) opens the dialog, unless a box is being typed in or another dialog is open
+  // Ctrl+Alt+B (Control+Option+B on a Mac; Mike's choice, so no one comes across it by accident) opens the
+  // dialog, unless a box is being typed in or another dialog is open. By the key's place (code), as Option changes
+  // the letter a Mac reports.
   document.addEventListener('keydown', function (e) {
-    if (e.key !== 'B' || !e.shiftKey || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.code !== 'KeyB' || !e.ctrlKey || !e.altKey || e.shiftKey || e.metaKey) return;
     var target = /** @type {HTMLElement} */ (e.target);
     var tag = (target.tagName || '').toUpperCase();
     if (target.isContentEditable || tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT')
       return;
     if (document.querySelector('.navModal.open') || !preview.hidden) return;
+    if (document.documentElement.classList.contains('countScreenOpen')) return; // (behind the full-screen count)
     e.preventDefault();
     openDialog();
   });
@@ -1117,7 +1157,7 @@ export function initBookPage(writer) {
     rememberCurrent();
     addPage(newBookPage(titleField.value, subtitleField.value, stagedCount, stagedBars));
     if (book) book.title = bookTitleField.value.trim();
-    showExercise(1);
+    showExercise(1, true);
   });
 
   // Carry on with the saved page, at the exercise last worked on (its title and length may be changed here)
@@ -1131,6 +1171,18 @@ export function initBookPage(writer) {
     page.active = true;
     if (page.current > page.count) page.current = page.count;
     showExercise(page.current);
+  });
+
+  // Another tab saved the book (a second editor tab): this one takes that book, and its own page waits (Ctrl+Alt+B,
+  // Continue page), so the two never save over each other's pages or exercises (a page added in one was lost)
+  window.addEventListener('storage', function (e) {
+    if (e.key !== BOOK_KEY || !e.newValue) return;
+    var fresh = parseBook(e.newValue, null);
+    if (!fresh) return;
+    book = fresh;
+    page = book.pages[book.current] || null;
+    if (page) page.active = false;
+    renderBar();
   });
 
   // keep the exercise on screen in the page when the tab is closed or hidden

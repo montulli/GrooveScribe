@@ -24,7 +24,6 @@
 .abcr {
   /* rectangles enclosing notes in ABC SVG */
   fill: transparent;
-  fill-opactity: 0.25;
 }
 .abcr.highlighted {
   fill: var(--note-highlight) !important;
@@ -68,7 +67,6 @@ button {
 .playerControlsRow {
   display: flex;
   padding-left: 6px;
-  flex-flow: flex-start;
   flex-wrap: nowrap;
 }
 .playerControlsRow.large,
@@ -346,7 +344,6 @@ button {
 .swingRow {
   display: flex;
   height: 22px;
-  flex-flow: flex-start;
   flex-wrap: nowrap;
 }
 .tempoTextField {
@@ -742,10 +739,24 @@ input[type='range']:active::-webkit-slider-thumb {
     font-size: 14px;
   }
 }
+/* on a touch screen 16px: an iPhone zooms the page into a box with smaller text when it is tapped (and stays
+   zoomed) */
+@media (pointer: coarse) {
+  .GrooveDisplay .tempoTextField,
+  .GrooveDisplay .swingOutput {
+    font-size: 16px;
+  }
+}
 /* in a frame (the Share box's embed code is 240px tall) the music never grows so tall that it pushes
-   the player out of view: its height is capped to what the frame leaves after the player */
+   the player out of view: a line of music is capped to what the frame leaves after the player, and a groove
+   of more lines scrolls in that space (the line being played is scrolled into it: keepPlayingLineInView) */
 .GrooveDisplay .svgTarget svg {
   max-height: calc(100vh - 96px);
+  vertical-align: top; /* no gap under a line, so a line that fits doesn't scroll */
+}
+.GrooveDisplay .svgTarget {
+  max-height: calc(100vh - 96px);
+  overflow-y: auto;
 }
 
 @media print {

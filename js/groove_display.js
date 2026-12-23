@@ -104,7 +104,6 @@ if (typeof GrooveDisplay === 'undefined') {
     root.loadjscssfile('../MIDI.js/inc/jasmid/midifile.js', 'js');
     root.loadjscssfile('../MIDI.js/inc/jasmid/replayer.js', 'js');
     //	<!-- extras -->
-    root.loadjscssfile('../MIDI.js/inc/Base64.js', 'js');
     root.loadjscssfile('../MIDI.js/inc/base64binary.js', 'js');
     //	<!-- jsmidgen -->
     root.loadjscssfile('./jsmidgen.js', 'js');
@@ -115,8 +114,6 @@ if (typeof GrooveDisplay === 'undefined') {
 
     // (groove_utils.js is imported as an ES module above, not injected.)
 
-    // stylesheet
-    root.loadjscssfile('https://fonts.googleapis.com/css?family=Lato:400,700,300', 'css');
     // the player's font, as in the editor
     root.loadjscssfile(
       'https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=swap',
@@ -249,7 +246,8 @@ if (typeof GrooveDisplay === 'undefined') {
 
       myGrooveUtils.setGrooveData(myGrooveData);
 
-      myGrooveUtils.AddMidiPlayerToPage(midiPlayerTargetId, myGrooveData.notesPerMeasure, true);
+      myGrooveUtils.AddMidiPlayerToPage(midiPlayerTargetId, myGrooveData.timeDivision, true); // (swing by subdivision)
+      myGrooveUtils.setHotKeyArea(document.getElementById(HtmlTagId)); // a click on it: the space bar plays it
       myGrooveUtils.expandOrRetractMIDI_playback(true, false); // make it small
       myGrooveUtils.setTempo(myGrooveData.tempo);
       myGrooveUtils.setSwing(myGrooveData.swingPercent);
@@ -318,10 +316,12 @@ if (typeof GrooveDisplay === 'undefined') {
         // console.log(abcNotation);
         var svgReturn = myGrooveUtils.renderABCtoSVG(abcNotation);
 
+        // a tap on the music opens the groove in GrooveScribe in a new tab (in the lesson page's frame it opened the
+        // editor inside the 240px frame); the same address as the player's g logo
         if (linkToEditor)
           svgTarget.innerHTML =
-            '<a style="text-decoration: none" href="http://mikeslessons.com/gscribe/' +
-            GrooveDefinition +
+            '<a style="text-decoration: none" target="_blank" rel="noopener" href="https://www.mikeslessons.com/gscribe/' +
+            String(GrooveDefinition).replace(/"/g, '%22').replace(/</g, '%3C') +
             '">' +
             svgReturn.svg +
             '</a>';
@@ -339,7 +339,8 @@ if (typeof GrooveDisplay === 'undefined') {
         myGrooveUtils.setGrooveData(GrooveData);
         //console.log(GrooveData);
 
-        myGrooveUtils.AddMidiPlayerToPage(midiPlayerTargetId, GrooveData.notesPerMeasure, true);
+        myGrooveUtils.AddMidiPlayerToPage(midiPlayerTargetId, GrooveData.timeDivision, true); // (swing by subdivision)
+        myGrooveUtils.setHotKeyArea(document.getElementById(HtmlTagId)); // a click on it: the space bar plays it
         // always the full player: it has no expand / collapse button (expandPlayer is ignored)
         myGrooveUtils.expandOrRetractMIDI_playback(true, true);
         myGrooveUtils.setTempo(GrooveData.tempo);

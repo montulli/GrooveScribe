@@ -4,7 +4,7 @@
 // getGrooveDataFromUrlString / getUrlStringFromGrooveData methods here, passing
 // its instance flags through the parse function's `config` argument.
 
-import { createGrooveData, cleanExerciseNumber } from './grooveData.js';
+import { createGrooveData, cleanExerciseNumber, decodeLinkText } from './grooveData.js';
 import {
   constant_DEFAULT_TEMPO,
   constant_MAX_MEASURES,
@@ -12,6 +12,7 @@ import {
   constant_DEFAULT_DRUM_KIT,
 } from './constants.js';
 import { parseTimeSigString, calc_notes_per_measure } from './musicMath.js';
+import { parseCustomBeats, customBeatsUrlValue, CUSTOM_DIVISION } from './customMeasure.js';
 import {
   noteArraysFromURLData,
   tabLineFromAbcNoteArray,
@@ -21,6 +22,16 @@ import {
   GetDefaultKickGroove,
   GetDefaultTomGroove,
 } from './noteArrays.js';
+
+// the subdivisions a link can have: 1/4, 1/8, 1/8 triplets, 1/16, quintuplets, 1/16 triplets, septuplets, 1/32 and
+// Mixed Division (a custom measure is Div=32 with its Beats=)
+const KNOWN_DIVISIONS = [4, 8, 12, 16, 20, 24, 28, 32, 48];
+
+// the link's subdivision: one GrooveScribe doesn't have (a typo, a link cut short: Div=512 froze the page) is 1/16
+function readDivision(encodedURLData) {
+  var division = parseInt(getQueryVariableFromString('Div', 16, encodedURLData), 10);
+  return KNOWN_DIVISIONS.indexOf(division) < 0 ? 16 : division;
+}
 
 export function getQueryVariableFromString(variable, def_value, my_string) {
   // Tolerate query strings with or without a leading '?'. window.location.search
@@ -36,6 +47,26 @@ export function getQueryVariableFromString(variable, def_value, my_string) {
     }
   }
   return def_value;
+}
+
+// A custom measure (customMeasure.js): each beat its own subdivision, on the 32nd-note grid; x/4 time only.
+// Read before the notes, which it lays out.
+function readCustomBeats(myGrooveData, encodedURLData) {
+  if (myGrooveData.noteValue != 4) return;
+  var customBeats = parseCustomBeats(
+    getQueryVariableFromString('Beats', false, encodedURLData),
+    myGrooveData.numBeats,
+    myGrooveData.numberOfMeasures
+  );
+  if (!customBeats) return;
+  myGrooveData.customBeats = customBeats.patterns;
+  myGrooveData.customBeatsSame = customBeats.same;
+  myGrooveData.timeDivision = CUSTOM_DIVISION;
+  myGrooveData.notesPerMeasure = calc_notes_per_measure(
+    CUSTOM_DIVISION,
+    myGrooveData.numBeats,
+    myGrooveData.noteValue
+  );
 }
 
 /**
@@ -65,7 +96,7 @@ export function getGrooveDataFromUrlString(encodedURLData, config = {}) {
   myGrooveData.numBeats = timeSigArray[0];
   myGrooveData.noteValue = timeSigArray[1];
 
-  myGrooveData.timeDivision = parseInt(getQueryVariableFromString('Div', 16, encodedURLData), 10);
+  myGrooveData.timeDivision = readDivision(encodedURLData);
   myGrooveData.notesPerMeasure = calc_notes_per_measure(
     myGrooveData.timeDivision,
     myGrooveData.numBeats,
@@ -85,6 +116,8 @@ export function getGrooveDataFromUrlString(encodedURLData, config = {}) {
     myGrooveData.numberOfMeasures = 1;
   else if (myGrooveData.numberOfMeasures > constant_MAX_MEASURES)
     myGrooveData.numberOfMeasures = constant_MAX_MEASURES;
+
+  readCustomBeats(myGrooveData, encodedURLData);
 
   Stickings_string = getQueryVariableFromString('Stickings', false, encodedURLData);
   if (!Stickings_string) {
@@ -178,20 +211,15 @@ export function getGrooveDataFromUrlString(encodedURLData, config = {}) {
     myGrooveData.numberOfMeasures
   );
 
-  myGrooveData.title = getQueryVariableFromString('title', '', encodedURLData);
-  myGrooveData.title = decodeURIComponent(myGrooveData.title);
-  myGrooveData.title = myGrooveData.title.replace(/\+/g, ' ');
-
-  myGrooveData.author = getQueryVariableFromString('author', '', encodedURLData);
-  myGrooveData.author = decodeURIComponent(myGrooveData.author);
-  myGrooveData.author = myGrooveData.author.replace(/\+/g, ' ');
-
-  myGrooveData.comments = getQueryVariableFromString('comments', '', encodedURLData);
-  myGrooveData.comments = decodeURIComponent(myGrooveData.comments);
-  myGrooveData.comments = myGrooveData.comments.replace(/\+/g, ' ');
+  // (a + is a space, %2B a plus; one line each, so a link can't add lines to the sheet music's notation)
+  myGrooveData.title = decodeLinkText(getQueryVariableFromString('title', '', encodedURLData));
+  myGrooveData.author = decodeLinkText(getQueryVariableFromString('author', '', encodedURLData));
+  myGrooveData.comments = decodeLinkText(
+    getQueryVariableFromString('comments', '', encodedURLData)
+  );
 
   myGrooveData.exerciseNumber = cleanExerciseNumber(
-    decodeURIComponent(getQueryVariableFromString('exercise', '', encodedURLData))
+    decodeLinkText(getQueryVariableFromString('exercise', '', encodedURLData))
   );
 
   myGrooveData.tempo = parseInt(
@@ -285,6 +313,11 @@ export function getUrlStringFromGrooveData(myGrooveData, url_destination) {
 
   // # of notes
   fullURL += '&Div=' + myGrooveData.timeDivision;
+
+  // a custom measure: its notes per beat (customMeasure.js)
+  if (myGrooveData.customBeats)
+    fullURL +=
+      '&Beats=' + customBeatsUrlValue(myGrooveData.customBeats, myGrooveData.customBeatsSame);
 
   if (myGrooveData.title !== '') fullURL += '&Title=' + encodeURIComponent(myGrooveData.title);
 

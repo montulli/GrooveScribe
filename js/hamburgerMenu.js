@@ -14,17 +14,47 @@ function currentTimeSignature() {
   return { top: top ? top.textContent : null, bottom: bottom ? bottom.textContent : null };
 }
 
+// Choose a number in a time signature list. A link can have one the list doesn't (1/4, 16/4 to 32/4, x/2): it
+// joins the list, in order, so the dialog shows it and Done doesn't take an empty choice for a change.
+function chooseNumber(select, value) {
+  if (!Array.from(select.options).some((option) => option.value === value)) {
+    const option = document.createElement('option');
+    option.value = value;
+    option.textContent = value;
+    const after = Array.from(select.options).find(
+      (other) => parseInt(other.value, 10) > parseInt(value, 10)
+    );
+    select.insertBefore(option, after || null);
+  }
+  select.value = value;
+}
+
 // time signature comes from the label GrooveWriter keeps current: <sup>top</sup>/<sub>bottom</sub>
 function syncTimeSignature() {
   const { top, bottom } = currentTimeSignature();
-  if (top) document.getElementById('timeSigPopupTimeSigTop').value = top;
-  if (bottom) document.getElementById('timeSigPopupTimeSigBottom').value = bottom;
+  if (top) chooseNumber(document.getElementById('timeSigPopupTimeSigTop'), top);
+  if (bottom) chooseNumber(document.getElementById('timeSigPopupTimeSigBottom'), bottom);
+}
+
+// a subdivision's option value as changeDivision takes it: a number, or 'custom' (a custom measure)
+const asDivision = (value) => (value === 'custom' ? 'custom' : parseInt(value, 10));
+
+// Mixed Division is retired (the custom measure took its place): its option is in the list only while an old
+// link's groove uses it; otherwise it waits in a hidden list (index.html), where the editor still finds it
+function placeMixedDivisionOption(select) {
+  const mixed = document.getElementById('subdivision_48ths');
+  const holder = document.getElementById('retiredSubdivisions');
+  if (!mixed || !holder) return;
+  const inUse = mixed.classList.contains('buttonSelected');
+  if (inUse && mixed.parentElement !== select) select.appendChild(mixed);
+  else if (!inUse && mixed.parentElement === select) holder.appendChild(mixed);
 }
 
 // Mirror the current subdivision into the dropdown, and grey out the ones that do not fit the
 // time signature *as staged in the dialog* (so a user can change both at once).
 function syncSubdivision() {
   const select = document.getElementById('subdivisionSelect');
+  placeMixedDivisionOption(select);
   for (const option of select.options) {
     if (option.classList.contains('buttonSelected')) select.value = option.value;
   }
@@ -37,7 +67,7 @@ function syncDisabledSubdivisions() {
   const bottom = document.getElementById('timeSigPopupTimeSigBottom').value;
   for (const option of select.options) {
     option.disabled = !window.myGrooveWriter.divisionFitsTimeSignature(
-      parseInt(option.value, 10),
+      asDivision(option.value),
       top,
       bottom
     );
@@ -64,9 +94,9 @@ function writeTextFields(values) {
 
 function applyStagedChoices(valuesOnOpen) {
   const subdivisionSelect = document.getElementById('subdivisionSelect');
-  const stagedDivision = parseInt(subdivisionSelect.value, 10);
+  const stagedDivision = asDivision(subdivisionSelect.value);
   const currentOption = subdivisionSelect.querySelector('.buttonSelected');
-  const divisionChanged = !currentOption || stagedDivision !== parseInt(currentOption.value, 10);
+  const divisionChanged = !currentOption || stagedDivision !== asDivision(currentOption.value);
 
   const { top, bottom } = currentTimeSignature();
   const newTop = document.getElementById('timeSigPopupTimeSigTop').value;
@@ -101,7 +131,6 @@ const CASCADING_ITEM_IDS = [
   'permutationAnchor',
   'groovesAnchor',
   'shareExportAnchor',
-  'helpAnchor',
 ];
 // the submenus those items open (the permutation item opens the "disabled" one outside 4/4)
 const SUBMENU_IDS = [
@@ -113,7 +142,6 @@ const SUBMENU_IDS = [
   'permutationDisabledContextMenu',
   'grooveListWrapper',
   'shareExportContextMenu',
-  'helpContextMenu',
 ];
 const SUBMENU_HOVER_MS = 150;
 
@@ -197,6 +225,25 @@ export function initHamburgerMenu() {
       const onBackdrop = e.target === modal && !modal.classList.contains('navModalStrict');
       if (onBackdrop || e.target.closest('.navModalDone, .navModalCancel')) closeModal(modal);
     });
+  });
+
+  // Esc closes what is open, the top one first: a dialog (as its Cancel or close button would), the menu, or a
+  // popup menu (a note's, a row's, the gear's)
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    const dialog = document.querySelector('.navModal.open');
+    if (dialog) {
+      const cancel = dialog.querySelector('.navModalCancel, [id$="CloseButton"]');
+      if (cancel) cancel.click();
+      else closeModal(dialog);
+    } else if (menu.classList.contains('open')) {
+      closeMenu();
+    } else {
+      const utils = window.myGrooveWriter && window.myGrooveWriter.myGrooveUtils;
+      if (!utils || !utils.visible_context_menu) return;
+      utils.hideContextMenu(utils.visible_context_menu);
+    }
+    e.preventDefault();
   });
 
   // Groove Setup

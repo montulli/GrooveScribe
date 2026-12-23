@@ -18,10 +18,12 @@ describe('Click volume', () => {
     expect(globalThis.MIDI.noteVolume).toBeUndefined();
   });
 
-  it('scales the two metronome sounds only', () => {
+  it("scales the two metronome sounds, and Mike's count's numbers (notes 78 to 92), only", () => {
     gu.setMetronomeVolume(40);
     expect(gu.getMetronomeVolume()).toBe(40);
-    expect(globalThis.MIDI.noteVolume).toEqual({ 76: 0.4, 77: 0.4 });
+    const expected = { 76: 0.4, 77: 0.4 };
+    for (let n = 78; n <= 92; n++) expected[n] = 0.4;
+    expect(globalThis.MIDI.noteVolume).toEqual(expected);
   });
 
   it('keeps to 5 - 200% (never quite silent)', () => {

@@ -78,6 +78,9 @@ const EMPTY_NOTE_ARRAY = [
  * @property {string} permutation     Permutation practice mode: 'none', 'kick_16ths', 'snare_16ths' or 'hhfoot_16ths' (stepped hats).
  * @property {string} permutationOptions  The ticked permutation options as a code (permutations.js
  *                                    encodePermutationOptions); '' means the menu's defaults.
+ * @property {?Array<Array<number>>} customBeats  A custom measure's notes per beat, one pattern per
+ *                                    measure (customMeasure.js; timeDivision is then 32), or null.
+ * @property {boolean} customBeatsSame  The custom measure's "Same in every measure".
  * @property {(boolean|number)} debugMode  Debug flag inherited from the owning GrooveUtils.
  * @property {boolean} grooveDBAuthoring   GrooveDB authoring mode flag.
  * @property {boolean} viewMode        View (vs. edit) mode flag.
@@ -124,10 +127,39 @@ export function createGrooveData(config = {}) {
     drumKit: constant_DEFAULT_DRUM_KIT, // 'standard', 'jazz', 'rock' or 'pad'
     permutation: 'none', // 'none', 'kick_16ths', 'snare_16ths' or 'hhfoot_16ths'
     permutationOptions: '', // '' = the default options
+    customBeats: null, // a custom measure: notes per beat, one pattern per measure (customMeasure.js)
+    customBeatsSame: true,
     debugMode: config.debugMode ?? false,
     grooveDBAuthoring: config.grooveDBAuthoring ?? false,
     viewMode: config.viewMode ?? true,
   };
+}
+
+/**
+ * A line of text for the sheet music's title, author or comment: no line breaks or tabs. The notation the sheet
+ * music is drawn from takes a line break as a new line, where a crafted link could start one of its own
+ * (abc2svg would even run a %%beginjs block as code), so they become spaces.
+ * @param {string} text
+ * @returns {string}
+ */
+export function cleanTextLine(text) {
+  return String(text || '').replace(/[\r\n\t\f\v\u2028\u2029]+/g, ' ');
+}
+
+/**
+ * A link's text value (Title, Author, Comments): a + is a space (older links), %2B a plus; a broken escape (a
+ * link cut short) keeps the text as it is rather than stopping the page; and one line (cleanTextLine).
+ * @param {string|false|null|undefined} raw the value as it is in the link
+ * @returns {string}
+ */
+export function decodeLinkText(raw) {
+  var text = String(raw || '').replace(/\+/g, ' ');
+  try {
+    text = decodeURIComponent(text);
+  } catch {
+    // a broken escape: keep the text as it is
+  }
+  return cleanTextLine(text);
 }
 
 /**

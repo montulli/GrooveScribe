@@ -2,7 +2,7 @@
 // Extracted from groove_utils.js (Step 2 of the refactor). Both groove_utils.js
 // and groove_writer.js import what they need from here.
 
-export const constant_MAX_MEASURES = 10;
+export const constant_MAX_MEASURES = 16; // (Templates go up to 16 bars; the add-measure button stops there too)
 export const constant_DEFAULT_TEMPO = 80;
 
 // Drum kits the player can use (sound files: soundfont/kits/README.md). 'standard' is the original kit;
@@ -50,6 +50,9 @@ export const constant_OUR_MIDI_METRONOME_NORMAL = 77;
 // Gap Click's silent bars: a metronome note no drum kit has a sound for (the kits cover 21-108), so the
 // player plays nothing but still reports it, and the editor lights up the beats as if it clicked
 export const constant_OUR_MIDI_METRONOME_SILENT = 120;
+// Mike's count (js/mikesCount.js): the beat numbers 1 to 15 in Mike's voice, on notes 78 to 92 (no kit uses them)
+export const constant_OUR_MIDI_VOICE_1 = 78;
+export const constant_OUR_MIDI_VOICE_COUNT = 15;
 export const constant_OUR_MIDI_HIHAT_NORMAL = 42;
 export const constant_OUR_MIDI_HIHAT_OPEN = 46;
 export const constant_OUR_MIDI_HIHAT_ACCENT = 108;

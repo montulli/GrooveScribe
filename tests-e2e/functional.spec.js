@@ -4,9 +4,11 @@ import {
   loadGroove,
   getSvg,
   grooveData,
+  openMenu,
   openGroup,
   chooseFromGroup,
   openGrooveSetup,
+  pressPlay,
 } from './helpers.js';
 
 // Functional end-to-end flows: drive the real UI and assert observable results.
@@ -32,11 +34,11 @@ test.describe('grid editing', () => {
     expect(await getSvg(page)).toContain('<svg');
   });
 
-  test('Edit > Clear all empties the grid', async ({ page }) => {
+  test('Clear all (under the note grid) empties the grid', async ({ page }) => {
     await page.click('#hi-hat0');
     await page.click('#snare4');
     expect((await grooveData(page)).hhOn).toBeGreaterThan(0);
-    await chooseFromGroup(page, 'editAnchor', 'clearAllNotesButton');
+    await page.click('#bottomClearAll');
     const gd = await grooveData(page);
     expect(gd.hhOn).toBe(0);
     expect(gd.snareOn).toBe(0);
@@ -142,9 +144,11 @@ test.describe('division & structure', () => {
     expect((await grooveData(page)).numberOfMeasures).toBe(1);
   });
 
-  test('Display > Show toms flips showToms and keeps the sheet rendering', async ({ page }) => {
+  test('Toms (under the note grid) flips showToms and keeps the sheet rendering', async ({
+    page,
+  }) => {
     const before = (await grooveData(page)).showToms;
-    await chooseFromGroup(page, 'displayAnchor', 'showHideTomsButton');
+    await page.click('#bottomToms');
     expect((await grooveData(page)).showToms).toBe(!before);
     expect(await getSvg(page)).toContain('<svg');
   });
@@ -156,9 +160,11 @@ test.describe('menus & popups', () => {
     await expect(page.locator('#grooveListWrapper')).toBeVisible();
   });
 
-  test('help menu opens', async ({ page }) => {
-    await openGroup(page, 'helpAnchor');
-    await expect(page.locator('#helpContextMenu')).toBeVisible();
+  test('Help opens the help page', async ({ page, context }) => {
+    await openMenu(page);
+    const [popup] = await Promise.all([context.waitForEvent('page'), page.click('#helpAnchor')]);
+    await popup.waitForLoadState();
+    expect(popup.url()).toContain('gscribe_help.html');
   });
 
   test('Share & Export > Share link shows the current groove URL', async ({ page }) => {
@@ -171,7 +177,7 @@ test.describe('menus & popups', () => {
 
 test.describe('playback', () => {
   test('pressing play starts MIDI playback', async ({ page }) => {
-    await page.click('[id^="midiPlayImage"]');
+    await pressPlay(page);
     // Playback becomes active once the soundfont is ready.
     await expect
       .poll(() => page.evaluate(() => window.myGrooveWriter.myGrooveUtils.isPlaying()), {

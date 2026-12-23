@@ -217,19 +217,25 @@ describe('GrooveWriter view & lifecycle', () => {
     // keys: ctrl-z (90) -> undoCommand, ctrl-y (89) -> redoCommand, left arrow
     // (37) -> myGrooveUtils.downTempo, right arrow (39) -> myGrooveUtils.upTempo.
 
-    function fireKeydown(gw, { which, ctrlKey = false, targetTag = 'div', targetType }) {
+    function fireKeydown(
+      gw,
+      { which, ctrlKey = false, metaKey = false, shiftKey = false, targetTag = 'div', targetType }
+    ) {
       const target = document.createElement(targetTag);
       if (targetType) target.type = targetType;
       document.body.appendChild(target);
       const evt = new KeyboardEvent('keydown', { bubbles: true });
       Object.defineProperty(evt, 'which', { value: which });
       Object.defineProperty(evt, 'ctrlKey', { value: ctrlKey });
+      Object.defineProperty(evt, 'metaKey', { value: metaKey });
+      Object.defineProperty(evt, 'shiftKey', { value: shiftKey });
       Object.defineProperty(evt, 'target', { value: target });
       document.dispatchEvent(evt);
     }
 
     async function setup() {
       const gw = await newGrooveWriter();
+      gw.myGrooveUtils.viewMode = false; // edit mode, as the editor page sets it on load
       gw.undoCommand = vi.fn();
       gw.redoCommand = vi.fn();
       gw.myGrooveUtils.downTempo = vi.fn();
@@ -237,6 +243,17 @@ describe('GrooveWriter view & lifecycle', () => {
       gw.setupWriterHotKeys();
       return gw;
     }
+
+    it('in view mode (music only) ctrl-z and ctrl-y leave the groove alone; the arrows still change the tempo', async () => {
+      const gw = await setup();
+      gw.myGrooveUtils.viewMode = true;
+      fireKeydown(gw, { which: 90, ctrlKey: true });
+      fireKeydown(gw, { which: 89, ctrlKey: true });
+      fireKeydown(gw, { which: 39 });
+      expect(gw.undoCommand).not.toHaveBeenCalled();
+      expect(gw.redoCommand).not.toHaveBeenCalled();
+      expect(gw.myGrooveUtils.upTempo).toHaveBeenCalledTimes(1);
+    });
 
     it('ctrl-z (which=90, ctrlKey) on a non-input target calls undoCommand', async () => {
       const gw = await setup();
@@ -248,6 +265,22 @@ describe('GrooveWriter view & lifecycle', () => {
       const gw = await setup();
       fireKeydown(gw, { which: 89, ctrlKey: true });
       expect(gw.redoCommand).toHaveBeenCalledTimes(1);
+    });
+
+    it('on a Mac, cmd-z undoes and cmd-shift-z redoes; ctrl-shift-z redoes too', async () => {
+      const gw = await setup();
+      fireKeydown(gw, { which: 90, metaKey: true });
+      expect(gw.undoCommand).toHaveBeenCalledTimes(1);
+      fireKeydown(gw, { which: 90, metaKey: true, shiftKey: true });
+      fireKeydown(gw, { which: 90, ctrlKey: true, shiftKey: true });
+      expect(gw.redoCommand).toHaveBeenCalledTimes(2);
+      expect(gw.undoCommand).toHaveBeenCalledTimes(1);
+    });
+
+    it("cmd-y leaves the groove alone (a Mac's browser opens its history with it)", async () => {
+      const gw = await setup();
+      fireKeydown(gw, { which: 89, metaKey: true });
+      expect(gw.redoCommand).not.toHaveBeenCalled();
     });
 
     it('left arrow (which=37) calls myGrooveUtils.downTempo', async () => {

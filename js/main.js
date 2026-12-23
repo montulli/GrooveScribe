@@ -65,13 +65,6 @@ if (!utils.grooveDBAuthoring) {
       '<span class="menuLabel" id="view-edit-switch">Edit mode</span></span>'
   );
 }
-if (utils.is_touch_device()) {
-  replaceSlot(
-    'advancedEditSlot',
-    '<li class="edit-block" id="advancedEditAnchor" ' +
-      'onclick="event.preventDefault(); myGrooveWriter.toggleAdvancedEdit()">Advanced Edit</li>'
-  );
-}
 
 // Dynamic content regions previously built with document.write.
 fillContainer('noteMenusSlot', buildNoteMenusHTML());
@@ -117,11 +110,21 @@ window.gsBottomRow = {
   },
 };
 
+// each start-up step on its own, so one that fails (a link something can't read) leaves the rest working
+function startUpStep(name, step) {
+  try {
+    step();
+  } catch (error) {
+    console.error('GrooveScribe start-up: ' + name, error);
+  }
+}
+
 window.addEventListener('load', function () {
-  myGrooveWriter.runsOnPageLoad();
-  initCountScreen(myGrooveWriter); // after the player is built
-  myGrooveWriter.showPlayerVolume(); // the gear menu's Volume, as kept from last time
-  initBookPage(myGrooveWriter); // the Book page strip, if a page is in progress
-  initGridHelp(myGrooveWriter);
-  initPlayerAlign(); // after the player is built
+  startUpStep('editor', () => myGrooveWriter.runsOnPageLoad());
+  startUpStep('count screen', () => initCountScreen(myGrooveWriter)); // after the player is built
+  startUpStep('volume', () => myGrooveWriter.showPlayerVolume()); // the gear menu's Volume, as kept from last time
+  startUpStep('click sound', () => myGrooveWriter.showClickSound()); // and Mike's count, ticked if chosen here
+  startUpStep('book page', () => initBookPage(myGrooveWriter)); // the Book page strip, if a page is in progress
+  startUpStep('grid help', () => initGridHelp(myGrooveWriter));
+  startUpStep('player alignment', () => initPlayerAlign()); // after the player is built
 });

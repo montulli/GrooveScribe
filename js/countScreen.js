@@ -177,6 +177,10 @@ export function initCountScreen(writer) {
     nav.wakeLock.request('screen').then(
       function (lock) {
         wakeLock = lock;
+        // the browser lets go of it when the page is hidden (another app, the lock screen): ask again on return
+        lock.addEventListener('release', function () {
+          if (wakeLock === lock) wakeLock = null;
+        });
       },
       function () {}
     );

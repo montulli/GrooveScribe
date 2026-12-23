@@ -4,7 +4,8 @@
 	<meta charset="utf-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1">
 	<title>GrooveScribe Help</title>
-	<link rel="icon" sizes="96x96" href="images/gscribe-icon-96.png">
+	<link rel="icon" type="image/svg+xml" href="images/gscribe-icon.svg?v=2">
+	<link rel="icon" sizes="96x96" href="images/gscribe-icon-96.png?v=2">
 	<link href='https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=swap' rel='stylesheet' type='text/css'>
 	<link rel="stylesheet" type="text/css" href="css/theme.css">
 	<link rel="stylesheet" type="text/css" href="css/info.css">
@@ -50,20 +51,22 @@
 
 	<section id="menu">
 		<h2>The menu</h2>
-		<p>Everything except the metronome, the player and the <b>Edit mode / View mode</b> switch lives in the menu at the top right.</p>
+		<p>The top bar has the metronome, the click and the drum kit; on a computer the sidebar on the left has the time signature and the subdivisions; the row under the note grid has Toms, Stickings, Download, Print, Share and Clear all. Everything else is in the menu at the top right.</p>
 		<div class="table-wrap">
 		<table>
 			<tr><th>Item</th><th>What it does</th></tr>
+			<tr><td>Edit mode / View mode</td><td>At the top of the menu: hides the editing grid so only the sheet music and the player show. It names the mode you will switch to. A link you share remembers which mode you were in.</td></tr>
 			<tr><td>Groove info</td><td>One dialog for the time signature, the subdivision (on phones and tablets; on a computer it is in the sidebar), and the title, author, comment and exercise number. Changes are only applied when you press <b>Done</b>; <b>Cancel</b> throws them away. Tapping outside the dialog does not close it.</td></tr>
-			<tr><td>Edit</td><td>Undo, Redo, Clear all, and on touch devices Advanced Edit. Only shown in Edit mode.</td></tr>
-			<tr><td>Display</td><td>Show or hide the toms, the stickings and the legend, and reverse the stickings (R&harr;L).</td></tr>
+			<tr><td>Templates</td><td>Start over with a blank groove of 1 to 16 bars, keeping the time signature and subdivision (Undo brings back the groove that was there).</td></tr>
+			<tr><td>Edit</td><td>Undo and Redo. Only shown in Edit mode.</td></tr>
+			<tr><td>Display</td><td>Show or hide the legend, and reverse the stickings (R&harr;L).</td></tr>
+			<tr><td>Drum kit</td><td>Pop, Jazz, Rock or Pad (the same choice as the top bar&rsquo;s drum kit buttons, which phones held upright don&rsquo;t have room for).</td></tr>
 			<tr><td>Permutations</td><td>Practice kick, snare or stepped Hi-Hat permutations (4/4 time only). See <a href="#permutations">Permutations</a>.</td></tr>
-			<tr><td>Grooves</td><td>A library of ready-made grooves, including an empty groove to start from scratch.</td></tr>
+			<tr><td>Grooves</td><td>A library of ready-made grooves. To start from scratch, use Templates.</td></tr>
 			<tr><td>Share &amp; Export</td><td>Share link, Print, and download the music as SVG, PNG or a MIDI file.</td></tr>
-			<tr><td>Help</td><td>This page and the About page.</td></tr>
+			<tr><td>Help</td><td>This page (the About page is linked at its end).</td></tr>
 		</table>
 		</div>
-		<p><b>Edit mode / View mode</b> (top right, next to the menu) hides the editing grid so only the sheet music and the player show. The button names the mode you will switch to. A link you share remembers which mode you were in.</p>
 	</section>
 
 	<section id="editing">
@@ -83,7 +86,7 @@
 
 		<h3>Stickings and toms</h3>
 		<ul>
-			<li>Turn them on from <span class="menu-path">Display</span> &rarr; <b>Show stickings</b> / <b>Show toms</b>.</li>
+			<li>Turn them on and off with <b>Stickings</b> and <b>Toms</b> in the row under the note grid (each is lit while it shows).</li>
 			<li>Clicking a sticking cell cycles through <b>R</b>, <b>L</b>, <b>R/L</b> (both), a <b>count</b> number, then off. The Stickings row label has a menu to fill the whole measure with alternating R/L, doubles (RRLL), paradiddles (RLRR LRLL), all R, all L or counts.</li>
 			<li><span class="menu-path">Display</span> &rarr; <b>Reverse stickings R/L</b> swaps every R and L.</li>
 		</ul>
@@ -92,7 +95,7 @@
 		<p>The <b>+</b> button after the last measure adds a measure (it starts as a copy of the one before it). Once there is more than one measure, the <b>&times;</b> on a measure removes it.</p>
 
 		<h3>Starting from a groove</h3>
-		<p>Pick a groove in <span class="menu-path">Grooves</span> and edit it, or choose <b>Empty 16th note groove</b> to start from nothing. <span class="menu-path">Edit</span> &rarr; <b>Clear all</b> empties every note of the current groove. Choosing a groove replaces what is on screen, so use <b>Undo</b> if you did not mean to.</p>
+		<p>Pick a groove in <span class="menu-path">Grooves</span> and edit it, or start from nothing with <span class="menu-path">Templates</span> (1 to 16 empty bars). <b>Clear all</b>, at the end of the row under the note grid, empties the groove, its title and comment included. Choosing a groove replaces what is on screen, so use <b>Undo</b> if you did not mean to.</p>
 
 		<h3>Undo and redo</h3>
 		<p><span class="menu-path">Edit</span> &rarr; <b>Undo</b> and <b>Redo</b>, or <kbd>Ctrl</kbd>+<kbd>Z</kbd> and <kbd>Ctrl</kbd>+<kbd>Y</kbd>. Undo steps back through the changes you made to the groove one at a time, including changes to the time signature and subdivision (pressing Done in Groove setup counts as one change).</p>
@@ -124,7 +127,7 @@
 			<tr><th>Setting</th><th>What you hear</th></tr>
 			<tr><td>1/4</td><td>A click on every beat, with a distinct sound on the 1.</td></tr>
 			<tr><td>1/8</td><td>The above, plus a click on every &ldquo;and&rdquo;. In a triplet subdivision it clicks on eighth-note triplets.</td></tr>
-			<tr><td>1/16</td><td>The above, plus a quieter click on every 16th note. In a triplet subdivision it clicks on sixteenth-note triplets.</td></tr>
+			<tr><td>1/16</td><td>The above, plus a quieter click on every 16th note. In a triplet subdivision it clicks on sixteenth-note triplets. In a custom measure the clicks stay on the 1/8 and 1/16 notes, whatever each beat&rsquo;s subdivision.</td></tr>
 		</table>
 		</div>
 
@@ -138,9 +141,11 @@
 			<tr><th>Option</th><th>What it does</th></tr>
 			<tr><td>Metronome only</td><td>Plays just the metronome and mutes the groove when you press play. Turning it on with the metronome off switches the metronome to 4th. Turning the metronome off also turns this off.</td></tr>
 			<tr><td>Auto speed up</td><td>Gradually raises the tempo while you play. In the dialog, set <b>Amount in BPM</b> and <b>Interval in minutes</b>: the tempo rises by that many BPM over the interval and then stays there: 80 BPM with 10 over 2 minutes reaches 90 and holds 90, through pauses and replays too (changing the tempo yourself starts a new climb from there). Tick <b>Keep increasing after reaching the goal</b> to carry on rising by the amount every interval, up to 300 BPM. <b>Cancel</b> leaves the option off.</td></tr>
-			<tr><td>Count in</td><td>When you press play, plays one measure of clicks (a distinct sound on the 1) before the groove starts.</td></tr>
+			<tr><td>Count in</td><td>When you press play, Mike counts you in, &ldquo;1, 2, 3, 4,&rdquo; for one measure before the groove starts.</td></tr>
+			<tr><td>Mike&rsquo;s count</td><td>Mike counts the beats out loud, &ldquo;1, 2, 3, 4,&rdquo; in place of the click on each beat. With 1/8 or 1/16 chosen, the click fills in the notes between. GrooveScribe remembers the choice on your device.</td></tr>
 			<tr><td>Gap click</td><td>The metronome plays for some measures, then is silent for some, and so on while the groove loops, so you can check that you keep time on your own. Choose the pattern in its submenu: <b>1 + 1</b> (one measure on, one off), <b>3 + 1</b> (three on, one off) or <b>2 + 2</b> (two on, two off); <b>Off</b> turns it off. The beats still light up in the silent measures. Turning it on with the metronome off switches the metronome to 4th. The embedded player&rsquo;s Options menu has it too (1 + 1).</td></tr>
-			<tr><td>Volume</td><td>A slider at the bottom of the menu: makes the metronome louder or softer than the drums, from very quiet (5%) to twice as loud (200%). It changes at once, even while the groove plays. The embedded player&rsquo;s Options menu has it too.</td></tr>
+			<tr><td>Volume</td><td>A slider near the bottom of the menu: how loud GrooveScribe plays, the drums and the click together, from silent to full, so you can match it to music playing on your device. It is remembered on your device.</td></tr>
+			<tr><td>Click</td><td>The slider under it: makes the click louder or softer than the drums, from very quiet (5%) to twice as loud (200%). It changes at once, even while the groove plays.</td></tr>
 			<tr><td>Offset click</td><td>Moves the metronome&rsquo;s accent so the pattern starts on the &ldquo;e&rdquo;, the &ldquo;&amp;&rdquo; or the &ldquo;a&rdquo; instead of the 1 (in triplets, the second or third note of the beat). <b>Rotate through</b> moves it to the next position each time the groove loops. Choose <b>Start on &ldquo;1&rdquo;</b> to go back to normal.</td></tr>
 		</table>
 		</div>
@@ -164,11 +169,11 @@
 
 	<section id="time">
 		<h2>Time signature &amp; subdivision</h2>
-		<p>Both are in <span class="menu-path">Groove info</span> (on a computer, only the time signature: the sidebar has the subdivisions). Change them, then press <b>Done</b>. On a computer the sidebar on the left changes the subdivision in one click: <b>1/8</b> and <b>1/16</b> notes and their triplets are always there, and <b>More</b> shows the rest (quintuplets, septuplets, 1/32 notes and Mixed); it stays open if you leave it open.</p>
+		<p>Both are in <span class="menu-path">Groove info</span> (on a computer, only the time signature: the sidebar has the subdivisions). Change them, then press <b>Done</b>. On a computer the sidebar on the left changes the subdivision in one click: <b>1/8</b> and <b>1/16</b> notes and their triplets are always there, and <b>More</b> shows the rest (quintuplets, septuplets, 1/32 notes and <b>Custom</b>); it stays open if you leave it open.</p>
 		<ul>
 			<li><b>Time signature:</b> the top number goes from 2 to 15, the bottom number is 4, 8 or 16.</li>
 			<li><b>Subdivision</b> is how finely each measure is divided into notes: <b>1/8 notes</b>, <b>1/16 notes</b>, <b>1/32 notes</b>, <b>1/8 triplets</b> or <b>1/16 triplets</b>.</li>
-			<li><b>Mixed division</b> lets one measure combine triplets and straight notes. Use every 3rd note for 16ths and every 6th note for 8th notes.</li>
+			<li><b>Custom measure</b> gives every beat its own subdivision: 1/16 notes on beat 1, quintuplets on beat 2 and 1/8 triplets on beat 3, say. Choose <b>Custom</b> (on phones, <b>Custom measure</b> in Groove info), and a label sits over each beat of the note grid. Tap a beat&rsquo;s label to choose its subdivision: 1/4, 1/8, 1/8 triplets, 1/16, quintuplets, 1/16 triplets, septuplets or 1/32. Notes stay where the new subdivision has a place for them; change it back and the others come back. Each measure has its own pattern, so a second measure can have other subdivisions than the first; a new measure starts with the one before&rsquo;s. To keep them all alike, tick <b>Same in every measure</b> (under the choices): every measure then takes this one&rsquo;s pattern, and a beat changed changes in every measure. It works when the bottom number of the time signature is 4, and the sheet music, playback, the metronome and the counts all follow each beat. (Custom took the place of Mixed division; old links that use Mixed division still open.)</li>
 			<li>Some combinations are not available, and those options are greyed out. 1/8 notes are unavailable in time signatures where they do not divide a measure evenly, and the triplet subdivisions only work when the bottom number is 4.</li>
 		</ul>
 		<p class="tip"><strong>Careful:</strong> when a new time signature or subdivision has fewer notes per measure than the old one, notes that no longer fit are dropped. If that happens, <b>Undo</b> brings them back.</p>
@@ -208,9 +213,7 @@
 		<p><span class="menu-path">Share &amp; Export</span> &rarr; <b>Share link</b> opens a box with the link to your groove.</p>
 		<ul>
 			<li><b>Copy</b> puts the link on your clipboard.</li>
-			<li><b>Short URL</b> asks for a shorter link that is easier to paste into messages. If it cannot make one, it unticks itself and the full link is used.</li>
 			<li><b>Embed Code</b> gives a snippet of HTML you can paste into your own web page to show the groove there with the player.</li>
-			<li>The buttons beside Copy share the link by email and on social sites.</li>
 		</ul>
 		<p>Anyone who opens the link sees your groove in any web browser, with nothing to install.</p>
 
@@ -224,19 +227,46 @@
 
 	<section id="keys">
 		<h2>Keyboard shortcuts</h2>
-		<div class="table-wrap">
-		<table>
-			<tr><th>Keys</th><th>Action</th></tr>
-			<tr><td><kbd>Space</kbd></td><td>Start / stop playback</td></tr>
-			<tr><td><kbd>Ctrl</kbd> + <kbd>Z</kbd></td><td>Undo</td></tr>
-			<tr><td><kbd>Ctrl</kbd> + <kbd>Y</kbd></td><td>Redo</td></tr>
-			<tr><td><kbd>&larr;</kbd></td><td>Tempo down 1 BPM</td></tr>
-			<tr><td><kbd>&rarr;</kbd></td><td>Tempo up 1 BPM</td></tr>
-			<tr><td><kbd>Ctrl</kbd> + move over notes</td><td>Turn notes on</td></tr>
-			<tr><td><kbd>Alt</kbd> + move over notes</td><td>Turn notes off</td></tr>
-		</table>
+		<p class="keyIntro">On a computer, whenever you&rsquo;re not typing in a box. Mac keys are shown under each one where they differ.</p>
+		<div class="keySheet">
+			<div class="keyCard keyCardPlay">
+				<h3>Play</h3>
+				<div class="keyRow"><span>Play / stop</span><span class="keyKeys"><span class="keyCombo"><kbd class="spaceKey">Space</kbd></span></span></div>
+				<div class="keyRow"><span>Tempo down / up 1 BPM</span><span class="keyKeys"><span class="keyCombo"><kbd class="arrowKey">&larr;</kbd><kbd class="arrowKey">&rarr;</kbd></span></span></div>
+				<p class="keyNote">Your keyboard&rsquo;s play and stop keys work too.</p>
+			</div>
+			<div class="keyCard keyCardWrite">
+				<h3>Write notes</h3>
+				<p class="keyLead">Each press puts a note on the next spot of its row, starting on 1.</p>
+				<h4 class="keyGroup">Hi-hat row</h4>
+				<div class="keyRow"><span>Hi-hat</span><span class="keyKeys"><span class="keyCombo"><kbd class="noteKey">H</kbd></span></span></div>
+				<div class="keyRow"><span>Open hi-hat</span><span class="keyKeys"><span class="keyCombo"><kbd class="noteKey">O</kbd></span></span></div>
+				<div class="keyRow"><span>Ride</span><span class="keyKeys"><span class="keyCombo"><kbd class="noteKey">R</kbd></span></span></div>
+				<div class="keyRow"><span>Ride bell</span><span class="keyKeys"><span class="keyCombo"><kbd class="noteKey">B</kbd></span></span></div>
+				<div class="keyRow"><span>Crash</span><span class="keyKeys"><span class="keyCombo"><kbd class="noteKey">C</kbd></span></span></div>
+				<h4 class="keyGroup">Snare row</h4>
+				<div class="keyRow"><span>Snare</span><span class="keyKeys"><span class="keyCombo"><kbd class="noteKey">S</kbd></span></span></div>
+				<div class="keyRow"><span>Accent</span><span class="keyKeys"><span class="keyCombo"><kbd class="noteKey">A</kbd></span></span></div>
+				<div class="keyRow"><span>Ghost note</span><span class="keyKeys"><span class="keyCombo"><kbd class="noteKey">G</kbd></span></span></div>
+				<h4 class="keyGroup">Kick row</h4>
+				<div class="keyRow"><span>Kick</span><span class="keyKeys"><span class="keyCombo"><kbd class="noteKey">K</kbd></span></span></div>
+				<div class="keyRow"><span>Hi-hat foot</span><span class="keyKeys"><span class="keyCombo"><kbd class="noteKey">F</kbd></span></span></div>
+				<div class="keyRow keySkip"><span>Skip a spot</span><span class="keyKeys"><span class="keyCombo"><kbd>Shift</kbd> + the letter</span></span></div>
+				<p class="keyNote">The keys of a row share its next spot, and kick and <span class="keepTogether">hi-hat foot</span> keep each other. After the last spot, the next press starts on 1 again.</p>
+			</div>
+			<div class="keyCard keyCardEdit">
+				<h3>Edit</h3>
+				<div class="keyRow"><span>Undo</span><span class="keyKeys"><span class="keyCombo"><kbd>Ctrl</kbd><kbd>Z</kbd></span><span class="keyCombo keyMac">Mac <kbd>Cmd</kbd><kbd>Z</kbd></span></span></div>
+				<div class="keyRow"><span>Redo</span><span class="keyKeys"><span class="keyCombo"><kbd>Ctrl</kbd><kbd>Y</kbd></span><span class="keyCombo keyMac">Mac <kbd>Cmd</kbd><kbd>Shift</kbd><kbd>Z</kbd></span></span></div>
+				<div class="keyRow"><span>Copy a beat (the one you last clicked in)</span><span class="keyKeys"><span class="keyCombo"><kbd>Ctrl</kbd><kbd>C</kbd></span><span class="keyCombo keyMac">Mac <kbd>Cmd</kbd><kbd>C</kbd></span></span></div>
+				<div class="keyRow"><span>Paste it on the next beat</span><span class="keyKeys"><span class="keyCombo"><kbd>Ctrl</kbd><kbd>V</kbd></span><span class="keyCombo keyMac">Mac <kbd>Cmd</kbd><kbd>V</kbd></span></span></div>
+				<div class="keyRow"><span>Turn notes on: hold, and move over them</span><span class="keyKeys"><span class="keyCombo"><kbd>Ctrl</kbd></span><span class="keyCombo keyMac">Mac <kbd>Control</kbd></span></span></div>
+				<div class="keyRow"><span>Turn notes off: hold, and move over them</span><span class="keyKeys"><span class="keyCombo"><kbd>Alt</kbd></span><span class="keyCombo keyMac">Mac <kbd>Option</kbd></span></span></div>
+				<div class="keyRow"><span>Close a menu or dialog</span><span class="keyKeys"><span class="keyCombo"><kbd>Esc</kbd></span></span></div>
+				<p class="keyNote">Ctrl + C copies text as usual when text is selected on the page.</p>
+			</div>
 		</div>
-		<p>The shortcuts do not work while you are typing in a text box (so <kbd>Space</kbd> and the arrow keys behave normally in the title and tempo fields). A keyboard&rsquo;s media play and stop keys also start and stop playback.</p>
+		<p>The shortcuts do not work while you are typing in a text box (so <kbd>Space</kbd> and the arrow keys behave normally in the title and tempo fields). A keyboard&rsquo;s media play and stop keys also start and stop playback. On a lesson page with several grooves, <kbd>Space</kbd> plays the one you last played or clicked on.</p>
 	</section>
 
 	<section id="touch">
@@ -244,7 +274,6 @@
 		<ul>
 			<li><b>Tap</b> a note to turn it on or off, as a click does on a computer.</li>
 			<li><b>Double-tap</b> a note for its menu of special notes (accents, ghost notes, flams, open Hi-Hat and so on), the same menu that right-click gives on a computer.</li>
-			<li>If you would rather every tap opened that menu, turn on <b>Advanced Edit</b> in <span class="menu-path">Edit</span> (it shows a green check when it is on).</li>
 			<li>The menu works the same way on every screen size. On a narrow screen its submenus may open over the main menu rather than beside it; tap outside to close them.</li>
 			<li>On iPhone and iPad, the sound plays even when the silent switch is on.</li>
 		</ul>
@@ -256,8 +285,7 @@
 			<li><b>No sound.</b> Check the device volume, and press play once: browsers do not allow audio until you have interacted with the page. If <b>Metronome only</b> is on, the groove itself is muted. Individual rows can also be muted from their row label menu.</li>
 			<li><b>The Permutations menu is grey.</b> Permutations need the 4/4 time signature.</li>
 			<li><b>I lost some notes.</b> Changing the time signature or subdivision can drop notes that no longer fit. Use <b>Undo</b>.</li>
-			<li><b>Swing says N/A.</b> Swing is not used for triplet subdivisions.</li>
-			<li><b>The Short URL box unticked itself.</b> The shortening service could not be reached; copy the full link instead.</li>
+			<li><b>Swing says N/A.</b> Swing is not used for triplet subdivisions or custom measures.</li>
 		</ul>
 		<p>Questions, bugs or ideas? GrooveScribe is open source: see <a href="gscribe_about.html">About</a> and <a href="https://github.com/montulli/GrooveScribe">GitHub</a>.</p>
 	</section>

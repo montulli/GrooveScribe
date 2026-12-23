@@ -287,19 +287,15 @@ describe('HTMLforStaffContainer', () => {
   });
 
   describe('stickings/toms shown-vs-hidden UI state does not change the generated markup', () => {
-    // toggleAdvancedEdit() and the "hide row" context-menu actions only flip
-    // a CSS class / inline `visibility` style on DOM nodes that already exist
-    // (see showHideCSS_ClassVisibility / toggleAdvancedEdit in
-    // js/groove_writer.js); they never touch HTMLforStaffContainer's output.
-    // The sticking-row and tom-row divs are unconditionally present in every
-    // build, so this generator has no "hidden" variant to test -- confirmed
-    // by reading the function body (no reference to class_advancedEditIsOn or
-    // any show/hide flag) and by the identical-output check below.
-    it('toggleAdvancedEdit() does not alter a freshly generated container', async () => {
+    // The "hide row" context-menu actions only flip a CSS class / inline `visibility` style on DOM nodes that
+    // already exist (see showHideCSS_ClassVisibility in js/groove_writer.js); they never touch
+    // HTMLforStaffContainer's output. The sticking-row and tom-row divs are unconditionally present in every
+    // build, so this generator has no "hidden" variant to test.
+    it('builds the same container whatever is shown', async () => {
       document.body.innerHTML = '';
       gw = await newGrooveWriter();
       const before = gw.HTMLforStaffContainer(1, 0);
-      gw.toggleAdvancedEdit(); // only touches document.getElementById("advancedEditAnchor"), which doesn't exist here -- handled gracefully, no throw
+      gw.showHideToms(true, true, true);
       const after = gw.HTMLforStaffContainer(1, 0);
       expect(after).toBe(before);
       // Both builds still contain the sticking and tom rows regardless.

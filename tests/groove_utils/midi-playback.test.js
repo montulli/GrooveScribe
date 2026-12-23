@@ -258,12 +258,30 @@ describe('GrooveUtils MIDI playback controls', () => {
 
   describe('startOrStopMIDI_playback', () => {
     it('calls stopMIDI_playback (MIDI.Player.stop) when playing', () => {
+      gu.startMIDI_playback(); // this player's groove is the one playing
       globalThis.MIDI.Player.playing = true;
+      globalThis.MIDI.Player.stop.mockClear();
+      globalThis.MIDI.Player.start.mockClear();
 
       gu.startOrStopMIDI_playback();
 
       expect(globalThis.MIDI.Player.stop).toHaveBeenCalledTimes(1);
       expect(globalThis.MIDI.Player.start).not.toHaveBeenCalled();
+    });
+
+    it("starts this groove when another player's groove is playing (a lesson page), stopping that one", async () => {
+      const other = await newGrooveUtils();
+      other.startMIDI_playback();
+      globalThis.MIDI.Player.playing = true;
+      globalThis.MIDI.Player.stop.mockImplementation(() => {
+        globalThis.MIDI.Player.playing = false;
+      });
+      globalThis.MIDI.Player.start.mockClear();
+
+      gu.startOrStopMIDI_playback();
+
+      expect(globalThis.MIDI.Player.start).toHaveBeenCalledTimes(1); // this one started
+      globalThis.MIDI.Player.stop.mockImplementation(() => {});
     });
 
     it('calls startMIDI_playback (MIDI.Player.start) when not playing', () => {
@@ -278,7 +296,9 @@ describe('GrooveUtils MIDI playback controls', () => {
 
   describe('startOrPauseMIDI_playback', () => {
     it('calls pauseMIDI_playback (MIDI.Player.pause) when playing', () => {
+      gu.startMIDI_playback(); // this player's groove is the one playing
       globalThis.MIDI.Player.playing = true;
+      globalThis.MIDI.Player.start.mockClear();
       gu.isMIDIPaused = false;
 
       gu.startOrPauseMIDI_playback();
@@ -297,38 +317,9 @@ describe('GrooveUtils MIDI playback controls', () => {
     });
   });
 
-  describe('repeatMIDI_playback', () => {
-    it('defaults shouldMIDIRepeat to true on a fresh instance', () => {
+  describe('looping', () => {
+    it('loops by default (shouldMIDIRepeat; the old repeat button is gone)', () => {
       expect(gu.shouldMIDIRepeat).toBe(true);
-    });
-
-    it('toggles shouldMIDIRepeat true -> false and calls MIDI.Player.loop(false)', () => {
-      addElement('midiRepeatImage' + gu.grooveUtilsUniqueIndex);
-      gu.shouldMIDIRepeat = true;
-
-      gu.repeatMIDI_playback();
-
-      expect(gu.shouldMIDIRepeat).toBe(false);
-      expect(globalThis.MIDI.Player.loop).toHaveBeenCalledWith(false);
-    });
-
-    it('toggles shouldMIDIRepeat false -> true and calls MIDI.Player.loop(true)', () => {
-      addElement('midiRepeatImage' + gu.grooveUtilsUniqueIndex);
-      gu.shouldMIDIRepeat = false;
-
-      gu.repeatMIDI_playback();
-
-      expect(gu.shouldMIDIRepeat).toBe(true);
-      expect(globalThis.MIDI.Player.loop).toHaveBeenCalledWith(true);
-    });
-
-    it('updates the repeat icon src via the default repeatChangeEvent callback', () => {
-      const icon = addElement('midiRepeatImage' + gu.grooveUtilsUniqueIndex);
-      gu.shouldMIDIRepeat = true; // -> toggles to false
-
-      gu.repeatMIDI_playback();
-
-      expect(icon.src).toContain('grey_repeat.png');
     });
   });
 
@@ -391,23 +382,6 @@ describe('GrooveUtils MIDI playback controls', () => {
       vi.setSystemTime(new Date('2024-01-01T00:00:07.000Z')); // +2 more seconds
       const t2 = gu.getMidiPlayTime();
       expect(t2.getTime()).toBe(7000);
-    });
-
-    it('getMidiPlayTime updates the #totalPlayTime element with accumulated play time/notes/repetitions when present', () => {
-      vi.useFakeTimers();
-      vi.setSystemTime(new Date('2024-01-01T00:00:00.000Z'));
-      const totalEl = addElement('totalPlayTime');
-      // totalPlayTime is a <div>, addElement makes a <span> - fine, id lookup only cares about the id.
-
-      gu.startMIDI_playback();
-      vi.setSystemTime(new Date('2024-01-01T00:00:05.000Z'));
-
-      gu.getMidiPlayTime();
-
-      expect(totalEl.innerHTML).toContain('Total Play Time:');
-      expect(totalEl.innerHTML).toContain('0:05');
-      expect(totalEl.innerHTML).toContain('notes:');
-      expect(totalEl.innerHTML).toContain('repetitions:');
     });
 
     it('updateMidiPlayTime writes the elapsed mm:ss string into #MIDIPlayTime<index> when present', () => {

@@ -179,12 +179,6 @@ describe('anchor openers', () => {
     expect(menu.style.display).toBe('block');
   });
 
-  it('helpAnchorClick shows the help context menu', () => {
-    const menu = document.getElementById('helpContextMenu');
-    gw.helpAnchorClick({});
-    expect(menu.style.display).toBe('block');
-  });
-
   it.each([
     ['editContextMenu', 'editAnchor'],
     ['displayContextMenu', 'displayAnchor'],

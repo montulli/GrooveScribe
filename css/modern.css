@@ -380,6 +380,142 @@ html {
 #sideMoreGroup:not(.open) .sideDivision:not(.selected) {
   display: none;
 }
+/* Mixed Division is retired (the custom measure took its place): its tile shows only while an old link's groove
+ * uses it */
+#sideDivision48:not(.selected) {
+  display: none;
+}
+
+/* ---- The custom measure (js/customMeasure.js; Mike's design): each beat its own subdivision ---- */
+/* a beat's unused places: every beat keeps eight, and shows its first n */
+.customUnused {
+  display: none !important;
+}
+/* its labels, one over each beat: outline pills like the side panel's More; a tap opens the beat chooser */
+.beat-labels-container {
+  position: relative;
+  height: 34px;
+  white-space: nowrap;
+}
+.beatLabelSlot {
+  display: inline-block;
+  position: relative;
+  height: 34px;
+  vertical-align: top;
+}
+.beatLabel {
+  position: absolute;
+  top: 2px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 26px;
+  padding: 0 10px;
+  border: 1.5px solid var(--ml-border-strong);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ml-text-muted);
+  font-family: 'Montserrat', 'Lato', 'Segoe UI', Roboto, sans-serif;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.beatLabel:hover {
+  background: var(--ml-control);
+  color: var(--ml-text);
+}
+.beatLabelChevron {
+  width: 10px;
+  height: 10px;
+}
+/* the beat chooser: a card like the other menus, the choices in two pills like the click and kit pills */
+#beatChooser {
+  width: auto;
+  right: auto;
+  max-height: none;
+  padding: 12px 12px 6px;
+  overflow: visible;
+}
+.beatChooserTitle {
+  margin: 0 4px 8px;
+  color: var(--ml-text-muted);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.beatChooserRow {
+  display: flex;
+  margin-bottom: 6px;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--ml-control);
+}
+.beatChoice {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 64px;
+  padding: 7px 12px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ml-text);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.beatChoice:hover {
+  background: var(--ml-control-hover);
+}
+.beatChoice.selected {
+  background: var(--ml-accent);
+  color: var(--ml-paper);
+}
+.beatChoice + .beatChoice::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 25%;
+  height: 50%;
+  border-left: 1px solid var(--ml-border-strong);
+}
+.beatChoice.selected::before,
+.beatChoice.selected + .beatChoice::before,
+.beatChoice:hover::before,
+.beatChoice:hover + .beatChoice::before {
+  display: none;
+}
+.beatChooserSame {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  margin-top: 4px;
+  padding: 10px 4px 6px;
+  border: 0;
+  border-top: 1px solid var(--ml-border);
+  background: transparent;
+  color: var(--ml-text);
+  font-family: inherit;
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+}
+.beatChooserSame svg {
+  width: 16px;
+  height: 16px;
+  color: var(--ml-accent);
+  visibility: hidden;
+}
+.beatChooserSame.on svg {
+  visibility: visible;
+}
 #sideMoreGroup.open {
   margin-top: 10px;
   padding-top: 10px;
@@ -960,8 +1096,21 @@ html {
 .sticking_left {
   color: transparent;
 }
-/* the sticking letters keep the browser's serif (Times on most computers), as in the sheet music
- * (%%gchordfont serif, js/abcNotation.js): Mike likes the old drum-book look */
+/* the sticking letters (R, L, R/L and the counts) in the sheet music title's font, the device's own, at medium weight
+ * (Mike's pick: option A, a weight lighter than semibold), as in the sheet music (js/abcNotation.js STICKING_FONT);
+ * they were Times, as the rest of the note area still is (the ghost note's brackets, the ride's R) */
+.sticking_right,
+.sticking_left,
+.sticking_both,
+.sticking_count {
+  font-family:
+    system-ui,
+    -apple-system,
+    BlinkMacSystemFont,
+    Arial,
+    sans-serif;
+  font-weight: 500;
+}
 .snare_accent {
   font-weight: bold;
 }
@@ -1073,6 +1222,16 @@ html {
   cursor: pointer;
   transition: color 0.15s ease;
 }
+/* a permutation works on one measure: no add-measure button while one is on (groove_writer.js applySteppedHatsGridLook) */
+#musicalInput.permutationOn #addMeasureButton {
+  visibility: hidden;
+}
+
+/* an edit-only button (Toms, Clear all) stays hidden until edit mode shows it: a link opened in view mode never
+ * sets the inline display:block that edit mode does */
+.bottomAction.edit-block {
+  display: none;
+}
 /* edit/view mode sets display:block inline on .edit-block items; keep the content centred */
 .bottomAction[style*='block'] {
   display: flex !important;
@@ -1103,9 +1262,9 @@ html {
   margin: 0 1px;
   vertical-align: middle;
 }
-/* Toms / Stickings are "on": the menu items carry the state (groove_writer.js adds .ClickToHide) */
-body:has(#showHideTomsButton.ClickToHide) #bottomToms,
-body:has(#stickingsButton.ClickToHide) #bottomStickings {
+/* Toms / Stickings are lit while shown (groove_writer.js adds .rowShown) */
+#bottomToms.rowShown,
+#bottomStickings.rowShown {
   color: var(--ml-accent-hover);
 }
 #downloadContextMenu {
@@ -1165,9 +1324,6 @@ body:has(#stickingsButton.ClickToHide) #bottomStickings {
 #permutationAnchor.enabled,
 #permutationAnchor.buttonSelected {
   color: var(--ml-text);
-}
-#advancedEditAnchor.buttonSelected:after {
-  color: var(--ml-accent); /* blue: on, like every check mark */
 }
 
 /* the menus the hamburger opens (Edit, Display, Grooves, Share & Export, Help, metronome Options) */
@@ -1309,10 +1465,6 @@ div.navMenu li.grooveListHeaderLI {
   right: auto;
   width: min(100%, 1820px);
 }
-/* the total play time readout sits at the app's bottom-right corner */
-#totalPlayTime {
-  right: max(3px, calc(100% - 1820px + 3px));
-}
 .navModalCard {
   padding: 20px 22px 22px;
   background: var(--ml-card);
@@ -1403,8 +1555,8 @@ div.navMenu li.grooveListHeaderLI {
   background: var(--ml-control-hover);
 }
 
-/* Share Your Groove dialog: a close (x) at the top right, the link in a pill field, the Short link /
- * Embed code choices, and the Share (networks list) and Copy buttons */
+/* Share Your Groove dialog: a close (x) at the top right, the link in a pill field, the Embed code choice, and
+ * the Share (networks list) and Copy buttons */
 /* the message box (showMessage in groove_writer.js) */
 #messageModalText {
   margin: -6px 0 20px;
@@ -1468,8 +1620,7 @@ div.navMenu li.grooveListHeaderLI {
   accent-color: var(--ml-accent);
   cursor: pointer;
 }
-#fullURLPopupCopyButton,
-#fullURLPopup share-button {
+#fullURLPopupCopyButton {
   display: flex;
   flex: 1 1 0;
   align-items: center;
@@ -1493,31 +1644,6 @@ div.navMenu li.grooveListHeaderLI {
 }
 #fullURLPopupCopyButton:hover {
   background: var(--ml-accent-hover);
-}
-#fullURLPopup share-button,
-#fullURLPopup share-button:hover {
-  display: flex !important; /* the share-button library sets display: initial inline */
-  background: var(--ml-control);
-  color: var(--ml-text);
-}
-#fullURLPopup share-button:hover {
-  background: var(--ml-control-hover);
-}
-/* the share-button library draws its icon (black) at the left edge: put it beside the label, light */
-#fullURLPopup share-button::before {
-  display: block;
-  position: static;
-  flex: none;
-  width: 16px;
-  height: 16px;
-  background-size: contain;
-  filter: invert(1);
-}
-/* its list of networks (each in the network's own colour) as one rounded strip */
-#fullURLPopup share-button .sb-social ul {
-  overflow: hidden;
-  border-radius: 12px;
-  box-shadow: 0 12px 30px var(--ml-shadow);
 }
 
 /* ------------------------------------------------------------ small screens */
@@ -1622,6 +1748,14 @@ div.navMenu li.grooveListHeaderLI {
     width: 40px;
     font-size: 14px;
   }
+  /* on a touch screen 16px: an iPhone zooms the page into a box with smaller text when it is tapped (and stays
+   * zoomed) */
+  @media (pointer: coarse) {
+    #midiPlayer .tempoTextField,
+    #midiPlayer .swingOutput {
+      font-size: 16px;
+    }
+  }
   #RightHandContent {
     padding: 12px 10px 24px;
   }
@@ -1721,10 +1855,6 @@ div.navMenu li.grooveListHeaderLI {
   #musicalInput.steppedHatsMode .notes-row-container:not(.tomsShown) .bg-highlight {
     height: 114px;
   }
-  /* the practice counter (Total Play Time, notes, repetitions) would sit over the note grid */
-  #totalPlayTime {
-    display: none;
-  }
   /* tighter spacing between the player bar, the sheet music card and the note grid */
   #RightHandContent {
     padding-top: 8px;
@@ -1767,7 +1897,8 @@ div.navMenu li.grooveListHeaderLI {
     margin-right: 0;
     margin-left: 1px;
   }
-  .bg-highlight {
+  .bg-highlight,
+  .beatLabelSpot {
     width: 32px;
   }
   .space_between_note_groups {
@@ -1811,48 +1942,57 @@ div.navMenu li.grooveListHeaderLI {
     padding-bottom: 7px;
   }
 }
-/* Smaller phones held sideways: the grid's side padding shrinks, then the measure (rows, labels and
+/* Smaller phones held sideways, and tablets held upright (600px wide and up, an iPad mini's 744px cut the
+ * add-measure button off): the grid's side padding shrinks, then the measure (rows, labels and
  * buttons) scales down a step at a time, so it still fits across, centred, with no sideways scrolling and
  * the add-measure button whole. A 1/16-note measure with its remove and add buttons is ~812px wide, and
  * relatively wider at the smaller steps (its thin lines don't shrink), so the steps were set by trying
  * every width from 560px up; ui.spec.js ("phones held sideways: the add-measure button") checks a few. */
-@media screen and (max-width: 854px) and (max-height: 500px) {
+@media screen and (max-width: 854px) and (max-height: 500px),
+  screen and (min-width: 600px) and (max-width: 854px) and (min-height: 501px) {
   #musicalInput {
     padding-right: 4px;
     padding-left: 4px;
   }
 }
-@media screen and (max-width: 850px) and (max-height: 500px) {
+@media screen and (max-width: 850px) and (max-height: 500px),
+  screen and (min-width: 600px) and (max-width: 850px) and (min-height: 501px) {
   #measureContainer {
     zoom: 0.95;
   }
 }
-@media screen and (max-width: 815px) and (max-height: 500px) {
+@media screen and (max-width: 815px) and (max-height: 500px),
+  screen and (min-width: 600px) and (max-width: 815px) and (min-height: 501px) {
   #measureContainer {
     zoom: 0.9;
   }
 }
-@media screen and (max-width: 760px) and (max-height: 500px) {
+@media screen and (max-width: 760px) and (max-height: 500px),
+  screen and (min-width: 600px) and (max-width: 760px) and (min-height: 501px) {
   #measureContainer {
     zoom: 0.85;
   }
 }
-@media screen and (max-width: 726px) and (max-height: 500px) {
+@media screen and (max-width: 726px) and (max-height: 500px),
+  screen and (min-width: 600px) and (max-width: 726px) and (min-height: 501px) {
   #measureContainer {
     zoom: 0.8;
   }
 }
-@media screen and (max-width: 691px) and (max-height: 500px) {
+@media screen and (max-width: 691px) and (max-height: 500px),
+  screen and (min-width: 600px) and (max-width: 691px) and (min-height: 501px) {
   #measureContainer {
     zoom: 0.75;
   }
 }
-@media screen and (max-width: 651px) and (max-height: 500px) {
+@media screen and (max-width: 651px) and (max-height: 500px),
+  screen and (min-width: 600px) and (max-width: 651px) and (min-height: 501px) {
   #measureContainer {
     zoom: 0.7;
   }
 }
-@media screen and (max-width: 616px) and (max-height: 500px) {
+@media screen and (max-width: 616px) and (max-height: 500px),
+  screen and (min-width: 600px) and (max-width: 616px) and (min-height: 501px) {
   #measureContainer {
     zoom: 0.65;
   }
@@ -2155,8 +2295,9 @@ html.countScreenOpen body {
   justify-self: end;
 }
 /* In full screen, Chrome and Edge show their own round "exit full screen" X at the top centre
- * when the pointer goes near the top, over the click switch: so there the whole top row sits lower. */
-@media screen and (min-height: 501px) {
+ * when the pointer goes near the top, over the click switch: so there the whole top row sits lower (computers
+ * and tablets: phones show no such X, and their narrow row has no room to spare). */
+@media screen and (min-height: 501px) and (min-width: 601px) {
   .countScreen:fullscreen .countTop {
     padding-top: 92px; /* the time signature, switch and close button all sit lower, in one row */
     padding-left: 82px; /* and the time signature and X 50px further in */
@@ -2265,6 +2406,9 @@ html.countScreenOpen body {
   gap: 24px;
   padding: 0 24px 36px;
 }
+.countControls > * {
+  flex: none; /* each keeps its size: none squashes (the - and + went oval, the BPM box two digits wide) */
+}
 .countRound {
   width: 76px;
   height: 76px;
@@ -2361,6 +2505,64 @@ html.countScreenOpen body {
   border: none;
   border-radius: 5px;
   background: var(--ml-paper);
+}
+/* phones held upright: the row (about 590px wide at full size) shrinks to fit, its gaps and buttons smaller */
+@media screen and (max-width: 600px) {
+  .countControls {
+    gap: 10px;
+    padding: 0 12px 28px;
+  }
+  .countRound,
+  .countPlay {
+    width: 52px;
+    height: 52px;
+    font-size: 30px;
+  }
+  .countPlay i {
+    margin-left: 4px;
+    border-left-width: 17px;
+    border-top-width: 11px;
+    border-bottom-width: 11px;
+  }
+  .countPill {
+    padding: 13px 15px;
+    font-size: 16px;
+  }
+  .countBpm {
+    font-size: 46px;
+  }
+  .countBpm span {
+    font-size: 12px;
+    letter-spacing: 2px;
+  }
+}
+@media screen and (max-width: 380px) {
+  .countTop {
+    padding: 16px 10px 0;
+    column-gap: 6px;
+  }
+  .countTop .countClose {
+    width: 44px;
+    height: 44px;
+  }
+  .countControls {
+    gap: 7px;
+    padding: 0 8px 24px;
+  }
+  .countRound,
+  .countPlay {
+    width: 46px;
+    height: 46px;
+    font-size: 26px;
+  }
+  .countPill {
+    padding: 11px 11px;
+    font-size: 14px;
+    letter-spacing: 0;
+  }
+  .countBpm {
+    font-size: 38px;
+  }
 }
 /* the click's volume: a slim slider above the controls (on short screens, upright at the right edge) */
 .countVolume {
@@ -2622,8 +2824,16 @@ html.countScreenOpen body {
 .gridHelp.open {
   display: block;
 }
-/* phones held sideways: no "?" (Mike's choice: the grid gets the room; Help in the menu explains it), and
- * the legend, should it open, in the middle of the screen, so it all shows */
+/* no "?" where the sidebar hides (phones either way, tablets held upright): Mike's choice for phones held
+ * sideways (the grid gets the room; Help in the menu explains it); held upright the rows ran under it, so a tap on
+ * it changed a note */
+@media screen and (max-width: 900px) {
+  .gridHelpButton {
+    display: none;
+  }
+}
+/* phones held sideways: no "?" (as above), and the legend, should it open, in the middle of the screen, so it
+ * all shows */
 @media screen and (max-height: 500px) {
   .gridHelpButton {
     display: none;
@@ -2872,6 +3082,14 @@ html.countScreenOpen body {
 .bookPreviewTools {
   display: flex;
   gap: 10px;
+}
+/* narrower screens (an iPad held upright): the page sits right of the page list instead of over it */
+@media screen and (max-width: 1000px) {
+  .bookPreview .bookSheet {
+    align-self: flex-end;
+    margin-right: 16px;
+    width: min(760px, calc((100vh - 100px) * 8.5 / 11), calc(100vw - 226px));
+  }
 }
 .bookSheet {
   position: relative;

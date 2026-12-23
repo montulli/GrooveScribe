@@ -152,7 +152,7 @@ describe('showHideToms', () => {
     document.body.innerHTML = '';
     gw = await newGrooveWriter();
     buildGridDOM(gw, 1);
-    document.body.innerHTML += '<span id="showHideTomsButton"></span>';
+    document.body.innerHTML += '<button id="bottomToms"></button>';
     gw.updateCurrentURL = vi.fn();
     gw.displayNewSVG = vi.fn();
   });
@@ -179,21 +179,19 @@ describe('showHideToms', () => {
     expect(gw.grooveDataFromClickableUI().showToms).toBe(false);
   });
 
-  // showHideCSS_ClassVisibility used to have no `return`, so the button's "ClickToHide" class was
-  // never set. It now reports whether the elements are visible, which the menu relies on to label
-  // the item "Show toms" / "Hide toms".
-  it('adds "ClickToHide" to showHideTomsButton while toms are shown, and removes it when hidden', () => {
-    const btn = document.getElementById('showHideTomsButton');
-    expect(btn.className).not.toContain('ClickToHide');
+  // showHideCSS_ClassVisibility reports whether the elements are visible, which lights the bottom row's Toms
+  it("lights the bottom row's Toms (rowShown) while toms are shown, and not when hidden", () => {
+    const btn = document.getElementById('bottomToms');
+    expect(btn.classList.contains('rowShown')).toBe(false);
 
     gw.showHideToms(true, true, true); // force show
-    expect(btn.className).toContain('ClickToHide');
+    expect(btn.classList.contains('rowShown')).toBe(true);
 
     gw.showHideToms(false, false, true); // toggle -> hidden
-    expect(btn.className).not.toContain('ClickToHide');
+    expect(btn.classList.contains('rowShown')).toBe(false);
 
     gw.showHideToms(false, false, true); // toggle -> shown
-    expect(btn.className).toContain('ClickToHide');
+    expect(btn.classList.contains('rowShown')).toBe(true);
   });
 });
 
@@ -205,7 +203,7 @@ describe('stickingsShowHide / stickingsShowHideToggle', () => {
     // stickingsShowHideToggle calls stickingsShowHide with dontRefreshScreen=false,
     // which runs the full updateSheetMusic() pipeline -- needs #ABCsource.
     document.body.innerHTML +=
-      '<span id="stickingsButton"></span><textarea id="ABCsource"></textarea>';
+      '<button id="bottomStickings"></button><textarea id="ABCsource"></textarea>';
     gw.updateCurrentURL = vi.fn();
     gw.displayNewSVG = vi.fn();
   });
@@ -234,17 +232,14 @@ describe('stickingsShowHide / stickingsShowHideToggle', () => {
     expect(gw.grooveDataFromClickableUI().showStickings).toBe(false);
   });
 
-  // Unlike showHideToms's button (see the sibling describe block above),
-  // stickingsShowHide's helper (showHideCSS_ClassDisplay) DOES return its
-  // computed on/off state, so the button's class list tracks reality here.
-  it('adds "ClickToHide" to stickingsButton when shown, removes it when hidden', () => {
-    const btn = document.getElementById('stickingsButton');
+  it("lights the bottom row's Stickings (rowShown) when shown, and not when hidden", () => {
+    const btn = document.getElementById('bottomStickings');
 
     gw.stickingsShowHide(true, true, true);
-    expect(btn.className).toContain('ClickToHide');
+    expect(btn.classList.contains('rowShown')).toBe(true);
 
     gw.stickingsShowHide(true, false, true);
-    expect(btn.className).not.toContain('ClickToHide');
+    expect(btn.classList.contains('rowShown')).toBe(false);
   });
 });
 

@@ -1,4 +1,5 @@
 import { test, expect } from './fixtures.js';
+import { pressPlay } from './helpers.js';
 
 // Verifies the embed pages (which load groove_display.js as an ES module and
 // self-inject the MIDI/abc2svg libraries) actually render in a browser. These
@@ -339,7 +340,7 @@ test.describe('metronome options menu', () => {
     const tempo = () => page.locator('[id^="tempoTextField"]').inputValue();
     expect(await tempo()).toBe('200');
 
-    await page.click('[id^="midiPlayImage"]');
+    await pressPlay(page);
     await expect.poll(async () => Number(await tempo()), { timeout: 15000 }).toBeGreaterThan(200);
     await page.click('[id^="midiPlayImage"]');
     expect(errors, errors.join('\n')).toEqual([]);
@@ -437,7 +438,114 @@ test('the embedded player plays the drum kit its link asks for (&Kit=pad)', asyn
       return text.match(/"D2"\s*:\s*"data:audio\/ogg;base64,(.{40})/)[1];
     }, file);
   await page.goto('/GrooveEmbed.html' + GROOVE + '&Kit=pad');
-  await page.click('[id^="midiPlayImage"]');
+  await pressPlay(page);
   await expect.poll(snare, { timeout: 15000 }).toBe(await kitSnare('kits/pad-ogg.js'));
   expect(await kitSnare('kits/pad-ogg.js')).not.toBe(await kitSnare('gunshot-ogg.js'));
+});
+
+// which grooves on a page show the playing button (1 = the first)
+const playingGrooves = (page) =>
+  page.evaluate(() =>
+    [...document.querySelectorAll('.midiPlayImage')]
+      .map((el, i) => (/Playing/.test(el.className) ? i + 1 : 0))
+      .filter(Boolean)
+  );
+
+// A lesson page with several grooves: the space bar plays / stops the one last played or clicked on, the first on
+// the page until then (Mike's request; it used to be whichever player loaded last)
+test('the space bar works the groove last played or clicked on', async ({ page }) => {
+  await page.goto('/tests-e2e/three-players.html');
+  await expect(page.locator('.midiPlayImage.Stopped')).toHaveCount(3);
+  const playing = () => playingGrooves(page);
+  await page.keyboard.press('Space');
+  await expect.poll(playing).toEqual([1]); // the first on the page
+  await page.keyboard.press('Space');
+  await expect.poll(playing).toEqual([]);
+  await page.locator('.svgTarget').nth(1).click(); // a click on the second groove's music
+  await page.keyboard.press('Space');
+  await expect.poll(playing).toEqual([2]);
+  await page.keyboard.press('Space');
+  await expect.poll(playing).toEqual([]);
+  await page.locator('.midiPlayImage').nth(2).click(); // the third's play button
+  await expect.poll(playing).toEqual([3]);
+  await page.keyboard.press('Space');
+  await expect.poll(playing).toEqual([]);
+});
+
+// Pre-release audit, the player on a lesson page
+test.describe('lesson-page player (pre-release fixes)', () => {
+  const bars = (row, n) => '|' + Array(n).fill(row).join('|') + '|';
+  const groove = (n, tempo = 90) =>
+    `/GrooveEmbed.html?TimeSig=4/4&Div=16&Title=Trading%20Fills&Tempo=${tempo}&Measures=${n}` +
+    `&H=${bars('x-x-x-x-x-x-x-x-', n)}&S=${bars('----O-------O---', n)}&K=${bars('o-------o-------', n)}`;
+
+  for (const [n, width] of [
+    [2, 600],
+    [3, 900],
+    [4, 393],
+  ]) {
+    test(`${n} bars in the Share box's 240px frame at ${width}px: the player stays in view`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 240 });
+      await page.goto(groove(n));
+      await page.waitForSelector('svg', { timeout: 15000 });
+      const bottom = await page.evaluate(
+        () => document.querySelector('.playerControl').getBoundingClientRect().bottom
+      );
+      expect(bottom).toBeLessThanOrEqual(240);
+      expect(await page.evaluate(() => document.scrollingElement.scrollHeight)).toBeLessThanOrEqual(
+        240
+      );
+    });
+  }
+
+  test('the music scrolls to the line being played', async ({ page }) => {
+    await page.setViewportSize({ width: 900, height: 240 });
+    await page.goto(groove(3, 240));
+    await page.waitForSelector('svg', { timeout: 15000 });
+    const scrollTop = () => page.evaluate(() => document.querySelector('.svgTarget').scrollTop);
+    expect(await scrollTop()).toBe(0);
+    await pressPlay(page);
+    await expect.poll(scrollTop, { timeout: 15000 }).toBeGreaterThan(0);
+  });
+
+  test('starting another groove on the page stops the one playing, its button too', async ({
+    page,
+  }) => {
+    await page.goto('/tests-e2e/three-players.html');
+    await expect(page.locator('.midiPlayImage.Stopped')).toHaveCount(3);
+    const playing = () => playingGrooves(page);
+    await page.locator('.midiPlayImage').nth(0).click();
+    await expect.poll(playing).toEqual([1]);
+    await page.locator('.midiPlayImage').nth(2).click(); // one tap switches to the third
+    await expect.poll(playing).toEqual([3]);
+    expect(await page.evaluate(() => window.MIDI.Player.playing)).toBe(true);
+    await page.locator('.midiPlayImage').nth(2).click(); // and stops it
+    await expect.poll(playing).toEqual([]);
+    expect(await page.evaluate(() => window.MIDI.Player.playing)).toBe(false);
+  });
+
+  test('a tap on the music opens GrooveScribe in a new tab, not inside the frame', async ({
+    page,
+  }) => {
+    await page.goto(groove(1));
+    await page.waitForSelector('svg', { timeout: 15000 });
+    const link = page.locator('.svgTarget a');
+    await expect(link).toHaveAttribute('target', '_blank');
+    expect(await link.getAttribute('href')).toMatch(
+      /^https:\/\/www\.mikeslessons\.com\/gscribe\/\?TimeSig=4\/4/
+    );
+  });
+
+  test('opened on its own on a phone, the player is laid out at the phone width', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 393, height: 852 });
+    await page.goto(groove(1));
+    await page.waitForSelector('svg', { timeout: 15000 });
+    expect(await page.locator('meta[name="viewport"]').getAttribute('content')).toContain(
+      'width=device-width'
+    );
+  });
 });

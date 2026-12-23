@@ -46,7 +46,8 @@ describe('AddGrooveDisplayToElementId', () => {
     GD.AddGrooveDisplayToElementId('host', DEF, false, true, false);
     const anchor = host.querySelector('.svgTarget a');
     expect(anchor).toBeTruthy();
-    expect(anchor.getAttribute('href')).toBe('http://mikeslessons.com/gscribe/' + DEF);
+    expect(anchor.getAttribute('href')).toBe('https://www.mikeslessons.com/gscribe/' + DEF);
+    expect(anchor.getAttribute('target')).toBe('_blank'); // a new tab, not inside a lesson page's frame
   });
 
   it('renders a bare SVG (no link) when linkToEditor is false', () => {

@@ -53,3 +53,27 @@ describe('is_mobile_phone', () => {
     expect(is_mobile_phone()).toBe(true);
   });
 });
+
+describe('getBrowserInfo platform', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('tells Linux and ChromeOS from Windows (Chrome on Windows prints from a window of its own)', async () => {
+    const { getBrowserInfo } = await import('../js/browserInfo.js');
+    const platformFor = (ua) => {
+      vi.stubGlobal('navigator', { userAgent: ua, maxTouchPoints: 0 });
+      return getBrowserInfo().platform;
+    };
+    expect(platformFor(DESKTOP_UA)).toBe('linux');
+    expect(
+      platformFor(
+        'Mozilla/5.0 (X11; CrOS x86_64 14541.0.0) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36'
+      )
+    ).toBe('linux');
+    expect(platformFor(ANDROID_PHONE_UA)).toBe('android');
+    expect(
+      platformFor(
+        'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36'
+      )
+    ).toBe('windows');
+  });
+});

@@ -50,6 +50,7 @@ export function installMockGrooveUtils() {
     // Side-effecting player / MIDI methods: spies only.
     this.setGrooveData = vi.fn();
     this.AddMidiPlayerToPage = vi.fn();
+    this.setHotKeyArea = vi.fn(); // the space bar plays the player last clicked on
     this.expandOrRetractMIDI_playback = vi.fn();
     this.setTempo = vi.fn();
     this.setSwing = vi.fn();

@@ -1,6 +1,6 @@
 import { test, expect } from './fixtures.js';
 import { grooveUrl } from './corpus.js';
-import { loadGroove, openGroup } from './helpers.js';
+import { loadGroove, openGroup, pressPlay } from './helpers.js';
 
 // Playback timing and cost: the loop must stay on the beat even when the page is busy (phones),
 // nothing may keep sounding or lighting up after Stop, and the page must not redo expensive work
@@ -28,7 +28,7 @@ async function recordScheduledNotes(page) {
   });
 }
 
-const play = (page) => page.click('[id^="midiPlayImage"]');
+const play = (page) => pressPlay(page);
 const isPlaying = (page) => page.evaluate(() => window.MIDI.Player.playing);
 
 test.describe('looping stays on the beat', () => {
@@ -199,7 +199,6 @@ test.describe('the page does not do needless work while playing', () => {
           childList: true,
         });
       watch(document.querySelector('[id^="MIDIPlayTime"]'));
-      watch(document.getElementById('totalPlayTime'));
     });
     await play(page);
     await page.waitForTimeout(6000); // ~250 notes

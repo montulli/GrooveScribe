@@ -362,7 +362,6 @@ describe('GrooveUtils MIDI generation', () => {
         'pauseEvent',
         'resumeEvent',
         'stopEvent',
-        'repeatChangeEvent',
         'percentProgress',
         'notePlaying',
         'midiInitialized',
