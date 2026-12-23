@@ -2395,6 +2395,27 @@ test.describe('the note keys (R, H, S and K)', () => {
     await expect.poll(() => row('H')).toBe('|xxxxr-----------|');
   });
 
+  test('O, B and C join the hi-hat row and A and G the snare row, sharing their places; Ctrl with them is left alone (Mike)', async ({
+    page,
+  }) => {
+    await page.goto(
+      '/index.html?TimeSig=4/4&Div=16&Tempo=80&Measures=1&H=|----------------|&S=|----------------|&K=|----------------|'
+    );
+    await page.waitForSelector('#hi-hat0');
+    const row = (key) => page.evaluate((k) => new URLSearchParams(location.search).get(k), key);
+    for (const key of ['h', 'o', 'r', 'b', 'c']) await page.keyboard.press(key);
+    await page.keyboard.press('Shift+O');
+    await page.keyboard.press('c');
+    await expect.poll(() => row('H')).toBe('|xorbc-c---------|');
+    for (const key of ['s', 'a', 'g']) await page.keyboard.press(key);
+    await expect.poll(() => row('S')).toBe('|oOg-------------|');
+    await page.keyboard.press('Control+a'); // the browser's select all, not an accent
+    await page.keyboard.press('Control+Alt+b'); // the book page's shortcut, not a ride bell
+    await page.keyboard.press('Escape');
+    await expect.poll(() => row('S')).toBe('|oOg-------------|');
+    await expect.poll(() => row('H')).toBe('|xorbc-c---------|');
+  });
+
   test('on a Mac, Cmd+Z undoes and Cmd+Shift+Z redoes, as Ctrl+Z and Ctrl+Y do', async ({
     page,
   }) => {

@@ -148,10 +148,11 @@ function GrooveWriter() {
   // private vars in the scope of the class
   var class_app_title = 'Groove Scribe';
   var class_permutation_type = 'none';
-  // Mike's note keys: R (a ride), H (a hi-hat), S (a snare), K (a kick) and F (the hi-hat foot). Each press puts its
-  // note on the next spot of its row, from 1; Shift with the letter skips a spot; after the last spot it starts on 1
-  // again. Each row keeps its own place: R and H share the hi-hat row's, K and F the kick row's (the foot is written
-  // there). A new groove, a blank one, Clear all or a new subdivision start them all on 1 again.
+  // Mike's note keys (NOTE_KEYS): on the hi-hat row H (a hi-hat), O (open), R (a ride), B (the ride's bell) and C (a
+  // crash); on the snare row S (a snare), A (an accent) and G (a ghost note); on the kick row K (a kick) and F (the
+  // hi-hat foot). Each press puts its note on the next spot of its row, from 1; Shift with the letter skips a spot;
+  // after the last spot it starts on 1 again. The keys of a row share its place. A new groove, a blank one, Clear all
+  // or a new subdivision start them all on 1 again.
   var class_note_key_steps = { hh: 0, snare: 0, kick: 0 };
   // The custom measure (customMeasure.js; Mike's design): every beat its own subdivision. While one is being
   // written, class_time_division is 32 (the grid it is stored on), class_custom_beats holds each measure's notes
@@ -3706,9 +3707,14 @@ function GrooveWriter() {
 
   // the note keys: the row each one writes on, and the note it puts there
   var NOTE_KEYS = {
-    r: { row: 'hh', state: 'ride' },
     h: { row: 'hh', state: 'normal' },
+    o: { row: 'hh', state: 'open' },
+    r: { row: 'hh', state: 'ride' },
+    b: { row: 'hh', state: 'ride_bell' },
+    c: { row: 'hh', state: 'crash' },
     s: { row: 'snare', state: 'normal' },
+    a: { row: 'snare', state: 'accent' },
+    g: { row: 'snare', state: 'ghost' },
     k: { row: 'kick', state: 'normal' }, // keeping a hi-hat foot already on that spot
     f: { row: 'kick', state: 'splash' }, // the hi-hat foot, keeping a kick already on that spot
   };
@@ -3743,8 +3749,9 @@ function GrooveWriter() {
     class_note_key_steps[noteKey.row] = (step + 1) % total;
   }
 
-  // Mike's note shortcuts: R, H, S, K and F (a ride, hi-hat, snare, kick or hi-hat foot on its row's next spot),
-  // Ctrl+C / Ctrl+V (Cmd on a Mac: copy a beat, paste it on the next). True when the key was one of them and was used.
+  // Mike's note shortcuts: the note keys (NOTE_KEYS: a note on its row's next spot; alone or with Shift only, so Ctrl+C
+  // still copies and Ctrl+Alt+B opens the book page), Ctrl+C / Ctrl+V (Cmd on a Mac: copy a beat, paste it on the
+  // next). True when the key was one of them and was used.
   function noteShortcut(e) {
     var command = e.ctrlKey || e.metaKey;
     if (e.altKey) return false;

@@ -34,7 +34,7 @@ build step). A groove is encoded in the URL, rendered to sheet music as SVG
 | Command                | Expectation                                                                                                                                                                                                                                                                                                                |
 | ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `npm test`             | Vitest unit suite — **926 pass**                                                                                                                                                                                                                                                                                           |
-| `npm run test:e2e`     | Playwright golden-master + UI flows — **335 pass**. Byte-identical SVG+MIDI snapshots; this is the real proof that a refactor changed nothing functional. Finishes in <5 min by design. The `playback.spec.js` timing tests can fail on a busy or audio-less machine (no notes heard); rerun them before blaming a change. |
+| `npm run test:e2e`     | Playwright golden-master + UI flows — **336 pass**. Byte-identical SVG+MIDI snapshots; this is the real proof that a refactor changed nothing functional. Finishes in <5 min by design. The `playback.spec.js` timing tests can fail on a busy or audio-less machine (no notes heard); rerun them before blaming a change. |
 | `npm run lint`         | ESLint — **0 errors** (~29 SonarJS _warnings_ are an accepted refactor backlog, not failures)                                                                                                                                                                                                                              |
 | `npm run typecheck`    | `tsc --noEmit` checkJs via JSDoc — ~220 known errors baseline; changes should be typecheck-**neutral**                                                                                                                                                                                                                     |
 | `npm run knip`         | no unused exports/files                                                                                                                                                                                                                                                                                                    |
@@ -452,16 +452,17 @@ Entry/support: `main.js` (index.html bootstrap, wires `window.myGrooveWriter` et
   stickings and all); each Ctrl+V pastes it on the next beat, on into the next measures, and after the last beat
   on beat 1. One paste is one undo step. Text selected on the page is copied as usual; a paste after a subdivision
   change does nothing (a different grid). `ui.spec.js` ("copy and paste a beat").
-- **The note keys** (Mike's shortcuts; `NOTE_KEYS` / `noteKeyStep` in groove_writer.js): R (a ride), H (a hi-hat), S (a
-  snare), K (a kick) and F (the hi-hat foot). Each press puts its note on the next spot of its row, from 1, in the
-  subdivision shown; Shift with the letter skips a spot, leaving it as it is; after the last spot of the groove it
-  starts on 1 again (Mike's picks, R first, then H / S / K, then F). Each row keeps its own place
-  (`class_note_key_steps`): R and H share the hi-hat row's, K and F the kick row's, where the foot is written, and K
-  and F each keep the other on that spot (`putOnKickRow`). A new groove, a blank one, Clear all or a new subdivision
-  start them all on 1 (`startNoteKeysOnOne`). Each press is one undo step; not with Ctrl / Cmd / Alt (the browser's
-  shortcuts), while typing in a box or in a permutation mode. `ui.spec.js` ("the note keys").
-- **The help page's keyboard shortcuts** open with Mike's shortcut sheet (the picture he approved: Play and Write
-  notes beside Edit, Mac keys under each where they differ), built into the page rather than pasted in as an image, so
+- **The note keys** (Mike's shortcuts; `NOTE_KEYS` / `noteKeyStep` in groove_writer.js): on the hi-hat row H (a
+  hi-hat), O (open), R (a ride), B (the ride's bell) and C (a crash); on the snare row S (a snare), A (an accent) and
+  G (a ghost note); on the kick row K (a kick) and F (the hi-hat foot). Each press puts its note on the next spot of
+  its row, from 1, in the subdivision shown; Shift with the letter skips a spot, leaving it as it is; after the last
+  spot of the groove it starts on 1 again (Mike's picks, R first, then H / S / K, F, then O / B / C / A / G). The keys
+  of a row share its place (`class_note_key_steps`), and K and F each keep the other on that spot (`putOnKickRow`). A
+  new groove, a blank one, Clear all or a new subdivision start them all on 1 (`startNoteKeysOnOne`). Each press is
+  one undo step; not with Ctrl / Cmd / Alt (so Ctrl+C still copies, Ctrl+Alt+B opens the book page and the browser's
+  shortcuts work), while typing in a box or in a permutation mode. `ui.spec.js` ("the note keys").
+- **The help page's keyboard shortcuts** open with Mike's shortcut sheet (the picture he approved: Write notes,
+  grouped by drum row, beside Play and Edit, Mac keys under each where they differ), built into the page rather than pasted in as an image, so
   it stays sharp and stacks into one column on a phone (`.keySheet` in `info.css`, markup in `gscribe_help.html`; the
   book page's shortcut stays off it, Mike's choice). A new shortcut goes in the sheet and in the table under it.
 - **Links are read defensively** (the pre-release audit): the title, author and comment are one line each
@@ -496,7 +497,7 @@ Entry/support: `main.js` (index.html bootstrap, wires `window.myGrooveWriter` et
   from Windows (`browserInfo.js`), whose Chrome prints from a window of its own. The book page: a second editor
   tab takes the book another tab saves and its own page waits (`storage` event), and an exercise without a note
   shows as "Not written yet" in the preview.
-- **Keys, app-wide:** the editor's shortcuts (`answerEditorKey` in groove_writer.js: R / H / S / K / F, Ctrl+C / Ctrl+V, Ctrl+Z /
+- **Keys, app-wide:** the editor's shortcuts (`answerEditorKey` in groove_writer.js: the note keys, Ctrl+C / Ctrl+V, Ctrl+Z /
   Ctrl+Y, the arrows for the tempo; on a Mac Cmd+C / Cmd+V, Cmd+Z and Cmd+Shift+Z, `undoRedoKey`, but not Cmd+Y, the
   browser's history) do nothing while something covers the grid (`gridIsCovered`: a dialog, the
   full-screen count, the book preview) or in a text box; in view mode only the arrows work (no editing). A focused

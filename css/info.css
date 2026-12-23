@@ -192,7 +192,7 @@ section[id] {
 }
 
 /* ---- the keyboard shortcut sheet (Mike's picture of the shortcuts, built into the help page so it stays sharp and
- * fits a phone): Play and Write notes beside Edit, one under another on narrow screens ---- */
+ * fits a phone): Write notes beside Play and Edit, one under another on narrow screens (Play first) ---- */
 .keyIntro {
   margin: 0 0 12px;
   color: var(--ml-text-muted);
@@ -201,14 +201,30 @@ section[id] {
 .keySheet {
   display: grid;
   grid-template-columns: 1fr 1fr;
+  grid-template-rows: auto 1fr; /* Edit right under Play, however tall Write notes is */
+  grid-template-areas:
+    'write play'
+    'write edit';
   gap: 14px;
   align-items: start;
   margin: 0 0 18px;
 }
-.keyColumn {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
+.keyCardPlay {
+  grid-area: play;
+}
+.keyCardWrite {
+  grid-area: write;
+}
+.keyCardEdit {
+  grid-area: edit;
+}
+.keyGroup {
+  margin: 12px 0 0;
+  color: var(--ml-text-dim);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
 }
 .keyCard {
   padding: 14px 16px 8px;
@@ -241,7 +257,8 @@ section[id] {
   border-top: 1px solid var(--ml-border);
 }
 .keyCard h3 + .keyRow,
-.keyLead + .keyRow {
+.keyLead + .keyRow,
+.keyGroup + .keyRow {
   border-top: 0;
 }
 .keyKeys {
@@ -301,6 +318,11 @@ section[id] {
 @media (max-width: 700px) {
   .keySheet {
     grid-template-columns: 1fr;
+    grid-template-rows: none;
+    grid-template-areas:
+      'play'
+      'write'
+      'edit';
   }
 }
 h3 + p,
