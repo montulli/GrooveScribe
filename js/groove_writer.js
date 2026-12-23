@@ -148,10 +148,11 @@ function GrooveWriter() {
   // private vars in the scope of the class
   var class_app_title = 'Groove Scribe';
   var class_permutation_type = 'none';
-  // the R key (Mike's shortcut): each press puts a ride note on the next spot of the grid, from 1; Shift+R skips a
-  // spot; after the last spot it starts on 1 again. A new groove, a blank one, Clear all or a new subdivision start
-  // it on 1 too.
-  var class_ride_step = 0;
+  // Mike's note keys: R (a ride), H (a hi-hat), S (a snare), K (a kick) and F (the hi-hat foot). Each press puts its
+  // note on the next spot of its row, from 1; Shift with the letter skips a spot; after the last spot it starts on 1
+  // again. Each row keeps its own place: R and H share the hi-hat row's, K and F the kick row's (the foot is written
+  // there). A new groove, a blank one, Clear all or a new subdivision start them all on 1 again.
+  var class_note_key_steps = { hh: 0, snare: 0, kick: 0 };
   // The custom measure (customMeasure.js; Mike's design): every beat its own subdivision. While one is being
   // written, class_time_division is 32 (the grid it is stored on), class_custom_beats holds each measure's notes
   // per beat, and class_custom_same is "Same in every measure" (a beat changed changes in every measure). Each
@@ -3458,7 +3459,7 @@ function GrooveWriter() {
   // signature and subdivision. Permutation mode is single-measure, so it is turned off. Undo
   // brings back the groove that was there.
   root.startBlankGroove = function (numberOfMeasures) {
-    class_ride_step = 0; // the R key starts on 1 again
+    startNoteKeysOnOne();
     root.myGrooveUtils.hideContextMenu(document.getElementById('templatesContextMenu'));
     root.permutationPopupClick('none', true);
     class_permutation_options_by_type = {};
@@ -3488,7 +3489,7 @@ function GrooveWriter() {
   // clear everything the sheet music shows: the notes on all measures, and the title, author, comment and
   // exercise number (Mike: Clear all used to leave the words behind). Undo brings it all back.
   root.clearAllNotes = function () {
-    class_ride_step = 0; // the R key starts on 1 again
+    startNoteKeysOnOne();
     class_note_memory = null;
     ['tuneTitle', 'tuneAuthor', 'tuneComments', 'tuneExercise'].forEach(function (id) {
       var field = /** @type {HTMLInputElement|null} */ (document.getElementById(id));
@@ -3703,26 +3704,53 @@ function GrooveWriter() {
     return true;
   }
 
-  // R: a ride note on the next spot (skip: Shift+R, the spot left as it is), then on to the one after
-  function rideStep(skip) {
-    var total = class_notes_per_measure * class_number_of_measures;
-    if (class_ride_step >= total) class_ride_step = 0;
-    // past a custom beat's unused places (every beat has at least one place, so this ends)
-    while (!placeIsUsed(class_ride_step)) class_ride_step = (class_ride_step + 1) % total;
-    if (!skip) {
-      set_hh_state(class_ride_step, 'ride', true);
-      updateSheetMusic();
+  // the note keys: the row each one writes on, and the note it puts there
+  var NOTE_KEYS = {
+    r: { row: 'hh', state: 'ride' },
+    h: { row: 'hh', state: 'normal' },
+    s: { row: 'snare', state: 'normal' },
+    k: { row: 'kick', state: 'normal' }, // keeping a hi-hat foot already on that spot
+    f: { row: 'kick', state: 'splash' }, // the hi-hat foot, keeping a kick already on that spot
+  };
+
+  // the kick row holds the kick and the hi-hat foot: K adds a kick and F a foot, each keeping the other one there
+  function putOnKickRow(id, state) {
+    if (state === 'normal') {
+      setKickKeepingHiddenFoot(id, true, true); // (a foot shown or hidden)
+      return;
     }
-    class_ride_step = (class_ride_step + 1) % total;
+    set_kick_state(id, kickIsOn(id) ? 'kick_and_splash' : 'splash', false);
+    play_single_note_for_note_setting(constant_OUR_MIDI_HIHAT_FOOT);
   }
 
-  // Mike's note shortcuts: R (a ride on the next spot), Ctrl+C / Ctrl+V (Cmd on a Mac: copy a beat, paste it on the
-  // next). True when the key was one of them and was used.
+  function startNoteKeysOnOne() {
+    class_note_key_steps = { hh: 0, snare: 0, kick: 0 };
+  }
+
+  // a note key: its note on its row's next spot (skip: Shift with the letter, the spot left as it is), then on to
+  // the one after
+  function noteKeyStep(noteKey, skip) {
+    var total = class_notes_per_measure * class_number_of_measures;
+    var step = class_note_key_steps[noteKey.row];
+    if (step >= total) step = 0;
+    // past a custom beat's unused places (every beat has at least one place, so this ends)
+    while (!placeIsUsed(step)) step = (step + 1) % total;
+    if (!skip) {
+      if (noteKey.row === 'kick') putOnKickRow(step, noteKey.state);
+      else INSTRUMENTS[noteKey.row].set(step, noteKey.state, true);
+      updateSheetMusic();
+    }
+    class_note_key_steps[noteKey.row] = (step + 1) % total;
+  }
+
+  // Mike's note shortcuts: R, H, S, K and F (a ride, hi-hat, snare, kick or hi-hat foot on its row's next spot),
+  // Ctrl+C / Ctrl+V (Cmd on a Mac: copy a beat, paste it on the next). True when the key was one of them and was used.
   function noteShortcut(e) {
     var command = e.ctrlKey || e.metaKey;
     if (e.altKey) return false;
-    if (!command && (e.key === 'r' || e.key === 'R') && class_permutation_type == 'none') {
-      rideStep(e.shiftKey);
+    var noteKey = !command && e.key && e.key.length === 1 ? NOTE_KEYS[e.key.toLowerCase()] : null;
+    if (noteKey && class_permutation_type == 'none') {
+      noteKeyStep(noteKey, e.shiftKey);
       return true;
     }
     if (command && e.which == 67) return !textIsSelected() && copyBeat(); // text selected: copy it as usual
@@ -4672,7 +4700,7 @@ function GrooveWriter() {
   // withPermutation: the groove's own permutation mode (or none) is put in too (a book exercise); a groove from
   // the library keeps the mode on screen
   root.loadNewGroove = function (encodedURLData, withPermutation) {
-    class_ride_step = 0; // the R key starts on 1 again
+    startNoteKeysOnOne();
     class_permutation_options_by_type = {}; // a different groove starts with the default options
     set_Default_notes(encodedURLData, Boolean(withPermutation));
     // and with no rows muted (a mute is kept through edits, undo and a new subdivision, not into another groove)
@@ -5031,7 +5059,7 @@ function GrooveWriter() {
   // noteMemory: the notes to lay out, when the caller has them (a time signature change reads them before
   // the time signature changes); otherwise they are read from the grid as it is now
   root.changeDivision = function (newDivision, noteMemory) {
-    class_ride_step = 0; // the R key starts on 1 again
+    startNoteKeysOnOne();
     if (newDivision === 'custom') {
       changeToCustomMeasure(noteMemory);
       return;

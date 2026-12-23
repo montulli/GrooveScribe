@@ -2343,7 +2343,7 @@ test.describe('copy and paste a beat (Ctrl+C / Ctrl+V)', () => {
   });
 });
 
-test.describe('the R key (ride notes)', () => {
+test.describe('the note keys (R, H, S and K)', () => {
   test('each press puts a ride on the next spot from 1, Shift+R skips one, and it wraps after the last (Mike)', async ({
     page,
   }) => {
@@ -2363,6 +2363,36 @@ test.describe('the R key (ride notes)', () => {
     await page.keyboard.press('Control+y');
     await page.keyboard.press('r'); // past the last spot: back on 1
     await expect.poll(H).toBe('|rr-r------------|');
+  });
+
+  test('H, S, K and F step along their own rows; R and H share the hi-hat row, K and F the kick row, each keeping the other (Mike)', async ({
+    page,
+  }) => {
+    await page.goto(
+      '/index.html?TimeSig=4/4&Div=16&Tempo=80&Measures=1&H=|----------------|&S=|----------------|&K=|--x---o---------|'
+    );
+    await page.waitForSelector('#hi-hat0');
+    const row = (key) => page.evaluate((k) => new URLSearchParams(location.search).get(k), key);
+    for (let i = 0; i < 4; i++) await page.keyboard.press('h');
+    await page.keyboard.press('r'); // the hi-hat row's next spot, beat 2
+    await expect.poll(() => row('H')).toBe('|xxxxr-----------|');
+    await page.keyboard.press('s'); // the snare row starts on 1, whatever the others did
+    await page.keyboard.press('Shift+S');
+    await page.keyboard.press('s');
+    await expect.poll(() => row('S')).toBe('|o-o-------------|');
+    await page.keyboard.press('Shift+K');
+    await page.keyboard.press('Shift+K');
+    await page.keyboard.press('k'); // on the hi-hat foot: a kick with the foot kept
+    await page.keyboard.press('k');
+    await page.keyboard.press('f'); // the kick row's next spot: a foot
+    await page.keyboard.press('Shift+F');
+    await page.keyboard.press('f'); // on a kick: the foot with the kick kept
+    await expect.poll(() => row('K')).toBe('|--Xox-X---------|');
+    await page.keyboard.press('Control+z'); // one press, one undo step
+    await expect.poll(() => row('K')).toBe('|--Xox-o---------|');
+    await page.keyboard.press('Control+k'); // with Ctrl (the browser's own shortcuts) a letter places nothing
+    await page.keyboard.press('Control+h');
+    await expect.poll(() => row('H')).toBe('|xxxxr-----------|');
   });
 });
 
