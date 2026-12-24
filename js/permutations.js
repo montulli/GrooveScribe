@@ -347,7 +347,9 @@ export function get_snare_permutation_array(section, usingTriplets) {
   return snare_array;
 }
 
-export function get_snare_accent_permutation_array(section, usingTriplets) {
+// ghostStep: places between the ghost notes (2: 16th notes, or 16th-note triplets on a triplet grid; 4 on a triplet
+// grid: 8th-note triplets, so an 1/8 triplet groove isn't written as six notes a beat)
+export function get_snare_accent_permutation_array(section, usingTriplets, ghostStep = 2) {
   // its the same as the 16th kick permutation, but with different notes
   var snare_array = get_kick16th_permutation_array(section, usingTriplets);
 
@@ -355,8 +357,8 @@ export function get_snare_accent_permutation_array(section, usingTriplets) {
     // Don't convert notes for the first measure since it is the ostinado
     for (var i = 0; i < snare_array.length; i++) {
       if (snare_array[i] !== false) snare_array[i] = constant_ABC_SN_Accent;
-      else if (i % 2 === 0)
-        // all other even notes are ghosted snares
+      else if (i % ghostStep === 0)
+        // the notes between are ghosted snares
         snare_array[i] = constant_ABC_SN_Ghost;
     }
   }

@@ -1052,6 +1052,12 @@ export function drawExerciseNumber(svg) {
   });
 }
 
+// A title, author or comment as the notation takes it: a % starts a comment there ("100% Funk" was drawn as
+// "100"), and a $ with a digit changes the font ("$1" lost both), so they are written another way.
+function escapeTextLine(text) {
+  return text.replace(/\\*%/g, '\\%').replace(/\$/g, '&#36;');
+}
+
 export function get_top_ABC_BoilerPlate(
   gu,
   isPermutation,
@@ -1077,10 +1083,10 @@ export function get_top_ABC_BoilerPlate(
   fullABC += 'M:' + timeSigTop + '/' + timeSigBottom + '\n';
 
   // always add a Title even if it's blank
-  fullABC += 'T: ' + tuneTitle + '\n';
+  fullABC += 'T: ' + escapeTextLine(tuneTitle) + '\n';
 
   if (tuneAuthor !== '') {
-    fullABC += 'C: ' + tuneAuthor + '\n';
+    fullABC += 'C: ' + escapeTextLine(tuneAuthor) + '\n';
     fullABC += '%%musicspace 20px\n'; // add some more space
   }
 
@@ -1187,7 +1193,7 @@ export function get_top_ABC_BoilerPlate(
 
   // print comments below the legend if there is one, otherwise in the header section
   if (tuneComments !== '') {
-    fullABC += 'P: ' + tuneComments + '\n';
+    fullABC += 'P: ' + escapeTextLine(tuneComments) + '\n';
     fullABC += '%%musicspace 20px\n'; // add some more space
   }
 
@@ -1236,6 +1242,10 @@ export function create_ABC_from_snare_HH_kick_arrays(
   measuresPerLine,
   customBeats
 ) {
+  // the stickings are rewritten below: work on a copy, as at 1/32, quintuplets and septuplets the array is the
+  // groove's own (the embed player's link to the editor lost its counts)
+  sticking_array = sticking_array.slice();
+
   // convert sticking count symbol to the actual count
   // do this right before ABC output so it can't every get encoded into something that gets saved.
   if (customBeats) {

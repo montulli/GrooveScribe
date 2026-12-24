@@ -33,8 +33,8 @@ build step). A groove is encoded in the URL, rendered to sheet music as SVG
 
 | Command                | Expectation                                                                                                                                                                                                                                                                                                                |
 | ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `npm test`             | Vitest unit suite — **955 pass**                                                                                                                                                                                                                                                                                           |
-| `npm run test:e2e`     | Playwright golden-master + UI flows — **356 pass**. Byte-identical SVG+MIDI snapshots; this is the real proof that a refactor changed nothing functional. Finishes in <5 min by design. The `playback.spec.js` timing tests can fail on a busy or audio-less machine (no notes heard); rerun them before blaming a change. |
+| `npm test`             | Vitest unit suite — **975 pass**                                                                                                                                                                                                                                                                                           |
+| `npm run test:e2e`     | Playwright golden-master + UI flows — **367 pass**. Byte-identical SVG+MIDI snapshots; this is the real proof that a refactor changed nothing functional. Finishes in <5 min by design. The `playback.spec.js` timing tests can fail on a busy or audio-less machine (no notes heard); rerun them before blaming a change. |
 | `npm run lint`         | ESLint — **0 errors** (~29 SonarJS _warnings_ are an accepted refactor backlog, not failures)                                                                                                                                                                                                                              |
 | `npm run typecheck`    | `tsc --noEmit` checkJs via JSDoc — ~220 known errors baseline; changes should be typecheck-**neutral**                                                                                                                                                                                                                     |
 | `npm run knip`         | no unused exports/files                                                                                                                                                                                                                                                                                                    |
@@ -359,7 +359,7 @@ Entry/support: `main.js` (index.html bootstrap, wires `window.myGrooveWriter` et
   phone shifted every repeat and left a note that Stop could not silence. `tests-e2e/playback.spec.js` guards
   both; re-apply the patch if MIDI.js is ever updated. **`MIDI.js/js/MIDI/Plugin.js` carries one too**:
   `MIDI.WebAudio.reloadInstrument(instrument, callback)` re-decodes `MIDI.Soundfont[instrument]` and swaps all
-  its buffers at once (drum kits, `js/drumKit.js`); `tests-e2e/ui.spec.js` ("drum kit") guards it. Its WebAudio
+  its buffers at once (drum kits, `js/drumKit.js`; calls run one after another, each told if its own sounds went in); `tests-e2e/ui.spec.js` ("drum kit") guards it. Its WebAudio
   `noteOn` also reads `MIDI.noteVolume[note]` (0 to 2) to scale one note's loudness: the metronome Options' **Click
   volume** slider (editor and embed player; `GrooveUtils.setMetronomeVolume`, 5-200%) sets it for the two click notes,
   so the click changes at once, apart from the drums, without touching the MIDI file. **Volume** (above it in the gear menu, editor and
@@ -407,7 +407,8 @@ Entry/support: `main.js` (index.html bootstrap, wires `window.myGrooveWriter` et
   quintuplet places (128/5 = 25.6 ticks) and septuplet places (128/7 = 18.29 ticks) whole-tick durations from
   the rounded running total (11, 10, 11, ...; 26, 25, 26, 25, 26; 18, 19, 18, 18, 19, 18, 18), which keeps
   every beat exactly 128 ticks. Swing does the same: each swung pair takes whole ticks from the rounded
-  running total (`swungTime`), so a swung beat is exactly 128 ticks; and swing moves the smallest notes the
+  running total (`swungTime`), so a swung beat is exactly 128 ticks (an odd bar's last note, as in 3/8 or 5/8, has no partner and plays straight, so
+  the bar keeps its length); and swing moves the smallest notes the
   groove uses (a 1/16 groove with only 8th notes swings its 8ths: `notesAreAllEighths`, in both MIDI builders;
   `tests/groove_utils/swing.test.js`). Every bar is exactly a bar long too: `MIDI_from_HH_Snare_Kick_Arrays` ends each bar
   with a full-length blank note, and `endMidiTrack` (called once by both MIDI builders) shortens only the file's last
@@ -493,6 +494,8 @@ Entry/support: `main.js` (index.html bootstrap, wires `window.myGrooveWriter` et
   it stays sharp and stacks into one column on a phone (`.keySheet` in `info.css`, markup in `gscribe_help.html`; the
   book page's shortcut stays off it, Mike's choice). It took the place of the old written table (Mike's choice); a new
   shortcut goes in the sheet.
+- **Text on the sheet music:** `escapeTextLine` (abcNotation.js) writes a `%` as `\%` and a `$` as `&#36;`, since abc2svg takes
+  them as a comment and a font change ("100% Funk" was drawn as "100").
 - **Links are read defensively** (the pre-release audit): the title, author and comment are one line each
   (`cleanTextLine` / `decodeLinkText` in grooveData.js: abc2svg runs a `%%beginjs` block in the notation as code, so
   a line break in a link could have run code on the page), a `+` is a space and `%2B` a plus, a broken `%` escape
@@ -517,7 +520,8 @@ Entry/support: `main.js` (index.html bootstrap, wires `window.myGrooveWriter` et
   measure: no add-measure button while one is on (`#musicalInput.permutationOn`), and a groove of more put in during
   one keeps its first measure. `ui.spec.js` ("pre-release fixes"), `url-serialization-extended.test.js`.
 - **Row mutes** are kept through a rebuilt grid (a new measure, Undo, a new subdivision: `mutedRows` /
-  `restoreMutes`; a removed measure's go, the later ones move up) and cleared when another groove is loaded; still
+  `restoreMutes`; a removed measure's go, the later ones move up) and cleared when another groove is loaded or a
+  template is chosen (`unmuteAllRows`); still
   not in links. **Show legend** is kept on the device (`gsShowLegend`). Downloads are named after the title
   (`downloadFileName`; the MIDI file through an `<a download>`). The kick row's "Hi-Hat foot on the &s" goes on each
   count's middle, or with an odd number of places a count (triplets, quintuplets, septuplets) the "&" nearest it

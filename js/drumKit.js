@@ -20,6 +20,7 @@ const INSTRUMENT = 'gunshot'; // the MIDI.js instrument name GrooveScribe's drum
 let chosenKit = constant_DEFAULT_DRUM_KIT; // what the user asked for
 let loadedKit = constant_DEFAULT_DRUM_KIT; // what the player is playing
 let request = 0; // the latest switch wins if several are in flight
+let swapping = false; // a kit is being decoded and put in; one chosen meanwhile goes in after it
 const soundfonts = {}; // kit name -> its MIDI.Soundfont object, once loaded
 const loading = {}; // kit name -> its download in flight, so two choices of one kit share it
 let installed = null; // the soundfont MIDI.Soundfont.gunshot should hold: the kit the player is set to
@@ -83,15 +84,20 @@ export async function applyDrumKit() {
   if (!installed) installed = MIDI.Soundfont[INSTRUMENT];
   try {
     const soundfont = await loadSoundfont(kit);
-    if (thisRequest !== request) return loadedKit; // a newer choice took over
+    if (thisRequest !== request || swapping) return loadedKit; // a newer choice took over, or waits its turn
     addMikesCountTo(soundfont); // Mike's count, if it is chosen, comes along to the new kit
     MIDI.Soundfont[INSTRUMENT] = soundfont;
     installed = soundfont;
+    swapping = true;
     const ok = await new Promise((resolve) => MIDI.WebAudio.reloadInstrument(INSTRUMENT, resolve));
+    swapping = false;
     if (ok) loadedKit = kit;
   } catch (error) {
+    swapping = false;
     console.log(error.message);
   }
+  // another kit was chosen while this one was put in (even the one that was playing before it)
+  if (chosenKit !== kit && chosenKit !== loadedKit) return applyDrumKit();
   return loadedKit;
 }
 

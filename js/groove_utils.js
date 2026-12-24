@@ -119,6 +119,8 @@ var global_num_GrooveUtilsCreated = 0;
 // so import.meta.url is the module-safe equivalent of the old currentScript.src.
 var global_grooveUtilsScriptSrc = import.meta.url;
 var global_midiInitialized = false;
+var global_midiReady = false; // the drum sounds have loaded: the players can play
+var playersWaitingForMidi = []; // the page's other players, set up while the sounds were still loading
 
 // global constants
 
@@ -511,6 +513,7 @@ function GrooveUtils() {
   // load Mike's numbers; for the count-in only, wait until nothing is playing (swapping in sounds mid-groove could
   // disturb it), and rebuild the music only if his count is chosen for the click
   function loadMikesCount() {
+    if (typeof MIDI === 'undefined') return; // (it runs on a timer: the player may be gone, as after a unit test)
     var wanted = getClickSound() === 'voice';
     if (!wanted && root.isPlaying()) {
       setTimeout(loadMikesCount, 2000);
@@ -1424,7 +1427,10 @@ function GrooveUtils() {
 
   root.oneTimeInitializeMidi = function () {
     if (global_midiInitialized) {
-      root.midiEventCallbacks.midiInitialized(root.midiEventCallbacks.classRoot);
+      // another player on the page is loading the sounds, or has: Play works once they are there
+      if (global_midiReady)
+        root.midiEventCallbacks.midiInitialized(root.midiEventCallbacks.classRoot);
+      else playersWaitingForMidi.push(root);
       return;
     }
 
@@ -1465,7 +1471,11 @@ function GrooveUtils() {
         // (the editor also loads them a moment after it opens, for the count-in, which is always in his voice)
         setTimeout(loadMikesCount, root.mikesCountForCountIn ? 1500 : 0);
         applyPlayerVolume(root.getPlayerVolume()); // the volume chosen last time on this device
-        root.midiEventCallbacks.midiInitialized(root.midiEventCallbacks.classRoot);
+        global_midiReady = true;
+        [root].concat(playersWaitingForMidi).forEach(function (player) {
+          player.midiEventCallbacks.midiInitialized(player.midiEventCallbacks.classRoot);
+        });
+        playersWaitingForMidi = [];
       },
     });
   };
@@ -1527,10 +1537,14 @@ function GrooveUtils() {
   // This is the function that the 3rd party midi library calls to give us events.
   // This is different from the callbacks that we use for the midi code in this library to
   // do events.   (Double chaining)
+  // while the count-in plays (the editor sets it): the bars in one pass of the groove; 0 otherwise
+  root.countInGrooveBars = 0;
   function ourMIDICallback(data) {
     var percentComplete = data.now / data.end;
     // a file holding two passes of the groove (Gap Click): the place within the pass being played
     if (root.midiFilePasses > 1) percentComplete = (percentComplete * root.midiFilePasses) % 1;
+    // the count-in is one bar: it steps through the groove's first bar, not the whole groove
+    if (root.countInGrooveBars > 1) percentComplete /= root.countInGrooveBars;
     root.midiEventCallbacks.percentProgress(
       root.midiEventCallbacks.classRoot,
       percentComplete * 100

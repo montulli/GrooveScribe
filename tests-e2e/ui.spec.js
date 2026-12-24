@@ -2513,6 +2513,11 @@ test.describe('pre-release fixes (phones and tablets)', () => {
   });
 
   test('the full-screen count keeps every control on an upright phone', async ({ page }) => {
+    // as on an iPhone, which has no full screen for a page: the browser window stays as it is (Chromium may refuse
+    // to resize one in full screen)
+    await page.addInitScript(() => {
+      Element.prototype.requestFullscreen = undefined;
+    });
     for (const [width, height] of [
       [393, 852],
       [320, 568],
@@ -4666,5 +4671,224 @@ test.describe('muted rows', () => {
     await button.click();
     await expect(button).toBeHidden();
     expect(await opacity('#snare0')).toBe('1');
+  });
+});
+
+test.describe('fixes from the bug hunt', () => {
+  const TWO_BARS =
+    '?TimeSig=4/4&Div=16&Tempo=240&Measures=2&H=|x-x-x-x-x-x-x-x-|x-x-x-x-x-x-x-x-|' +
+    '&S=|----O-------O---|----O-------O---|&K=|o-------o-------|o-------o-------|';
+
+  test('a % or a $ in the title, author and comment shows on the sheet music', async ({ page }) => {
+    await loadGroove(
+      page,
+      grooveUrl(GROOVE + '&Title=100%25%20Funk&Author=%241%20Band&Comments=At%2050%25%20speed')
+    );
+    const texts = await page.locator('#svgTarget text').allTextContents();
+    expect(texts).toEqual(expect.arrayContaining(['100% Funk', '$1 Band', 'At 50% speed']));
+  });
+
+  // the count-in is one bar, whatever the length of the groove: it lit two bars at double speed (beats 1 and 3 of
+  // each), and the full-screen count said 1, 3, 1, 3
+  for (const [name, query] of [
+    ['one bar', '?TimeSig=4/4&Div=16&Tempo=240&Measures=1&H=|x-x-x-x-x-x-x-x-|'],
+    ['two bars', TWO_BARS],
+    ['a permutation', GROOVE.replace('Tempo=80', 'Tempo=240') + '&Perm=kick&PermOpts=T1234'],
+  ]) {
+    test(`the count-in counts and lights the first bar's beats: ${name}`, async ({ page }) => {
+      await loadGroove(page, grooveUrl(query));
+      await page.waitForSelector('[id^="midiPlayImage"].Stopped');
+      const seen = await page.evaluate(async () => {
+        const writer = window.myGrooveWriter;
+        const gu = writer.myGrooveUtils;
+        writer.metronomeOptionsMenuPopupClick('CountIn');
+        writer.openCountScreen();
+        const seen = { countIn: [], groove: [] };
+        const showBeat = writer.countScreenNotePlaying;
+        writer.countScreenNotePlaying = function (type) {
+          showBeat.apply(this, arguments);
+          if (type === 'clear' || type === 'complete') return;
+          const list = gu.countInGrooveBars ? seen.countIn : seen.groove;
+          // (the sheet music lights right after this)
+          queueMicrotask(() => {
+            const cell = [...document.querySelectorAll('[id^="bg-highlight"]')].filter(
+              (el) => el.style.background && el.style.background !== 'transparent'
+            );
+            const now = [
+              document.getElementById('countScreenBeat').textContent,
+              cell.map((el) => Number(el.id.replace('bg-highlight', ''))).join(),
+              document.querySelectorAll('#svgTarget .highlighted').length > 0
+                ? gu.abcNoteNumCurrentlyHighlighted
+                : 'none',
+            ].join(' ');
+            if (list[list.length - 1] !== now) list.push(now);
+          });
+        };
+        gu.startMIDI_playback();
+        for (let i = 0; i < 100 && seen.groove.length < 9; i++)
+          await new Promise((resolve) => setTimeout(resolve, 50));
+        gu.stopMIDI_playback();
+        return seen;
+      });
+      // the count, the place lit in the grid, the note lit on the sheet music (1/8 or 1/16 notes written)
+      const notesPerBeat = name === 'a permutation' ? 4 : 2;
+      expect(seen.countIn).toEqual(
+        [0, 1, 2, 3].map((beat) => `${beat + 1} ${beat * 4} ${beat * notesPerBeat}`)
+      );
+      // then the groove, from its start
+      expect(seen.groove[0]).toBe('1 0 0');
+      expect(seen.groove).toContain(`2 4 ${notesPerBeat}`);
+    });
+  }
+
+  test('the accent grid on 1/8 triplets writes and plays three notes a beat', async ({ page }) => {
+    const accentGrid = async (division) => {
+      const row = 'x'.repeat(division);
+      await loadGroove(
+        page,
+        grooveUrl(`?TimeSig=4/4&Div=${division}&Measures=1&Perm=snare&PermOpts=A.S1&H=|${row}|`)
+      );
+      return page.evaluate(() => {
+        const abc = document.getElementById('ABCsource').value;
+        return {
+          groups: abc.match(/\(\d+:\d+:\d+/g),
+          ghosts: abc.split('!(.!!).!').length - 1,
+          accents: abc.split('!accent!').length - 1,
+        };
+      });
+    };
+    // one accent and two ghost notes a beat, and as many notes as the 3 over them says
+    expect(await accentGrid(12)).toEqual({
+      groups: Array(4).fill('(3:3:3'),
+      ghosts: 8,
+      accents: 4,
+    });
+    // 1/16 triplets keep the ghost notes on every note
+    expect(await accentGrid(24)).toEqual({
+      groups: Array(4).fill('(6:6:6'),
+      ghosts: 20,
+      accents: 4,
+    });
+  });
+
+  test('unticking "1" under Triples takes its bar away', async ({ page }) => {
+    await loadGroove(page, grooveUrl(GROOVE + '&Perm=kick&PermOpts=T1234'));
+    const bars = () => page.evaluate(() => window.myGrooveWriter.countScreenState().barsInPass);
+    expect(await bars()).toBe(4);
+    await page.click('label[for="PermuationOptionsTriples_sub1"]');
+    expect(await bars()).toBe(3);
+  });
+
+  test('a blank groove from Templates has no muted rows; a new subdivision keeps them', async ({
+    page,
+  }) => {
+    await loadGroove(page, grooveUrl(GROOVE));
+    const mute = page.locator('#unmutesnareButton1');
+    await page.evaluate(() => window.myGrooveWriter.muteInstrument('snare', 1, true));
+    await page.evaluate(() => window.myGrooveWriter.changeDivision(8));
+    await expect(mute).toBeVisible();
+    await page.evaluate(() => window.myGrooveWriter.startBlankGroove(2));
+    await expect(mute).toBeHidden();
+  });
+
+  test('going back to a kit while another is being put in plays the kit chosen', async ({
+    page,
+  }) => {
+    await loadGroove(page, grooveUrl(GROOVE));
+    await page.waitForSelector('[id^="midiPlayImage"].Stopped');
+    const swaps = await page.evaluate(async () => {
+      const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+      const standard = window.MIDI.Soundfont.gunshot;
+      const audio = window.MIDI.WebAudio;
+      const reload = audio.reloadInstrument;
+      const swaps = [];
+      audio.reloadInstrument = function (instrument, callback) {
+        const kit = window.MIDI.Soundfont.gunshot === standard ? 'standard' : 'jazz';
+        // decoding takes its time, as on a phone
+        reload.call(audio, instrument, async (ok) => {
+          await wait(300);
+          swaps.push(kit);
+          callback(ok);
+        });
+      };
+      window.myGrooveWriter.setDrumKit('jazz');
+      while (window.MIDI.Soundfont.gunshot === standard) await wait(5);
+      window.myGrooveWriter.setDrumKit('standard');
+      for (let i = 0; i < 60 && swaps[swaps.length - 1] !== 'standard'; i++) await wait(50);
+      return swaps;
+    });
+    expect(swaps).toContain('jazz');
+    expect(swaps[swaps.length - 1]).toBe('standard');
+  });
+
+  test('of two reloads of the sounds at once, the last one stays', async ({ page }) => {
+    await loadGroove(page, grooveUrl(GROOVE));
+    await page.waitForSelector('[id^="midiPlayImage"].Stopped');
+    const heard = await page.evaluate(async () => {
+      const { MIDI } = window;
+      const sound = MIDI.Soundfont.gunshot;
+      const one = (key) => ({ C4: sound[key] });
+      const keys = Object.keys(sound).filter((key) => sound[key]);
+      const ctx = MIDI.Player.ctx;
+      const decode = ctx.decodeAudioData;
+      const delays = [200, 0]; // the first reload finishes last
+      ctx.decodeAudioData = function (data, ok, failed) {
+        const delay = delays.shift() || 0;
+        return decode.call(ctx, data, (buffer) => setTimeout(() => ok(buffer), delay), failed);
+      };
+      const reload = (soundfont) => {
+        MIDI.Soundfont.gunshot = soundfont;
+        return new Promise((done) => MIDI.WebAudio.reloadInstrument('gunshot', done));
+      };
+      const first = keys[0];
+      const last = keys.find((key) => sound[key].length !== sound[first].length);
+      await Promise.all([reload(one(first)), reload(one(last))]);
+      // what note C4 plays now, by its length
+      const played = [];
+      const start = AudioBufferSourceNode.prototype.start;
+      AudioBufferSourceNode.prototype.start = function () {
+        played.push(this.buffer.duration);
+        return start.apply(this, arguments);
+      };
+      MIDI.noteOn(9, MIDI.keyToNote.C4, 100, 0);
+      await reload(one(last));
+      MIDI.noteOn(9, MIDI.keyToNote.C4, 100, 0);
+      await reload(one(first));
+      MIDI.noteOn(9, MIDI.keyToNote.C4, 100, 0);
+      return played;
+    });
+    expect(heard[0]).toBe(heard[1]);
+    expect(heard[0]).not.toBe(heard[2]);
+  });
+
+  test('a reload of the sounds that fails leaves the one before it in place, and each says how it went', async ({
+    page,
+  }) => {
+    await loadGroove(page, grooveUrl(GROOVE));
+    await page.waitForSelector('[id^="midiPlayImage"].Stopped');
+    const result = await page.evaluate(async () => {
+      const { MIDI } = window;
+      const kit = MIDI.Soundfont.gunshot;
+      const reload = (soundfont) => {
+        MIDI.Soundfont.gunshot = soundfont;
+        return new Promise((done) => MIDI.WebAudio.reloadInstrument('gunshot', done));
+      };
+      // Mike's numbers going in (a note the kit has no sound for), then a kit that can't be decoded
+      const snare = kit.D2;
+      const broken = 'data:audio/ogg;base64,' + btoa('not a sound at all');
+      const said = await Promise.all([reload({ Gb5: snare }), reload({ D2: broken })]);
+      let played = 0;
+      const start = AudioBufferSourceNode.prototype.start;
+      AudioBufferSourceNode.prototype.start = function () {
+        played++;
+        return start.apply(this, arguments);
+      };
+      MIDI.noteOn(9, MIDI.keyToNote.Gb5, 100, 0);
+      const numberPlays = played === 1;
+      // and the next reload still works
+      const next = await reload(kit);
+      return { said, numberPlays, next };
+    });
+    expect(result).toEqual({ said: [true, false], numberPlays: true, next: true });
   });
 });

@@ -63,7 +63,9 @@ import {
   constant_OUR_MIDI_VELOCITY_NORMAL,
 } from './constants.js';
 import {
+  isTripletDivision,
   isTripletDivisionFromNotesPerMeasure,
+  oddTupletSize,
   oddTupletSizeFromNotesPerMeasure,
   scaleNoteArrayToFullSize,
 } from './musicMath.js';
@@ -90,10 +92,8 @@ export function MIDI_build_midi_url_count_in_track(gu, timeSigTop, timeSigBottom
   // TODO: Find and fix midi bug
   midiTrack.addNoteOff(9, 60, 1); // add a blank note for spacing
 
-  var noteDelay = 128; // quarter notes over x/4 time
-  if (timeSigBottom == 8)
-    noteDelay = 64; // 8th notes over x/8 time
-  else if (timeSigBottom == 16) noteDelay = 32; // 16th notes over x/16 time
+  // one beat of the time signature: a half note over x/2, a quarter note (128) over x/4, an 8th over x/8 ...
+  var noteDelay = 512 / timeSigBottom;
 
   // add count in: always in Mike's voice, "1, 2, 3, 4" (Mike's choice), once his numbers are loaded (Count in
   // loads them); the click until then, and past beat 15
@@ -242,9 +242,11 @@ export function MIDI_from_HH_Snare_Kick_Arrays(
       // every pair, and so every beat, keeps its exact length.
       var scaler = num_notes / num_notes_for_swing;
       var place_in_pair = i % (2 * scaler);
-      duration =
-        Math.round(swungTime(place_in_pair + 1, scaler, swing_percentage, duration)) -
-        Math.round(swungTime(place_in_pair, scaler, swing_percentage, duration));
+      // an odd bar (3/8, 5/8, 7/8 ...) ends on a note with no partner: it plays straight, so the bar keeps its length
+      if (i - place_in_pair + 2 * scaler <= num_notes)
+        duration =
+          Math.round(swungTime(place_in_pair + 1, scaler, swing_percentage, duration)) -
+          Math.round(swungTime(place_in_pair, scaler, swing_percentage, duration));
     } else if (swing_percentage !== 0) {
       var tripletScaler = num_notes / num_notes_for_swing;
       var val = i % (4 * tripletScaler);
@@ -626,10 +628,16 @@ export function notesAreAllEighths(noteArrays, notesPerMeasure, numBeats, noteVa
   });
 }
 
-// The places per measure that swing counts in: the groove's division (16th notes at 1/16), or
-// 8th notes for a 1/16 groove with no notes smaller than 8th notes (see notesAreAllEighths).
+// The places per measure that swing counts in, as in the editor (writeMidiPassFromClickableUI): 16th notes at 1/16
+// and 1/32, or 8th notes at 1/8 and in a groove with no notes smaller than 8th notes (see notesAreAllEighths).
+// A measure of 3/4 has 12 16th notes, not 16.
 function swingPlacesPerMeasure(myGrooveData, fullArrays, measure_notes, swing_percentage) {
-  if (swing_percentage <= 0 || myGrooveData.timeDivision < 16) return myGrooveData.timeDivision;
+  var division = myGrooveData.timeDivision;
+  // (triplets, quintuplets and septuplets don't swing)
+  if (swing_percentage <= 0 || isTripletDivision(division) || oddTupletSize(division))
+    return division;
+  var eighthsPerMeasure = (8 * myGrooveData.numBeats) / myGrooveData.noteValue;
+  if (division < 16) return eighthsPerMeasure;
   var allNotes = fullArrays.slice();
   for (var t = 0; t < constant_NUMBER_OF_TOMS; t++) {
     allNotes.push(
@@ -643,8 +651,8 @@ function swingPlacesPerMeasure(myGrooveData, fullArrays, measure_notes, swing_pe
     );
   }
   return notesAreAllEighths(allNotes, measure_notes, myGrooveData.numBeats, myGrooveData.noteValue)
-    ? (8 * myGrooveData.numBeats) / myGrooveData.noteValue
-    : myGrooveData.timeDivision;
+    ? eighthsPerMeasure
+    : 2 * eighthsPerMeasure;
 }
 
 /**
