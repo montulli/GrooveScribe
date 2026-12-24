@@ -3905,9 +3905,9 @@ function GrooveWriter() {
         );
         root.myGrooveUtils.midiNoteHasChanged(); // this track is temporary
         class_metronome_count_in_is_playing = true;
-        root.myGrooveUtils.countInIsPlaying = true;
+        root.myGrooveUtils.countInGrooveBars = root.countScreenState().barsInPass;
       } else {
-        root.myGrooveUtils.countInIsPlaying = false;
+        root.myGrooveUtils.countInGrooveBars = 0;
         if (class_metronome_count_in_is_playing) {
           // we saved the state above so that we could reset the Offset click start, otherwise it starts on the 'e'
           class_metronome_count_in_is_playing = false;
@@ -3927,8 +3927,7 @@ function GrooveWriter() {
     root.myGrooveUtils.midiEventCallbacks.notePlaying = function (
       myroot,
       note_type,
-      percent_complete,
-      isCountIn
+      percent_complete
     ) {
       if (note_type == 'complete' && class_metronome_auto_speed_up_active) {
         // reload with new tempo
@@ -3936,10 +3935,8 @@ function GrooveWriter() {
         root.metronomeAutoSpeedUpTempoUpdate();
       }
 
-      // the count-in is a bar of its own, before the groove: none of the groove's notes light up
-      if (!isCountIn) hilight_note(note_type, percent_complete);
-      if (root.countScreenNotePlaying)
-        root.countScreenNotePlaying(note_type, percent_complete, isCountIn);
+      hilight_note(note_type, percent_complete);
+      if (root.countScreenNotePlaying) root.countScreenNotePlaying(note_type, percent_complete);
     };
 
     // Mike's numbers load quietly a moment after the sounds, so the count-in (always in his voice) is ready by the

@@ -156,8 +156,7 @@ export function initCountScreen(writer) {
   }
 
   // a note the player has just played (after the output latency, as the highlights are)
-  // (isCountIn: from the count-in, one bar on its own whatever the length of the groove)
-  writer.countScreenNotePlaying = function (noteType, percent, isCountIn) {
+  writer.countScreenNotePlaying = function (noteType, percent) {
     if (!isOpen) return;
     if (noteType === 'clear' || percent < 0) {
       showBeat(0);
@@ -165,7 +164,7 @@ export function initCountScreen(writer) {
     }
     if (noteType === 'complete') return;
     var state = writer.countScreenState();
-    var beat = beatAtPercent(percent, isCountIn ? 1 : state.barsInPass, state.beatsPerBar);
+    var beat = beatAtPercent(percent, state.barsInPass, state.beatsPerBar);
     if (beat !== currentBeat) {
       showBeat(beat);
       showTempo(); // Auto Speed Up can change it

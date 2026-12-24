@@ -4680,37 +4680,58 @@ test.describe('fixes from the bug hunt', () => {
     expect(texts).toEqual(expect.arrayContaining(['100% Funk', '$1 Band', 'At 50% speed']));
   });
 
-  test('the count-in counts its own bar and lights none of the groove', async ({ page }) => {
-    await loadGroove(page, grooveUrl(TWO_BARS));
-    await page.waitForSelector('[id^="midiPlayImage"].Stopped');
-    const shown = await page.evaluate(async () => {
-      const writer = window.myGrooveWriter;
-      writer.metronomeOptionsMenuPopupClick('CountIn');
-      writer.openCountScreen();
-      const beats = { countIn: [], groove: [] };
-      const litInCountIn = [];
-      const showBeat = writer.countScreenNotePlaying;
-      writer.countScreenNotePlaying = function (type, percent, isCountIn) {
-        showBeat.apply(this, arguments);
-        if (type === 'clear' || type === 'complete') return;
-        const list = isCountIn ? beats.countIn : beats.groove;
-        const beat = document.getElementById('countScreenBeat').textContent;
-        if (list[list.length - 1] !== beat) list.push(beat);
-        if (isCountIn)
-          litInCountIn.push(document.querySelectorAll('#svgTarget .highlighted').length);
-      };
-      writer.myGrooveUtils.startMIDI_playback();
-      for (let i = 0; i < 100 && beats.groove.length < 6; i++)
-        await new Promise((resolve) => setTimeout(resolve, 100));
-      const litInGroove = document.querySelectorAll('#svgTarget .highlighted').length;
-      writer.myGrooveUtils.stopMIDI_playback();
-      return { ...beats, litInCountIn: Math.max(...litInCountIn), litInGroove };
+  // the count-in is one bar, whatever the length of the groove: it lit two bars at double speed (beats 1 and 3 of
+  // each), and the full-screen count said 1, 3, 1, 3
+  for (const [name, query] of [
+    ['one bar', '?TimeSig=4/4&Div=16&Tempo=240&Measures=1&H=|x-x-x-x-x-x-x-x-|'],
+    ['two bars', TWO_BARS],
+    ['a permutation', GROOVE.replace('Tempo=80', 'Tempo=240') + '&Perm=kick&PermOpts=T1234'],
+  ]) {
+    test(`the count-in counts and lights the first bar's beats: ${name}`, async ({ page }) => {
+      await loadGroove(page, grooveUrl(query));
+      await page.waitForSelector('[id^="midiPlayImage"].Stopped');
+      const seen = await page.evaluate(async () => {
+        const writer = window.myGrooveWriter;
+        const gu = writer.myGrooveUtils;
+        writer.metronomeOptionsMenuPopupClick('CountIn');
+        writer.openCountScreen();
+        const seen = { countIn: [], groove: [] };
+        const showBeat = writer.countScreenNotePlaying;
+        writer.countScreenNotePlaying = function (type) {
+          showBeat.apply(this, arguments);
+          if (type === 'clear' || type === 'complete') return;
+          const list = gu.countInGrooveBars ? seen.countIn : seen.groove;
+          // (the sheet music lights right after this)
+          queueMicrotask(() => {
+            const cell = [...document.querySelectorAll('[id^="bg-highlight"]')].filter(
+              (el) => el.style.background && el.style.background !== 'transparent'
+            );
+            const now = [
+              document.getElementById('countScreenBeat').textContent,
+              cell.map((el) => Number(el.id.replace('bg-highlight', ''))).join(),
+              document.querySelectorAll('#svgTarget .highlighted').length > 0
+                ? gu.abcNoteNumCurrentlyHighlighted
+                : 'none',
+            ].join(' ');
+            if (list[list.length - 1] !== now) list.push(now);
+          });
+        };
+        gu.startMIDI_playback();
+        for (let i = 0; i < 100 && seen.groove.length < 9; i++)
+          await new Promise((resolve) => setTimeout(resolve, 50));
+        gu.stopMIDI_playback();
+        return seen;
+      });
+      // the count, the place lit in the grid, the note lit on the sheet music (1/8 or 1/16 notes written)
+      const notesPerBeat = name === 'a permutation' ? 4 : 2;
+      expect(seen.countIn).toEqual(
+        [0, 1, 2, 3].map((beat) => `${beat + 1} ${beat * 4} ${beat * notesPerBeat}`)
+      );
+      // then the groove, from its start
+      expect(seen.groove[0]).toBe('1 0 0');
+      expect(seen.groove).toContain(`2 4 ${notesPerBeat}`);
     });
-    expect(shown.countIn).toEqual(['1', '2', '3', '4']);
-    expect(shown.groove.slice(0, 6)).toEqual(['1', '2', '3', '4', '1', '2']);
-    expect(shown.litInCountIn).toBe(0);
-    expect(shown.litInGroove).toBeGreaterThan(0);
-  });
+  }
 
   test('the accent grid on 1/8 triplets writes and plays three notes a beat', async ({ page }) => {
     const accentGrid = async (division) => {

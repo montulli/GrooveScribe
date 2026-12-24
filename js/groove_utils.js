@@ -1249,7 +1249,7 @@ function GrooveUtils() {
       if (icon) icon.className = 'midiPlayImage Stopped';
     };
     this.percentProgress = function (root, percent) {};
-    this.notePlaying = function (root, note_type, note_position, isCountIn) {};
+    this.notePlaying = function (root, note_type, note_position) {};
 
     this.midiInitialized = function (root) {
       var icon = document.getElementById('midiPlayImage' + root.grooveUtilsUniqueIndex);
@@ -1537,12 +1537,14 @@ function GrooveUtils() {
   // This is the function that the 3rd party midi library calls to give us events.
   // This is different from the callbacks that we use for the midi code in this library to
   // do events.   (Double chaining)
-  root.countInIsPlaying = false; // the file playing is the count-in (the editor sets it), not the groove
+  // while the count-in plays (the editor sets it): the bars in one pass of the groove; 0 otherwise
+  root.countInGrooveBars = 0;
   function ourMIDICallback(data) {
     var percentComplete = data.now / data.end;
-    var isCountIn = root.countInIsPlaying; // (read now: its last note may show after the groove has been loaded)
     // a file holding two passes of the groove (Gap Click): the place within the pass being played
     if (root.midiFilePasses > 1) percentComplete = (percentComplete * root.midiFilePasses) % 1;
+    // the count-in is one bar: it steps through the groove's first bar, not the whole groove
+    if (root.countInGrooveBars > 1) percentComplete /= root.countInGrooveBars;
     root.midiEventCallbacks.percentProgress(
       root.midiEventCallbacks.classRoot,
       percentComplete * 100
@@ -1644,10 +1646,9 @@ function GrooveUtils() {
           root.midiEventCallbacks.notePlaying(
             root.midiEventCallbacks.classRoot,
             note_type,
-            percentComplete,
-            isCountIn
+            percentComplete
           );
-          if (!isCountIn) root.highlightNoteInABCSVGFromPercentComplete(percentComplete);
+          root.highlightNoteInABCSVGFromPercentComplete(percentComplete);
           if (root.noteCallback) {
             root.noteCallback(note_type);
           }
