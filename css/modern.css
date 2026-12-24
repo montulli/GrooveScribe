@@ -3044,9 +3044,111 @@ html.countScreenOpen body {
   text-align: center;
   cursor: pointer;
 }
+/* a book with chapters (Mike: Day 1, Day 2 ...): the open one's name over its pages, the others folded to one line each */
+.bookThumbs.chapters {
+  gap: 10px;
+}
+.bookChapter {
+  display: flex;
+  align-items: center;
+  border-radius: 9px;
+  background: var(--ml-control);
+  font-size: 13px;
+}
+.bookChapter:not(.open):hover {
+  background: var(--ml-control-hover);
+}
+.bookChapter.open {
+  background: none;
+  font-size: 15px;
+}
+.bookChapterFold {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  padding: 7px 10px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.bookChapter.open .bookChapterFold {
+  padding: 7px 4px 7px 0;
+}
+.bookChapter svg {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+}
+/* the open chapter's three dots: its tools (move it, rename it, delete it), under its name while they are out */
+.bookChapterMore {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--ml-text-dim);
+  cursor: pointer;
+}
+.bookChapterMore:hover,
+.bookChapterMore[aria-expanded='true'] {
+  background: var(--ml-control);
+  color: var(--ml-text);
+}
+.bookChapterMore svg {
+  width: 14px;
+  height: 4px;
+  fill: currentColor;
+  stroke: none;
+}
+.bookChapterTools {
+  margin: -4px 0 4px;
+}
+/* its name being typed */
+.bookChapterField {
+  flex: 1;
+  min-width: 0;
+  margin: 2px 0;
+  padding: 5px 7px;
+  border: 0;
+  border-radius: 7px;
+  outline: 2px solid var(--ml-accent);
+  outline-offset: -2px;
+  background: var(--ml-control);
+  color: var(--ml-text);
+  font: inherit;
+}
+/* (a long name takes a second line; past that it is cut short, and resting on it shows it all) */
+.bookChapterName {
+  display: -webkit-box;
+  flex: 1;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.bookChapterCount {
+  flex: none;
+  color: var(--ml-text-dim);
+  font-size: 11px;
+  font-weight: 500;
+}
 .bookThumb img {
   display: block;
   width: 110px;
+  aspect-ratio: 8.5 / 11; /* its room from the start, so the page shown is scrolled into view where it will be */
   margin: 0 auto;
   border-radius: 3px;
   background: var(--white);
@@ -3150,7 +3252,7 @@ html.countScreenOpen body {
   transform: translateX(-50%);
 }
 /* the page's number in the book, level with the logo, on the outside corner: odd pages at the music's right
- * edge, even pages where the exercise numbers start (set by placeNumbers) */
+ * edge, even pages where the exercise numbers start (set by placeFoot) */
 .bookPageNum {
   position: absolute;
   right: 15.86cqw;
@@ -3161,6 +3263,21 @@ html.countScreenOpen body {
 }
 .bookPageNum.left {
   right: auto;
+}
+/* its chapter's name (Day 2), level with the number and across from it (Mike's pick, option C), in the same type: it
+ * starts where the title does, or on an even page ends where the music does (placeFoot, which sets a long one smaller) */
+.bookPageChapter {
+  position: absolute;
+  bottom: 5.65cqw;
+  left: 11.12cqw;
+  font-size: 2.04cqw;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+}
+.bookPageNum.left + .bookPageChapter {
+  right: 15.86cqw;
+  left: auto;
 }
 .bookSheetInner {
   box-sizing: border-box;

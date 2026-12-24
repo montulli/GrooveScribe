@@ -33,8 +33,8 @@ build step). A groove is encoded in the URL, rendered to sheet music as SVG
 
 | Command                | Expectation                                                                                                                                                                                                                                                                                                                |
 | ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `npm test`             | Vitest unit suite — **944 pass**                                                                                                                                                                                                                                                                                           |
-| `npm run test:e2e`     | Playwright golden-master + UI flows — **351 pass**. Byte-identical SVG+MIDI snapshots; this is the real proof that a refactor changed nothing functional. Finishes in <5 min by design. The `playback.spec.js` timing tests can fail on a busy or audio-less machine (no notes heard); rerun them before blaming a change. |
+| `npm test`             | Vitest unit suite — **955 pass**                                                                                                                                                                                                                                                                                           |
+| `npm run test:e2e`     | Playwright golden-master + UI flows — **356 pass**. Byte-identical SVG+MIDI snapshots; this is the real proof that a refactor changed nothing functional. Finishes in <5 min by design. The `playback.spec.js` timing tests can fail on a busy or audio-less machine (no notes heard); rerun them before blaming a change. |
 | `npm run lint`         | ESLint — **0 errors** (~29 SonarJS _warnings_ are an accepted refactor backlog, not failures)                                                                                                                                                                                                                              |
 | `npm run typecheck`    | `tsc --noEmit` checkJs via JSDoc — ~220 known errors baseline; changes should be typecheck-**neutral**                                                                                                                                                                                                                     |
 | `npm run knip`         | no unused exports/files                                                                                                                                                                                                                                                                                                    |
@@ -200,14 +200,28 @@ Pure / low-coupling core (extracted from the two big files, imported back):
   between the two: 1-bar lines a little looser, 2-bar a little tighter, the notes one size), centred, each with its
   number circled at its left, sized as on screen (the circle a little taller than the staff) and centred on it. Mike's logo mark (the dotted "M" from MikesLessons.com's icon, redrawn as 11 dots, `markSVG`) sits in black, centred, 0.45in from the bottom (`.bookMark`; in the preview, print and picture). He may send a high-res PNG of it to check the dots against. A QR code of the page link (mocked up top or bottom right, with the link squeezed by deflate to fit) was left out: Mike found it made the page busy. **Books** (Mike's pick, option B): the pages are kept together as a book (`gsBook` in `localStorage`:
   its title, its pages in order, the one being worked on; a page saved before books, `gsBookPage`, becomes a book of one
-  page). The dialog has a Book title; **Start new page** adds a page at the end. Beside the preview, `#bookPages`
+  page). The dialog has a Book title; **Start new page** adds a page at the end (of the chapter being worked on). Beside the preview, `#bookPages`
   shows every page small (`pagePictures`: each page laid out on the sheet in turn and drawn by `pageSVG`, kept until it
   changes), the current one outlined with up / down / **Duplicate** (`withPageDuplicated`: a copy right after it, opened,
   for a second page of variations) / Delete; a tap opens another page; **+ New page**; **Save book
   file** (`<title>.gsbook`, JSON: `encodeBookFile`), **Open book file** and **Copy book link** (`?BookAll=`, the book
   file's text squeezed by deflate-raw, `squeeze` / `unsqueeze`; a snapshot of the book when copied). **Export book
   PDF** prints every page, in order, as one print (one letter page each). A page link (`?Book=`) adds its page to the
-  book (or opens it, if the book has it); a book file or link replaces the book (asking first if it differs). Each page's number in the book sits level with the logo on the outside corner (Mike's pick, option C; `PAGE_NUMBER_SIDE`, `.bookPageNum`): odd pages at the right, ending where the staffs end; even pages at the left, centred under the exercise numbers' circles (Mike; `placeNumbers` measures both). Moving a page renumbers it. Mike uses the book page on a computer, not a phone (his words), so it isn't laid out for phones. `tests/bookPage.test.js`, `ui.spec.js` ("Book page").
+  book (or opens it, if the book has it); a book file or link replaces the book (asking first if it differs). Each page's number in the book sits level with the logo on the outside corner (Mike's pick, option C; `PAGE_NUMBER_SIDE`, `.bookPageNum`): odd pages at the right, ending where the staffs end; even pages at the left, centred under the exercise numbers' circles (Mike; `placeFoot` measures both). Moving a page renumbers it. **Chapters** (Mike's camp books: Day 1, Day 2 ...; his pick, option C: he first had
+  option B, a page in front of each day with a list of what is in it, commit e93c15e): the day's name at the foot of each of
+  its pages, level with the page number and across from it, in the same type (`footHTML`, `placeFoot`): it starts where the
+  title does, or on an even page ends where the staffs end. A name is one line of up to 40 letters (`cleanChapterName`),
+  set smaller when it would come too near the logo. Where a chapter starts is kept among the book's pages (an entry in
+  `book.pages` with `chapter: true`, its title the name; its pages are the ones after it, up to the next), so a page moved
+  past it changes its day, and book files and links carry it (a version from before chapters reads it as a page with
+  nothing written). It is no page: never drawn, printed or counted (`numberOfPage`), and `book.current` is always a page
+  (`pageNear`). **+ New chapter** puts the first, "Day 1", in front of the pages already written, the next ones at the
+  end, one on from the last (`nextChapterName`), the name ready to be typed over in the list (Enter or a click elsewhere
+  keeps it, Esc puts it back). In the page list one chapter has its pages out (`openChapter`), the others are one line
+  each; a click on a name only opens or folds it, and **+ New page** goes in the open one. Its three dots bring out its
+  tools: arrows that move it with its pages, Rename, and Delete, which takes only the name, its pages staying in the
+  chapter before; days numbered 1, 2, 3 ... are numbered again after either (`withChaptersNumbered`; other names are left
+  alone). Mike uses the book page on a computer, not a phone (his words), so it isn't laid out for phones. `tests/bookPage.test.js`, `ui.spec.js` ("Book page").
 - `dragToMove.js` — drags a list's item to another place (`dragToMove(list, itemSelector, vertical, onMove)`; the book
   page's exercises): the others make room, a press that hardly moves is still a click, Esc puts the item back. Pure
   parts: `placeAfterDrag`, `movesAside`. `tests/dragToMove.test.js`.

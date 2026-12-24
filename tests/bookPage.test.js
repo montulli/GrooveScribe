@@ -13,6 +13,16 @@ import {
   decodeBookFile,
   withPageMoved,
   withPageDuplicated,
+  withPageDeleted,
+  newChapter,
+  cleanChapterName,
+  chaptersOf,
+  chapterStart,
+  chapterEnd,
+  numberOfPage,
+  nextChapterName,
+  withChapterAdded,
+  withChapterMoved,
   exerciseToCopy,
   copiedExercise,
   withExerciseMoved,
@@ -188,5 +198,117 @@ describe('book', () => {
     doubled.pages[1].exercises[1] = '?changed';
     expect(doubled.pages[0].exercises[1]).toBe('?TimeSig=4/4&Div=16');
     expect(book.pages).toHaveLength(2);
+  });
+
+  it('deletes a page, the next one being worked on, and has nothing left without its last', () => {
+    const book = { ...newBook('B', [page('A'), page('B'), page('C')]), current: 1 };
+    const titles = (b) => [b.pages.map((p) => p.title).join(''), b.pages[b.current].title];
+    expect(titles(withPageDeleted(book, 1))).toEqual(['AC', 'C']);
+    expect(titles(withPageDeleted(book, 0))).toEqual(['BC', 'B']); // still the one worked on
+    expect(titles(withPageDeleted({ ...book, current: 2 }, 2))).toEqual(['AB', 'B']);
+    expect(withPageDeleted(newBook('B', [page('A')]), 0)).toBeNull();
+  });
+});
+
+// Chapters (Mike divides his camp books into Day 1, Day 2 ...; his pick, option C): where each starts is kept among the
+// book's pages. The pages after it, up to the next one's start, are its own, with its name at their foot.
+describe('chapters', () => {
+  // a book from its pages' titles, a chapter's with a # in front, `at` being the page worked on
+  const bookOf = (titles, at) => {
+    const pages = titles
+      .split(', ')
+      .map((t) => (t[0] === '#' ? newChapter(t.slice(1)) : newBookPage(t, '', 4, 2)));
+    const book = newBook('Camp', pages);
+    return at ? { ...book, current: pages.findIndex((p) => p.title === at) } : book;
+  };
+  const titlesOf = (book) => book.pages.map((p) => (p.chapter ? '#' : '') + p.title).join(', ');
+  const at = (book) => book.pages[book.current].title;
+
+  it('puts the first in front of the pages already written, the next ones at the end', () => {
+    const one = withChapterAdded(bookOf('A, B', 'B'));
+    expect(titlesOf(one)).toBe('#Day 1, A, B');
+    expect(at(one)).toBe('B'); // the page being worked on is still that one
+    const two = withChapterAdded(one);
+    expect(titlesOf(two)).toBe('#Day 1, A, B, #Day 2');
+    expect(at(two)).toBe('B');
+  });
+
+  it("names a new one one on from the last, in the writer's own words", () => {
+    expect(nextChapterName(bookOf('A'))).toBe('Day 1');
+    expect(nextChapterName(bookOf('#Day 1, A, #Day 2: Ghost Notes, B'))).toBe('Day 3');
+    expect(nextChapterName(bookOf('#Week 9, A'))).toBe('Week 10');
+    expect(nextChapterName(bookOf('#Warm-Ups, A, #Fills, B'))).toBe('Chapter 3');
+  });
+
+  it('knows where each starts and ends', () => {
+    const book = bookOf('Welcome, #Day 1, A, B, #Day 2, C');
+    expect(chaptersOf(book).map((p) => p.title)).toEqual(['Day 1', 'Day 2']);
+    expect([0, 1, 2, 3, 4, 5].map((i) => chapterStart(book, i))).toEqual([-1, 1, 1, 1, 4, 4]);
+    expect([0, 1, 2, 3, 4, 5].map((i) => chapterEnd(book, i))).toEqual([1, 4, 4, 4, 6, 6]);
+    expect(chapterEnd(bookOf('A, B, C'), 0)).toBe(3); // no chapters: a new page goes at the end
+  });
+
+  it("counts the pages only, not the chapters' names between them", () => {
+    const book = bookOf('Welcome, #Day 1, A, B, #Day 2, #Day 3, C');
+    const numbers = book.pages.map((p, i) => (p.chapter ? '#' : numberOfPage(book, i)));
+    expect(numbers).toEqual([1, '#', 2, 3, '#', '#', 4]);
+    expect(numberOfPage(bookOf('A, B'), 1)).toBe(2);
+  });
+
+  it('keeps a name to one line of 40 letters, with no emoji cut in half', () => {
+    expect(newChapter('  Day 1:\n Time  and Feel ').title).toBe('Day 1: Time and Feel');
+    expect(cleanChapterName('x'.repeat(39) + '🥁🥁')).toBe('x'.repeat(39) + '🥁');
+    expect(cleanChapterName(undefined)).toBe('');
+    const long = JSON.stringify(bookOf('#' + 'Day '.repeat(20) + ', A')); // (one kept by an older version)
+    expect(parseBook(long).pages[0].title).toHaveLength(39);
+  });
+
+  it('moves one with its pages past the next or the one before, the days staying in order', () => {
+    const book = bookOf('Welcome, #Day 1: Time, A, B, #Day 2: Ghosts, C, #Day 3, D', 'A');
+    const down = withChapterMoved(book, 1, 1);
+    expect(titlesOf(down)).toBe('Welcome, #Day 1: Ghosts, C, #Day 2: Time, A, B, #Day 3, D');
+    expect(at(down)).toBe('A');
+    expect(titlesOf(withChapterMoved(book, 6, -1))).toBe(
+      'Welcome, #Day 1: Time, A, B, #Day 2, D, #Day 3: Ghosts, C'
+    );
+    expect(withChapterMoved(book, 1, -1)).toBe(book); // nowhere to go
+    expect(withChapterMoved(book, 6, 1)).toBe(book);
+    expect(book.pages[1].title).toBe('Day 1: Time'); // the book it came from is as it was
+  });
+
+  it("leaves names that aren't numbered in order alone", () => {
+    expect(titlesOf(withChapterMoved(bookOf('#Fills, A, #Day 2, B'), 0, 1))).toBe(
+      '#Day 2, B, #Fills, A'
+    );
+    expect(titlesOf(withPageDeleted(bookOf('#Day 2, A, #Day 4, B'), 0))).toBe('A, #Day 4, B');
+  });
+
+  it("deletes one by itself: its pages stay, in the one before it, and the days' numbers close up", () => {
+    const book = bookOf('#Day 1, A, #Day 2: Ghosts, B, #Day 3, C', 'B');
+    const left = withPageDeleted(book, 2);
+    expect(titlesOf(left)).toBe('#Day 1, A, B, #Day 2, C');
+    expect(at(left)).toBe('B');
+  });
+
+  it('always has a page to work on, never the start of a chapter', () => {
+    expect(at(newBook('', [newChapter('Day 1'), newBookPage('A', '', 6)]))).toBe('A');
+    const saved = { ...bookOf('#Day 1, A, #Day 2, B'), current: 2 };
+    expect(at(parseBook(JSON.stringify(saved)))).toBe('A'); // (the nearest)
+    expect(parseBook(JSON.stringify(bookOf('#Day 1')))).toBeNull(); // (nothing to work on: not a book)
+    // a page deleted: the next in its day, else the one before in its day, else the nearest
+    expect(at(withPageDeleted(bookOf('#Day 1, A, B, #Day 2, C', 'A'), 1))).toBe('B');
+    expect(at(withPageDeleted(bookOf('#Day 1, A, B, #Day 2, C', 'B'), 2))).toBe('A');
+    expect(at(withPageDeleted(bookOf('#Day 1, A, #Day 2, C', 'A'), 1))).toBe('C');
+    // the last page of all: a blank one like it takes its place
+    const last = withPageDeleted(bookOf('#Day 1, A, #Day 2', 'A'), 1);
+    expect(titlesOf(last)).toBe('#Day 1, , #Day 2');
+    expect(last.pages[last.current]).toMatchObject({ count: 4, bars: 2, exercises: {} });
+  });
+
+  it('travels in the book file; a page link is for a page of exercises', () => {
+    const back = decodeBookFile(encodeBookFile(bookOf('#Day 1, A, #Day 2: Ghosts, B', 'B')));
+    expect(titlesOf(back)).toBe('#Day 1, A, #Day 2: Ghosts, B');
+    expect(at(back)).toBe('A');
+    expect(decodeBookPage(encodeBookPage(newChapter('Day 1')))).toBeNull();
   });
 });
