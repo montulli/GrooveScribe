@@ -21,6 +21,10 @@ const PAGE_RENDER_WIDTH = 600;
 // full for that, the least space between two lines, as a share of the page's width (0.1in on paper)
 const LINE_WIDTH = 79.4;
 const LEAST_GAP = 1.2;
+// a chapter's opening page with a long list: how high up the page its name can go, and how far the list stays over the
+// logo, as shares of the page's width
+const OPENER_TOP = 10;
+const LOGO_GAP = 3;
 // where a page's number goes, level with the logo: 'right' (under the staffs' end), 'left' (under the exercise
 // numbers) or 'outside' (odd pages right, even pages left, as a book opens)
 const PAGE_NUMBER_SIDE = 'outside';
@@ -53,8 +57,10 @@ function markSVG(attrs, fill) {
 }
 
 /**
+ * A page of exercises; or, with `chapter`, the page that opens a chapter (Day 1, Day 2 ...): a name (its title) and no
+ * exercises.
  * @typedef {{title: string, subtitle: string, count: number, bars: number, current: number, active: boolean,
- *   exercises: Object<string, string>}} BookPage
+ *   exercises: Object<string, string>, chapter?: boolean}} BookPage
  */
 
 /**
@@ -96,6 +102,16 @@ export function newBookPage(title, subtitle, count, bars) {
     active: true,
     exercises: {},
   };
+}
+
+/**
+ * The page that opens a chapter (Mike's pick, option B: "Day 2" and what is in it, in front of the day's pages). The
+ * pages after it, up to the next one, are the chapter's.
+ * @param {string} name
+ * @returns {BookPage}
+ */
+export function newChapterPage(name) {
+  return Object.assign(newBookPage(name, '', 0), { chapter: true });
 }
 
 /**
@@ -184,6 +200,7 @@ export function parseBookPage(text) {
   try {
     var page = JSON.parse(text || 'null');
     if (!page || typeof page !== 'object' || !page.exercises) return null;
+    if (page.chapter) return newChapterPage(page.title);
     page.count = cleanCount(page.count);
     page.bars = cleanBars(page.bars);
     page.current = Math.min(Math.max(parseInt(page.current, 10) || 1, 1), page.count);
@@ -211,7 +228,8 @@ export function encodeBookPage(page) {
 }
 
 /**
- * A page from a link's ?Book= part, open at exercise 1, or null if it is not one.
+ * A page from a link's ?Book= part, open at exercise 1, or null if it is not one (nor a chapter's opening page, which
+ * has nothing to work on).
  * @param {string|null} code
  * @returns {BookPage|null}
  */
@@ -225,7 +243,8 @@ export function decodeBookPage(code) {
     var bytes = Uint8Array.from(binary, function (c) {
       return c.charCodeAt(0);
     });
-    return pageFromData(JSON.parse(new TextDecoder().decode(bytes)));
+    var page = pageFromData(JSON.parse(new TextDecoder().decode(bytes)));
+    return page && !page.chapter ? page : null;
   } catch (e) {
     console.debug('book page: not a page link', e);
     return null;
@@ -233,12 +252,14 @@ export function decodeBookPage(code) {
 }
 
 /**
- * A page as plain data (title, subtitle, staffs, bars, every exercise's link), as page links and book files keep it.
+ * A page as plain data (title, subtitle, staffs, bars, every exercise's link), as page links and book files keep it; a
+ * chapter's opening page has `ch` too (without it, it reads as a page with nothing written yet).
  * @param {BookPage} page
- * @returns {{t: string, s: string, c: number, b: number, e: string[]}}
+ * @returns {{t: string, s: string, c: number, b: number, e: string[], ch?: number}}
  */
 function pageData(page) {
   var exercises = [];
+  if (page.chapter) return { t: page.title, s: '', c: page.count, b: page.bars, e: [], ch: 1 };
   for (var n = 1; n <= page.count; n++) exercises.push(page.exercises[n] || '');
   return { t: page.title, s: page.subtitle, c: page.count, b: page.bars, e: exercises };
 }
@@ -250,6 +271,7 @@ function pageData(page) {
  */
 function pageFromData(data) {
   if (!data || !Array.isArray(data.e)) return null;
+  if (data.ch) return newChapterPage(data.t);
   var page = newBookPage(data.t, data.s, data.c, data.b);
   data.e.slice(0, page.count).forEach(function (query, i) {
     if (typeof query === 'string' && query) page.exercises[i + 1] = query;
@@ -261,15 +283,32 @@ function pageFromData(data) {
  * @typedef {{title: string, current: number, pages: BookPage[]}} Book
  */
 
+// the place of the page of exercises to work on nearest to `place`: that one, else the one before it (a page of the same
+// chapter), else the next one after it, else the last one before it; -1 if there is none
+function pageNear(pages, place) {
+  var canBeWorkedOn = function (i) {
+    return Boolean(pages[i]) && !pages[i].chapter;
+  };
+  if (canBeWorkedOn(place)) return place;
+  if (canBeWorkedOn(place - 1)) return place - 1;
+  for (var after = place + 1; after < pages.length; after++) if (canBeWorkedOn(after)) return after;
+  for (var before = place - 2; before >= 0; before--) if (canBeWorkedOn(before)) return before;
+  return -1;
+}
+
 /**
  * A book: its title and its pages in order (Mike's book project); current is the page being worked on (0 = the
- * first).
+ * first), always one of exercises, never a chapter's opening page.
  * @param {string} title
  * @param {BookPage[]} [pages]
  * @returns {Book}
  */
 export function newBook(title, pages) {
-  return { title: String(title || '').trim(), current: 0, pages: pages || [] };
+  return {
+    title: String(title || '').trim(),
+    current: Math.max(0, pageNear(pages || [], 0)),
+    pages: pages || [],
+  };
 }
 
 /**
@@ -287,10 +326,9 @@ export function parseBook(bookText, pageText) {
           return parseBookPage(JSON.stringify(text));
         })
         .filter(Boolean);
-      if (!pages.length) return null;
-      var book = newBook(data.title, pages);
-      book.current = Math.min(Math.max(parseInt(data.current, 10) || 0, 0), pages.length - 1);
-      return book;
+      var last = Math.min(Math.max(parseInt(data.current, 10) || 0, 0), pages.length - 1);
+      var current = pageNear(pages, last);
+      return current < 0 ? null : Object.assign(newBook(data.title, pages), { current: current });
     }
   } catch (e) {
     console.debug('book: not a book', e);
@@ -322,7 +360,7 @@ export function decodeBookFile(text) {
     var data = JSON.parse(text);
     if (!data || !Array.isArray(data.pages)) return null;
     var pages = data.pages.map(pageFromData).filter(Boolean);
-    return pages.length ? newBook(data.title, pages) : null;
+    return pageNear(pages, 0) < 0 ? null : newBook(data.title, pages);
   } catch (e) {
     console.debug('book: not a book file', e);
     return null;
@@ -360,6 +398,163 @@ export function withPageDuplicated(book, place) {
   var pages = book.pages.slice();
   pages.splice(place + 1, 0, copy);
   return Object.assign({}, book, { pages: pages, current: place + 1 });
+}
+
+// ---- chapters (Mike divides his camp books into Day 1, Day 2 ...). They are kept as pages in the book, so the page
+// numbers, the book file, the links and the PDF follow without knowing about them.
+
+/**
+ * The chapters' opening pages, in order.
+ * @param {Book} book
+ * @returns {BookPage[]}
+ */
+export function chaptersOf(book) {
+  return book.pages.filter(function (page) {
+    return page.chapter;
+  });
+}
+
+/**
+ * Where the chapter of the page at `place` starts (its opening page), or -1 for a page in front of the first chapter.
+ * @param {Book} book
+ * @param {number} place
+ * @returns {number}
+ */
+export function chapterStart(book, place) {
+  var start = place;
+  while (start >= 0 && !book.pages[start].chapter) start--;
+  return start;
+}
+
+/**
+ * Where that chapter ends: the place after its last page, where a page added to it goes (in a book without chapters, the
+ * end of the book).
+ * @param {Book} book
+ * @param {number} place
+ * @returns {number}
+ */
+export function chapterEnd(book, place) {
+  var end = place + 1;
+  while (end < book.pages.length && !book.pages[end].chapter) end++;
+  return Math.min(end, book.pages.length);
+}
+
+/**
+ * What is in the chapter that starts at `start`, as its opening page lists it: each title and the place of its page.
+ * Pages in a row with one title (a page duplicated for more variations) are listed once, by the first; a page without
+ * a title isn't.
+ * @param {Book} book
+ * @param {number} start
+ * @returns {{title: string, place: number}[]}
+ */
+export function chapterContents(book, start) {
+  /** @type {{title: string, place: number}[]} */
+  var contents = [];
+  for (var place = start + 1; place < chapterEnd(book, start); place++) {
+    var title = book.pages[place].title;
+    var last = contents[contents.length - 1];
+    if (title && !(last && last.title === title)) contents.push({ title: title, place: place });
+  }
+  return contents;
+}
+
+// a name with a number in it ("Day 2: Ghost Notes") as its parts, or null
+function numberedName(name) {
+  var parts = /^(\D+)(\d+)/.exec(name);
+  return parts
+    ? { word: parts[1], number: parseInt(parts[2], 10), rest: name.slice(parts[0].length) }
+    : null;
+}
+
+/**
+ * The name a new chapter starts with: "Day 1" (Mike's own way), then one on from the last chapter's.
+ * @param {Book} book
+ * @returns {string}
+ */
+export function nextChapterName(book) {
+  var chapters = chaptersOf(book);
+  if (!chapters.length) return 'Day 1';
+  var last = numberedName(chapters[chapters.length - 1].title);
+  return last ? last.word + (last.number + 1) : 'Chapter ' + (chapters.length + 1);
+}
+
+// the book with these pages, the page being worked on still that one
+function withPages(book, pages) {
+  var current = pages.indexOf(book.pages[book.current]);
+  return Object.assign({}, book, { pages: pages, current: Math.max(0, current) });
+}
+
+// Chapters numbered in order (Day 1, Day 2 ...) before a change are in order after it too, as page and exercise numbers
+// are; each keeps the rest of its name. Any other names are the writer's own, and stay.
+function withChaptersNumbered(before, after) {
+  var inOrder = chaptersOf(before).every(function (page, i) {
+    var name = numberedName(page.title);
+    return Boolean(name) && name.number === i + 1;
+  });
+  if (!inOrder) return after;
+  var n = 0;
+  var pages = after.pages.map(function (page) {
+    if (!page.chapter) return page;
+    var name = numberedName(page.title);
+    n++;
+    return Object.assign({}, page, { title: name.word + n + name.rest });
+  });
+  return Object.assign({}, after, { pages: pages });
+}
+
+/**
+ * The book with a new chapter at its end; the first one goes in front of the pages already written, which are its own.
+ * @param {Book} book
+ * @returns {Book}
+ */
+export function withChapterAdded(book) {
+  var chapter = newChapterPage(nextChapterName(book));
+  return withPages(
+    book,
+    chaptersOf(book).length ? book.pages.concat(chapter) : [chapter].concat(book.pages)
+  );
+}
+
+/**
+ * The book with the chapter that starts at `start` moved up past the chapter before it (step -1) or down past the one
+ * after it (1), its pages with it.
+ * @param {Book} book
+ * @param {number} start
+ * @param {number} step
+ * @returns {Book}
+ */
+export function withChapterMoved(book, start, step) {
+  // the two that change places: the one that starts at `first`, and the one after it
+  var first = step < 0 ? chapterStart(book, start - 1) : start;
+  if (first < 0) return book;
+  var second = chapterEnd(book, first);
+  if (second === book.pages.length) return book;
+  var end = chapterEnd(book, second);
+  var pages = book.pages
+    .slice(0, first)
+    .concat(book.pages.slice(second, end), book.pages.slice(first, second), book.pages.slice(end));
+  return withChaptersNumbered(book, withPages(book, pages));
+}
+
+/**
+ * The book without the page at `place`, or null if it was the only one. A chapter's opening page goes by itself: the
+ * chapter's pages stay, in the one before it. If it is the page being worked on, the next one in its chapter is worked on
+ * instead, else the one before it, else the nearest. A book with chapters keeps a page to write on, a blank one if
+ * need be.
+ * @param {Book} book
+ * @param {number} place
+ * @returns {Book|null}
+ */
+export function withPageDeleted(book, place) {
+  var deleted = book.pages[place];
+  var pages = book.pages.slice();
+  pages.splice(place, 1);
+  if (!pages.length) return null;
+  if (pageNear(pages, place) < 0)
+    pages.splice(place, 0, newBookPage('', '', deleted.count, deleted.bars));
+  var left = withPages(book, pages);
+  if (place === book.current) left.current = pageNear(pages, place);
+  return deleted.chapter ? withChaptersNumbered(book, left) : left;
 }
 
 /**
@@ -443,11 +638,13 @@ export function initBookPage(writer) {
     }
   }
 
-  // a page added at the end of the book (a new book if there is none) and made the one being worked on
-  function addPage(newPage) {
+  // a page added to the book (a new book if there is none) and made the one being worked on: at `at`, else at the end of
+  // the chapter being worked on (without chapters, the end of the book)
+  function addPage(newPage, at) {
     if (!book) book = newBook('', []);
-    book.pages.push(newPage);
-    book.current = book.pages.length - 1;
+    var place = Math.min(at === null ? chapterEnd(book, book.current) : at, book.pages.length);
+    book.pages.splice(place, 0, newPage);
+    book.current = place;
     page = newPage;
   }
 
@@ -589,8 +786,13 @@ export function initBookPage(writer) {
     });
   });
 
-  // fresh: for a new page (its title and subtitle start empty; the staffs and bars carry over)
-  function openDialog(fresh) {
+  // where Start new page puts the page (the page list's + New page says), or null: at the end of the chapter
+  /** @type {number|null} */
+  var newPageAt = null;
+
+  // fresh: for a new page (its title and subtitle start empty; the staffs and bars carry over), going in at `at`
+  function openDialog(fresh, at) {
+    newPageAt = fresh ? at : null;
     bookTitleField.value = book ? book.title : '';
     titleField.value = page && !fresh ? page.title : '';
     subtitleField.value = page && !fresh ? page.subtitle : '';
@@ -628,6 +830,17 @@ export function initBookPage(writer) {
   var sheet = /** @type {HTMLElement} */ (preview.querySelector('#bookSheet'));
   var backButton = /** @type {HTMLElement} */ (preview.querySelector('#bookPreviewBack'));
   var pagesColumn = /** @type {HTMLElement} */ (preview.querySelector('#bookPages'));
+  var linkButton = /** @type {HTMLElement} */ (preview.querySelector('#bookPreviewLink'));
+
+  // the chapter's opening page being shown, or null: then the page being worked on is. (There is nothing on an opening
+  // page to work on, so the exercise in the editor stays the one it was.)
+  /** @type {BookPage|null} */
+  var opener = null;
+  // in the page list only the chapter of the page shown is open; its name folds it too
+  var folded = false;
+  function shown() {
+    return opener || page;
+  }
 
   function escapeHTML(text) {
     var div = document.createElement('div');
@@ -808,8 +1021,71 @@ export function initBookPage(writer) {
     return right;
   }
 
+  // a chapter's opening page (Mike's pick, option B): its name, large, over what is in it, each title with its page
+  // number. The name is changed by typing over it; a tap on a title opens its page.
+  function openerHTML(pg) {
+    var contents = chapterContents(book, book.pages.indexOf(pg));
+    return (
+      '<div class="bookOpener"><div class="bookOpenerName" contenteditable="plaintext-only" role="textbox" ' +
+      'aria-label="Chapter name" spellcheck="false" title="Click to change the name">' +
+      escapeHTML(pg.title) +
+      '</div>' +
+      (contents.length
+        ? '<div class="bookContents">' +
+          contents
+            .map(function (item) {
+              return (
+                '<div class="bookContentsLine" data-page="' +
+                item.place +
+                '" title="Click to open the page"><span>' +
+                escapeHTML(item.title) +
+                '</span><i class="bookContentsDots"></i><span>' +
+                (item.place + 1) +
+                '</span></div>'
+              );
+            })
+            .join('') +
+          '</div>'
+        : '<div class="bookEmpty">The titles of its pages go here</div>') +
+      '</div>'
+    );
+  }
+
+  // a chapter of many pages: its name goes further up the page, and if that isn't enough the list gets smaller, so it
+  // stays clear of the logo
+  function fitOpener() {
+    var block = /** @type {HTMLElement} */ (sheet.querySelector('.bookOpener'));
+    var contents = /** @type {HTMLElement|null} */ (block.querySelector('.bookContents'));
+    block.style.top = '';
+    if (!contents) return;
+    contents.style.fontSize = '';
+    var share = 100 / sheet.getBoundingClientRect().width; // (measured in shares of the page's width)
+    var logo = sheet.querySelector('.bookMark').getBoundingClientRect().top;
+    var over = (block.getBoundingClientRect().bottom - logo) * share + LOGO_GAP;
+    if (over <= 0) return;
+    var top = (block.getBoundingClientRect().top - sheet.getBoundingClientRect().top) * share;
+    var up = Math.min(over, top - OPENER_TOP);
+    block.style.top = top - up + 'cqw';
+    if (over <= up) return;
+    var height = contents.getBoundingClientRect().height * share;
+    contents.style.fontSize = Math.max(0.3, 1 - (over - up) / height) + 'em';
+  }
+
   // one page laid out on the sheet, as it prints
   function renderSheet(pg) {
+    sheet.innerHTML =
+      (pg.chapter ? openerHTML(pg) : exercisesHTML(pg)) +
+      markSVG('class="bookMark" aria-hidden="true"', 'currentColor') +
+      pageNumberHTML(pg);
+    if (pg.chapter) {
+      fitOpener();
+    } else {
+      fitSheet();
+      placeNumbers();
+    }
+  }
+
+  function exercisesHTML(pg) {
     var rows = '';
     for (var n = 1; n <= pg.count; n++) {
       var query = pg.exercises[n];
@@ -829,18 +1105,15 @@ export function initBookPage(writer) {
           : '<span class="bookEmpty">Not written yet</span>') +
         '</div></div>';
     }
-    sheet.innerHTML =
+    return (
       '<div class="bookSheetInner"><div class="bookSheetTitle">' +
       escapeHTML(pg.title) +
       '</div>' +
       (pg.subtitle ? '<div class="bookSheetSub">' + escapeHTML(pg.subtitle) + '</div>' : '') +
       '<div class="bookSheetLines">' +
       rows +
-      '</div></div>' +
-      markSVG('class="bookMark" aria-hidden="true"', 'currentColor') +
-      pageNumberHTML(pg);
-    fitSheet();
-    placeNumbers();
+      '</div></div>'
+    );
   }
 
   function pageNumber(pg) {
@@ -855,106 +1128,274 @@ export function initBookPage(writer) {
     return '<div class="bookPageNum' + (left ? ' left' : '') + '">' + n + '</div>';
   }
 
-  // every page drawn as it prints (pageSVG), kept until the page changes, for the thumbnails and the book's PDF.
-  // Each is laid out on the sheet in turn (in one go, so nothing flickers), then the page being worked on goes back.
+  // the pages at these places drawn as they print (pageSVG), kept until the page changes, for the thumbnails and the
+  // book's PDF. Each is laid out on the sheet in turn (in one go, so nothing flickers), then the page shown goes back.
   /** @type {Object<string, string>} */
   var pictures = {};
-  function pagePictures() {
-    if (!book) return [];
+  function pictureKey(i) {
+    var pg = book.pages[i];
+    // its place too: the page number is drawn on it; and on a chapter's opening page, what is in the chapter
+    return JSON.stringify([i, pageData(pg), pg.chapter ? chapterContents(book, i) : []]);
+  }
+  function pagePictures(places) {
     var drawn = false;
-    var out = book.pages.map(function (pg, i) {
-      var key = i + ':' + JSON.stringify(pageData(pg)); // its place too: the page number is drawn on it
+    var out = places.map(function (i) {
+      var key = pictureKey(i);
       if (!pictures[key]) {
-        renderSheet(pg);
+        renderSheet(book.pages[i]);
         pictures[key] = pageSVG();
         drawn = true;
       }
       return pictures[key];
     });
-    if (drawn && page) renderSheet(page);
+    if (drawn) renderSheet(shown());
     return out;
   }
 
-  // the column of pages beside the preview (Mike's pick, option B): each page small, the one being worked on
-  // outlined, with its tools; a tap on another page opens it; + New page adds one
-  // the page being worked on: move it up or down, duplicate it, or delete it
+  // the tools of the page shown: move it up or down, duplicate it, or delete it. A chapter's opening page moves the whole
+  // chapter, past the one before or after it.
   function thumbTools(i) {
-    var first = i === 0 ? ' disabled' : '';
-    var last = i === book.pages.length - 1 ? ' disabled' : '';
+    var chapter = book.pages[i].chapter;
+    var what = chapter ? 'chapter' : 'page';
+    var first = chapter ? chapterStart(book, i - 1) < 0 : i === 0;
+    var last = (chapter ? chapterEnd(book, i) : i + 1) === book.pages.length;
+    var arrow = function (step, name, sign, off) {
+      var label = 'Move ' + what + ' ' + name;
+      return (
+        '<button type="button" data-move="' +
+        step +
+        '" title="' +
+        label +
+        '" aria-label="' +
+        label +
+        '"' +
+        (off ? ' disabled' : '') +
+        '>' +
+        sign +
+        '</button>'
+      );
+    };
     return (
       '<div class="bookThumbTools">' +
-      '<button type="button" data-move="-1" aria-label="Move page up"' +
-      first +
-      '>&uarr;</button>' +
-      '<button type="button" data-move="1" aria-label="Move page down"' +
-      last +
-      '>&darr;</button></div>' +
-      '<div class="bookThumbTools">' +
-      '<button type="button" data-duplicate aria-label="Duplicate page">Duplicate</button>' +
-      '<button type="button" data-delete aria-label="Delete page">Delete</button></div>'
+      arrow(-1, 'up', '&uarr;', first) +
+      arrow(1, 'down', '&darr;', last) +
+      '</div><div class="bookThumbTools">' +
+      (chapter
+        ? ''
+        : '<button type="button" data-duplicate aria-label="Duplicate page">Duplicate</button>') +
+      '<button type="button" data-delete aria-label="Delete ' +
+      what +
+      '">Delete</button></div>'
     );
   }
 
+  function thumbHTML(i, svg) {
+    var on = book.pages[i] === shown();
+    return (
+      '<div class="bookThumb' +
+      (on ? ' on' : '') +
+      '" data-page="' +
+      i +
+      '"><img alt="" src="' +
+      pictureURL(svg) +
+      '"><div class="bookThumbName">' +
+      escapeHTML(thumbName(i)) +
+      '</div>' +
+      (on ? thumbTools(i) : '') +
+      '</div>'
+    );
+  }
+  function pictureURL(svg) {
+    return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+  }
+  function thumbName(i) {
+    return i + 1 + '. ' + (book.pages[i].title || 'Untitled');
+  }
+
+  function chapterHTML(i, open) {
+    var pages = chapterEnd(book, i) - i;
+    return (
+      '<button type="button" class="bookChapter' +
+      (open ? ' open' : '') +
+      '" data-chapter="' +
+      i +
+      '" aria-expanded="' +
+      open +
+      '" title="' +
+      escapeHTML(book.pages[i].title).replace(/"/g, '&quot;') +
+      '"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="' +
+      (open ? 'M1 3l4 4 4-4' : 'M3 1l4 4-4 4') +
+      '"/></svg><span class="bookChapterName">' +
+      escapeHTML(book.pages[i].title) +
+      '</span><span class="bookChapterCount">' +
+      pages +
+      (pages === 1 ? ' page' : ' pages') +
+      '</span></button>'
+    );
+  }
+
+  // the column of pages beside the preview (Mike's pick, option B): each page small, the one shown outlined, with its
+  // tools; a tap on another page opens it. In a book with chapters only the chapter of the page shown has its pages out,
+  // the others are folded to one line each, so a whole week of camp fits. + New page sits where the page will go.
   function renderPages() {
     if (!book) return;
-    var svgs = pagePictures();
-    var html =
+    var place = book.pages.indexOf(shown());
+    var open = folded ? -1 : chapterStart(book, place);
+    var addAt = folded ? book.pages.length : chapterEnd(book, place);
+    var add =
+      '<button type="button" class="bookPagesAdd" id="bookPagesAdd" data-at="' +
+      addAt +
+      '">+ New page</button>';
+    var listed = [];
+    book.pages.forEach(function (_, i) {
+      var start = chapterStart(book, i);
+      if (start < 0 || start === open) listed.push(i); // (pages in front of the first chapter always show)
+    });
+    var svgs = pagePictures(listed);
+    var html = '';
+    book.pages.forEach(function (pg, i) {
+      if (i === addAt) html += add;
+      if (pg.chapter) html += chapterHTML(i, i === open);
+      if (listed.indexOf(i) >= 0) html += thumbHTML(i, svgs[listed.indexOf(i)]);
+    });
+    if (addAt === book.pages.length) html += add;
+    pagesColumn.innerHTML =
       '<div class="bookPagesTitle">' +
       escapeHTML(book.title || 'My book') +
-      '</div><div class="bookThumbs">';
-    book.pages.forEach(function (pg, i) {
-      var on = i === book.current;
-      html +=
-        '<div class="bookThumb' +
-        (on ? ' on' : '') +
-        '" data-page="' +
-        i +
-        '"><img alt="" src="data:image/svg+xml;charset=utf-8,' +
-        encodeURIComponent(svgs[i]) +
-        '"><div class="bookThumbName">' +
-        (i + 1) +
-        '. ' +
-        escapeHTML(pg.title || 'Untitled') +
-        '</div>' +
-        (on ? thumbTools(i) : '') +
-        '</div>';
-    });
-    html +=
-      '</div><button type="button" class="bookPagesAdd" id="bookPagesAdd">+ New page</button>' +
+      '</div><div class="bookThumbs' +
+      (chaptersOf(book).length ? ' chapters' : '') +
+      '">' +
+      html +
+      '</div><button type="button" class="bookPagesAdd" id="bookChapterAdd">+ New chapter</button>' +
       '<div class="bookPagesFile">' +
       '<button type="button" id="bookFileSave">Save book file</button>' +
       '<button type="button" id="bookFileOpen">Open book file</button>' +
       '<button type="button" id="bookLinkCopy">Copy book link</button></div>';
-    pagesColumn.innerHTML = html;
-    var current = pagesColumn.querySelector('.bookThumb.on');
-    if (current) current.scrollIntoView({ block: 'nearest' });
+    // the page shown in view, and over it, if there is room, its chapter's name
+    pagesColumn.querySelectorAll('.bookChapter.open, .bookThumb.on').forEach(function (el) {
+      el.scrollIntoView({ block: 'nearest' });
+    });
   }
 
   function showPreview() {
     if (!page) return;
     rememberCurrent();
     preview.hidden = false;
-    renderSheet(page);
+    renderSheet(shown());
     renderPages();
     backButton.textContent = 'Back to exercise ' + page.current;
+    linkButton.hidden = Boolean(opener); // (a page link opens a page to work on)
   }
 
-  // open another page of the book: its exercise last worked on goes into the editor
-  function openPage(i) {
-    if (!book || !book.pages[i]) return;
-    rememberCurrent();
+  // the page at `i` is the one being worked on from now on: its exercise last worked on goes into the editor (and it is
+  // saved from there again, even if the page had been put away with Done)
+  function workOn(i) {
     book.current = i;
     page = book.pages[i];
+    page.active = true;
     showExercise(page.current);
+  }
+
+  // open another page of the book: a chapter's opening page is only shown
+  function openPage(i) {
+    if (!book || !book.pages[i]) return;
+    folded = false;
+    opener = book.pages[i].chapter ? book.pages[i] : null;
+    if (!opener && i !== book.current) {
+      rememberCurrent();
+      workOn(i);
+    }
     showPreview();
   }
+
+  // + New chapter: "Day 1" first, then one on from the last, shown with its name ready to be typed over
+  function addChapter() {
+    rememberCurrent();
+    book = withChapterAdded(book);
+    opener = chaptersOf(book).pop();
+    folded = false;
+    save();
+    showPreview();
+    var name = /** @type {HTMLElement} */ (sheet.querySelector('.bookOpenerName'));
+    name.focus();
+    window.getSelection().selectAllChildren(name);
+  }
+
+  // the name typed over on a chapter's opening page. Only the words change, here and in the list: laid out again, the
+  // page or the list would lose the click that ended the typing.
+  function renameChapter(field) {
+    if (!opener) return;
+    var name = (field.textContent || '').replace(/\s+/g, ' ').trim() || opener.title;
+    field.textContent = name;
+    if (name === opener.title) return;
+    opener.title = name;
+    save();
+    fitOpener();
+    var place = book.pages.indexOf(opener);
+    var svg = (pictures[pictureKey(place)] = pageSVG());
+    var heading = pagesColumn.querySelector('.bookChapter[data-chapter="' + place + '"]');
+    if (heading) {
+      heading.setAttribute('title', name);
+      heading.querySelector('.bookChapterName').textContent = name;
+    }
+    var thumb = pagesColumn.querySelector('.bookThumb.on');
+    if (!thumb) return;
+    thumb.querySelector('.bookThumbName').textContent = thumbName(place);
+    thumb.querySelector('img').src = pictureURL(svg);
+  }
+  sheet.addEventListener('focusout', function (e) {
+    var field = /** @type {HTMLElement} */ (e.target);
+    if (field.classList.contains('bookOpenerName')) renameChapter(field);
+  });
+  sheet.addEventListener('keydown', function (e) {
+    var field = /** @type {HTMLElement} */ (e.target);
+    if (!field.classList.contains('bookOpenerName') || e.isComposing) return;
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      field.blur();
+    } else if (e.key === 'Escape') {
+      e.stopPropagation(); // (it doesn't close the preview)
+      field.textContent = opener ? opener.title : '';
+      field.blur();
+    }
+  });
 
   // a copy of the page right after it, opened, to turn into a second page of variations (Mike's pick)
   function duplicateCurrentPage() {
     rememberCurrent();
     book = withPageDuplicated(book, book.current);
-    page = book.pages[book.current];
-    showExercise(page.current);
+    workOn(book.current);
+    showPreview();
+  }
+
+  // the page shown one place up or down, or a chapter's opening page with its chapter
+  function moveShown(step) {
+    if (opener) {
+      var order = chaptersOf(book).indexOf(opener);
+      book = withChapterMoved(book, book.pages.indexOf(opener), step);
+      opener = chaptersOf(book)[order + step];
+    } else {
+      book = withPageMoved(book, book.current, book.current + step);
+    }
+    save();
+    showPreview(); // the page's number changed with its place
+  }
+
+  // Delete on a chapter's opening page: the page goes, and the chapter's pages stay, in the chapter before it
+  function deleteChapter() {
+    var chapters = chaptersOf(book);
+    var before = chapters[chapters.indexOf(opener) - 1];
+    var place = book.pages.indexOf(opener);
+    var pages = chapterEnd(book, place) - place - 1;
+    var question = 'Delete the chapter "' + opener.title + '"?';
+    if (pages) {
+      question += pages === 1 ? ' Its page stays in the book' : ' Its pages stay in the book';
+      question += before ? ', in "' + before.title + '".' : '.';
+    }
+    if (!window.confirm(question)) return;
+    book = withPageDeleted(book, place);
+    opener = chaptersOf(book)[chapters.indexOf(opener) - 1] || null;
+    save();
     showPreview();
   }
 
@@ -964,9 +1405,9 @@ export function initBookPage(writer) {
       !window.confirm('Delete page ' + (book.current + 1) + " from the book? This can't be undone.")
     )
       return;
-    book.pages.splice(book.current, 1);
-    if (!book.pages.length) {
-      book = null;
+    var chapter = chapterStart(book, book.current);
+    book = withPageDeleted(book, book.current);
+    if (!book) {
       page = null;
       try {
         window.localStorage.removeItem(BOOK_KEY);
@@ -977,10 +1418,20 @@ export function initBookPage(writer) {
       renderBar();
       return;
     }
-    book.current = Math.min(book.current, book.pages.length - 1);
-    page = book.pages[book.current];
-    showExercise(page.current);
+    // (a chapter's last page: the chapter is still shown, by its opening page)
+    if (chapterStart(book, book.current) !== chapter) opener = book.pages[chapter] || null;
+    workOn(book.current);
     showPreview();
+  }
+
+  // a chapter's name in the list: its own chapter's folds or opens it, another's goes to that chapter
+  function chapterClicked(start) {
+    if (start === chapterStart(book, book.pages.indexOf(shown()))) {
+      folded = !folded;
+      renderPages();
+    } else {
+      openPage(start);
+    }
   }
 
   pagesColumn.addEventListener('click', function (e) {
@@ -988,13 +1439,7 @@ export function initBookPage(writer) {
     if (!book || !page) return;
     var move = target.closest('[data-move]');
     if (move) {
-      book = withPageMoved(
-        book,
-        book.current,
-        book.current + parseInt(move.getAttribute('data-move') || '0', 10)
-      );
-      save();
-      showPreview(); // the page's number changed with its place
+      moveShown(parseInt(move.getAttribute('data-move') || '0', 10));
       return;
     }
     if (target.closest('[data-duplicate]')) {
@@ -1002,12 +1447,23 @@ export function initBookPage(writer) {
       return;
     }
     if (target.closest('[data-delete]')) {
-      deleteCurrentPage();
+      if (opener) deleteChapter();
+      else deleteCurrentPage();
       return;
     }
-    if (target.closest('#bookPagesAdd')) {
+    var add = target.closest('#bookPagesAdd');
+    if (add) {
       hidePreview();
-      openDialog(true);
+      openDialog(true, parseInt(add.getAttribute('data-at') || '0', 10));
+      return;
+    }
+    if (target.closest('#bookChapterAdd')) {
+      addChapter();
+      return;
+    }
+    var heading = target.closest('[data-chapter]');
+    if (heading) {
+      chapterClicked(parseInt(heading.getAttribute('data-chapter') || '0', 10));
       return;
     }
     if (target.closest('.bookPagesFile')) {
@@ -1017,21 +1473,27 @@ export function initBookPage(writer) {
     var thumb = target.closest('[data-page]');
     if (thumb) {
       var i = parseInt(thumb.getAttribute('data-page') || '0', 10);
-      if (i !== book.current) openPage(i);
+      if (book.pages[i] !== shown()) openPage(i);
     }
   });
 
   function hidePreview() {
     preview.hidden = true;
+    opener = null;
+    folded = false;
     sheet.innerHTML = '';
     writer.refresh_ABC(); // the editor's own sheet music drawn again, last
   }
 
   backButton.addEventListener('click', hidePreview);
   sheet.addEventListener('click', function (e) {
-    var line = /** @type {HTMLElement|null} */ (
-      /** @type {HTMLElement} */ (e.target).closest('[data-exercise]')
-    );
+    var target = /** @type {HTMLElement} */ (e.target);
+    var title = target.closest('.bookContentsLine');
+    if (title) {
+      openPage(parseInt(title.getAttribute('data-page') || '0', 10));
+      return;
+    }
+    var line = target.closest('[data-exercise]');
     if (!line || !page) return;
     var n = parseInt(line.getAttribute('data-exercise') || '1', 10);
     hidePreview();
@@ -1127,6 +1589,26 @@ export function initBookPage(writer) {
     };
     text(sheet.querySelector('.bookSheetTitle'), 700, 'black');
     text(sheet.querySelector('.bookSheetSub'), 400, '#6e6e73');
+    text(sheet.querySelector('.bookOpenerName'), 700, 'black');
+    sheet.querySelectorAll('.bookContentsLine span').forEach(function (el) {
+      text(el, 400, '#444444');
+    });
+    sheet.querySelectorAll('.bookContentsDots').forEach(function (el) {
+      var d = at(el.getBoundingClientRect());
+      out.push(
+        '<path d="M' +
+          d.x +
+          ' ' +
+          (d.y + d.h / 2) +
+          'h' +
+          d.w +
+          '" stroke="#aaaaaa" stroke-width="' +
+          d.h +
+          '" stroke-linecap="round" stroke-dasharray="0 ' +
+          d.h * 2.5 +
+          '"/>'
+      );
+    });
     sheet.querySelectorAll('.bookLineMusic:not(.empty)').forEach(function (music) {
       var num = music.querySelector('.bookNum');
       if (!num) return;
@@ -1186,7 +1668,8 @@ export function initBookPage(writer) {
   }
 
   function fileName(ext) {
-    return (page && page.title ? page.title : 'Book page').replace(/[\\/:*?"<>|]/g, '') + '.' + ext;
+    var title = (shown() && shown().title) || 'Book page';
+    return title.replace(/[\\/:*?"<>|]/g, '') + '.' + ext;
   }
 
   // print pages from a hidden frame holding just their pictures, each one letter page with no margins of its own
@@ -1219,7 +1702,7 @@ export function initBookPage(writer) {
   // the whole book, every page in order, as one print (one PDF)
   document.getElementById('bookPreviewBook').addEventListener('click', function () {
     if (!book) return;
-    printPages(pagePictures(), bookName());
+    printPages(pagePictures(Array.from(book.pages.keys())), bookName());
   });
 
   function bookName() {
@@ -1257,7 +1740,7 @@ export function initBookPage(writer) {
     )
       return false;
     book = opened;
-    page = book.pages[0];
+    page = book.pages[book.current]; // (its first page of exercises)
     showExercise(1);
     return true;
   }
@@ -1272,7 +1755,7 @@ export function initBookPage(writer) {
         window.alert("That file isn't a GrooveScribe book.");
         return;
       }
-      if (openBook(opened)) showPreview();
+      if (openBook(opened)) openPage(0); // at its first page, which may be its first chapter's
     });
   });
 
@@ -1316,7 +1799,6 @@ export function initBookPage(writer) {
     });
   });
 
-  var linkButton = /** @type {HTMLElement} */ (preview.querySelector('#bookPreviewLink'));
   linkButton.addEventListener('click', function () {
     if (!page) return;
     var link = location.origin + location.pathname + '?Book=' + encodeBookPage(page);
@@ -1372,7 +1854,7 @@ export function initBookPage(writer) {
       page = book.pages[have];
       page.active = true;
     } else {
-      addPage(linked);
+      addPage(linked, null);
     }
     showExercise(1);
   }
@@ -1403,11 +1885,10 @@ export function initBookPage(writer) {
     openDialog();
   });
 
-  // Start a new page: exercise 1, blank (Undo brings back the groove that was there)
-  // Start new page: added to the end of the book, at exercise 1, blank (Undo brings back the groove that was there)
+  // Start new page: added to the book, at exercise 1, blank (Undo brings back the groove that was there)
   document.getElementById('bookPageStart').addEventListener('click', function () {
     rememberCurrent();
-    addPage(newBookPage(titleField.value, subtitleField.value, stagedCount, stagedBars));
+    addPage(newBookPage(titleField.value, subtitleField.value, stagedCount, stagedBars), newPageAt);
     if (book) book.title = bookTitleField.value.trim();
     showExercise(1, true);
   });
@@ -1434,6 +1915,8 @@ export function initBookPage(writer) {
     book = fresh;
     page = book.pages[book.current] || null;
     if (page) page.active = false;
+    opener = null; // (the preview's page may be gone)
+    if (!preview.hidden) showPreview();
     renderBar();
   });
 
