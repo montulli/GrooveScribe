@@ -41,6 +41,7 @@ import {
   constant_OUR_MIDI_HIHAT_CRASH,
   constant_OUR_MIDI_HIHAT_STACKER,
   constant_OUR_MIDI_HIHAT_METRONOME_NORMAL,
+  constant_OUR_MIDI_HIHAT_METRONOME_ACCENT,
   constant_OUR_MIDI_HIHAT_RIDE,
   constant_OUR_MIDI_HIHAT_RIDE_BELL,
   constant_OUR_MIDI_HIHAT_COW_BELL,
@@ -1622,7 +1623,7 @@ function GrooveUtils() {
         data.note == constant_OUR_MIDI_HIHAT_RIDE_BELL ||
         data.note == constant_OUR_MIDI_HIHAT_COW_BELL ||
         data.note == constant_OUR_MIDI_HIHAT_METRONOME_NORMAL ||
-        data.note == constant_OUR_MIDI_HIHAT_METRONOME_NORMAL
+        data.note == constant_OUR_MIDI_HIHAT_METRONOME_ACCENT
       ) {
         note_type = 'hi-hat';
       } else if (
