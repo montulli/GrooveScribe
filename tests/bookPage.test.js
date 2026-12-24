@@ -26,6 +26,7 @@ import {
   exerciseToCopy,
   copiedExercise,
   withExerciseMoved,
+  evenMiddles,
 } from '../js/bookPage.js';
 
 // The Book page builder (Mike's design): a page of 4, 6 or 8 staffs, one numbered exercise each, each kept as its editor link.
@@ -310,5 +311,15 @@ describe('chapters', () => {
     expect(titlesOf(back)).toBe('#Day 1, A, #Day 2: Ghosts, B');
     expect(at(back)).toBe('A');
     expect(decodeBookPage(encodeBookPage(newChapter('Day 1')))).toBeNull();
+  });
+
+  it('puts the staffs the same distance apart, whatever is under them, as far from the ends as the closest lines', () => {
+    const plain = { over: 10, under: 10 };
+    expect(evenMiddles([plain, plain, plain], 100, 0)).toEqual([20, 50, 80]);
+    // the second has a long note under it: the staffs stay 35 apart, 5 between the note and the line after it
+    const noted = { over: 10, under: 20 };
+    expect(evenMiddles([plain, noted, plain], 100, 0)).toEqual([15, 50, 85]);
+    expect(evenMiddles([plain, noted, plain], 100, 6)).toBeNull(); // not the room
+    expect(evenMiddles([noted], 50, 0)).toEqual([20]);
   });
 });
