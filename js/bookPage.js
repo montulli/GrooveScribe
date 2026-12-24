@@ -1141,13 +1141,31 @@ export function initBookPage(writer) {
         '</div></div>';
     }
     return (
-      '<div class="bookSheetInner"><div class="bookSheetTitle">' +
-      escapeHTML(pg.title) +
-      '</div>' +
-      (pg.subtitle ? '<div class="bookSheetSub">' + escapeHTML(pg.subtitle) + '</div>' : '') +
-      '<div class="bookSheetLines">' +
+      '<div class="bookSheetInner"><div class="bookSheetHead">' +
+      headHTML('bookSheetTitle', 'title', pg.title) +
+      headHTML('bookSheetSub', 'subtitle', pg.subtitle) +
+      '</div><div class="bookSheetLines">' +
       rows +
       '</div></div>'
+    );
+  }
+
+  // the title or the subtitle, typed over with a click; a page without one has a grey "Add a subtitle" in its place while
+  // the mouse is there, which takes no room and never prints
+  function headHTML(className, what, text) {
+    return (
+      '<div class="' +
+      className +
+      (text ? '' : ' blank') +
+      '" data-head="' +
+      what +
+      '" data-blank="Add a ' +
+      what +
+      '" title="Click to change the ' +
+      what +
+      '" spellcheck="true">' +
+      escapeHTML(text) +
+      '</div>'
     );
   }
 
@@ -1369,6 +1387,7 @@ export function initBookPage(writer) {
 
   function showPreview() {
     if (!page) return;
+    typing = null; // (another tab's book, put in while a title was being typed)
     rememberCurrent();
     preview.hidden = false;
     renderSheet(page);
@@ -1454,10 +1473,7 @@ export function initBookPage(writer) {
     chapterDoing = '';
     openChapter.title = cleanChapterName(typed) || openChapter.title;
     save();
-    afterClick(function () {
-      // its pages have the name at their foot (after + New chapter they are drawn already, and the next name is being typed)
-      if (!preview.hidden && chapterDoing !== 'name') showPreview();
-    });
+    drawAfterClick(); // its pages have the name at their foot
   }
   pagesColumn.addEventListener('focusout', function (e) {
     var field = /** @type {HTMLInputElement} */ (e.target);
@@ -1476,11 +1492,12 @@ export function initBookPage(writer) {
 
   // if the mouse button is down, `work` waits for the click to be over: drawn again in the middle of one, the list or the
   // page would lose what was clicked
-  var pressed = false;
+  /** @type {Node|null} */
+  var pressed = null;
   window.addEventListener(
     'pointerdown',
-    function () {
-      pressed = true;
+    function (e) {
+      pressed = /** @type {Node} */ (e.target);
     },
     true
   );
@@ -1488,13 +1505,14 @@ export function initBookPage(writer) {
     window.addEventListener(
       type,
       function () {
-        pressed = false;
+        pressed = null;
       },
       true
     );
   });
   function afterClick(work) {
-    if (!pressed) work();
+    // (the buttons over the page aren't drawn again, and Print needs the page as it is now)
+    if (!pressed || preview.querySelector('.bookPreviewTools').contains(pressed)) work();
     else
       window.addEventListener(
         'pointerup',
@@ -1504,6 +1522,56 @@ export function initBookPage(writer) {
         { once: true }
       );
   }
+
+  // the page and the list drawn again after something typed in them is kept, unless that click opened another page (or
+  // closed the preview), or the next name or title is being typed already: they are drawn after that one then
+  function drawAfterClick() {
+    afterClick(function () {
+      if (!preview.hidden && chapterDoing !== 'name' && !typing) showPreview();
+    });
+  }
+
+  // ---- the page's title and subtitle, typed over on the page itself (Mike), like a day's name in the list: a click
+  // brings the old one up selected, a second click puts the cursor where it lands. Enter or a click elsewhere keeps what
+  // was typed (nothing at all is fine: the page has no title then), Esc puts the old one back.
+  /** @type {{pg: BookPage, what: string, el: HTMLElement}|null} */
+  var typing = null;
+  function typeHead(el) {
+    if (typing && typing.el === el) return;
+    typing = { pg: page, what: el.getAttribute('data-head'), el: el };
+    el.contentEditable = 'plaintext-only';
+    el.setAttribute('role', 'textbox');
+    el.setAttribute('aria-label', 'Page ' + typing.what);
+    el.removeAttribute('title');
+    el.focus();
+    window.getSelection().selectAllChildren(el);
+  }
+  function doneTyping(keep) {
+    if (!typing) return;
+    var done = typing;
+    typing = null;
+    if (keep) {
+      done.pg[done.what] = done.el.textContent.replace(/\s+/g, ' ').trim();
+      save();
+      renderBar(); // (the strip over the editor has the title)
+    }
+    done.el.textContent = done.pg[done.what];
+    done.el.contentEditable = 'false';
+    drawAfterClick();
+  }
+  sheet.addEventListener('focusout', function () {
+    doneTyping(true);
+  });
+  sheet.addEventListener('keydown', function (e) {
+    if (!typing || e.isComposing) return;
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      doneTyping(true);
+    } else if (e.key === 'Escape') {
+      e.stopPropagation(); // (it doesn't close the preview)
+      doneTyping(false);
+    }
+  });
 
   function moveChapter(step) {
     var order = chaptersOf(book).indexOf(openChapter);
@@ -1603,8 +1671,12 @@ export function initBookPage(writer) {
 
   backButton.addEventListener('click', hidePreview);
   sheet.addEventListener('click', function (e) {
-    var line = /** @type {HTMLElement} */ (e.target).closest('[data-exercise]');
-    if (!line || !page) return;
+    var target = /** @type {HTMLElement} */ (e.target);
+    if (!page) return;
+    var head = /** @type {HTMLElement|null} */ (target.closest('[data-head]'));
+    if (head) typeHead(head);
+    var line = target.closest('[data-exercise]');
+    if (!line) return;
     var n = parseInt(line.getAttribute('data-exercise') || '1', 10);
     hidePreview();
     if (n !== page.current) showExercise(n);

@@ -3310,6 +3310,31 @@ html.countScreenOpen body {
   height: 100%;
   padding: 7cqw; /* 0.6in on a letter page */
 }
+/* the title and subtitle are typed over with a click: they light up under the mouse, and have the blue outline of a
+ * day's name in the list while they are typed. Only as wide as their words, so the outline is too. */
+.bookSheetHead {
+  position: relative;
+}
+.bookSheetTitle,
+.bookSheetSub {
+  width: fit-content;
+  max-width: 100%;
+  border-radius: 0.4cqw;
+  outline: 2px solid transparent;
+  outline-offset: 0.3cqw;
+  overflow-wrap: anywhere;
+  cursor: text;
+}
+.bookSheetTitle:hover,
+.bookSheetSub:hover {
+  outline-color: var(--gray-87);
+}
+.bookSheetTitle[contenteditable='plaintext-only'],
+.bookSheetSub[contenteditable='plaintext-only'] {
+  z-index: 1;
+  background: var(--white);
+  outline-color: var(--ml-accent);
+}
 .bookSheetTitle {
   font-size: 3.27cqw; /* 20pt on a letter page */
   font-weight: 700;
@@ -3319,6 +3344,28 @@ html.countScreenOpen body {
   margin-top: 0.3cqw;
   color: var(--gray-47);
   font-size: 2.04cqw; /* 12.5pt */
+}
+/* without one: "Add a subtitle" (or a title, over where the subtitle is), taking no room, while the mouse is there */
+.bookSheetHead .blank {
+  position: absolute;
+  white-space: nowrap;
+  opacity: 0;
+}
+.bookSheetTitle.blank {
+  bottom: 100%;
+}
+.bookSheetSub.blank {
+  margin-top: 0;
+  padding-top: 0.3cqw;
+}
+.bookSheetHead .blank:empty::before {
+  color: var(--gray-67);
+  content: attr(data-blank);
+}
+.bookSheetHead:hover .blank,
+.bookSheet:hover .bookSheetTitle.blank,
+.bookSheetHead .blank[contenteditable='plaintext-only'] {
+  opacity: 1;
 }
 .bookSheetLines {
   display: flex;

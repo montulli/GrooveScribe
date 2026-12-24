@@ -1613,6 +1613,8 @@ test.describe('Book page', () => {
     expect(await page.locator('#tuneAuthor').getAttribute('spellcheck')).toBeNull();
     await openPage(page, {});
     await page.click('#bookBarPreview');
+    for (const head of ['.bookSheetTitle', '.bookSheetSub'])
+      await expect(page.locator(head)).toHaveAttribute('spellcheck', 'true');
     await page.getByText('+ New chapter').click();
     await expect(page.locator('.bookChapterField')).toHaveAttribute('spellcheck', 'true');
   });
@@ -1849,6 +1851,63 @@ test.describe('Book page', () => {
     await page.keyboard.type('Day 2: Fills');
     await page.keyboard.press('Enter');
     expect(await bookNow(page)).toEqual(['#Day 1, Kicks, Fills, #Day 2: Fills', 'Fills']);
+  });
+
+  test("a page's title and subtitle are typed over on the page: Enter or a click elsewhere keeps them, Esc doesn't", async ({
+    page,
+  }) => {
+    await openBook(page, [written('Kicks'), written('Fills')]);
+    await page.click('#bookBarPreview');
+    const title = page.locator('.bookSheetTitle');
+    const subtitle = page.locator('.bookSheetSub');
+    const heads = () =>
+      page.evaluate(() =>
+        JSON.parse(window.localStorage.getItem('gsBook')).pages.map((p) => [p.title, p.subtitle])
+      );
+    await title.click();
+    await page.keyboard.type('Kick  Variations ');
+    // (the space bar types a space here)
+    expect(await page.evaluate(() => window.myGrooveWriter.myGrooveUtils.isPlaying())).toBe(false);
+    await page.keyboard.press('Enter');
+    await expect(title).toHaveText('Kick Variations');
+    await expect(page.locator('.bookThumbName')).toHaveText(['1. Kick Variations', '2. Fills']);
+    await expect(page.locator('#bookBarTitle')).toHaveText('Kick Variations');
+    // Esc puts the old one back, and leaves the preview open
+    await title.click();
+    await page.keyboard.type('x');
+    await page.keyboard.press('Escape');
+    await expect(title).toHaveText('Kick Variations');
+    await expect(page.locator('#bookPreview')).toBeVisible();
+    // no subtitle: a grey "Add a subtitle" by the title while the mouse is there, never on paper
+    await page.mouse.move(2, 2);
+    await expect(subtitle).toHaveCSS('opacity', '0');
+    await title.hover();
+    await expect(subtitle).toHaveCSS('opacity', '1');
+    // a click elsewhere keeps what was typed, and does what it always does
+    await subtitle.click();
+    await page.keyboard.type('Hats steady');
+    await thumb(page, '2. Fills').click();
+    await expect(title).toHaveText('Fills');
+    expect(await heads()).toEqual([
+      ['Kick Variations', 'Hats steady'],
+      ['Fills', ''],
+    ]);
+    const printed = await page.evaluate(() =>
+      [...document.querySelectorAll('.bookThumb img')].map((img) => {
+        const svg = decodeURIComponent(img.getAttribute('src'));
+        return [svg.includes('>Hats steady<'), svg.includes('Add a')];
+      })
+    );
+    expect(printed).toEqual([
+      [true, false],
+      [false, false],
+    ]);
+    // a title may be taken away
+    await title.click();
+    await page.keyboard.press('Delete');
+    await page.click('#bookPreviewBack');
+    await expect(page.locator('#bookPreview')).toBeHidden();
+    expect((await heads())[1]).toEqual(['', '']);
   });
 
   test('a day moves with its pages, the days staying in order; deleting it keeps its pages', async ({
