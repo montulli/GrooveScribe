@@ -98,7 +98,7 @@ export function noteGroupingSize(notes_per_measure, timeSigTop, timeSigBottom) {
 export function notesPerMeasureInFullSizeArray(is_triplet_division, timeSigTop, timeSigBottom) {
   // a full measure will be defined as 8 * timeSigTop.   (4 = 32, 5 = 40, 6 = 48, etc.)
   // that implies 32nd notes in quarter note beats
-  // TODO: should we support triplets here?
+  // triplets use 48 per 4/4 measure instead
   if (is_triplet_division) return 48 * (timeSigTop / timeSigBottom);
   else return 32 * (timeSigTop / timeSigBottom);
 }

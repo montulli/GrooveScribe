@@ -89,7 +89,6 @@ export function MIDI_build_midi_url_count_in_track(gu, timeSigTop, timeSigBottom
 
   // start of midi track
   // Some sort of bug in the midi player makes it skip the first note without a blank
-  // TODO: Find and fix midi bug
   midiTrack.addNoteOff(9, 60, 1); // add a blank note for spacing
 
   // one beat of the time signature: a half note over x/2, a quarter note (128) over x/4, an 8th over x/8 ...
@@ -155,7 +154,6 @@ export function MIDI_from_HH_Snare_Kick_Arrays(
 
   // start of midi track
   // Some sort of bug in the midi player makes it skip the first note without a blank
-  // TODO: Find and fix midi bug
   if (midiTrack.events.length < 4) {
     midiTrack.addNoteOff(midi_channel, 60, 1); // add a blank note for spacing
   }

@@ -264,7 +264,7 @@ function snare_HH_kick_ABC_for_triplets(
         0 == count_active_notes_in_arrays(all_drum_array_of_array, i + 7, 5)
       ) {
         // think of the 1/8 notes as two groups of 3 notes
-        for (var eighth_index = i; eighth_index <= i + 6; eighth_index += 6) {
+        for (let eighth_index = i; eighth_index <= i + 6; eighth_index += 6) {
           // code duplicated from below
           // clear any invalid stickings since they will mess up the formatting greatly
           for (let si = eighth_index + 1; si < eighth_index + 6; si++) sticking_array[si] = false;
@@ -316,7 +316,7 @@ function snare_HH_kick_ABC_for_triplets(
         0 == count_active_notes_in_arrays(all_drum_array_of_array, i + 10, 2)
       ) {
         // think of the 1/8 notes as two groups of 3 notes
-        for (eighth_index = i; eighth_index <= i + 9; eighth_index += 3) {
+        for (let eighth_index = i; eighth_index <= i + 9; eighth_index += 3) {
           // code duplicated from below
           // clear any invalid stickings since they will mess up the formatting greatly
           for (let si = eighth_index + 1; si < eighth_index + 3; si++) sticking_array[si] = false;
@@ -1055,7 +1055,12 @@ export function drawExerciseNumber(svg) {
 // A title, author or comment as the notation takes it: a % starts a comment there ("100% Funk" was drawn as
 // "100"), and a $ with a digit changes the font ("$1" lost both), so they are written another way.
 function escapeTextLine(text) {
-  return text.replace(/\\*%/g, '\\%').replace(/\$/g, '&#36;');
+  return (
+    text
+      // any backslashes already before a % give way to the one written here; others are kept
+      .replace(/\\+%?|%/g, (found) => (found.endsWith('%') ? '\\%' : found))
+      .replace(/\$/g, '&#36;')
+  );
 }
 
 export function get_top_ABC_BoilerPlate(

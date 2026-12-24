@@ -572,7 +572,7 @@ function GrooveWriter() {
   // false = off
   // see the top constants for mappings
 
-  // TODO: refactor this using a lookup table of constants
+  // (each mode is one of the cell's parts; a lookup table of constants could replace the switch)
   function set_hh_state(id, mode, make_sound) {
     // hide everything optional
     document.getElementById('hh_cross' + id).style.color = constant_note_hidden_color_rgb;

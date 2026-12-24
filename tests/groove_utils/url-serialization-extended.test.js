@@ -69,21 +69,13 @@ describe('GrooveUtils URL serialization (extended)', () => {
       expect(gd.notesPerMeasure).toBe(npm);
     });
 
-    it('defaults to 4/4 when TimeSig is entirely malformed (no slash)', () => {
-      const gd = gu.getGrooveDataFromUrlString('?TimeSig=weird&Div=16');
-      expect(gd.numBeats).toBe(4);
-      expect(gd.noteValue).toBe(4);
-    });
-
-    it('defaults each half independently when out of the valid range', () => {
+    it.each([
+      ['is entirely malformed (no slash)', '?TimeSig=weird&Div=16'],
       // top > 32 is invalid -> falls back to 4; bottom must be 2/4/8/16, 3 is invalid -> falls back to 4
-      const gd = gu.getGrooveDataFromUrlString('?TimeSig=99/3&Div=16');
-      expect(gd.numBeats).toBe(4);
-      expect(gd.noteValue).toBe(4);
-    });
-
-    it('defaults to 4/4 entirely when TimeSig is absent', () => {
-      const gd = gu.getGrooveDataFromUrlString('?Div=16');
+      ['has each half out of the valid range', '?TimeSig=99/3&Div=16'],
+      ['is absent', '?Div=16'],
+    ])('defaults to 4/4 when TimeSig %s', (_case, url) => {
+      const gd = gu.getGrooveDataFromUrlString(url);
       expect(gd.numBeats).toBe(4);
       expect(gd.noteValue).toBe(4);
     });
