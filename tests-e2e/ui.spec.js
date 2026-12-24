@@ -1570,6 +1570,35 @@ test.describe('Book page', () => {
     expect(italics).toEqual(lines);
   });
 
+  test("Groove Info's comment box grows to show the whole comment, which stays one line", async ({
+    page,
+  }) => {
+    await loadGroove(page, grooveUrl(GROOVE));
+    await page.click('#sideTimeSig');
+    const box = page.locator('#tuneComments');
+    const height = () => box.evaluate((el) => el.offsetHeight);
+    const allShown = () => box.evaluate((el) => el.scrollHeight <= el.clientHeight);
+    const empty = await height();
+    const long =
+      'Start at 60 BPM and only speed up once it feels easy. Count out loud the whole time, and listen for the kick.';
+    await box.pressSequentially(long);
+    expect(await height()).toBeGreaterThan(empty);
+    expect(await allShown()).toBe(true);
+    await box.press('Enter'); // nothing, as in the other boxes
+    await expect(box).toHaveValue(long);
+    await box.fill('Slowly\nat first'); // (as pasted)
+    await expect(box).toHaveValue('Slowly at first');
+    expect(await height()).toBe(empty);
+    await page.click('#grooveSetupModalDone');
+    expect(await page.evaluate(() => new URLSearchParams(location.search).get('Comments'))).toBe(
+      'Slowly at first'
+    );
+    // its X clears it
+    await page.click('#sideTimeSig');
+    await page.click('[aria-label="Clear comment"]');
+    await expect(box).toHaveValue('');
+  });
+
   test("the browser checks the spelling of everything that prints, but not of the author's name", async ({
     page,
   }) => {

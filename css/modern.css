@@ -1498,10 +1498,34 @@ div.navMenu li.grooveListHeaderLI {
   font-family: 'Montserrat', 'Lato', 'Segoe UI', Roboto, sans-serif;
   font-size: 16px;
 }
+/* the comment, tall enough to read a whole note (Mike): two lines, and it grows with the text up to six, then scrolls (in a
+ * browser without field-sizing it is three lines) */
+.navModal textarea {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 63px;
+  max-height: 143px;
+  padding: 10px 18px;
+  border: 1.5px solid var(--ml-border-strong);
+  border-radius: 22px;
+  background: var(--ml-card-inner);
+  color: var(--ml-text);
+  font-family: 'Montserrat', 'Lato', 'Segoe UI', Roboto, sans-serif;
+  font-size: 16px;
+  line-height: 20px;
+  resize: none;
+  field-sizing: content;
+}
+/* the text stops short of the clear button */
+.navModal .sheetMusicInputField {
+  padding-right: 38px;
+}
 .navModal input[type='text']::placeholder {
   color: var(--ml-text-dim);
 }
 .navModal input[type='text']:focus,
+.navModal textarea:focus,
 .navModal select:focus {
   outline: none;
   border-color: var(--ml-accent);

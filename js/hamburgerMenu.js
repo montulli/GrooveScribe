@@ -7,6 +7,8 @@
 // #timeSigLabel up to date. syncSubdivision() / syncTimeSignature() read those back into the
 // selects; which subdivisions are greyed out is asked of GrooveWriter for the *staged* time signature.
 
+import { cleanTextLine } from './grooveData.js';
+
 function currentTimeSignature() {
   const label = document.getElementById('timeSigLabel');
   const top = label && label.querySelector('sup');
@@ -251,9 +253,25 @@ export function initHamburgerMenu() {
   // Show each clear (x) button only while its input has text.
   const syncClearButtons = () =>
     setupModal.querySelectorAll('.navModalInputWrap').forEach((wrap) => {
-      wrap.classList.toggle('empty', !wrap.querySelector('input').value);
+      wrap.classList.toggle('empty', !wrap.querySelector('input, textarea').value);
     });
   setupModal.addEventListener('input', syncClearButtons);
+  // the comment's box shows several lines, but the comment is one: Enter does nothing in it, as in the other boxes, and
+  // the line breaks in pasted text become spaces
+  const commentField = document.getElementById('tuneComments');
+  if (commentField) {
+    commentField.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') e.preventDefault();
+    });
+    commentField.addEventListener('input', () => {
+      const caret = commentField.selectionEnd;
+      const before = cleanTextLine(commentField.value.slice(0, caret));
+      const clean = before + cleanTextLine(commentField.value.slice(caret));
+      if (clean === commentField.value) return;
+      commentField.value = clean;
+      commentField.setSelectionRange(before.length, before.length);
+    });
+  }
   // the exercise number box keeps digits only, up to three
   const exerciseField = document.getElementById('tuneExercise');
   if (exerciseField) {
@@ -265,7 +283,7 @@ export function initHamburgerMenu() {
   setupModal.addEventListener('click', (e) => {
     const clear = e.target.closest('.navModalClear');
     if (!clear) return;
-    const input = clear.parentElement.querySelector('input');
+    const input = clear.parentElement.querySelector('input, textarea');
     input.value = ''; // staged like any other edit: nothing re-renders until Done
     syncClearButtons();
     input.focus();

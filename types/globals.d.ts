@@ -24,7 +24,6 @@ interface Document {
     elementId:
       | 'tuneTitle'
       | 'tuneAuthor'
-      | 'tuneComments'
       | 'showLegend'
       | 'embedCodeCheckbox'
       | 'fullURLPopupTextField'
@@ -33,7 +32,9 @@ interface Document {
       | 'metronomeAutoSpeedUpKeepGoingForever'
       | `PermuationOptions${string}`
   ): HTMLInputElement | null;
-  getElementById(elementId: 'ABCsource' | 'GrooveDB_source'): HTMLTextAreaElement | null;
+  getElementById(
+    elementId: 'tuneComments' | 'ABCsource' | 'GrooveDB_source'
+  ): HTMLTextAreaElement | null;
   getElementById(
     elementId: 'timeSigPopupTimeSigTop' | 'timeSigPopupTimeSigBottom'
   ): HTMLSelectElement | null;
