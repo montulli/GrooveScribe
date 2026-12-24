@@ -41,6 +41,7 @@ import {
   constant_OUR_MIDI_HIHAT_CRASH,
   constant_OUR_MIDI_HIHAT_STACKER,
   constant_OUR_MIDI_HIHAT_METRONOME_NORMAL,
+  constant_OUR_MIDI_HIHAT_METRONOME_ACCENT,
   constant_OUR_MIDI_HIHAT_RIDE,
   constant_OUR_MIDI_HIHAT_RIDE_BELL,
   constant_OUR_MIDI_HIHAT_COW_BELL,
@@ -125,7 +126,8 @@ var playersWaitingForMidi = []; // the page's other players, set up while the so
 // global constants
 
 // make these global so that they are shared among all the GrooveUtils classes invoked
-var global_current_midi_start_time = 0;
+/** @type {any} */
+var global_current_midi_start_time = 0; // 0 until something has played, then the Date it started
 
 // GrooveUtils class.   The only one in this file.
 // Consumed cross-file as a global by groove_display.js and groove_writer.js
@@ -205,8 +207,10 @@ function GrooveUtils() {
   root.note_mapping_array = null;
 
   // debug & special view
+  /** @type {boolean | number} */
   root.debugMode = false;
   root.viewMode = true; // by default to prevent screen flicker
+  /** @type {boolean | number} */
   root.grooveDBAuthoring = false;
 
   // midi state variables
@@ -233,6 +237,9 @@ function GrooveUtils() {
   var lastBuiltMidiFile = { url: '', passes: 1 };
 
   root.isLegendVisable = false;
+  root.abcNoteNumIndex = 0; // the next note's number in the drawing being made (renderABCtoSVG)
+  root.lastMidiTimeUpdate = 0; // when the time shown was last updated, in the player's ms
+  root.swingPercent = 0;
 
   // integration with third party components
   root.noteCallback = null; //function triggered when a note is played
@@ -241,6 +248,7 @@ function GrooveUtils() {
   root.swingChangeCallback = null; // triggered when the swing changes (the editor saves it in the link)
   root.tempoChangeCallback = null; //triggered when the tempo changes.  ARG1 is the new Tempo integer (needs to be very fast, it can get called a lot of times from the slider)
 
+  /** @type {HTMLElement | false} */
   root.visible_context_menu = false; // a single context menu can be visible at a time...
   /** @type {HTMLElement | false} */
   root.visible_context_menu_parent = false; // ...plus the parent it cascaded from, if any
@@ -263,7 +271,8 @@ function GrooveUtils() {
     );
   };
 
-  root.myGrooveData = root.grooveDataNew();
+  /** @type {import('./grooveData.js').GrooveData} */
+  root.myGrooveData = /** @type {any} */ (root.grooveDataNew()); // undefined until a groove loads (above)
 
   root.getQueryVariableFromString = function (variable, def_value, my_string) {
     return _getQueryVariableFromString(variable, def_value, my_string);
@@ -370,7 +379,7 @@ function GrooveUtils() {
   };
 
   root.hideContextMenu = function (contextMenu) {
-    document.onclick = false;
+    document.onclick = null;
     document.body.style.cursor = 'auto'; // make document.onclick work on iPad
 
     if (contextMenu) {
@@ -1593,6 +1602,7 @@ function GrooveUtils() {
     }
 
     // note on
+    /** @type {string | false} */
     var note_type = false;
     if (data.message == 144) {
       if (
@@ -1613,7 +1623,7 @@ function GrooveUtils() {
         data.note == constant_OUR_MIDI_HIHAT_RIDE_BELL ||
         data.note == constant_OUR_MIDI_HIHAT_COW_BELL ||
         data.note == constant_OUR_MIDI_HIHAT_METRONOME_NORMAL ||
-        data.note == constant_OUR_MIDI_HIHAT_METRONOME_NORMAL
+        data.note == constant_OUR_MIDI_HIHAT_METRONOME_ACCENT
       ) {
         note_type = 'hi-hat';
       } else if (
@@ -1666,7 +1676,9 @@ function GrooveUtils() {
   }
 
   root.getTempo = function () {
-    var tempoInput = document.getElementById('tempoInput' + root.grooveUtilsUniqueIndex);
+    var tempoInput = /** @type {HTMLInputElement} */ (
+      document.getElementById('tempoInput' + root.grooveUtilsUniqueIndex)
+    );
     var tempo = constant_DEFAULT_TEMPO;
 
     if (tempoInput) {
@@ -1688,7 +1700,7 @@ function GrooveUtils() {
 
   // we need code to make the range slider colors update properly
   function updateRangeSlider(sliderID) {
-    var slider = document.getElementById(sliderID);
+    var slider = /** @type {HTMLInputElement} */ (document.getElementById(sliderID));
     var programaticCSSRules = document.getElementById(sliderID + 'CSSRules');
     if (!programaticCSSRules) {
       // create a new one.
@@ -1703,7 +1715,10 @@ function GrooveUtils() {
     var after_color = style_after.getPropertyValue('color');
 
     // change the before and after colors of the slider using a gradiant
-    var percent = Math.ceil(((slider.value - slider.min) / (slider.max - slider.min)) * 100);
+    var percent = Math.ceil(
+      ((Number(slider.value) - Number(slider.min)) / (Number(slider.max) - Number(slider.min))) *
+        100
+    );
 
     var new_style_str =
       '#' +
@@ -1740,7 +1755,9 @@ function GrooveUtils() {
   // update the tempo string display
   // called by the oninput handler everytime the range slider changes
   root.tempoUpdate = function (tempo) {
-    document.getElementById('tempoTextField' + root.grooveUtilsUniqueIndex).value = '' + tempo;
+    /** @type {HTMLInputElement} */ (
+      document.getElementById('tempoTextField' + root.grooveUtilsUniqueIndex)
+    ).value = '' + tempo;
 
     updateRangeSlider('tempoInput' + root.grooveUtilsUniqueIndex);
     root.midiNoteHasChanged();
@@ -1751,9 +1768,13 @@ function GrooveUtils() {
   // a tempo typed in the box: kept to 30-300 and shown as it will play; no number puts the tempo back
   root.tempoUpdateFromTextField = function (event) {
     var newTempo = playableTempo(event.target.value);
-    if (isNaN(newTempo)) newTempo = root.getTempo();
+    if (isNaN(newTempo)) {
+      newTempo = root.getTempo();
+    }
 
-    document.getElementById('tempoInput' + root.grooveUtilsUniqueIndex).value = newTempo;
+    /** @type {HTMLInputElement} */ (
+      document.getElementById('tempoInput' + root.grooveUtilsUniqueIndex)
+    ).value = String(newTempo);
     root.tempoUpdate(newTempo);
   };
 
@@ -1783,9 +1804,13 @@ function GrooveUtils() {
 
   root.setTempo = function (newTempo) {
     newTempo = playableTempo(newTempo);
-    if (isNaN(newTempo)) return;
+    if (isNaN(newTempo)) {
+      return;
+    }
 
-    document.getElementById('tempoInput' + root.grooveUtilsUniqueIndex).value = newTempo;
+    /** @type {HTMLInputElement} */ (
+      document.getElementById('tempoInput' + root.grooveUtilsUniqueIndex)
+    ).value = String(newTempo);
     root.tempoUpdate(newTempo);
   };
 
@@ -1794,7 +1819,9 @@ function GrooveUtils() {
   };
 
   root.setSwingSlider = function (newSetting) {
-    document.getElementById('swingInput' + root.grooveUtilsUniqueIndex).value = newSetting;
+    /** @type {HTMLInputElement} */ (
+      document.getElementById('swingInput' + root.grooveUtilsUniqueIndex)
+    ).value = newSetting;
     updateRangeSlider('swingInput' + root.grooveUtilsUniqueIndex);
   };
 
@@ -1812,7 +1839,9 @@ function GrooveUtils() {
     var swing = 0;
 
     if (root.swingIsEnabled) {
-      var swingInput = document.getElementById('swingInput' + root.grooveUtilsUniqueIndex);
+      var swingInput = /** @type {HTMLInputElement} */ (
+        document.getElementById('swingInput' + root.grooveUtilsUniqueIndex)
+      );
 
       if (swingInput) {
         swing = parseInt(swingInput.value, 10);
@@ -2095,6 +2124,7 @@ function GrooveUtils() {
   // pass in a tag ID.  (not a class)
   // HTML will be put within the tag replacing whatever else was there
   root.AddMidiPlayerToPage = function (HTML_Id_to_attach_to, division, expandable) {
+    /** @type {HTMLElement} */
     var html_element = document.getElementById(HTML_Id_to_attach_to);
     if (html_element) html_element.innerHTML = root.HTMLForMidiPlayer(expandable);
 

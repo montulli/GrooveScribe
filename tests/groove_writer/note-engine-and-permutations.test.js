@@ -250,10 +250,13 @@ describe('GrooveWriter playback highlighting (hilight_note)', () => {
     gw.loadNewGroove(
       '?TimeSig=4/4&Div=16&Tempo=90&Measures=1&H=|xxxxxxxxxxxxxxxx|&S=|----O-------O---|&K=|o-------o-------|'
     );
-    // Bootstrap so the notePlaying callback (which calls hilight_note) is wired.
+    // Bootstrap so the notePlaying callback (which calls hilight_note) is wired. It sets timers that
+    // could fire once the test's page is gone; fake ones never do.
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
     gw.runsOnPageLoad();
   });
   afterEach(() => {
+    vi.useRealTimers();
     delete globalThis.MIDI;
     vi.restoreAllMocks();
   });

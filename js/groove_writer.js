@@ -112,6 +112,8 @@ function GrooveWriter() {
   var root = this;
 
   root.myGrooveUtils = new GrooveUtils();
+  /** @type {ReturnType<typeof root.myGrooveUtils.getBrowserInfo>} */
+  root.browserInfo = null; // filled in by runsOnPageLoad
 
   var class_undo_stack = [];
   var class_redo_stack = [];
@@ -572,7 +574,7 @@ function GrooveWriter() {
   // false = off
   // see the top constants for mappings
 
-  // TODO: refactor this using a lookup table of constants
+  // (each mode is one of the cell's parts; a lookup table of constants could replace the switch)
   function set_hh_state(id, mode, make_sound) {
     // hide everything optional
     document.getElementById('hh_cross' + id).style.color = constant_note_hidden_color_rgb;
@@ -701,6 +703,7 @@ function GrooveWriter() {
   }
 
   function sticking_rotate_state(id) {
+    /** @type {string | false} */
     var new_state = false;
     var sticking_state = get_sticking_state(id, 'ABC');
 
@@ -1637,6 +1640,7 @@ function GrooveWriter() {
 
   // context menu for labels
   root.noteLabelClick = function (event, instrument, measure) {
+    /** @type {HTMLElement | false} */
     var contextMenu = false;
 
     // store this in a global, there can only ever be one context menu open at a time.
@@ -2024,6 +2028,7 @@ function GrooveWriter() {
   // called when we initially mouseOver a note.
   // We can use it to sense left or right mouse or ctrl events
   root.noteOnMouseEnter = function (event, instrument, id) {
+    /** @type {string | false} */
     var action = false;
 
     if (event.ctrlKey) action = 'on';
@@ -2907,7 +2912,7 @@ function GrooveWriter() {
   root.updateCurrentURL = function () {
     if (class_loading_groove) return;
     var newURL = get_FullURLForPage();
-    var newTitle = false;
+    var newTitle = '';
 
     root.AddFullURLToUndoStack(newURL);
 
@@ -2986,7 +2991,7 @@ function GrooveWriter() {
         numSections = get_numSectionsFor_permutation_array();
 
         fullABC = root.myGrooveUtils.get_top_ABC_BoilerPlate(
-          class_permutation_type != 'none',
+          true, // (a permutation)
           tuneTitle,
           tuneAuthor,
           tuneComments,
@@ -3040,7 +3045,7 @@ function GrooveWriter() {
         numSections = get_numSectionsFor_permutation_array();
 
         fullABC = root.myGrooveUtils.get_top_ABC_BoilerPlate(
-          class_permutation_type != 'none',
+          true, // (a permutation)
           tuneTitle,
           tuneAuthor,
           tuneComments,
@@ -3542,6 +3547,7 @@ function GrooveWriter() {
   };
 
   function isTomsVisible() {
+    /** @type {NodeListOf<HTMLElement>} */
     var myElements = document.querySelectorAll('.toms-container');
     for (var i = 0; i < myElements.length; i++) {
       if (myElements[i].style.visibility == 'visible') return true;
@@ -3562,6 +3568,7 @@ function GrooveWriter() {
   };
 
   function isStickingsVisible() {
+    /** @type {NodeListOf<HTMLElement>} */
     var myElements = document.querySelectorAll('.stickings-container');
     for (var i = 0; i < myElements.length; i++) {
       if (myElements[i].style.display == 'block') return true;
@@ -4496,8 +4503,8 @@ function GrooveWriter() {
   }
 
   root.applyTimeSignature = function (newDivision, callback) {
-    var newTimeSigTop = document.getElementById('timeSigPopupTimeSigTop').value;
-    var newTimeSigBottom = document.getElementById('timeSigPopupTimeSigBottom').value;
+    var newTimeSigTop = parseInt(document.getElementById('timeSigPopupTimeSigTop').value, 10);
+    var newTimeSigBottom = parseInt(document.getElementById('timeSigPopupTimeSigBottom').value, 10);
     // (nothing chosen in a list: keep the time signature)
     if (!isCountingNumber(newTimeSigTop) || !isCountingNumber(newTimeSigBottom)) return;
 
@@ -4601,7 +4608,9 @@ function GrooveWriter() {
     var embedText =
       '<iframe width="100%" height="240" src="' + fullURL + '" frameborder="0" ></iframe>	';
 
-    var textField = document.getElementById(cssIdOfTextFieldToFill);
+    var textField = /** @type {HTMLInputElement} */ (
+      document.getElementById(cssIdOfTextFieldToFill)
+    );
     textField.value = embedText;
 
     // select the URL for copy/paste
@@ -5397,13 +5406,13 @@ function GrooveWriter() {
   // a click on a permutation option checkbox
   root.permutationOptionClick = function (event) {
     var optionId = event.target.id;
-    var checkbox = document.getElementById(optionId);
+    var checkbox = /** @type {HTMLInputElement} */ (document.getElementById(optionId));
     var OnElseOff = checkbox.checked;
 
     for (var i = 1; i < 5; i++) {
       var subOption = optionId + '_sub' + i;
 
-      checkbox = document.getElementById(subOption);
+      checkbox = /** @type {HTMLInputElement} */ (document.getElementById(subOption));
       if (checkbox) checkbox.checked = OnElseOff;
     }
 
@@ -5413,7 +5422,7 @@ function GrooveWriter() {
   // a click on a permutation sub option checkbox
   root.permutationSubOptionClick = function (event) {
     var optionId = event.target.id;
-    var checkbox = document.getElementById(optionId);
+    var checkbox = /** @type {HTMLInputElement} */ (document.getElementById(optionId));
     var OnElseOff = checkbox.checked;
 
     if (OnElseOff) {
@@ -5421,7 +5430,7 @@ function GrooveWriter() {
       // remove the "_sub" and the number on the end (the last char)
       var mainOption = optionId.replace('_sub', '').slice(0, -1);
 
-      checkbox = document.getElementById(mainOption);
+      checkbox = /** @type {HTMLInputElement} */ (document.getElementById(mainOption));
       if (checkbox) checkbox.checked = true;
     }
 

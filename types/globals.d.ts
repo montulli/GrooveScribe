@@ -16,3 +16,25 @@ declare function unmute(
 ): { dispose(): void };
 declare var Share: any;
 declare var ShareButton: any;
+
+// The form fields of index.html, by id, so that getElementById gives .value / .checked without a cast at
+// every use. An id built at run time ('tempoInput' + n) is a plain string to tsc: cast those where they are used.
+interface Document {
+  getElementById(
+    elementId:
+      | 'tuneTitle'
+      | 'tuneAuthor'
+      | 'tuneComments'
+      | 'showLegend'
+      | 'embedCodeCheckbox'
+      | 'fullURLPopupTextField'
+      | 'metronomeAutoSpeedupTempoIncreaseAmount'
+      | 'metronomeAutoSpeedupTempoIncreaseInterval'
+      | 'metronomeAutoSpeedUpKeepGoingForever'
+      | `PermuationOptions${string}`
+  ): HTMLInputElement | null;
+  getElementById(elementId: 'ABCsource' | 'GrooveDB_source'): HTMLTextAreaElement | null;
+  getElementById(
+    elementId: 'timeSigPopupTimeSigTop' | 'timeSigPopupTimeSigBottom'
+  ): HTMLSelectElement | null;
+}

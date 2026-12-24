@@ -572,7 +572,7 @@ export function convert_sticking_counts_to_actual_counts(
       // convert the COUNT into an actual letter or number
       // convert the index into what it would have been if the array was "notes_per_measure" sized
       var adjusted_index = Math.floor(
-        i / (actual_notes_per_measure_in_this_array / notes_per_measure_in_time_division)
+        Number(i) / (actual_notes_per_measure_in_this_array / notes_per_measure_in_time_division)
       );
       var new_count = figure_out_sticking_count_for_index(
         adjusted_index,
