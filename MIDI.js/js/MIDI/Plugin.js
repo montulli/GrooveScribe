@@ -182,35 +182,63 @@ if (window.AudioContext || window.webkitAudioContext) (function () {
 	// GrooveScribe patch: swap the samples of an already-loaded instrument (drum kits) in place, without
 	// a new AudioContext. Decodes every sound in MIDI.Soundfont[instrument], then replaces all the old
 	// buffers at once so a groove never plays a mix of two kits. Calls callback(true) when done, or
-	// callback(false) if a sound fails to decode (the old kit then stays in place). If it is called again before
-	// it is done, the last call's sounds stay, whichever finishes decoding first.
-	var lastReload = 0;
+	// callback(false) if a sound fails to decode (the old kit then stays in place). Calls run one after another, in
+	// order: the last one's sounds stay, and each callback says whether its own sounds went in.
+	var reloading = false;
+	var waitingReloads = [];
 	root.reloadInstrument = function (instrument, callback) {
-		var thisReload = ++lastReload;
-		var instrumentId = MIDI.GeneralMIDI.byName[instrument].number;
-		var soundfont = MIDI.Soundfont[instrument];
+		waitingReloads.push({
+			instrumentId: MIDI.GeneralMIDI.byName[instrument].number,
+			soundfont: MIDI.Soundfont[instrument],
+			callback: callback
+		});
+		if (!reloading) nextReload();
+	};
+
+	function nextReload() {
+		var reload = waitingReloads.shift();
+		reloading = Boolean(reload);
+		if (!reload) return;
+		decodeSoundfont(reload.instrumentId, reload.soundfont, function (decoded) {
+			if (decoded) {
+				for (var id in decoded) audioBuffers[id] = decoded[id];
+			}
+			try {
+				if (reload.callback) reload.callback(Boolean(decoded));
+			} finally {
+				nextReload();
+			}
+		});
+	}
+
+	// every sound of a soundfont, decoded; callback(null) if one of them can't be
+	function decodeSoundfont(instrumentId, soundfont, callback) {
 		var keys = Object.keys(soundfont).filter(function (key) { return soundfont[key]; });
 		var decoded = {};
+		if (!keys.length) return callback(decoded);
 		var remaining = keys.length;
 		var failed = false;
 		var done = function () {
-			if (--remaining > 0) return;
-			if (!failed && thisReload === lastReload) {
-				for (var id in decoded) audioBuffers[id] = decoded[id];
-			}
-			if (callback) callback(!failed);
+			if (--remaining === 0) callback(failed ? null : decoded);
+		};
+		var fail = function () {
+			failed = true;
+			done();
 		};
 		keys.forEach(function (key) {
-			var buffer = Base64Binary.decodeArrayBuffer(soundfont[key].split(",")[1]);
+			var buffer;
+			try {
+				buffer = Base64Binary.decodeArrayBuffer(soundfont[key].split(",")[1]);
+			} catch (e) {
+				fail();
+				return;
+			}
 			ctx.decodeAudioData(buffer, function (audioBuffer) {
 				decoded[instrumentId + "" + MIDI.keyToNote[key]] = audioBuffer;
 				done();
-			}, function () {
-				failed = true;
-				done();
-			});
+			}, fail);
 		});
-	};
+	}
 
 	root.programChange = function (channel, program) {
 		MIDI.channels[channel].instrument = program;

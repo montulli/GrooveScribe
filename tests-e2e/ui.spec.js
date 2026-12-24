@@ -4852,4 +4852,35 @@ test.describe('fixes from the bug hunt', () => {
     expect(heard[0]).toBe(heard[1]);
     expect(heard[0]).not.toBe(heard[2]);
   });
+
+  test('a reload of the sounds that fails leaves the one before it in place, and each says how it went', async ({
+    page,
+  }) => {
+    await loadGroove(page, grooveUrl(GROOVE));
+    await page.waitForSelector('[id^="midiPlayImage"].Stopped');
+    const result = await page.evaluate(async () => {
+      const { MIDI } = window;
+      const kit = MIDI.Soundfont.gunshot;
+      const reload = (soundfont) => {
+        MIDI.Soundfont.gunshot = soundfont;
+        return new Promise((done) => MIDI.WebAudio.reloadInstrument('gunshot', done));
+      };
+      // Mike's numbers going in (a note the kit has no sound for), then a kit that can't be decoded
+      const snare = kit.D2;
+      const broken = 'data:audio/ogg;base64,' + btoa('not a sound at all');
+      const said = await Promise.all([reload({ Gb5: snare }), reload({ D2: broken })]);
+      let played = 0;
+      const start = AudioBufferSourceNode.prototype.start;
+      AudioBufferSourceNode.prototype.start = function () {
+        played++;
+        return start.apply(this, arguments);
+      };
+      MIDI.noteOn(9, MIDI.keyToNote.Gb5, 100, 0);
+      const numberPlays = played === 1;
+      // and the next reload still works
+      const next = await reload(kit);
+      return { said, numberPlays, next };
+    });
+    expect(result).toEqual({ said: [true, false], numberPlays: true, next: true });
+  });
 });
