@@ -2505,6 +2505,11 @@ test.describe('pre-release fixes (phones and tablets)', () => {
   });
 
   test('the full-screen count keeps every control on an upright phone', async ({ page }) => {
+    // as on an iPhone, which has no full screen for a page: the browser window stays as it is (Chromium may refuse
+    // to resize one in full screen)
+    await page.addInitScript(() => {
+      Element.prototype.requestFullscreen = undefined;
+    });
     for (const [width, height] of [
       [393, 852],
       [320, 568],
