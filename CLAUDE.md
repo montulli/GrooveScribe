@@ -185,7 +185,7 @@ Pure / low-coupling core (extracted from the two big files, imported back):
   (`#bookPreview`, a letter-size `.bookSheet`; Esc or Back closes it; a tap on a line edits that exercise), each
   exercise drawn by `createABCFromGrooveData(groove, 600, 2)`: its own title / number left out, two
   measures a line (the optional `measuresPerLine`; the embed player leaves it out), all at one width so the notes
-  are one size; unwritten ones show "Not written yet". Its comment is a note under its staff, small and grey
+  are one size; unwritten ones show "Not written yet". Its comment is a note under its staff, small, grey and italic
   (`.bookNote`; Mike's pick), typed in Groove Info like any comment. A page too full for the paper (8 staffs with
   stickings and notes) is drawn closer so it stays one letter page (`fitSheet`: first the blank space in the drawings
   goes, then every line shrinks alike); a page that fits is left as it is. Each drawing's fonts get names of their own

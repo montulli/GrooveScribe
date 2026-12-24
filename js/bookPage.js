@@ -1607,6 +1607,7 @@ export function initBookPage(writer) {
       if (!el) return;
       var r = at(el.getBoundingClientRect());
       var size = parseFloat(getComputedStyle(el).fontSize) * k;
+      var italic = getComputedStyle(el).fontStyle === 'italic' ? ' font-style="italic"' : '';
       textLines(el).forEach(function (line) {
         out.push(
           '<text x="' +
@@ -1617,7 +1618,9 @@ export function initBookPage(writer) {
             FONT +
             '" font-size="' +
             size +
-            '" font-weight="' +
+            '"' +
+            italic +
+            ' font-weight="' +
             weight +
             '" fill="' +
             fill +

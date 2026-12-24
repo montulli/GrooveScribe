@@ -1539,6 +1539,7 @@ test.describe('Book page', () => {
       );
     });
     expect(under).toBeGreaterThan(0);
+    await expect(page.locator('.bookNote').first()).toHaveCSS('font-style', 'italic');
     // the comment on screen in the editor is grey: the page's sticking letters stay black, as they print
     const letters = (frame, sheet) =>
       frame.evaluate(
@@ -1560,6 +1561,13 @@ test.describe('Book page', () => {
     expect(lines[0]).toBe(notes[1]);
     expect(lines.length).toBeGreaterThan(2);
     expect(lines.slice(1).join('')).toBe(long);
+    // in italics, which nothing else on the page is
+    const italics = await frame.evaluate(() =>
+      [...document.querySelectorAll('body > svg > text[font-style="italic"]')].map(
+        (t) => t.textContent
+      )
+    );
+    expect(italics).toEqual(lines);
   });
 
   test('a page too full for the paper is drawn closer, to stay one letter page clear of the logo', async ({

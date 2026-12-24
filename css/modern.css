@@ -3347,13 +3347,14 @@ html.countScreenOpen body {
   color: var(--white);
   font-weight: 700;
 }
-/* an exercise's note (its comment, typed in Groove Info), small and grey under the staff (Mike's pick); it starts in the
+/* an exercise's note (its comment, typed in Groove Info), small, grey and italic under the staff (Mike's pick); it starts in the
  * blank space the drawing ends with, or, where a full page took that in, just under the music */
 .bookNote {
   margin-top: -0.9cqw;
   padding-bottom: 0.9cqw;
   color: var(--gray-47);
   font-size: 2.52cqw; /* of the line: 10.5pt on a letter page */
+  font-style: italic;
   line-height: 1.2;
   overflow-wrap: anywhere;
 }
