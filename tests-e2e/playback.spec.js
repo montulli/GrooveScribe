@@ -18,6 +18,8 @@ const SHORT =
 
 // record the audio-clock time every note is scheduled at
 async function recordScheduledNotes(page) {
+  // once the sounds are there: MIDI.js puts its own noteOn in place as they load, over one recorded earlier
+  await page.waitForSelector('[id^="midiPlayImage"].Stopped', { timeout: 15000 });
   await page.evaluate(() => {
     const scheduled = (window.__scheduled = []);
     const noteOn = window.MIDI.noteOn;
