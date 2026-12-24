@@ -1272,7 +1272,7 @@ export function initBookPage(writer) {
       return (
         '<div class="bookChapter open">' +
         arrow +
-        '<input class="bookChapterField" aria-label="Chapter name" autocomplete="off" spellcheck="false" maxlength="' +
+        '<input class="bookChapterField" aria-label="Chapter name" autocomplete="off" spellcheck="true" maxlength="' +
         LONGEST_NAME +
         '" value="' +
         quoted +

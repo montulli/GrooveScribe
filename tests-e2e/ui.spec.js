@@ -1570,6 +1570,24 @@ test.describe('Book page', () => {
     expect(italics).toEqual(lines);
   });
 
+  test("the browser checks the spelling of everything that prints, but not of the author's name", async ({
+    page,
+  }) => {
+    for (const id of [
+      'tuneTitle',
+      'tuneComments',
+      'bookTitle',
+      'bookPageTitle',
+      'bookPageSubtitle',
+    ])
+      await expect(page.locator('#' + id)).toHaveAttribute('spellcheck', 'true');
+    expect(await page.locator('#tuneAuthor').getAttribute('spellcheck')).toBeNull();
+    await openPage(page, {});
+    await page.click('#bookBarPreview');
+    await page.getByText('+ New chapter').click();
+    await expect(page.locator('.bookChapterField')).toHaveAttribute('spellcheck', 'true');
+  });
+
   test('the staffs line up at both ends and are the same distance apart, notes or not', async ({
     page,
   }) => {
