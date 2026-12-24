@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -498,6 +498,15 @@ describe('GrooveWriter view & lifecycle', () => {
       vi.spyOn(window, 'getComputedStyle').mockReturnValue({ getPropertyValue: () => '' });
       return gw;
     }
+
+    // The start-up sets timers (a scroll after 1s on touch devices, which jsdom counts as) that could
+    // fire once the test's page is gone; fake ones never do.
+    beforeEach(() => {
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    });
+    afterEach(() => {
+      vi.useRealTimers();
+    });
 
     it('runs to completion without throwing, given the full bootstrap fixture', async () => {
       const gw = await setup();
