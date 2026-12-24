@@ -896,7 +896,8 @@ const EXERCISE_RADIUS = 13; // the circle round the number (a pill for three dig
  * Raises every beam on a line of music to the height of its tallest one (Mike's rule), so the
  * beams line up across the bar: abc2svg places each beat's beam by its own highest note. Each
  * lower beam group moves up, its stems grow to meet it, and the marks over it (accents, open
- * hi-hats, tuplet numbers) move up with it. Only flat beams over stems going up are touched.
+ * hi-hats, tuplet numbers) move up with it. Only flat beams over stems going up are touched. A line
+ * whose marks then reach past the top edge of its drawing is shown from that much higher up.
  * @param {string} svg abc2svg's output (one <svg> per line of music)
  * @returns {string}
  */
@@ -910,6 +911,23 @@ var STEM_UP_PATH = /<path class="stroke" d="m([\d.]+) ([\d.]+)v-([\d.]+)"/g;
 // marks, and the groups that move them (abc2svg draws tuplet numbers inside a translated group)
 var MARK_OR_GROUP = /<g\b[^>]*>|<\/g>|<(use|text)(\s[^>]*?)x="([-\d.]+)" y="([-\d.]+)"/g;
 var TRANSLATE = /^<g transform="translate\(([-\d.]+),([-\d.]+)\)">$/;
+// how far each mark reaches above its own y, and a hair more: an accent, a closed hi-hat's +, an open one's circle
+var MARK_HEIGHTS = { accent: 5, dplus: 7, opend: 6.5 };
+var DRAWING_SCALE = 0.75; // abc2svg draws its music at this scale
+
+function markHeight(attrs, after) {
+  var glyph = after.match(/^ xlink:href="#(\w+)"/);
+  if (glyph) return MARK_HEIGHTS[glyph[1]] || 5;
+  return attrs.includes('12px') ? 9 : 13; // a tuplet's number, or a letter (a sticking)
+}
+
+// abc2svg sizes a line's drawing before its marks move up, and a drawing hides whatever is outside it, wherever it is
+// shown: on screen, in print, in a download. The first line has room to spare; a later one is shown from a little higher
+// up, over its highest mark. Its size stays, so nothing around it moves or starts to scroll: what it gives up is blank,
+// under the staff, where every line has more to spare than its marks ever need.
+function showFrom(line, top) {
+  return line.replace('viewBox="0 0 ', 'viewBox="0 ' + Math.floor(top * DRAWING_SCALE) + ' ');
+}
 
 /** @param {string} line one <svg> of abc2svg's output */
 function evenBeamsOnOneLine(line) {
@@ -958,7 +976,8 @@ function evenBeamsOnOneLine(line) {
     return n.toFixed(2);
   };
   var moved = []; // the translations of the <g>s the scan is inside
-  return line
+  var top = 0; // the highest a moved mark reaches: above the drawing's top edge when it is under 0
+  var even = line
     .replace(BEAM_PATH, function (all, x, y) {
       var g = groupAt(+x + 0.5, +y);
       var d = shift(g);
@@ -968,7 +987,7 @@ function evenBeamsOnOneLine(line) {
       var d = shift(groupAt(+x, +y - +len - 1));
       return d > 0.005 ? all.replace('v-' + len, 'v-' + fmt(+len + d)) : all;
     })
-    .replace(MARK_OR_GROUP, function (all, tag, attrs, x, y) {
+    .replace(MARK_OR_GROUP, function (all, tag, attrs, x, y, offset, whole) {
       if (!tag) {
         var by = all.match(TRANSLATE);
         if (all === '</g>') moved.pop();
@@ -982,8 +1001,12 @@ function evenBeamsOnOneLine(line) {
         [0, 0]
       );
       var d = shift(markGroupAt(+x + at[0], +y + at[1]));
-      return d > 0.005 ? '<' + tag + attrs + 'x="' + x + '" y="' + fmt(+y - d) + '"' : all;
+      if (d <= 0.005) return all;
+      var height = markHeight(attrs, whole.slice(offset + all.length));
+      top = Math.min(top, +y + at[1] - d - height);
+      return '<' + tag + attrs + 'x="' + x + '" y="' + fmt(+y - d) + '"';
     });
+  return top < 0 ? showFrom(even, top) : even;
 }
 
 /**

@@ -33,8 +33,8 @@ build step). A groove is encoded in the URL, rendered to sheet music as SVG
 
 | Command                | Expectation                                                                                                                                                                                                                                                                                                                |
 | ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `npm test`             | Vitest unit suite — **937 pass**                                                                                                                                                                                                                                                                                           |
-| `npm run test:e2e`     | Playwright golden-master + UI flows — **343 pass**. Byte-identical SVG+MIDI snapshots; this is the real proof that a refactor changed nothing functional. Finishes in <5 min by design. The `playback.spec.js` timing tests can fail on a busy or audio-less machine (no notes heard); rerun them before blaming a change. |
+| `npm test`             | Vitest unit suite — **944 pass**                                                                                                                                                                                                                                                                                           |
+| `npm run test:e2e`     | Playwright golden-master + UI flows — **351 pass**. Byte-identical SVG+MIDI snapshots; this is the real proof that a refactor changed nothing functional. Finishes in <5 min by design. The `playback.spec.js` timing tests can fail on a busy or audio-less machine (no notes heard); rerun them before blaming a change. |
 | `npm run lint`         | ESLint — **0 errors** (~29 SonarJS _warnings_ are an accepted refactor backlog, not failures)                                                                                                                                                                                                                              |
 | `npm run typecheck`    | `tsc --noEmit` checkJs via JSDoc — ~220 known errors baseline; changes should be typecheck-**neutral**                                                                                                                                                                                                                     |
 | `npm run knip`         | no unused exports/files                                                                                                                                                                                                                                                                                                    |
@@ -529,7 +529,13 @@ Entry/support: `main.js` (index.html bootstrap, wires `window.myGrooveWriter` et
   each beat's beam by that beat's highest note, so `evenBeamHeights` (abcNotation.js, called by
   `GrooveUtils.renderABCtoSVG`: screen, print, downloads and the embed player) raises the lower beam groups, grows
   their stems to meet them and moves the marks over them (accents, tuplet numbers, which sit in a translated `<g>`).
-  Each line of music lines up on its own tallest beam. `tests/groove_utils/even-beams.test.js`.
+  Each line of music lines up on its own tallest beam. Each line is also a drawing (`<svg>`) of its own, already sized
+  by abc2svg, that hides whatever passes its edges: the first has room to spare over its marks, the later ones don't
+  (their accents were cut, everywhere). A line whose raised marks would pass its top edge is shown from a little higher
+  up (`showFrom`: its `viewBox` starts at `0 -2`, say, not `0 0`) at the same size, so nothing around it moves or
+  starts to scroll; the blank under its staff (at least 12 units) gives the room. Not `overflow: visible`: that still
+  cuts them at the top of a scrolled embed and of a second printed page. `tests/groove_utils/even-beams.test.js`,
+  `tests-e2e/marks.spec.js`.
 - **The exercise number** (Groove Info's Exercise number box, `#tuneExercise`: digits, up to three,
   `cleanExerciseNumber` in `grooveData.js`; `grooveData.exerciseNumber`; links `&Exercise=3`, left out when empty):
   white on a solid black circle under the comment (a pill for three digits; Mike's pick). abc2svg writes it as the A:
@@ -584,7 +590,8 @@ Entry/support: `main.js` (index.html bootstrap, wires `window.myGrooveWriter` et
   and each has a 26px gap under it that `#measureContainer`'s negative bottom margin takes back after the last one.
 - **Mobile mode** (where the sidebar hides: 900px wide or 500px tall and below; `modern.css`, "Mobile mode")
   makes the notation and the note grid fit a phone held sideways (an iPhone 16 is 852x393): the sheet music's
-  blank top / bottom margins are trimmed (negative % margins on the first / last `#svgTarget svg`), hidden tom
+  blank top / bottom margins are trimmed (negative % margins on the first / last `#svgTarget svg`, never more than
+  17px / 11px: a wide, short window's blank is no taller, and the accents were cut), hidden tom
   rows and labels are `display: none` (elsewhere they keep their room, `visibility: hidden`), so Hi-Hat, Snare
   and Kick sit together with the five-row layout's slim bars and a 3-row column highlight, and the gaps
   between sections are tighter. Across, a 1/16-note measure and its add-measure button fit from ~830px wide

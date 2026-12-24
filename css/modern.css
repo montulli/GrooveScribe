@@ -1798,12 +1798,14 @@ div.navMenu li.grooveListHeaderLI {
     display: none;
   }
   /* the sheet music loses most of the blank margin abc2svg leaves above its first line (~4% of its
-   * width) and below its last (~2.5%); percentages follow its width, so every screen keeps the same */
+   * width) and below its last (~2.5%); percentages follow its width, as the blank does on a phone.
+   * Never more than 17px and 11px: on a wider screen (a wide, short window) the blank grows no taller,
+   * and a share of the width would cut the accents over the first line or the hi-hat foot under the last */
   #RightHandContent .svgTarget svg:first-of-type {
-    margin-top: -2.5%;
+    margin-top: max(-2.5%, -17px);
   }
   #RightHandContent .svgTarget svg:last-of-type {
-    margin-bottom: -1.2%;
+    margin-bottom: max(-1.2%, -11px);
   }
   /* hidden toms take no room, so Hi-Hat, Snare and Kick sit close together, with the slimmer bars the
    * grid uses for five rows */

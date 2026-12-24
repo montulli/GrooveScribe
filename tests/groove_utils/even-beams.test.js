@@ -14,6 +14,16 @@ function line(body) {
   return `<svg viewBox="0 0 100 100"><g transform="scale(0.75)">${body}</g></svg>`;
 }
 
+// GrooveUtils drawing with the real abc2svg (one global function), as tests/groove_writer/url-export.test.js loads it
+async function drawnFor(query, width) {
+  const gu = await newGrooveUtils();
+  const here = path.dirname(fileURLToPath(import.meta.url));
+  const src = fs.readFileSync(path.resolve(here, '../../js/abc2svg-1.js'), 'utf8');
+  globalThis.Abc = new Function(`${src}\n;return Abc;`)();
+  return gu.renderABCtoSVG(gu.createABCFromGrooveData(gu.getGrooveDataFromUrlString(query), width))
+    .svg;
+}
+
 const beamTops = (svg) =>
   [...svg.matchAll(/class="fill" d="m[\d.]+ ([\d.]+)\n/g)].map((m) => Number(m[1]));
 
@@ -64,20 +74,69 @@ describe('even beam heights', () => {
   });
 
   it('is used for every drawing of the sheet music', async () => {
-    const gu = await newGrooveUtils();
-    // the real abc2svg (one global function), as tests/groove_writer/url-export.test.js loads it
-    const here = path.dirname(fileURLToPath(import.meta.url));
-    const src = fs.readFileSync(path.resolve(here, '../../js/abc2svg-1.js'), 'utf8');
-    globalThis.Abc = new Function(`${src}\n;return Abc;`)();
-    const abc = gu.createABCFromGrooveData(
-      gu.getGrooveDataFromUrlString(
-        '?TimeSig=4/4&Div=16&Measures=1&H=|r-r-r-r-r-r-c-r-|&S=|----O-------O---|&K=|o-------o-------|'
-      ),
+    const svg = await drawnFor(
+      '?TimeSig=4/4&Div=16&Measures=1&H=|r-r-r-r-r-r-c-r-|&S=|----O-------O---|&K=|o-------o-------|',
       1000
     );
     // the crash on beat 4 lifts that beat's beam; the other three beats' beams rise to it
-    const tops = beamTops(gu.renderABCtoSVG(abc).svg);
+    const tops = beamTops(svg);
     expect(tops).toHaveLength(4);
     expect(new Set(tops).size).toBe(1);
+  });
+});
+
+// A drawing hides what passes its top edge, and abc2svg sizes it before the marks move up: a line whose raised marks
+// would be cut is shown from higher up, at the same size (so nothing around it moves).
+describe('marks raised past the top of their line', () => {
+  // two beams, the second raised by 4, with a mark over it
+  const raised = (top, mark) =>
+    line(beam('50.00', `${top}.00`, '40.00') + beam('150.00', `${top + 4}.00`, '40.00') + mark);
+  const windowOf = (svg) => svg.match(/viewBox="([^"]*)"/)[1];
+
+  it.each([
+    // [the mark, how it is written, where its line is shown from once it has moved up]
+    ['an accent', '<use x="146.50" y="7.50" xlink:href="#accent"/>', -2],
+    ["a closed hi-hat's +", '<use x="146.50" y="7.50" xlink:href="#dplus"/>', -3],
+    ["an open hi-hat's circle", '<use x="146.50" y="7.50" xlink:href="#opend"/>', -3],
+    ['a sticking', '<text class="f2_1" x="146.50" y="7.50">R</text>', -8],
+    [
+      'a tuplet number, drawn inside a moved group',
+      '<g transform="translate(0,61.20)">\n<text style="font:italic 12px serif"\n\tx="170.00" y="-53.70" text-anchor="middle">3</text>\n</g>',
+      -5,
+    ],
+  ])('%s', (what, mark, from) => {
+    const out = evenBeamHeights(raised(8, mark));
+    expect(beamTops(out)).toEqual([8, 8]);
+    expect(out).not.toContain(mark); // it moved up
+    expect(windowOf(out)).toBe(`0 ${from} 100 100`);
+  });
+
+  it('leaves a line with room for them as it is', () => {
+    const accent = '<use x="146.50" y="17.50" xlink:href="#accent"/>';
+    const out = evenBeamHeights(raised(18, accent));
+    expect(out).not.toContain(accent);
+    expect(windowOf(out)).toBe('0 0 100 100');
+  });
+
+  it('shows every accent whole in real sheet music, at the size abc2svg gave each line', async () => {
+    const rows = (row) => '|' + Array(4).fill(row).join('|') + '|';
+    const svg = await drawnFor(
+      `?TimeSig=4/4&Div=16&Measures=4&H=${rows('x-x-x-x-x-x-x-x-')}&S=${rows('----O-------O---')}&K=${rows('o--o----o-------')}`,
+      600
+    );
+    const lines = svg.match(/<svg[\s\S]*?<\/svg>/g);
+    expect(lines.map(windowOf)).toEqual([
+      '0 0 450 74',
+      '0 -2 450 58',
+      '0 -2 450 58',
+      '0 -2 450 58',
+    ]);
+    lines.forEach((one) => {
+      const top = Number(windowOf(one).split(' ')[1]);
+      const accents = [...one.matchAll(/ y="([-\d.]+)" xlink:href="#accent"/g)];
+      expect(accents).toHaveLength(2);
+      // an accent is 4.6 units tall, and the music is drawn at 0.75 of its size
+      accents.forEach(([, y]) => expect((y - 4.6) * 0.75).toBeGreaterThan(top));
+    });
   });
 });
