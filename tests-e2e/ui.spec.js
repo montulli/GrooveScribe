@@ -1642,7 +1642,7 @@ test.describe('Book page', () => {
     expect(await drawings(frame, music)).toEqual(['visible', 'visible']);
   });
 
-  // ---- chapters (Mike's camp books: Day 1, Day 2 ...; his pick, option B: a page of its own in front of each day)
+  // ---- chapters (Mike's camp books: Day 1, Day 2 ...; his pick, option C: the day's name at the foot of its pages)
   const written = (title) => ({
     title,
     subtitle: '',
@@ -1653,90 +1653,113 @@ test.describe('Book page', () => {
     exercises: { 1: exercise(1) },
   });
   const day = (title) => ({ ...written(title), exercises: {}, chapter: true });
-  const heading = (page, name) => page.locator('.bookChapter', { hasText: name });
+  const heading = (page, name) => page.locator('.bookChapterFold', { hasText: name });
   const thumb = (page, name) => page.locator('.bookThumb', { hasText: name }).locator('img');
-  // the pages in order, a chapter's opening page with a # in front, and the one being worked on
+  // the open day's three dots, and one of the tools they bring out
+  const dots = (page) => page.click('.bookChapterMore');
+  const tool = (page, what) => page.click(`.bookChapterTools [data-chapter-do="${what}"]`);
+  // what is at the foot of the page: its number and its day
+  const expectFoot = async (page, number, name) => {
+    await expect(page.locator('.bookSheet .bookPageNum')).toHaveText(number);
+    await expect(page.locator('.bookSheet .bookPageChapter')).toHaveText(name);
+  };
+  // the pages in order, the start of a chapter with a # in front, and the one being worked on
   const bookNow = (page) =>
     page.evaluate(() => {
       const { pages, current } = JSON.parse(window.localStorage.getItem('gsBook'));
       return [pages.map((p) => (p.chapter ? '#' : '') + p.title).join(', '), pages[current].title];
     });
 
-  test('+ New chapter starts a day: its page lists what is in it, and the list shows a day at a time', async ({
+  test('+ New chapter starts a day: its name is at the foot of its pages, and the list shows a day at a time', async ({
     page,
   }) => {
     await openBook(page, [written('Kicks'), written('Ghost Notes')]);
     await page.click('#bookBarPreview');
-    await expect(page.locator('.bookChapter')).toHaveCount(0); // a book without chapters is as it was
     const names = page.locator('.bookThumbName');
-    const contents = page.locator('.bookContentsLine');
-    // the first goes in front of the pages already written
+    const days = page.locator('.bookChapter');
+    await expect(days).toHaveCount(0); // a book without chapters is as it was
+    await expect(page.locator('.bookPageChapter')).toHaveCount(0);
+    // the first goes in front of the pages already written, which keep their numbers
     await page.click('#bookChapterAdd');
-    await expect(page.locator('.bookOpenerName')).toHaveText('Day 1');
-    await expect(page.locator('.bookOpenerName')).toBeFocused();
-    await expect(contents).toHaveText(['Kicks2', 'Ghost Notes3']);
-    await expect(names).toHaveText(['1. Day 1', '2. Kicks', '3. Ghost Notes']);
-    // the next at the end, its day the one with its pages out
+    await expect(page.locator('.bookChapterField')).toHaveValue('Day 1');
+    await page.keyboard.press('Enter');
+    await expect(names).toHaveText(['1. Kicks', '2. Ghost Notes']);
+    await expectFoot(page, '1', 'Day 1');
+    // the next at the end, the open one now; the page being worked on is still that one
     await page.click('#bookChapterAdd');
-    await expect(page.locator('.bookOpenerName')).toHaveText('Day 2');
-    await expect(page.locator('.bookChapter')).toHaveText(['Day 13 pages', 'Day 21 page']);
-    await expect(names).toHaveText(['4. Day 2']);
+    await page.keyboard.press('Enter');
+    await expect(days).toHaveText(['Day 12 pages', 'Day 2no pages']);
+    await expect(names).toHaveCount(0);
+    await expectFoot(page, '1', 'Day 1');
     // a new page goes in the day that is open
-    await heading(page, 'Day 1').click();
-    await expect(page.locator('.bookOpenerName')).toHaveText('Day 1');
     await page.click('#bookPagesAdd');
     await page.fill('#bookPageTitle', 'Fills');
     await page.click('#bookPageStart');
-    expect(await bookNow(page)).toEqual(['#Day 1, Kicks, Ghost Notes, Fills, #Day 2', 'Fills']);
+    expect(await bookNow(page)).toEqual(['#Day 1, Kicks, Ghost Notes, #Day 2, Fills', 'Fills']);
     await page.click('#bookBarPreview');
-    await expect(names).toHaveText(['1. Day 1', '2. Kicks', '3. Ghost Notes', '4. Fills']);
-    // its name folds it, and a title on its page opens that page
+    await expect(names).toHaveText(['3. Fills']);
+    await expectFoot(page, '3', 'Day 2');
+    // a day's name brings its pages out and folds them, and a page there opens
+    await heading(page, 'Day 1').click();
+    await expect(names).toHaveText(['1. Kicks', '2. Ghost Notes']);
+    await expectFoot(page, '3', 'Day 2');
     await heading(page, 'Day 1').click();
     await expect(names).toHaveCount(0);
     await heading(page, 'Day 1').click();
-    await thumb(page, '1. Day 1').click();
-    await contents.nth(1).click();
+    await thumb(page, '2. Ghost Notes').click();
     await expect(page.locator('.bookSheetTitle')).toHaveText('Ghost Notes');
-    await expect(page.locator('.bookSheet .bookPageNum')).toHaveText('3');
-    // the other pages say nothing of the day (Mike: they know what day it is)
-    await expect(page.locator('#bookSheet')).not.toContainText('Day 1');
+    await expectFoot(page, '2', 'Day 1');
   });
 
-  test("a day's name is typed over on its page: Enter or a click elsewhere keeps it, Esc puts it back", async ({
+  test("a day's name is typed over in the list: Enter or a click elsewhere keeps it, Esc puts it back", async ({
     page,
   }) => {
-    await openBook(page, [day('Day 1'), written('Kicks')], 1);
+    await openBook(page, [day('Day 1'), written('Kicks'), written('Fills')], 1);
     await page.click('#bookBarPreview');
-    await thumb(page, '1. Day 1').click();
-    const name = page.locator('.bookOpenerName');
-    await name.click();
-    await page.keyboard.press('Control+End');
-    await page.keyboard.type(': Time and Feel');
+    const name = page.locator('.bookChapterName');
+    const rename = async (text) => {
+      await dots(page);
+      await tool(page, 'name');
+      await page.keyboard.type(text);
+    };
+    await rename('Day 1: Time and Feel');
     // (the space bar types a space here, and the note keys letters)
     expect(await page.evaluate(() => window.myGrooveWriter.myGrooveUtils.isPlaying())).toBe(false);
     await page.keyboard.press('Enter');
-    expect(await bookNow(page)).toEqual(['#Day 1: Time and Feel, Kicks', 'Kicks']);
-    await expect(page.locator('.bookThumb.on .bookThumbName')).toHaveText(
-      '1. Day 1: Time and Feel'
+    await expect(name).toHaveText('Day 1: Time and Feel');
+    await expectFoot(page, '1', 'Day 1: Time and Feel');
+    expect(await bookNow(page)).toEqual(['#Day 1: Time and Feel, Kicks, Fills', 'Kicks']);
+    // its pages in the list have it too
+    const pictures = await page.evaluate(() =>
+      [...document.querySelectorAll('.bookThumb img')].map((img) =>
+        decodeURIComponent(img.getAttribute('src')).includes('>Day 1: Time and Feel<')
+      )
     );
-    await expect(page.locator('.bookChapterName')).toHaveText('Day 1: Time and Feel');
+    expect(pictures).toEqual([true, true]);
     // Esc puts the old name back, and leaves the preview open; an empty name isn't one
-    await name.click();
-    await page.keyboard.type('x');
+    await rename('x');
     await page.keyboard.press('Escape');
     await expect(name).toHaveText('Day 1: Time and Feel');
     await expect(page.locator('#bookPreview')).toBeVisible();
-    await name.fill('');
+    await rename('');
+    await page.keyboard.press('Delete');
     await page.keyboard.press('Enter');
     await expect(name).toHaveText('Day 1: Time and Feel');
-    // a click elsewhere keeps the name, and does what it always does
-    await name.fill('Day 1');
-    await thumb(page, '2. Kicks').click();
-    await expect(page.locator('.bookSheetTitle')).toHaveText('Kicks');
-    expect(await bookNow(page)).toEqual(['#Day 1, Kicks', 'Kicks']);
+    // a click elsewhere keeps the name, and does what it always does: a page opens, or the next day starts
+    await rename('Monday');
+    await thumb(page, '2. Fills').click();
+    await expectFoot(page, '2', 'Monday');
+    expect(await bookNow(page)).toEqual(['#Monday, Kicks, Fills', 'Fills']);
+    await rename('Day 1');
+    await page.click('#bookChapterAdd');
+    await expect(name).toHaveText('Day 1');
+    await expectFoot(page, '2', 'Day 1');
+    await page.keyboard.type('Day 2: Fills');
+    await page.keyboard.press('Enter');
+    expect(await bookNow(page)).toEqual(['#Day 1, Kicks, Fills, #Day 2: Fills', 'Fills']);
   });
 
-  test("a day moves with its pages, the days staying in order; deleting its page keeps the day's pages", async ({
+  test('a day moves with its pages, the days staying in order; deleting it keeps its pages', async ({
     page,
   }) => {
     let question = '';
@@ -1747,66 +1770,91 @@ test.describe('Book page', () => {
     await openBook(page, [day('Day 1'), written('A'), day('Day 2: Fills'), written('B')], 1);
     await page.click('#bookBarPreview');
     await heading(page, 'Day 2').click();
-    await page.click('.bookThumb.on [data-move="-1"]');
+    await dots(page);
+    await tool(page, 'up');
     expect(await bookNow(page)).toEqual(['#Day 1: Fills, B, #Day 2, A', 'A']);
-    await expect(page.locator('.bookOpenerName')).toHaveText('Day 1: Fills'); // still the one shown
-    await expect(page.locator('.bookSheet .bookPageNum')).toHaveText('1');
-    // a page moved past the next day's opening page is in that day
-    await thumb(page, '2. B').click();
+    await expectFoot(page, '2', 'Day 2');
+    await expect(page.locator('.bookChapter.open')).toContainText('Day 1: Fills'); // still the open one
+    // a page moved past a day's name is in that day, its number the same
+    await heading(page, 'Day 2').click();
+    await page.click('.bookThumb.on [data-move="-1"]');
+    expect(await bookNow(page)).toEqual(['#Day 1: Fills, B, A, #Day 2', 'A']);
+    await expectFoot(page, '2', 'Day 1: Fills');
     await page.click('.bookThumb.on [data-move="1"]');
-    expect(await bookNow(page)).toEqual(['#Day 1: Fills, #Day 2, B, A', 'B']);
-    await expect(heading(page, 'Day 2')).toHaveClass(/open/);
-    await thumb(page, '2. Day 2').click();
-    await page.click('.bookThumb.on [data-delete]');
+    await expectFoot(page, '2', 'Day 2');
+    await dots(page);
+    await tool(page, 'delete');
     expect(question).toBe(
-      'Delete the chapter "Day 2"? Its pages stay in the book, in "Day 1: Fills".'
+      'Delete the chapter "Day 2"? Its page stays in the book, in "Day 1: Fills".'
     );
-    expect(await bookNow(page)).toEqual(['#Day 1: Fills, B, A', 'B']);
+    expect(await bookNow(page)).toEqual(['#Day 1: Fills, B, A', 'A']);
+    await expect(page.locator('.bookThumbName')).toHaveText(['1. B', '2. A']);
   });
 
-  test('the opening pages print with the book, folded days too, in line with the other pages', async ({
+  test("the day's name prints at the foot of every page, across from its number, clear of the logo", async ({
     page,
   }) => {
-    await openBook(page, [day('Day 1'), written('A & <B>'), day('Day 2'), written('C')], 1);
+    const long = 'Day 2: Ghost Notes and Linear Grooves II'; // as long as a name can be
+    const pages = [day('Day 1'), written('A & <B>'), written('B'), day(long), written('C')];
+    await openBook(page, [...pages, written('D')], 1);
     await page.click('#bookBarPreview');
-    // where the page's words start and its right edge ends, and its number, as shares of the page
-    const edges = () =>
+    // the foot of the page and what it lines up with, as shares of the page
+    const foot = () =>
       page.evaluate(() => {
         const sheet = document.querySelector('#bookSheet').getBoundingClientRect();
-        const share = (x) => ((x - sheet.left) / sheet.width) * 100;
-        const last = [...document.querySelectorAll('.bookContentsLine span')].pop();
+        const box = (el) => {
+          const r = el.getBoundingClientRect();
+          const share = (x) => ((x - sheet.left) / sheet.width) * 100;
+          return { left: share(r.left), right: share(r.right), bottom: r.bottom };
+        };
+        const of = (selector) => box(document.querySelector(selector));
         const staff = [...document.querySelectorAll('.bookLineMusic path')].find((p) =>
           /h\d{3}/.test(p.getAttribute('d') || '')
         );
-        const box = (el) => el?.getBoundingClientRect() || {}; // (a day without pages has no list)
-        const number = box(document.querySelector('.bookPageNum'));
         return {
-          left: share(box(document.querySelector('.bookSheetTitle, .bookOpenerName')).left),
-          right: share(box(last || staff).right),
-          number: share((number.left + number.right) / 2),
+          name: of('.bookPageChapter'),
+          number: of('.bookPageNum'),
+          logo: of('.bookMark'),
+          title: of('.bookSheetTitle'),
+          staff: box(staff),
         };
       });
     const near = (a, b) => expect(Math.abs(a - b)).toBeLessThan(0.3);
-    const exercises = await edges(); // page 2
+    const expectLinedUp = async (pageNumber) => {
+      await expect(page.locator('.bookSheet .bookPageNum')).toHaveText(String(pageNumber));
+      const { name, number, logo, title, staff } = await foot();
+      if (pageNumber % 2) {
+        near(name.left, title.left);
+        near(number.right, staff.right);
+        expect(logo.left - name.right).toBeGreaterThan(1.9);
+      } else {
+        near(name.right, staff.right);
+        expect(name.left - logo.right).toBeGreaterThan(1.9);
+      }
+      expect(Math.abs(name.bottom - number.bottom)).toBeLessThan(1);
+    };
+    await expectLinedUp(1);
+    await thumb(page, '2. B').click();
+    await expectLinedUp(2);
     await heading(page, 'Day 2').click();
-    const opening = await edges(); // page 3
-    near(opening.left, exercises.left);
-    near(opening.right, exercises.right);
-    // on paper, every page in its place
+    await thumb(page, '3. C').click();
+    await expectLinedUp(3);
+    await thumb(page, '4. D').click();
+    await expectLinedUp(4);
+    // on paper: every page once, those of a folded day too
     const frame = await printed(page, '#bookPreviewBook');
     const words = await frame.evaluate(() =>
       [...document.querySelectorAll('body > svg')].map((svg) =>
-        [...svg.querySelectorAll(':scope > text')].map((t) => t.textContent).join(' ')
+        [...svg.querySelectorAll(':scope > text')].map((t) => t.textContent)
       )
     );
-    expect(words).toEqual(['Day 1 A & <B> 2 1', 'A & <B> 1 2', 'Day 2 C 4 3', 'C 1 4']);
-    // an even page's number sits where the other even pages have theirs
-    await page.click('#bookPagesAdd');
-    await page.click('#bookPageStart');
-    await page.click('#bookBarPreview');
-    await page.click('#bookChapterAdd');
-    await expect(page.locator('.bookSheet .bookPageNum')).toHaveText('6');
-    near((await edges()).number, exercises.number);
+    // (each page's title, its exercise's number, its own number and its day)
+    expect(words).toEqual([
+      ['A & <B>', '1', '1', 'Day 1'],
+      ['B', '1', '2', 'Day 1'],
+      ['C', '1', '3', long],
+      ['D', '1', '4', long],
+    ]);
   });
 
   test('a page put away with Done is saved again once it is opened from the list', async ({

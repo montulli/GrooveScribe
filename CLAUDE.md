@@ -33,7 +33,7 @@ build step). A groove is encoded in the URL, rendered to sheet music as SVG
 
 | Command                | Expectation                                                                                                                                                                                                                                                                                                                |
 | ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `npm test`             | Vitest unit suite — **947 pass**                                                                                                                                                                                                                                                                                           |
+| `npm test`             | Vitest unit suite — **948 pass**                                                                                                                                                                                                                                                                                           |
 | `npm run test:e2e`     | Playwright golden-master + UI flows — **348 pass**. Byte-identical SVG+MIDI snapshots; this is the real proof that a refactor changed nothing functional. Finishes in <5 min by design. The `playback.spec.js` timing tests can fail on a busy or audio-less machine (no notes heard); rerun them before blaming a change. |
 | `npm run lint`         | ESLint — **0 errors** (~29 SonarJS _warnings_ are an accepted refactor backlog, not failures)                                                                                                                                                                                                                              |
 | `npm run typecheck`    | `tsc --noEmit` checkJs via JSDoc — ~220 known errors baseline; changes should be typecheck-**neutral**                                                                                                                                                                                                                     |
@@ -207,19 +207,21 @@ Pure / low-coupling core (extracted from the two big files, imported back):
   file** (`<title>.gsbook`, JSON: `encodeBookFile`), **Open book file** and **Copy book link** (`?BookAll=`, the book
   file's text squeezed by deflate-raw, `squeeze` / `unsqueeze`; a snapshot of the book when copied). **Export book
   PDF** prints every page, in order, as one print (one letter page each). A page link (`?Book=`) adds its page to the
-  book (or opens it, if the book has it); a book file or link replaces the book (asking first if it differs). Each page's number in the book sits level with the logo on the outside corner (Mike's pick, option C; `PAGE_NUMBER_SIDE`, `.bookPageNum`): odd pages at the right, ending where the staffs end; even pages at the left, centred under the exercise numbers' circles (Mike; `placeNumbers` measures both). Moving a page renumbers it. **Chapters** (Mike's camp books: Day 1, Day 2 ...; his pick, option B): a page of its own in front of each day
-  (`openerHTML`), its name large over a dotted list of what is in it (the pages' titles and numbers; `chapterContents`: a
-  duplicated page once, one without a title not at all), and nothing on the day's other pages (at camp they know what day
-  it is). The name is 52pt, the list the pages' subtitle size (12.5pt, three golden steps under it); a long list moves the
-  name up, then shrinks (`fitOpener`). A chapter is kept as a page in `book.pages` with `chapter: true`, a title and no
-  exercises, up to the next one, so page numbers, book files, links and the PDF follow by themselves (an older version
-  reads it as a page with nothing written); `book.current` is always a page of exercises (`pageNear`), so an opening page
-  is only shown (`opener`), never worked on. **+ New chapter** puts the first, "Day 1", in front of the pages already
-  written, the next ones at the end, one on from the last (`nextChapterName`), the name ready to be typed over (Enter or a
-  click elsewhere keeps it, Esc puts it back). In the page list only the shown page's chapter has its pages out, the
-  others are one line each; **+ New page** goes in the open one. The arrows on an opening page move the whole chapter;
-  Delete there takes only that page, its pages stay in the chapter before; days numbered 1, 2, 3 ... are numbered
-  again after either (`withChaptersNumbered`; other names are left alone). Mike uses the book page on a computer, not a phone (his words), so it isn't laid out for phones. `tests/bookPage.test.js`, `ui.spec.js` ("Book page").
+  book (or opens it, if the book has it); a book file or link replaces the book (asking first if it differs). Each page's number in the book sits level with the logo on the outside corner (Mike's pick, option C; `PAGE_NUMBER_SIDE`, `.bookPageNum`): odd pages at the right, ending where the staffs end; even pages at the left, centred under the exercise numbers' circles (Mike; `placeFoot` measures both). Moving a page renumbers it. **Chapters** (Mike's camp books: Day 1, Day 2 ...; his pick, option C: he first had
+  option B, a page in front of each day with a list of what is in it, commit e93c15e): the day's name at the foot of each of
+  its pages, level with the page number and across from it, in the same type (`footHTML`, `placeFoot`): it starts where the
+  title does, or on an even page ends where the staffs end. A name is one line of up to 40 letters (`cleanChapterName`),
+  set smaller when it would come too near the logo. Where a chapter starts is kept among the book's pages (an entry in
+  `book.pages` with `chapter: true`, its title the name; its pages are the ones after it, up to the next), so a page moved
+  past it changes its day, and book files and links carry it (a version from before chapters reads it as a page with
+  nothing written). It is no page: never drawn, printed or counted (`numberOfPage`), and `book.current` is always a page
+  (`pageNear`). **+ New chapter** puts the first, "Day 1", in front of the pages already written, the next ones at the
+  end, one on from the last (`nextChapterName`), the name ready to be typed over in the list (Enter or a click elsewhere
+  keeps it, Esc puts it back). In the page list one chapter has its pages out (`openChapter`), the others are one line
+  each; a click on a name only opens or folds it, and **+ New page** goes in the open one. Its three dots bring out its
+  tools: arrows that move it with its pages, Rename, and Delete, which takes only the name, its pages staying in the
+  chapter before; days numbered 1, 2, 3 ... are numbered again after either (`withChaptersNumbered`; other names are left
+  alone). Mike uses the book page on a computer, not a phone (his words), so it isn't laid out for phones. `tests/bookPage.test.js`, `ui.spec.js` ("Book page").
 - `dragToMove.js` — drags a list's item to another place (`dragToMove(list, itemSelector, vertical, onMove)`; the book
   page's exercises): the others make room, a press that hardly moves is still a click, Esc puts the item back. Pure
   parts: `placeAfterDrag`, `movesAside`. `tests/dragToMove.test.js`.

@@ -3049,24 +3049,33 @@ html.countScreenOpen body {
 .bookChapter {
   display: flex;
   align-items: center;
-  gap: 7px;
-  padding: 7px 10px;
-  border: 0;
   border-radius: 9px;
   background: var(--ml-control);
-  color: var(--ml-text);
-  font: inherit;
   font-size: 13px;
-  text-align: left;
-  cursor: pointer;
 }
-.bookChapter:hover {
+.bookChapter:not(.open):hover {
   background: var(--ml-control-hover);
 }
 .bookChapter.open {
-  padding-left: 0;
   background: none;
   font-size: 15px;
+}
+.bookChapterFold {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  padding: 7px 10px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.bookChapter.open .bookChapterFold {
+  padding: 7px 4px 7px 0;
 }
 .bookChapter svg {
   flex: none;
@@ -3075,6 +3084,49 @@ html.countScreenOpen body {
   fill: none;
   stroke: currentColor;
   stroke-width: 1.6;
+}
+/* the open chapter's three dots: its tools (move it, rename it, delete it), under its name while they are out */
+.bookChapterMore {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--ml-text-dim);
+  cursor: pointer;
+}
+.bookChapterMore:hover,
+.bookChapterMore[aria-expanded='true'] {
+  background: var(--ml-control);
+  color: var(--ml-text);
+}
+.bookChapterMore svg {
+  width: 14px;
+  height: 4px;
+  fill: currentColor;
+  stroke: none;
+}
+.bookChapterTools {
+  margin: -4px 0 4px;
+}
+/* its name being typed */
+.bookChapterField {
+  flex: 1;
+  min-width: 0;
+  margin: 2px 0;
+  padding: 5px 7px;
+  border: 0;
+  border-radius: 7px;
+  outline: 2px solid var(--ml-accent);
+  outline-offset: -2px;
+  background: var(--ml-control);
+  color: var(--ml-text);
+  font: inherit;
 }
 /* (a long name takes a second line; past that it is cut short, and resting on it shows it all) */
 .bookChapterName {
@@ -3198,7 +3250,7 @@ html.countScreenOpen body {
   transform: translateX(-50%);
 }
 /* the page's number in the book, level with the logo, on the outside corner: odd pages at the music's right
- * edge, even pages where the exercise numbers start (set by placeNumbers) */
+ * edge, even pages where the exercise numbers start (set by placeFoot) */
 .bookPageNum {
   position: absolute;
   right: 15.86cqw;
@@ -3210,56 +3262,20 @@ html.countScreenOpen body {
 .bookPageNum.left {
   right: auto;
 }
-/* a chapter's opening page (Mike's pick, option B): its name, large, over what is in it. It starts where the other
- * pages' titles and exercise numbers do, and ends where their staffs end */
-.bookOpener {
+/* its chapter's name (Day 2), level with the number and across from it (Mike's pick, option C), in the same type: it
+ * starts where the title does, or on an even page ends where the music does (placeFoot, which sets a long one smaller) */
+.bookPageChapter {
   position: absolute;
-  top: 33cqw;
-  right: 15.86cqw;
+  bottom: 5.65cqw;
   left: 11.12cqw;
-  font-size: 2.04cqw; /* 12.5pt on a letter page, as the pages' subtitles: three golden steps under the name */
-  line-height: 1.2;
+  font-size: 2.04cqw;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
 }
-.bookOpenerName {
-  border-radius: 4px;
-  font-size: 8.56cqw; /* 52pt: two golden steps over a page's title */
-  font-weight: 700;
-  overflow-wrap: anywhere;
-  cursor: text;
-}
-.bookOpenerName:hover,
-.bookOpenerName:focus {
-  outline: 2px solid var(--ml-accent);
-  outline-offset: 2px;
-}
-.bookContents {
-  margin-top: 1.55cqw;
-  color: var(--gray-27);
-}
-.bookContentsLine {
-  display: flex;
-  align-items: last baseline; /* (a long title wraps: the dots and the number go on from its last line) */
-  padding: 0.38em 0;
-  border-radius: 4px;
-  cursor: pointer;
-}
-.bookContentsLine:hover {
-  box-shadow: 0 0 0 2px var(--ml-accent);
-}
-.bookContentsDots {
-  flex: 1;
-  min-width: 1.5em;
-  margin: 0 0.45em;
-  border-bottom: 0.14cqw dotted var(--gray-67);
-}
-.bookOpener .bookEmpty {
-  margin-top: 1.9cqw;
-  font-size: 1em;
-}
-/* (there are no exercise numbers here for an even page's number to be centred under: it goes where theirs are) */
-.bookOpener ~ .bookPageNum.left {
-  left: 12.6cqw;
-  transform: translateX(-50%);
+.bookPageNum.left + .bookPageChapter {
+  right: 15.86cqw;
+  left: auto;
 }
 .bookSheetInner {
   box-sizing: border-box;

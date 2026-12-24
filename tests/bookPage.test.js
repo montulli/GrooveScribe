@@ -14,11 +14,12 @@ import {
   withPageMoved,
   withPageDuplicated,
   withPageDeleted,
-  newChapterPage,
+  newChapter,
+  cleanChapterName,
   chaptersOf,
   chapterStart,
   chapterEnd,
-  chapterContents,
+  numberOfPage,
   nextChapterName,
   withChapterAdded,
   withChapterMoved,
@@ -209,14 +210,14 @@ describe('book', () => {
   });
 });
 
-// Chapters (Mike divides his camp books into Day 1, Day 2 ...; his pick, option B): a page of its own in front of each
-// day, with its name and what is in it. The pages after it, up to the next one, are the day's.
+// Chapters (Mike divides his camp books into Day 1, Day 2 ...; his pick, option C): where each starts is kept among the
+// book's pages. The pages after it, up to the next one's start, are its own, with its name at their foot.
 describe('chapters', () => {
   // a book from its pages' titles, a chapter's with a # in front, `at` being the page worked on
   const bookOf = (titles, at) => {
     const pages = titles
       .split(', ')
-      .map((t) => (t[0] === '#' ? newChapterPage(t.slice(1)) : newBookPage(t, '', 4, 2)));
+      .map((t) => (t[0] === '#' ? newChapter(t.slice(1)) : newBookPage(t, '', 4, 2)));
     const book = newBook('Camp', pages);
     return at ? { ...book, current: pages.findIndex((p) => p.title === at) } : book;
   };
@@ -247,15 +248,19 @@ describe('chapters', () => {
     expect(chapterEnd(bookOf('A, B, C'), 0)).toBe(3); // no chapters: a new page goes at the end
   });
 
-  it('lists what is in one: titles once when a page was duplicated, none for a page without a title', () => {
-    const book = bookOf('#Day 1, Kicks, Kicks, , Fills, Kicks, #Day 2, Ghost Notes');
-    expect(chapterContents(book, 0)).toEqual([
-      { title: 'Kicks', place: 1 },
-      { title: 'Fills', place: 4 },
-      { title: 'Kicks', place: 5 },
-    ]);
-    expect(chapterContents(book, 6)).toEqual([{ title: 'Ghost Notes', place: 7 }]);
-    expect(chapterContents(bookOf('#Day 1, #Day 2, A'), 0)).toEqual([]);
+  it("counts the pages only, not the chapters' names between them", () => {
+    const book = bookOf('Welcome, #Day 1, A, B, #Day 2, #Day 3, C');
+    const numbers = book.pages.map((p, i) => (p.chapter ? '#' : numberOfPage(book, i)));
+    expect(numbers).toEqual([1, '#', 2, 3, '#', '#', 4]);
+    expect(numberOfPage(bookOf('A, B'), 1)).toBe(2);
+  });
+
+  it('keeps a name to one line of 40 letters, with no emoji cut in half', () => {
+    expect(newChapter('  Day 1:\n Time  and Feel ').title).toBe('Day 1: Time and Feel');
+    expect(cleanChapterName('x'.repeat(39) + '🥁🥁')).toBe('x'.repeat(39) + '🥁');
+    expect(cleanChapterName(undefined)).toBe('');
+    const long = JSON.stringify(bookOf('#' + 'Day '.repeat(20) + ', A')); // (one kept by an older version)
+    expect(parseBook(long).pages[0].title).toHaveLength(39);
   });
 
   it('moves one with its pages past the next or the one before, the days staying in order', () => {
@@ -285,8 +290,8 @@ describe('chapters', () => {
     expect(at(left)).toBe('B');
   });
 
-  it('always has a page of exercises to work on, never an opening page', () => {
-    expect(at(newBook('', [newChapterPage('Day 1'), newBookPage('A', '', 6)]))).toBe('A');
+  it('always has a page to work on, never the start of a chapter', () => {
+    expect(at(newBook('', [newChapter('Day 1'), newBookPage('A', '', 6)]))).toBe('A');
     const saved = { ...bookOf('#Day 1, A, #Day 2, B'), current: 2 };
     expect(at(parseBook(JSON.stringify(saved)))).toBe('A'); // (the nearest)
     expect(parseBook(JSON.stringify(bookOf('#Day 1')))).toBeNull(); // (nothing to work on: not a book)
@@ -304,6 +309,6 @@ describe('chapters', () => {
     const back = decodeBookFile(encodeBookFile(bookOf('#Day 1, A, #Day 2: Ghosts, B', 'B')));
     expect(titlesOf(back)).toBe('#Day 1, A, #Day 2: Ghosts, B');
     expect(at(back)).toBe('A');
-    expect(decodeBookPage(encodeBookPage(newChapterPage('Day 1')))).toBeNull();
+    expect(decodeBookPage(encodeBookPage(newChapter('Day 1')))).toBeNull();
   });
 });
