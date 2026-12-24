@@ -33,8 +33,8 @@ build step). A groove is encoded in the URL, rendered to sheet music as SVG
 
 | Command                | Expectation                                                                                                                                                                                                                                                                                                                |
 | ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `npm test`             | Vitest unit suite — **926 pass**                                                                                                                                                                                                                                                                                           |
-| `npm run test:e2e`     | Playwright golden-master + UI flows — **336 pass**. Byte-identical SVG+MIDI snapshots; this is the real proof that a refactor changed nothing functional. Finishes in <5 min by design. The `playback.spec.js` timing tests can fail on a busy or audio-less machine (no notes heard); rerun them before blaming a change. |
+| `npm test`             | Vitest unit suite — **937 pass**                                                                                                                                                                                                                                                                                           |
+| `npm run test:e2e`     | Playwright golden-master + UI flows — **343 pass**. Byte-identical SVG+MIDI snapshots; this is the real proof that a refactor changed nothing functional. Finishes in <5 min by design. The `playback.spec.js` timing tests can fail on a busy or audio-less machine (no notes heard); rerun them before blaming a change. |
 | `npm run lint`         | ESLint — **0 errors** (~29 SonarJS _warnings_ are an accepted refactor backlog, not failures)                                                                                                                                                                                                                              |
 | `npm run typecheck`    | `tsc --noEmit` checkJs via JSDoc — ~220 known errors baseline; changes should be typecheck-**neutral**                                                                                                                                                                                                                     |
 | `npm run knip`         | no unused exports/files                                                                                                                                                                                                                                                                                                    |
@@ -175,12 +175,21 @@ Pure / low-coupling core (extracted from the two big files, imported back):
   line, where a new exercise starts; 6 staffs and 1 bar unless chosen, Mike's defaults, and a new page in a book starts with the page before's; Start new page / Continue page), and `#bookBar` over the sheet music picks the exercise on screen (`.bookChip`, the current
   one blue). Switching saves the exercise being left (its whole editor link, `location.search`) and loads the one
   picked, or starts it blank (`startBlankGroove(page.bars)`, keeping the time signature and subdivision, so the page shares
-  them); the exercise number box gets its number. The page lives in `localStorage` (`gsBookPage`), so a reload keeps
+  them); the exercise number box gets its number. While the exercise on screen is blank, **Copy exercise 5**
+  (`#bookBarCopy`, `exerciseToCopy`: the last one written before it, else the next after it) fills it in from that one, but
+  for its title and comment (`copiedExercise`), as one undo step. An exercise is moved by dragging its number, or its
+  line in the preview (`dragToMove.js`; Mike's pick over arrows): `withExerciseMoved` renumbers every link, and
+  `GrooveWriter.renumberExercise` the one on screen all through its undo history, so Undo takes back its notes, never
+  the move. The page lives in `localStorage` (`gsBookPage`), so a reload keeps
   it; Done hides the strip and keeps the page. **Page preview** (`#bookBarPreview`, step 2) shows the whole page
   (`#bookPreview`, a letter-size `.bookSheet`; Esc or Back closes it; a tap on a line edits that exercise), each
-  exercise drawn by `createABCFromGrooveData(groove, 600, 2)`: its own title / comment / number left out, two
+  exercise drawn by `createABCFromGrooveData(groove, 600, 2)`: its own title / number left out, two
   measures a line (the optional `measuresPerLine`; the embed player leaves it out), all at one width so the notes
-  are one size; unwritten ones show "Not written yet". Step 3, in the preview: **Print / PDF** prints the page drawn again as one letter-size
+  are one size; unwritten ones show "Not written yet". Its comment is a note under its staff, small and grey
+  (`.bookNote`; Mike's pick), typed in Groove Info like any comment. A page too full for the paper (8 staffs with
+  stickings and notes) is drawn closer so it stays one letter page (`fitSheet`: first the blank space in the drawings
+  goes, then every line shrinks alike); a page that fits is left as it is. Each drawing's fonts get names of their own
+  (`p1ex2f1_1`), since the drawings' styles reach the whole document. Step 3, in the preview: **Print / PDF** prints the page drawn again as one letter-size
   SVG (2550 x 3300, `pageSVG`, from the preview's own layout; unwritten exercises left out) from a hidden frame with
   `@page {size: letter; margin: 0}`; **Download picture** saves that SVG as a PNG (Pablo); **Copy page link** copies
   `?Book=` + `encodeBookPage(page)` (base64url of the page's JSON: title, subtitle, staffs, bars, every exercise's
@@ -193,11 +202,15 @@ Pure / low-coupling core (extracted from the two big files, imported back):
   its title, its pages in order, the one being worked on; a page saved before books, `gsBookPage`, becomes a book of one
   page). The dialog has a Book title; **Start new page** adds a page at the end. Beside the preview, `#bookPages`
   shows every page small (`pagePictures`: each page laid out on the sheet in turn and drawn by `pageSVG`, kept until it
-  changes), the current one outlined with up / down / Delete; a tap opens another page; **+ New page**; **Save book
+  changes), the current one outlined with up / down / **Duplicate** (`withPageDuplicated`: a copy right after it, opened,
+  for a second page of variations) / Delete; a tap opens another page; **+ New page**; **Save book
   file** (`<title>.gsbook`, JSON: `encodeBookFile`), **Open book file** and **Copy book link** (`?BookAll=`, the book
   file's text squeezed by deflate-raw, `squeeze` / `unsqueeze`; a snapshot of the book when copied). **Export book
   PDF** prints every page, in order, as one print (one letter page each). A page link (`?Book=`) adds its page to the
-  book (or opens it, if the book has it); a book file or link replaces the book (asking first if it differs). Each page's number in the book sits level with the logo on the outside corner (Mike's pick, option C; `PAGE_NUMBER_SIDE`, `.bookPageNum`): odd pages at the right, ending where the staffs end; even pages at the left, centred under the exercise numbers' circles (Mike; `placeNumbers` measures both). Moving a page renumbers it. `tests/bookPage.test.js`, `ui.spec.js` ("Book page").
+  book (or opens it, if the book has it); a book file or link replaces the book (asking first if it differs). Each page's number in the book sits level with the logo on the outside corner (Mike's pick, option C; `PAGE_NUMBER_SIDE`, `.bookPageNum`): odd pages at the right, ending where the staffs end; even pages at the left, centred under the exercise numbers' circles (Mike; `placeNumbers` measures both). Moving a page renumbers it. Mike uses the book page on a computer, not a phone (his words), so it isn't laid out for phones. `tests/bookPage.test.js`, `ui.spec.js` ("Book page").
+- `dragToMove.js` — drags a list's item to another place (`dragToMove(list, itemSelector, vertical, onMove)`; the book
+  page's exercises): the others make room, a press that hardly moves is still a click, Esc puts the item back. Pure
+  parts: `placeAfterDrag`, `movesAside`. `tests/dragToMove.test.js`.
 - `sidebarNav.js` — the time signature + subdivision sidebar (`#divisionSidebar`, edit mode; hidden at 900px wide or 500px tall and below;
   slim, 96px, each choice its fraction over a small label, so the notation gets the room; all CSS in `modern.css`):
   1/8, 1/8 triplets, 1/16 and 1/16 triplets are the big tiles; the rest (quints, septs,

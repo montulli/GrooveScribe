@@ -25,6 +25,7 @@
 // Vendored libraries (Midi, MIDI, Pablo) remain window globals
 // provided by the classic <script> tags loaded before this module.
 import { cleanExerciseNumber } from './grooveData.js';
+import { withExerciseNumber } from './urlSerialization.js';
 import { GrooveUtils } from './groove_utils.js';
 import {
   constant_MAX_MEASURES,
@@ -2257,6 +2258,8 @@ function GrooveWriter() {
   // set by js/countScreen.js; called with each note the player plays
   root.countScreenNotePlaying = null;
   root.openCountScreen = function () {}; // until js/countScreen.js is set up
+  // set by js/bookPage.js; called whenever the groove on screen has changed (its link is up to date by then)
+  root.bookPageGrooveChanged = null;
 
   function get_numberOfActivePermutationSections() {
     var max_num = get_numSectionsFor_permutation_array();
@@ -2776,6 +2779,24 @@ function GrooveWriter() {
     class_top_is_settings_change = false;
   };
 
+  // The exercise on screen has another place on its book page: its new number goes on the sheet music and into every
+  // Undo and Redo step, so Undo still takes back its notes and never brings the old number back
+  root.renumberExercise = function (number) {
+    var renumbered = function (url) {
+      return withExerciseNumber(url, number);
+    };
+    class_undo_stack = class_undo_stack.map(renumbered);
+    class_redo_stack = class_redo_stack.map(renumbered);
+    var memories = {};
+    Object.keys(class_note_memory_by_url).forEach(function (url) {
+      memories[renumbered(url)] = class_note_memory_by_url[url];
+    });
+    class_note_memory_by_url = memories;
+    var field = /** @type {HTMLInputElement|null} */ (document.getElementById('tuneExercise'));
+    if (field) field.value = String(number);
+    updateSheetMusic();
+  };
+
   root.undoCommand = function () {
     class_top_is_settings_change = false; // (a tempo change after Undo is a step of its own)
     if (class_undo_stack.length > 1) {
@@ -2907,6 +2928,8 @@ function GrooveWriter() {
         searchDataEle.innerHTML = '<p style="margin-left: 10px;"><b>' + searchURL + '</b><p>';
       }
     }
+
+    if (root.bookPageGrooveChanged) root.bookPageGrooveChanged();
   };
 
   // the exercise number box (Groove Setup), as the sheet music and links take it: digits, up to three

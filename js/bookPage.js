@@ -6,6 +6,9 @@
 // shares them. Its number is put in the exercise number box, so it shows circled. The page is kept in this
 // browser (localStorage), so it survives a reload.
 
+import { withExerciseNumber } from './urlSerialization.js';
+import { dragToMove } from './dragToMove.js';
+
 const STORAGE_KEY = 'gsBookPage'; // a single page, from before books: read once, then kept in the book
 const BOOK_KEY = 'gsBook';
 // the address the page opened with, read when this module loads, before the editor rewrites it with its groove:
@@ -14,6 +17,10 @@ const OPENING_SEARCH = typeof location === 'undefined' ? '' : location.search;
 // every exercise on the page is drawn this wide (in the music's own pixels), 1 or 2 bars alike: halfway between
 // the two's natural widths, so 1-bar lines are a little looser and 2-bar lines a little tighter (Mike's pick)
 const PAGE_RENDER_WIDTH = 600;
+// how wide a line of music is, as a share of the page inside its margins (modern.css, .bookLineMusic); and on a page too
+// full for that, the least space between two lines, as a share of the page's width (0.1in on paper)
+const LINE_WIDTH = 79.4;
+const LEAST_GAP = 1.2;
 // where a page's number goes, level with the logo: 'right' (under the staffs' end), 'left' (under the exercise
 // numbers) or 'outside' (odd pages right, even pages left, as a book opens)
 const PAGE_NUMBER_SIDE = 'outside';
@@ -102,6 +109,70 @@ export function withExerciseSaved(page, number, query) {
   var exercises = Object.assign({}, page.exercises);
   exercises[number] = query;
   return Object.assign({}, page, { exercises: exercises });
+}
+
+/**
+ * The exercise a blank one can start from: the last one written before it on the page, else the next one after it, or
+ * 0 if there is none.
+ * @param {BookPage} page
+ * @param {(query: string|undefined) => boolean} isWritten whether an exercise's link has notes in it
+ * @returns {number}
+ */
+export function exerciseToCopy(page, isWritten) {
+  for (var before = page.current - 1; before >= 1; before--)
+    if (isWritten(page.exercises[before])) return before;
+  for (var after = page.current + 1; after <= page.count; after++)
+    if (isWritten(page.exercises[after])) return after;
+  return 0;
+}
+
+/**
+ * An exercise's link for another exercise to start from: all of it but its title and its comment, which are about
+ * that exercise (a note left on by mistake would be printed).
+ * @param {string} query
+ * @param {number} number the number of the exercise it goes into
+ * @returns {string}
+ */
+export function copiedExercise(query, number) {
+  var parts = query
+    .replace(/^\?/, '')
+    .split('&')
+    .filter(function (part) {
+      return !/^(Title|Comments)=/i.test(part);
+    });
+  return withExerciseNumber('?' + parts.join('&'), number);
+}
+
+// where the one at `place` is once the one at `from` has moved to `to`, those between making room
+function placeAfterMove(place, from, to) {
+  if (place === from) return to;
+  if (from < place && to >= place) return place - 1;
+  if (from > place && to <= place) return place + 1;
+  return place;
+}
+
+/**
+ * The page with one exercise moved to another place, those between making room (Mike's pick: it is dragged there).
+ * Every exercise takes its new number, and the one being worked on is still that one.
+ * @param {BookPage} page
+ * @param {number} from
+ * @param {number} to
+ * @returns {BookPage}
+ */
+export function withExerciseMoved(page, from, to) {
+  if (from === to || Math.min(from, to) < 1 || Math.max(from, to) > page.count) return page;
+  var queries = [];
+  for (var n = 1; n <= page.count; n++) queries.push(page.exercises[n]);
+  queries.splice(to - 1, 0, queries.splice(from - 1, 1)[0]);
+  var exercises = Object.assign({}, page.exercises); // (with those past the end of a page made shorter)
+  queries.forEach(function (query, i) {
+    if (query) exercises[i + 1] = withExerciseNumber(query, i + 1);
+    else delete exercises[i + 1];
+  });
+  return Object.assign({}, page, {
+    exercises: exercises,
+    current: placeAfterMove(page.current, from, to),
+  });
 }
 
 /**
@@ -270,11 +341,25 @@ export function withPageMoved(book, from, to) {
   var pages = book.pages.slice();
   var moved = pages.splice(from, 1)[0];
   pages.splice(to, 0, moved);
-  var current = book.current;
-  if (current === from) current = to;
-  else if (from < current && to >= current) current--;
-  else if (from > current && to <= current) current++;
-  return Object.assign({}, book, { pages: pages, current: current });
+  return Object.assign({}, book, {
+    pages: pages,
+    current: placeAfterMove(book.current, from, to),
+  });
+}
+
+/**
+ * The book with a copy of one of its pages right after it, the copy being the page worked on (Mike: a second page of
+ * variations starts from a finished one).
+ * @param {Book} book
+ * @param {number} place
+ * @returns {Book}
+ */
+export function withPageDuplicated(book, place) {
+  var original = book.pages[place];
+  var copy = Object.assign({}, original, { exercises: Object.assign({}, original.exercises) });
+  var pages = book.pages.slice();
+  pages.splice(place + 1, 0, copy);
+  return Object.assign({}, book, { pages: pages, current: place + 1 });
 }
 
 /**
@@ -324,6 +409,7 @@ export function initBookPage(writer) {
   var stagedBars = cleanBars(null);
   var continueButton = document.getElementById('bookPageContinue');
   var chips = document.getElementById('bookChips');
+  var copyButton = document.getElementById('bookBarCopy');
   var barTitle = document.getElementById('bookBarTitle');
   var stagedCount = cleanCount(null);
 
@@ -383,13 +469,35 @@ export function initBookPage(writer) {
         (n === page.current) +
         '" title="Exercise ' +
         n +
-        '">' +
+        ' (drag to move it)">' +
         n +
         '</button>';
     }
     chips.innerHTML = html;
+    showCopyButton();
     window.dispatchEvent(new Event('resize')); // the sheet music sits lower: let the layout re-measure
   }
+
+  // Copy exercise 5, beside the numbers (Mike's pick): only while the exercise on screen is blank, so a variation
+  // starts from the exercise before it and just what differs needs writing. It goes once there are notes.
+  function showCopyButton() {
+    var from =
+      page && page.active && !isWritten(window.location.search)
+        ? exerciseToCopy(page, isWritten)
+        : 0;
+    copyButton.hidden = !from;
+    copyButton.textContent = from ? 'Copy exercise ' + from : '';
+  }
+  writer.bookPageGrooveChanged = showCopyButton;
+
+  copyButton.addEventListener('click', function () {
+    var from = page ? exerciseToCopy(page, isWritten) : 0;
+    if (!from) return;
+    // one undo step: Undo makes the exercise blank again
+    writer.loadNewGroove(copiedExercise(page.exercises[from], page.current), true);
+    setExerciseNumber(page.current); // (if the one copied had lost its number)
+    rememberCurrent();
+  });
 
   // the exercise on screen goes back into the page (the editor keeps its whole groove in the link)
   function rememberCurrent() {
@@ -430,6 +538,21 @@ export function initBookPage(writer) {
     if (n === page.current) return;
     rememberCurrent();
     showExercise(n);
+  });
+
+  // An exercise dragged to another place on the page, by its number here or its line in the preview (Mike's pick):
+  // every exercise takes its new number, the one on screen too (Undo goes on taking back its notes, not the move)
+  function moveExercise(from, to) {
+    if (!page || !page.active) return;
+    rememberCurrent();
+    var number = page.current;
+    page = withExerciseMoved(page, from, to);
+    if (page.current !== number) writer.renumberExercise(page.current);
+    rememberCurrent();
+    renderBar();
+  }
+  dragToMove(chips, '.bookChip', false, function (from, to) {
+    moveExercise(from + 1, to + 1);
   });
 
   document.getElementById('bookBarDone').addEventListener('click', function () {
@@ -484,7 +607,8 @@ export function initBookPage(writer) {
 
   // ---- the page preview (step 2): the whole page as it will print, laid out as Mike picked from a sample PDF:
   // every line one width (1 or 2 bars alike, drawn at one width so the notes are one size), centred, its number
-  // circled at its left, as tall as on screen and level with the staff's middle. A tap on a line edits it.
+  // circled at its left, as tall as on screen and level with the staff's middle. A tap on a line edits it, and it
+  // can be dragged to another place on the page.
   var preview = document.createElement('div');
   preview.id = 'bookPreview';
   preview.className = 'bookPreview';
@@ -526,18 +650,85 @@ export function initBookPage(writer) {
     });
   }
 
-  // one exercise's sheet music, without its title, comment or number (the page has its own), two bars a line
-  function exerciseSVG(query) {
+  // one exercise as the page shows it: its sheet music, two bars a line, without its title or number (the page has its
+  // own), and its comment as a note under the staff (Mike's pick)
+  function exerciseHTML(query, fontPrefix) {
     var gu = writer.myGrooveUtils;
     var groove = gu.getGrooveDataFromUrlString(query);
+    var note = groove.comments.trim();
     groove.title = '';
     groove.author = '';
     groove.comments = '';
     groove.exerciseNumber = '';
     groove.showLegend = false;
     var svg = gu.renderABCtoSVG(gu.createABCFromGrooveData(groove, PAGE_RENDER_WIDTH, 2)).svg;
-    // its notes keep no ids, so playing the editor never lights them up
-    return svg.replace(/ id="abcNoteNum_[^"]*"/g, '');
+    return (
+      svg
+        .replace(/ id="abcNoteNum_[^"]*"/g, '') // its notes keep no ids, so playing the editor never lights them up
+        // each drawing calls its fonts .f1_1, .f2_1 ... in styles that reach the whole document (the editor, or every
+        // page of the book's PDF), where the last one wins: names of its own keep its letters as they are
+        .replace(/\bf(\d+_\d+)\b/g, fontPrefix + 'f$1') +
+      (note ? '<div class="bookNote">' + escapeHTML(note) + '</div>' : '')
+    );
+  }
+
+  // A page too full for the paper (8 staffs with stickings over them and notes under them) is drawn closer, so it still
+  // prints whole: the blank space inside the drawings goes, which leaves the lines evenly spaced, and if that isn't
+  // enough the music gets a little smaller, every line alike, so the notes stay one size. A page with room is as it was.
+  function fitSheet() {
+    var area = /** @type {HTMLElement} */ (sheet.querySelector('.bookSheetLines'));
+    var heights = function (selector) {
+      var sum = 0;
+      area.querySelectorAll(selector).forEach(function (el) {
+        sum += el.getBoundingClientRect().height;
+      });
+      return sum;
+    };
+    var room = function () {
+      return area.getBoundingClientRect().height - parseFloat(getComputedStyle(area).paddingBottom);
+    };
+    if (area.querySelector('.bookNote')) area.classList.add('noted');
+    if (heights('.bookLineMusic') <= room()) return;
+    area.classList.add('full');
+    /** @type {NodeListOf<HTMLElement>} */
+    var lines = area.querySelectorAll('.bookLineMusic');
+    lines.forEach(trimBlank);
+    var gaps = ((lines.length + 1) * LEAST_GAP * sheet.getBoundingClientRect().width) / 100;
+    var scale =
+      (room() - gaps - heights('.bookLineMusic.empty')) / heights('.bookLineMusic:not(.empty)');
+    if (scale >= 1) return;
+    lines.forEach(function (music) {
+      music.style.width = LINE_WIDTH * scale + '%';
+    });
+  }
+
+  // how much of a drawing is blank over and under what it shows
+  function blankIn(svg) {
+    var box = svg.getBoundingClientRect();
+    var top = box.bottom;
+    var bottom = box.top;
+    svg.querySelectorAll('path, use, text').forEach(function (shape) {
+      var r = shape.getBoundingClientRect();
+      if (!r.width && !r.height) return; // (a shape only defined there)
+      top = Math.min(top, r.top);
+      bottom = Math.max(bottom, r.bottom);
+    });
+    return { over: top - box.top, under: box.bottom - bottom };
+  }
+
+  // take that in on one line of the page, as shares of its width, so any size keeps it; an exercise of more than two
+  // bars has a drawing for every two, which keep a little space between them
+  function trimBlank(music) {
+    var width = music.getBoundingClientRect().width;
+    var drawings = Array.from(music.querySelectorAll('svg'));
+    var blanks = drawings.map(blankIn);
+    drawings.forEach(function (svg, i) {
+      var under = blanks[i].under;
+      if (blanks[i + 1])
+        under = Math.max(0, under + blanks[i + 1].over - (width * LEAST_GAP) / 100);
+      svg.style.marginTop = i ? '' : (-blanks[i].over / width) * 100 + '%';
+      svg.style.marginBottom = (-under / width) * 100 + '%';
+    });
   }
 
   // each number circle sized and placed against its own staff, in shares of the line, so any size keeps it
@@ -626,14 +817,16 @@ export function initBookPage(writer) {
       rows +=
         '<div class="bookLine" data-exercise="' +
         n +
-        '" title="Edit exercise ' +
+        '" title="Click to edit exercise ' +
         n +
-        '"><div class="bookLineMusic' +
+        ', or drag it to move it"><div class="bookLineMusic' +
         (written ? '' : ' empty') +
         '"><span class="bookNum">' +
         n +
         '</span>' +
-        (written ? exerciseSVG(query) : '<span class="bookEmpty">Not written yet</span>') +
+        (written
+          ? exerciseHTML(query, 'p' + pageNumber(pg) + 'ex' + n)
+          : '<span class="bookEmpty">Not written yet</span>') +
         '</div></div>';
     }
     sheet.innerHTML =
@@ -646,14 +839,18 @@ export function initBookPage(writer) {
       '</div></div>' +
       markSVG('class="bookMark" aria-hidden="true"', 'currentColor') +
       pageNumberHTML(pg);
+    fitSheet();
     placeNumbers();
+  }
+
+  function pageNumber(pg) {
+    return Math.max(1, book ? book.pages.indexOf(pg) + 1 : 1);
   }
 
   // the page's number in the book, at the bottom, level with the logo: on the outside corner, as a book opens
   // (odd pages at the right, even at the left)
   function pageNumberHTML(pg) {
-    var n = book ? book.pages.indexOf(pg) + 1 : 1;
-    if (n < 1) n = 1;
+    var n = pageNumber(pg);
     var left = PAGE_NUMBER_SIDE === 'left' || (PAGE_NUMBER_SIDE === 'outside' && n % 2 === 0);
     return '<div class="bookPageNum' + (left ? ' left' : '') + '">' + n + '</div>';
   }
@@ -679,8 +876,8 @@ export function initBookPage(writer) {
   }
 
   // the column of pages beside the preview (Mike's pick, option B): each page small, the one being worked on
-  // outlined, with arrows to move it and a delete; a tap on another page opens it; + New page adds one
-  // the page being worked on: move it up or down, or delete it
+  // outlined, with its tools; a tap on another page opens it; + New page adds one
+  // the page being worked on: move it up or down, duplicate it, or delete it
   function thumbTools(i) {
     var first = i === 0 ? ' disabled' : '';
     var last = i === book.pages.length - 1 ? ' disabled' : '';
@@ -691,7 +888,9 @@ export function initBookPage(writer) {
       '>&uarr;</button>' +
       '<button type="button" data-move="1" aria-label="Move page down"' +
       last +
-      '>&darr;</button>' +
+      '>&darr;</button></div>' +
+      '<div class="bookThumbTools">' +
+      '<button type="button" data-duplicate aria-label="Duplicate page">Duplicate</button>' +
       '<button type="button" data-delete aria-label="Delete page">Delete</button></div>'
     );
   }
@@ -750,6 +949,15 @@ export function initBookPage(writer) {
     showPreview();
   }
 
+  // a copy of the page right after it, opened, to turn into a second page of variations (Mike's pick)
+  function duplicateCurrentPage() {
+    rememberCurrent();
+    book = withPageDuplicated(book, book.current);
+    page = book.pages[book.current];
+    showExercise(page.current);
+    showPreview();
+  }
+
   function deleteCurrentPage() {
     if (!book) return;
     if (
@@ -789,6 +997,10 @@ export function initBookPage(writer) {
       showPreview(); // the page's number changed with its place
       return;
     }
+    if (target.closest('[data-duplicate]')) {
+      duplicateCurrentPage();
+      return;
+    }
     if (target.closest('[data-delete]')) {
       deleteCurrentPage();
       return;
@@ -825,18 +1037,46 @@ export function initBookPage(writer) {
     hidePreview();
     if (n !== page.current) showExercise(n);
   });
+  dragToMove(sheet, '.bookLine', true, function (from, to) {
+    moveExercise(from + 1, to + 1);
+    showPreview();
+  });
   document.getElementById('bookBarPreview').addEventListener('click', showPreview);
   document.addEventListener('keydown', function (e) {
     if (e.key === 'Escape' && !preview.hidden) hidePreview();
   });
 
   // ---- step 3: the page out of GrooveScribe. The page on screen is drawn again as one letter-size picture (an SVG,
-  // 8.5 x 11 at 300 dots an inch): its title and subtitle, each written exercise's music where it sits, and its
-  // number. Printing prints that picture (so the printer, or Save as PDF, gets exactly the preview); Download
+  // 8.5 x 11 at 300 dots an inch): its title and subtitle, and each written exercise's music, note and number where
+  // they sit. Printing prints that picture (so the printer, or Save as PDF, gets exactly the preview); Download
   // picture saves it as a PNG. Exercises not yet written are left out.
   var PAGE_W = 2550;
   var PAGE_H = 3300;
   var FONT = 'system-ui, -apple-system, Segoe UI, Roboto, sans-serif';
+
+  // a text on the sheet, line by line as it wrapped, and how far down each line is from the first
+  function textLines(el) {
+    var node = /** @type {Text|null} */ (el.firstChild);
+    /** @type {{text: string, down: number}[]} */
+    var lines = [];
+    if (!node) return lines;
+    var range = document.createRange();
+    var top = 0;
+    var place = 0;
+    Array.from(node.data).forEach(function (letter) {
+      range.setStart(node, place);
+      place += letter.length;
+      range.setEnd(node, place);
+      var r = range.getClientRects()[0];
+      if (!r) return; // a space that doesn't show
+      if (!lines.length) top = r.top;
+      var last = lines[lines.length - 1];
+      if (!last || r.top - top > last.down + r.height / 2)
+        lines.push({ text: letter, down: r.top - top });
+      else last.text += letter;
+    });
+    return lines;
+  }
 
   function pageSVG() {
     var box = sheet.getBoundingClientRect();
@@ -862,42 +1102,54 @@ export function initBookPage(writer) {
       };
     };
     var text = function (el, weight, fill) {
-      if (!el || !el.textContent) return;
+      if (!el) return;
       var r = at(el.getBoundingClientRect());
       var size = parseFloat(getComputedStyle(el).fontSize) * k;
-      out.push(
-        '<text x="' +
-          r.x +
-          '" y="' +
-          (r.y + size * 0.98) +
-          '" font-family="' +
-          FONT +
-          '" font-size="' +
-          size +
-          '" font-weight="' +
-          weight +
-          '" fill="' +
-          fill +
-          '">' +
-          escapeHTML(el.textContent) +
-          '</text>'
-      );
+      textLines(el).forEach(function (line) {
+        out.push(
+          '<text x="' +
+            r.x +
+            '" y="' +
+            (r.y + line.down * k + size * 0.98) +
+            '" font-family="' +
+            FONT +
+            '" font-size="' +
+            size +
+            '" font-weight="' +
+            weight +
+            '" fill="' +
+            fill +
+            '">' +
+            escapeHTML(line.text) +
+            '</text>'
+        );
+      });
     };
     text(sheet.querySelector('.bookSheetTitle'), 700, 'black');
     text(sheet.querySelector('.bookSheetSub'), 400, '#6e6e73');
     sheet.querySelectorAll('.bookLineMusic:not(.empty)').forEach(function (music) {
-      var svg = music.querySelector('svg');
       var num = music.querySelector('.bookNum');
-      if (!svg || !num) return;
-      var r = at(svg.getBoundingClientRect());
-      var tag = svg.outerHTML.match(/^<svg[^>]*>/)[0];
-      var placed = tag
-        .replace(/ (width|height|x|y)="[^"]*"/g, '')
-        .replace(
-          '<svg',
-          '<svg x="' + r.x + '" y="' + r.y + '" width="' + r.w + '" height="' + r.h + '"'
-        );
-      out.push(placed + svg.outerHTML.slice(tag.length));
+      if (!num) return;
+      music.querySelectorAll('svg').forEach(function (svg) {
+        var r = at(svg.getBoundingClientRect()); // (an exercise of 3 bars or more has two lines or more)
+        var tag = svg.outerHTML.match(/^<svg[^>]*>/)[0];
+        var placed = tag
+          .replace(/ (width|height|x|y|style)="[^"]*"/g, '')
+          .replace(
+            '<svg',
+            '<svg overflow="visible" x="' +
+              r.x +
+              '" y="' +
+              r.y +
+              '" width="' +
+              r.w +
+              '" height="' +
+              r.h +
+              '"'
+          );
+        out.push(placed + svg.outerHTML.slice(tag.length));
+      });
+      text(music.querySelector('.bookNote'), 400, '#6e6e73');
       var n = at(num.getBoundingClientRect());
       var size = parseFloat(getComputedStyle(num).fontSize) * k;
       out.push(

@@ -396,6 +396,25 @@ describe('GrooveWriter core state & undo/redo', () => {
       expect(gw.notesPerMeasure()).toBe(8); // replays the Div=8 entry
     });
 
+    it('renumberExercise puts the new exercise number in every step, so Undo and Redo keep it', () => {
+      const field = document.createElement('input'); // Groove Info's Exercise number box
+      field.id = 'tuneExercise';
+      document.body.appendChild(field);
+      gw.AddFullURLToUndoStack('http://x/y?Div=16&measures=1&Exercise=5');
+      gw.AddFullURLToUndoStack('http://x/y?Div=8&measures=1&Exercise=5');
+      gw.AddFullURLToUndoStack('http://x/y?Div=4&measures=1&Exercise=5');
+      gw.undoCommand(); // Div=4 waits in Redo
+      expect([gw.notesPerMeasure(), field.value]).toEqual([8, '5']);
+
+      gw.renumberExercise(2);
+      expect([gw.notesPerMeasure(), field.value]).toEqual([8, '2']);
+      gw.undoCommand();
+      expect([gw.notesPerMeasure(), field.value]).toEqual([16, '2']);
+      gw.redoCommand();
+      gw.redoCommand();
+      expect([gw.notesPerMeasure(), field.value]).toEqual([4, '2']);
+    });
+
     it('undoCommand also restores custom note state (sticking pattern) recorded on the stack', () => {
       gw.stickingsShowHide(true, true, true);
       gw.noteLeftClick(null, 'sticking', 0); // sets note 0's sticking to "right"

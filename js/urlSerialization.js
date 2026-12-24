@@ -423,3 +423,16 @@ export function getUrlStringFromGrooveData(myGrooveData, url_destination) {
 
   return fullURL;
 }
+
+/**
+ * A groove's link with its exercise number changed (the book page, when an exercise moves to another place on its
+ * page). A link without a number stays as it is.
+ * @param {string} link the link, or just its query string
+ * @param {number} number
+ * @returns {string}
+ */
+export function withExerciseNumber(link, number) {
+  return link.replace(/([?&]Exercise=)[^&]*/i, function (part, name) {
+    return name + number;
+  });
+}
