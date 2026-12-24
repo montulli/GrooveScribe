@@ -513,6 +513,7 @@ function GrooveUtils() {
   // load Mike's numbers; for the count-in only, wait until nothing is playing (swapping in sounds mid-groove could
   // disturb it), and rebuild the music only if his count is chosen for the click
   function loadMikesCount() {
+    if (typeof MIDI === 'undefined') return; // (it runs on a timer: the player may be gone, as after a unit test)
     var wanted = getClickSound() === 'voice';
     if (!wanted && root.isPlaying()) {
       setTimeout(loadMikesCount, 2000);
