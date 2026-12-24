@@ -597,6 +597,26 @@ function unsqueeze(code) {
   }
 }
 
+/**
+ * Where the staffs' middles go down a page to be the same distance apart, as far from its ends as the closest two lines
+ * are from each other.
+ * @param {{over: number, under: number}[]} lines how far each line reaches over and under its staff's middle
+ * @param {number} room the page's height for them
+ * @param {number} least the least space between two lines
+ * @returns {number[]|null} null if there isn't the room
+ */
+export function evenMiddles(lines, room, least) {
+  var closest = 0; // the two neighbours that need the most between their staffs
+  for (var i = 1; i < lines.length; i++)
+    closest = Math.max(closest, lines[i - 1].under + lines[i].over);
+  var ends = lines[0].over + lines[lines.length - 1].under;
+  var gap = (room - ends - (lines.length - 1) * closest) / (lines.length + 1);
+  if (gap < least) return null;
+  return lines.map(function (_, n) {
+    return gap + lines[0].over + n * (closest + gap);
+  });
+}
+
 /** @param {any} writer the page's GrooveWriter */
 export function initBookPage(writer) {
   var modal = document.getElementById('bookPageModal');
@@ -888,6 +908,11 @@ export function initBookPage(writer) {
     return (
       svg
         .replace(/ id="abcNoteNum_[^"]*"/g, '') // its notes keep no ids, so playing the editor never lights them up
+        // each drawing takes its shape from its viewBox: its height in inches is rounded, and one rounded down was drawn
+        // a little narrower than the others, so the staffs' ends didn't line up
+        .replace(/<svg[^>]*>/g, function (tag) {
+          return tag.replace(/\s(width|height)="[^"]*"/g, '');
+        })
         // each drawing calls its fonts .f1_1, .f2_1 ... in styles that reach the whole document (the editor, or every
         // page of the book's PDF), where the last one wins: names of its own keep its letters as they are
         .replace(/\bf(\d+_\d+)\b/g, fontPrefix + 'f$1') +
@@ -925,6 +950,55 @@ export function initBookPage(writer) {
     });
   }
 
+  // The staffs the same distance apart, whatever is over or under them: the notes sit in the gaps (Mike). Where the lines
+  // as drawn haven't the room, the blank space in the drawings counts as room too. A page that still hasn't it (or has
+  // exercises of more than one line of music among others of one) keeps its lines evenly spaced instead.
+  function spaceStaffs() {
+    var area = /** @type {HTMLElement} */ (sheet.querySelector('.bookSheetLines'));
+    var lines = /** @type {HTMLElement[]} */ (Array.from(area.querySelectorAll('.bookLine')));
+    var drawings = lines.map(function (line) {
+      return Math.max(1, line.querySelectorAll('svg').length);
+    });
+    if (Math.max.apply(null, drawings) !== Math.min.apply(null, drawings)) return;
+    var width = sheet.getBoundingClientRect().width;
+    var areaBox = area.getBoundingClientRect();
+    var room = areaBox.height - parseFloat(getComputedStyle(area).paddingBottom);
+    var boxes = lines.map(function (line) {
+      var r = line.getBoundingClientRect();
+      var staff = staffIn(line);
+      var s = staff ? staff.getBoundingClientRect() : r;
+      var middle = s.top + s.height / 2;
+      return { over: middle - r.top, under: r.bottom - middle };
+    });
+    var middles = evenMiddles(boxes, room, 0);
+    if (!middles) {
+      var shown = lines.map(function (line, i) {
+        var svgs = line.querySelectorAll('svg');
+        if (!svgs.length) return boxes[i];
+        var noted = line.querySelector('.bookNote');
+        return {
+          over: boxes[i].over - blankIn(svgs[0]).over,
+          under: boxes[i].under - (noted ? 0 : blankIn(svgs[svgs.length - 1]).under),
+        };
+      });
+      middles = evenMiddles(shown, room, (width * LEAST_GAP) / 100);
+    }
+    if (!middles) return;
+    area.style.justifyContent = 'flex-start';
+    var end = 0; // where the line before ends
+    lines.forEach(function (line, i) {
+      line.style.marginTop = ((middles[i] - boxes[i].over - end) / width) * 100 + 'cqw';
+      end = middles[i] + boxes[i].under;
+    });
+  }
+
+  // the staff in a line of the page (its five lines are one path), if it has one
+  function staffIn(line) {
+    return Array.prototype.find.call(line.querySelectorAll('path'), function (path) {
+      return /h\d{3}/.test(path.getAttribute('d') || '');
+    });
+  }
+
   // how much of a drawing is blank over and under what it shows
   function blankIn(svg) {
     var box = svg.getBoundingClientRect();
@@ -959,9 +1033,7 @@ export function initBookPage(writer) {
     var lines = sheet.querySelectorAll('.bookLineMusic');
     lines.forEach(function (music) {
       var num = /** @type {HTMLElement} */ (music.querySelector('.bookNum'));
-      var staff = Array.prototype.find.call(music.querySelectorAll('path'), function (path) {
-        return /h\d{3}/.test(path.getAttribute('d') || '');
-      });
+      var staff = staffIn(music);
       if (!num || !staff) return;
       var box = music.getBoundingClientRect();
       var r = staff.getBoundingClientRect();
@@ -1044,6 +1116,7 @@ export function initBookPage(writer) {
       markSVG('class="bookMark" aria-hidden="true"', 'currentColor') +
       footHTML(pg);
     fitSheet();
+    spaceStaffs();
     placeNumbers();
   }
 

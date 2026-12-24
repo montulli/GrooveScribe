@@ -1570,6 +1570,43 @@ test.describe('Book page', () => {
     expect(italics).toEqual(lines);
   });
 
+  test('the staffs line up at both ends and are the same distance apart, notes or not', async ({
+    page,
+  }) => {
+    // exercise 5's drawing is a little taller than the others (a second beam under an accent)
+    const long =
+      'Start slowly and only speed up once it feels easy. Count out loud the whole time, too';
+    const notes = { 1: 'Steady', 4: long + ', and listen to the kick' };
+    const staffs = () =>
+      page.evaluate(() =>
+        [...document.querySelectorAll('.bookLineMusic path')]
+          .filter((path) => /h\d{3}/.test(path.getAttribute('d')))
+          .map((path) => path.getBoundingClientRect())
+          .map((r) => ({ left: r.left, right: r.right, top: r.top }))
+      );
+    const spread = (values) => Math.max(...values) - Math.min(...values);
+    for (const extra of [
+      () => '',
+      (n) => (notes[n] ? '&Comments=' + encodeURIComponent(notes[n]) : ''),
+    ]) {
+      await openPage(page, { extra });
+      await page.click('#bookBarPreview');
+      const lines = await staffs();
+      expect(lines).toHaveLength(6);
+      expect(spread(lines.map((l) => l.left))).toBeLessThan(0.3);
+      expect(spread(lines.map((l) => l.right))).toBeLessThan(0.3);
+      expect(spread(lines.slice(1).map((l, i) => l.top - lines[i].top))).toBeLessThan(0.5);
+    }
+    // the long note keeps clear of the exercise under it
+    const clear = await page.evaluate(() => {
+      const note = document.querySelectorAll('.bookNote')[1].getBoundingClientRect();
+      const next = [...document.querySelectorAll('.bookLine')[4].querySelectorAll('svg path')];
+      const drawn = next.map((p) => p.getBoundingClientRect()).filter((r) => r.width || r.height);
+      return Math.min(...drawn.map((r) => r.top)) - note.bottom;
+    });
+    expect(clear).toBeGreaterThan(5);
+  });
+
   test('a page too full for the paper is drawn closer, to stay one letter page clear of the logo', async ({
     page,
   }) => {
