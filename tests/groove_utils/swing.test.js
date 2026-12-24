@@ -89,6 +89,27 @@ describe('swing', () => {
     expect(t[t.length - 1]).toBe(512 + 448 + 42);
   });
 
+  // the embed player's MIDI: it swung in other places than the editor outside 4/4, and at 1/32
+  const SWUNG = [0, 42, 64, 106, 128, 170, 192, 234, 256, 298, 320, 362];
+  for (const timeSig of ['3/4', '6/8']) {
+    it(`swings the "e" and the "a" in ${timeSig} too`, () => {
+      const query = `?TimeSig=${timeSig}&Div=16&Tempo=80&Measures=1&Swing=30&H=|xxxxxxxxxxxx|`;
+      expect(times(query)).toEqual(SWUNG);
+    });
+  }
+
+  it('swings the "&"s of 1/8 notes in 3/4', () => {
+    expect(times('?TimeSig=3/4&Div=8&Tempo=80&Measures=1&Swing=30&H=|xxxxxx|')).toEqual([
+      0, 83, 128, 211, 256, 339,
+    ]);
+  });
+
+  it('swings the 16th notes at 1/32, not the 32nds', () => {
+    const query =
+      '?TimeSig=4/4&Div=32&Tempo=80&Measures=1&Swing=30&H=|x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-x-|';
+    expect(times(query).slice(0, 12)).toEqual(SWUNG);
+  });
+
   it('no swing, no change', () => {
     expect(times(SIXTEENTHS + '&Swing=0').slice(0, 5)).toEqual([0, 32, 64, 96, 128]);
   });

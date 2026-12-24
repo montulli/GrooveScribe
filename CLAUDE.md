@@ -33,8 +33,8 @@ build step). A groove is encoded in the URL, rendered to sheet music as SVG
 
 | Command                | Expectation                                                                                                                                                                                                                                                                                                                |
 | ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `npm test`             | Vitest unit suite — **955 pass**                                                                                                                                                                                                                                                                                           |
-| `npm run test:e2e`     | Playwright golden-master + UI flows — **356 pass**. Byte-identical SVG+MIDI snapshots; this is the real proof that a refactor changed nothing functional. Finishes in <5 min by design. The `playback.spec.js` timing tests can fail on a busy or audio-less machine (no notes heard); rerun them before blaming a change. |
+| `npm test`             | Vitest unit suite — **969 pass**                                                                                                                                                                                                                                                                                           |
+| `npm run test:e2e`     | Playwright golden-master + UI flows — **364 pass**. Byte-identical SVG+MIDI snapshots; this is the real proof that a refactor changed nothing functional. Finishes in <5 min by design. The `playback.spec.js` timing tests can fail on a busy or audio-less machine (no notes heard); rerun them before blaming a change. |
 | `npm run lint`         | ESLint — **0 errors** (~29 SonarJS _warnings_ are an accepted refactor backlog, not failures)                                                                                                                                                                                                                              |
 | `npm run typecheck`    | `tsc --noEmit` checkJs via JSDoc — ~220 known errors baseline; changes should be typecheck-**neutral**                                                                                                                                                                                                                     |
 | `npm run knip`         | no unused exports/files                                                                                                                                                                                                                                                                                                    |
@@ -493,6 +493,8 @@ Entry/support: `main.js` (index.html bootstrap, wires `window.myGrooveWriter` et
   it stays sharp and stacks into one column on a phone (`.keySheet` in `info.css`, markup in `gscribe_help.html`; the
   book page's shortcut stays off it, Mike's choice). It took the place of the old written table (Mike's choice); a new
   shortcut goes in the sheet.
+- **Text on the sheet music:** `escapeTextLine` (abcNotation.js) writes a `%` as `\%` and a `$` as `&#36;`, since abc2svg takes
+  them as a comment and a font change ("100% Funk" was drawn as "100").
 - **Links are read defensively** (the pre-release audit): the title, author and comment are one line each
   (`cleanTextLine` / `decodeLinkText` in grooveData.js: abc2svg runs a `%%beginjs` block in the notation as code, so
   a line break in a link could have run code on the page), a `+` is a space and `%2B` a plus, a broken `%` escape
@@ -517,7 +519,8 @@ Entry/support: `main.js` (index.html bootstrap, wires `window.myGrooveWriter` et
   measure: no add-measure button while one is on (`#musicalInput.permutationOn`), and a groove of more put in during
   one keeps its first measure. `ui.spec.js` ("pre-release fixes"), `url-serialization-extended.test.js`.
 - **Row mutes** are kept through a rebuilt grid (a new measure, Undo, a new subdivision: `mutedRows` /
-  `restoreMutes`; a removed measure's go, the later ones move up) and cleared when another groove is loaded; still
+  `restoreMutes`; a removed measure's go, the later ones move up) and cleared when another groove is loaded or a
+  template is chosen (`unmuteAllRows`); still
   not in links. **Show legend** is kept on the device (`gsShowLegend`). Downloads are named after the title
   (`downloadFileName`; the MIDI file through an `<a download>`). The kick row's "Hi-Hat foot on the &s" goes on each
   count's middle, or with an odd number of places a count (triplets, quintuplets, septuplets) the "&" nearest it

@@ -549,3 +549,20 @@ test.describe('lesson-page player (pre-release fixes)', () => {
     );
   });
 });
+
+test("the logo's link to the editor keeps the count stickings at 1/32", async ({ page }) => {
+  const counts = 'c'.repeat(32);
+  await page.addInitScript(() => {
+    window.opened = [];
+    window.open = (url) => {
+      window.opened.push(url);
+      return { focus() {} };
+    };
+  });
+  await page.goto(
+    `/GrooveEmbed.html?TimeSig=4/4&Div=32&Measures=1&Stickings=|${counts}|&H=|${'x'.repeat(32)}|`
+  );
+  await page.waitForSelector('svg', { timeout: 15000 });
+  await page.locator('[id^="midiGSLogo"]').click();
+  expect(await page.evaluate(() => window.opened[0])).toContain(`Stickings=|${counts}|`);
+});

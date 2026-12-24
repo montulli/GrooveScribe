@@ -327,6 +327,21 @@ describe('GrooveUtils MIDI generation', () => {
   });
 
   describe('MIDI_build_midi_url_count_in_track', () => {
+    it('counts the beats of the time signature: half notes over x/2, 8th notes over x/8', () => {
+      // each beat's note-off comes a beat after its note-on: the last delta time before it, in ticks
+      const beatTicks = (top, bottom) => {
+        const url = gu.MIDI_build_midi_url_count_in_track(top, bottom);
+        const bytes = Array.from(atob(url.split(',')[1]), (c) => c.charCodeAt(0));
+        const off = bytes.lastIndexOf(0x89); // note off, channel 10
+        const low = bytes[off - 1];
+        return bytes[off - 2] & 0x80 ? ((bytes[off - 2] & 0x7f) << 7) | low : low;
+      };
+      expect(beatTicks(2, 2)).toBe(256);
+      expect(beatTicks(4, 4)).toBe(128);
+      expect(beatTicks(6, 8)).toBe(64);
+      expect(beatTicks(3, 16)).toBe(32);
+    });
+
     it('returns a data:audio/midi;base64,... URL starting with the MThd header', () => {
       const url = gu.MIDI_build_midi_url_count_in_track(4, 4);
       expect(url.startsWith('data:audio/midi;base64,')).toBe(true);

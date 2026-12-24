@@ -119,6 +119,8 @@ var global_num_GrooveUtilsCreated = 0;
 // so import.meta.url is the module-safe equivalent of the old currentScript.src.
 var global_grooveUtilsScriptSrc = import.meta.url;
 var global_midiInitialized = false;
+var global_midiReady = false; // the drum sounds have loaded: the players can play
+var playersWaitingForMidi = []; // the page's other players, set up while the sounds were still loading
 
 // global constants
 
@@ -1246,7 +1248,7 @@ function GrooveUtils() {
       if (icon) icon.className = 'midiPlayImage Stopped';
     };
     this.percentProgress = function (root, percent) {};
-    this.notePlaying = function (root, note_type, note_position) {};
+    this.notePlaying = function (root, note_type, note_position, isCountIn) {};
 
     this.midiInitialized = function (root) {
       var icon = document.getElementById('midiPlayImage' + root.grooveUtilsUniqueIndex);
@@ -1424,7 +1426,10 @@ function GrooveUtils() {
 
   root.oneTimeInitializeMidi = function () {
     if (global_midiInitialized) {
-      root.midiEventCallbacks.midiInitialized(root.midiEventCallbacks.classRoot);
+      // another player on the page is loading the sounds, or has: Play works once they are there
+      if (global_midiReady)
+        root.midiEventCallbacks.midiInitialized(root.midiEventCallbacks.classRoot);
+      else playersWaitingForMidi.push(root);
       return;
     }
 
@@ -1465,7 +1470,11 @@ function GrooveUtils() {
         // (the editor also loads them a moment after it opens, for the count-in, which is always in his voice)
         setTimeout(loadMikesCount, root.mikesCountForCountIn ? 1500 : 0);
         applyPlayerVolume(root.getPlayerVolume()); // the volume chosen last time on this device
-        root.midiEventCallbacks.midiInitialized(root.midiEventCallbacks.classRoot);
+        global_midiReady = true;
+        [root].concat(playersWaitingForMidi).forEach(function (player) {
+          player.midiEventCallbacks.midiInitialized(player.midiEventCallbacks.classRoot);
+        });
+        playersWaitingForMidi = [];
       },
     });
   };
@@ -1527,8 +1536,10 @@ function GrooveUtils() {
   // This is the function that the 3rd party midi library calls to give us events.
   // This is different from the callbacks that we use for the midi code in this library to
   // do events.   (Double chaining)
+  root.countInIsPlaying = false; // the file playing is the count-in (the editor sets it), not the groove
   function ourMIDICallback(data) {
     var percentComplete = data.now / data.end;
+    var isCountIn = root.countInIsPlaying; // (read now: its last note may show after the groove has been loaded)
     // a file holding two passes of the groove (Gap Click): the place within the pass being played
     if (root.midiFilePasses > 1) percentComplete = (percentComplete * root.midiFilePasses) % 1;
     root.midiEventCallbacks.percentProgress(
@@ -1632,9 +1643,10 @@ function GrooveUtils() {
           root.midiEventCallbacks.notePlaying(
             root.midiEventCallbacks.classRoot,
             note_type,
-            percentComplete
+            percentComplete,
+            isCountIn
           );
-          root.highlightNoteInABCSVGFromPercentComplete(percentComplete);
+          if (!isCountIn) root.highlightNoteInABCSVGFromPercentComplete(percentComplete);
           if (root.noteCallback) {
             root.noteCallback(note_type);
           }

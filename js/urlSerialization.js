@@ -43,7 +43,7 @@ export function getQueryVariableFromString(variable, def_value, my_string) {
   for (var i = 0; i < vars.length; i++) {
     var pair = vars[i].split('=');
     if (pair[0].toLowerCase() == variable.toLowerCase()) {
-      return pair[1];
+      return pair[1] === undefined ? def_value : pair[1]; // (a name without a value: as if it weren't there)
     }
   }
   return def_value;

@@ -1584,6 +1584,14 @@ function GrooveWriter() {
     return rows;
   }
 
+  // a different groove (loaded, or a blank one from Templates) starts with no rows muted (a mute is kept through edits,
+  // undo and a new subdivision, not into another groove)
+  function unmuteAllRows() {
+    mutedRows().forEach(function (row) {
+      root.muteInstrument(row[0], row[1], false);
+    });
+  }
+
   // mute those rows again in the new grid; a removed measure's go, and the measures after it move up one
   var class_removed_measure = 0; // set by closeMeasureButtonClick for the grid it rebuilds
   function restoreMutes(rows) {
@@ -2069,7 +2077,9 @@ function GrooveWriter() {
     return _perm.get_snare_permutation_array(section, usingTriplets());
   }
   function get_snare_accent_permutation_array(section) {
-    return _perm.get_snare_accent_permutation_array(section, usingTriplets());
+    // the ghost notes go no faster than an 1/8 triplet grid's own notes
+    var ghostStep = Number(class_time_division) === 12 ? 4 : 2;
+    return _perm.get_snare_accent_permutation_array(section, usingTriplets(), ghostStep);
   }
   function get_snare_accent_with_diddle_permutation_array(section) {
     return _perm.get_snare_accent_with_diddle_permutation_array(section, usingTriplets());
@@ -2197,7 +2207,7 @@ function GrooveWriter() {
       case 11:
         if (
           document.getElementById('PermuationOptionsTriples').checked &&
-          (!document.getElementById('PermuationSubOptionsTriples1') ||
+          (!document.getElementById('PermuationOptionsTriples_sub1') ||
             document.getElementById('PermuationOptionsTriples_sub1').checked)
         )
           ret_val = true;
@@ -3488,6 +3498,7 @@ function GrooveWriter() {
     root.permutationPopupClick('none', true);
     class_permutation_options_by_type = {};
     class_note_memory = null;
+    unmuteAllRows();
     class_number_of_measures = numberOfMeasures;
     if (class_custom_beats) {
       // a custom measure keeps its patterns: each measure its own, new ones the last one's
@@ -3894,7 +3905,9 @@ function GrooveWriter() {
         );
         root.myGrooveUtils.midiNoteHasChanged(); // this track is temporary
         class_metronome_count_in_is_playing = true;
+        root.myGrooveUtils.countInIsPlaying = true;
       } else {
+        root.myGrooveUtils.countInIsPlaying = false;
         if (class_metronome_count_in_is_playing) {
           // we saved the state above so that we could reset the Offset click start, otherwise it starts on the 'e'
           class_metronome_count_in_is_playing = false;
@@ -3914,7 +3927,8 @@ function GrooveWriter() {
     root.myGrooveUtils.midiEventCallbacks.notePlaying = function (
       myroot,
       note_type,
-      percent_complete
+      percent_complete,
+      isCountIn
     ) {
       if (note_type == 'complete' && class_metronome_auto_speed_up_active) {
         // reload with new tempo
@@ -3922,8 +3936,10 @@ function GrooveWriter() {
         root.metronomeAutoSpeedUpTempoUpdate();
       }
 
-      hilight_note(note_type, percent_complete);
-      if (root.countScreenNotePlaying) root.countScreenNotePlaying(note_type, percent_complete);
+      // the count-in is a bar of its own, before the groove: none of the groove's notes light up
+      if (!isCountIn) hilight_note(note_type, percent_complete);
+      if (root.countScreenNotePlaying)
+        root.countScreenNotePlaying(note_type, percent_complete, isCountIn);
     };
 
     // Mike's numbers load quietly a moment after the sounds, so the count-in (always in his voice) is ready by the
@@ -4742,10 +4758,7 @@ function GrooveWriter() {
     startNoteKeysOnOne();
     class_permutation_options_by_type = {}; // a different groove starts with the default options
     set_Default_notes(encodedURLData, Boolean(withPermutation));
-    // and with no rows muted (a mute is kept through edits, undo and a new subdivision, not into another groove)
-    mutedRows().forEach(function (row) {
-      root.muteInstrument(row[0], row[1], false);
-    });
+    unmuteAllRows();
   };
 
   function getABCDataWithLineEndings() {

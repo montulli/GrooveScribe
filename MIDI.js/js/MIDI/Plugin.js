@@ -182,8 +182,11 @@ if (window.AudioContext || window.webkitAudioContext) (function () {
 	// GrooveScribe patch: swap the samples of an already-loaded instrument (drum kits) in place, without
 	// a new AudioContext. Decodes every sound in MIDI.Soundfont[instrument], then replaces all the old
 	// buffers at once so a groove never plays a mix of two kits. Calls callback(true) when done, or
-	// callback(false) if a sound fails to decode (the old kit then stays in place).
+	// callback(false) if a sound fails to decode (the old kit then stays in place). If it is called again before
+	// it is done, the last call's sounds stay, whichever finishes decoding first.
+	var lastReload = 0;
 	root.reloadInstrument = function (instrument, callback) {
+		var thisReload = ++lastReload;
 		var instrumentId = MIDI.GeneralMIDI.byName[instrument].number;
 		var soundfont = MIDI.Soundfont[instrument];
 		var keys = Object.keys(soundfont).filter(function (key) { return soundfont[key]; });
@@ -192,7 +195,7 @@ if (window.AudioContext || window.webkitAudioContext) (function () {
 		var failed = false;
 		var done = function () {
 			if (--remaining > 0) return;
-			if (!failed) {
+			if (!failed && thisReload === lastReload) {
 				for (var id in decoded) audioBuffers[id] = decoded[id];
 			}
 			if (callback) callback(!failed);

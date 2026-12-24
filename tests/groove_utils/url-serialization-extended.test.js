@@ -38,6 +38,24 @@ describe('GrooveUtils URL serialization (extended)', () => {
   });
 
   describe('TimeSig parsing', () => {
+    it('reads a / another app wrote as %2F', () => {
+      for (const slash of ['%2F', '%2f']) {
+        const gd = gu.getGrooveDataFromUrlString(`?TimeSig=3${slash}4&Div=16&Measures=1`);
+        expect([gd.numBeats, gd.noteValue]).toEqual([3, 4]);
+      }
+    });
+
+    it('takes a name without a value as if it were not there', () => {
+      const gd = gu.getGrooveDataFromUrlString('?TimeSig&Div&Tempo&Title&Measures=1');
+      expect([gd.numBeats, gd.noteValue, gd.timeDivision, gd.tempo, gd.title]).toEqual([
+        4,
+        4,
+        16,
+        80,
+        '',
+      ]);
+    });
+
     it.each([
       ['4/4', 4, 4, 16],
       ['3/4', 3, 4, 12],
@@ -577,7 +595,8 @@ describe('links that are odd, cut short or made to cause harm', () => {
     expect(gd.comments).toBe('c d');
     const abc = gu.createABCFromGrooveData(gd, 600);
     expect(abc).not.toMatch(/^%%beginjs/m);
-    expect(abc).toContain('T: x %%beginjs window.gsHacked=1 %%endjs\n');
+    // (each % is escaped, so the notation shows it rather than starting a comment)
+    expect(abc).toContain('T: x \\%\\%beginjs window.gsHacked=1 \\%\\%endjs\n');
   });
 
   it('keeps a + in the title (%2B) and reads a bare + as a space (older links)', () => {

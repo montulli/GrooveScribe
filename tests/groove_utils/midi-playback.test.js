@@ -108,6 +108,29 @@ describe('GrooveUtils MIDI playback controls', () => {
       expect(globalThis.MIDI.loadPlugin).toHaveBeenCalledTimes(1);
     });
 
+    it('a second player on the page waits for the sounds the first one is loading', () => {
+      vi.useFakeTimers(); // (Mike's count loads a moment after the sounds)
+      let soundsLoaded;
+      globalThis.MIDI.loadPlugin = vi.fn((opts) => (soundsLoaded = opts.callback));
+      const second = new gu.constructor();
+      const icons = [gu, second].map((player) =>
+        addElement('midiPlayImage' + player.grooveUtilsUniqueIndex)
+      );
+
+      gu.oneTimeInitializeMidi();
+      second.oneTimeInitializeMidi();
+      // Play did nothing but throw an error while it already looked ready
+      expect(icons.map((icon) => icon.className)).toEqual(['', '']);
+      expect(icons[1].onclick).toBeNull();
+
+      soundsLoaded();
+      expect(icons.map((icon) => icon.className)).toEqual([
+        'midiPlayImage Stopped',
+        'midiPlayImage Stopped',
+      ]);
+      expect(typeof icons[1].onclick).toBe('function');
+    });
+
     it('the loadPlugin callback calls MIDI.programChange(9, 127) ("Gunshot" instrument)', () => {
       addElement('midiPlayImage' + gu.grooveUtilsUniqueIndex);
 

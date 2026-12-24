@@ -22,6 +22,24 @@ describe('GrooveUtils ABC notation generation', () => {
   });
 
   describe('get_top_ABC_BoilerPlate', () => {
+    it('writes % and $ in the title, author and comment so the notation keeps them', () => {
+      const abc = gu.get_top_ABC_BoilerPlate(
+        false,
+        '100% Funk',
+        '$1 Band',
+        'at 50% speed',
+        false,
+        false,
+        false,
+        4,
+        4,
+        600
+      );
+      expect(abc).toContain('T: 100\\% Funk\n');
+      expect(abc).toContain('C: &#36;1 Band\n');
+      expect(abc).toContain('P: at 50\\% speed\n');
+    });
+
     it('emits title/author/comments/legend/meter for a fully-populated call', () => {
       const abc = gu.get_top_ABC_BoilerPlate(
         false, // isPermutation
@@ -335,6 +353,18 @@ describe('GrooveUtils ABC notation generation', () => {
   });
 
   describe('createABCFromGrooveData (full pipeline: boilerplate + note body)', () => {
+    // these grids are full size already, so the arrays drawn from are the groove's own
+    for (const division of [16, 20, 28, 32, 48]) {
+      it(`leaves the groove's stickings as they were (Div=${division})`, () => {
+        const gd = gu.getGrooveDataFromUrlString(
+          `?TimeSig=4/4&Div=${division}&Measures=1&H=|${'x'.repeat(division)}|&Stickings=|${'c'.repeat(division)}|`
+        );
+        const before = gd.sticking_array.slice();
+        gu.createABCFromGrooveData(gd, 600);
+        expect(gd.sticking_array).toEqual(before);
+      });
+    }
+
     it('produces an exact snapshot for a canonical straight 4/4 16th-note groove', () => {
       const gd = gu.getGrooveDataFromUrlString(
         '?TimeSig=4/4&Div=16&Tempo=90&Measures=1&H=|xxxxxxxxxxxxxxxx|&S=|----o-------o---|&K=|o-------o-------|'

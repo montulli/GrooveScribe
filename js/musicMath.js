@@ -3,7 +3,8 @@
 // delegates its matching methods here.
 
 export function parseTimeSigString(timeSigString) {
-  var split_arr = timeSigString.split('/');
+  // (some apps write a link's / as %2F)
+  var split_arr = timeSigString.replace(/%2F/i, '/').split('/');
 
   if (split_arr.length != 2) return [4, 4];
 
