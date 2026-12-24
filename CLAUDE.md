@@ -33,7 +33,7 @@ build step). A groove is encoded in the URL, rendered to sheet music as SVG
 
 | Command                | Expectation                                                                                                                                                                                                                                                                                                                |
 | ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `npm test`             | Vitest unit suite — **969 pass**                                                                                                                                                                                                                                                                                           |
+| `npm test`             | Vitest unit suite — **975 pass**                                                                                                                                                                                                                                                                                           |
 | `npm run test:e2e`     | Playwright golden-master + UI flows — **367 pass**. Byte-identical SVG+MIDI snapshots; this is the real proof that a refactor changed nothing functional. Finishes in <5 min by design. The `playback.spec.js` timing tests can fail on a busy or audio-less machine (no notes heard); rerun them before blaming a change. |
 | `npm run lint`         | ESLint — **0 errors** (~29 SonarJS _warnings_ are an accepted refactor backlog, not failures)                                                                                                                                                                                                                              |
 | `npm run typecheck`    | `tsc --noEmit` checkJs via JSDoc — ~220 known errors baseline; changes should be typecheck-**neutral**                                                                                                                                                                                                                     |
@@ -407,7 +407,8 @@ Entry/support: `main.js` (index.html bootstrap, wires `window.myGrooveWriter` et
   quintuplet places (128/5 = 25.6 ticks) and septuplet places (128/7 = 18.29 ticks) whole-tick durations from
   the rounded running total (11, 10, 11, ...; 26, 25, 26, 25, 26; 18, 19, 18, 18, 19, 18, 18), which keeps
   every beat exactly 128 ticks. Swing does the same: each swung pair takes whole ticks from the rounded
-  running total (`swungTime`), so a swung beat is exactly 128 ticks; and swing moves the smallest notes the
+  running total (`swungTime`), so a swung beat is exactly 128 ticks (an odd bar's last note, as in 3/8 or 5/8, has no partner and plays straight, so
+  the bar keeps its length); and swing moves the smallest notes the
   groove uses (a 1/16 groove with only 8th notes swings its 8ths: `notesAreAllEighths`, in both MIDI builders;
   `tests/groove_utils/swing.test.js`). Every bar is exactly a bar long too: `MIDI_from_HH_Snare_Kick_Arrays` ends each bar
   with a full-length blank note, and `endMidiTrack` (called once by both MIDI builders) shortens only the file's last

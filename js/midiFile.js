@@ -242,9 +242,11 @@ export function MIDI_from_HH_Snare_Kick_Arrays(
       // every pair, and so every beat, keeps its exact length.
       var scaler = num_notes / num_notes_for_swing;
       var place_in_pair = i % (2 * scaler);
-      duration =
-        Math.round(swungTime(place_in_pair + 1, scaler, swing_percentage, duration)) -
-        Math.round(swungTime(place_in_pair, scaler, swing_percentage, duration));
+      // an odd bar (3/8, 5/8, 7/8 ...) ends on a note with no partner: it plays straight, so the bar keeps its length
+      if (i - place_in_pair + 2 * scaler <= num_notes)
+        duration =
+          Math.round(swungTime(place_in_pair + 1, scaler, swing_percentage, duration)) -
+          Math.round(swungTime(place_in_pair, scaler, swing_percentage, duration));
     } else if (swing_percentage !== 0) {
       var tripletScaler = num_notes / num_notes_for_swing;
       var val = i % (4 * tripletScaler);

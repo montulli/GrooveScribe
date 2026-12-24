@@ -110,6 +110,36 @@ describe('swing', () => {
     expect(times(query).slice(0, 12)).toEqual(SWUNG);
   });
 
+  // 3/8, 5/8, 7/8 ...: the bar's last 8th has no partner to be swung against. Stretched like the first of
+  // a pair, it made every bar too long (3/8 at 30%: 211 ticks, not 192), so each repeat came late.
+  const barStarts = (timeSig, div, bar) => {
+    const swung = times(
+      `?TimeSig=${timeSig}&Div=${div}&Tempo=80&Measures=3&Swing=30&H=|${bar}|${bar}|${bar}|`
+    );
+    const notes = swung.length / 3;
+    return [0, 1, 2].map((measure) => swung[measure * notes]);
+  };
+  for (const eighths of [3, 5, 7, 9]) {
+    const bar = eighths * 64;
+    it(`keeps every bar of ${eighths}/8 its exact length`, () => {
+      expect(barStarts(`${eighths}/8`, 8, 'x'.repeat(eighths))).toEqual([0, bar, 2 * bar]);
+      // a 1/16 groove with only 8th notes swings its 8ths too
+      expect(barStarts(`${eighths}/8`, 16, 'x-'.repeat(eighths))).toEqual([0, bar, 2 * bar]);
+      expect(barStarts(`${eighths}/8`, 16, 'xx'.repeat(eighths))).toEqual([0, bar, 2 * bar]);
+    });
+  }
+
+  it('keeps every bar of 5/16 its exact length', () => {
+    expect(barStarts('5/16', 16, 'xxxxx')).toEqual([0, 160, 320]);
+    expect(barStarts('5/16', 16, 'x-x-x')).toEqual([0, 160, 320]);
+  });
+
+  it('swings the pairs of an odd bar and plays its last 8th straight', () => {
+    expect(times('?TimeSig=5/8&Div=8&Tempo=80&Measures=2&Swing=30&H=|xxxxx|xxxxx|')).toEqual([
+      0, 83, 128, 211, 256, 320, 403, 448, 531, 576,
+    ]);
+  });
+
   it('no swing, no change', () => {
     expect(times(SIXTEENTHS + '&Swing=0').slice(0, 5)).toEqual([0, 32, 64, 96, 128]);
   });
