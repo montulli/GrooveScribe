@@ -82,14 +82,14 @@ const EMPTY_NOTE_ARRAY = [
  *                                    measure (customMeasure.js; timeDivision is then 32), or null.
  * @property {boolean} customBeatsSame  The custom measure's "Same in every measure".
  * @property {(boolean|number)} debugMode  Debug flag inherited from the owning GrooveUtils.
- * @property {boolean} grooveDBAuthoring   GrooveDB authoring mode flag.
+ * @property {(boolean|number)} grooveDBAuthoring   GrooveDB authoring mode flag.
  * @property {boolean} viewMode        View (vs. edit) mode flag.
  */
 
 /**
  * Create a fresh {@link GrooveData} populated with default values.
  *
- * @param {{debugMode?: (boolean|number), grooveDBAuthoring?: boolean, viewMode?: boolean}} [config]
+ * @param {{debugMode?: (boolean|number), grooveDBAuthoring?: (boolean|number), viewMode?: boolean}} [config]
  *   Instance-level flags inherited from the owning GrooveUtils. Each defaults to
  *   the same value the legacy `grooveDataNew` used for a freshly-constructed
  *   GrooveUtils (debugMode/grooveDBAuthoring off, viewMode on).

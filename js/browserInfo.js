@@ -4,6 +4,7 @@
 export function getBrowserInfo() {
   var browser = navigator.appName;
   var b_version = navigator.appVersion;
+  /** @type {number | string} */
   var version = parseFloat(b_version);
   var useragent = navigator.userAgent;
   switch (browser) {

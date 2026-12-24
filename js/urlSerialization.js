@@ -73,7 +73,7 @@ function readCustomBeats(myGrooveData, encodedURLData) {
  * Parse an encoded groove URL (query string) into a {@link GrooveData}.
  *
  * @param {string} encodedURLData  The URL / query string to parse.
- * @param {{debugMode?: (boolean|number), grooveDBAuthoring?: boolean, viewMode?: boolean}} [config]
+ * @param {{debugMode?: (boolean|number), grooveDBAuthoring?: (boolean|number), viewMode?: boolean}} [config]
  *   Instance flags to seed the new GrooveData with (passed by GrooveUtils).
  * @returns {import('./grooveData.js').GrooveData}
  */

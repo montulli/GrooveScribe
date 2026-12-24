@@ -144,6 +144,7 @@ export function MIDI_from_HH_Snare_Kick_Arrays(
   timeSigBottom,
   customPattern
 ) {
+  /** @type {number | false} */
   var prev_hh_note = 46; // default to open hi-hat so that the first hi-hat note also mutes any previous hh open.
   var midi_channel = 9; // percussion
 
@@ -261,6 +262,7 @@ export function MIDI_from_HH_Snare_Kick_Arrays(
     }
 
     // Metronome sounds.
+    /** @type {number | false} */
     var metronome_note = false;
     var metronome_velocity = constant_OUR_MIDI_VELOCITY_ACCENT;
     if (metronome_frequency > 0) {
@@ -332,9 +334,7 @@ export function MIDI_from_HH_Snare_Kick_Arrays(
         if (metronome_note && offsetClickStartBeat == '1') {
           var barLength = quarterNoteFrequency * timeSigTop * (4 / timeSigBottom);
           var beat = Math.floor((metronome_specific_index % barLength) / quarterNoteFrequency) + 1;
-          metronome_note = /** @type {any} */ (
-            voiceNoteForBeat(gu, beat, midi_output_type) || metronome_note
-          );
+          metronome_note = voiceNoteForBeat(gu, beat, midi_output_type) || metronome_note;
         }
 
         if (!metronome_note && metronome_frequency == 8) {
@@ -370,6 +370,7 @@ export function MIDI_from_HH_Snare_Kick_Arrays(
     if (!gu.metronomeSolo) {
       // midiSolo means to play just the metronome
       var hh_velocity = constant_OUR_MIDI_VELOCITY_NORMAL;
+      /** @type {number | false} */
       var hh_note = false;
       switch (HH_Array[i]) {
         case constant_ABC_HH_Normal: // normal
@@ -430,6 +431,7 @@ export function MIDI_from_HH_Snare_Kick_Arrays(
       }
 
       var snare_velocity = constant_OUR_MIDI_VELOCITY_NORMAL;
+      /** @type {number | false} */
       var snare_note = false;
       switch (Snare_Array[i]) {
         case constant_ABC_SN_Normal: // normal
@@ -491,7 +493,9 @@ export function MIDI_from_HH_Snare_Kick_Arrays(
         //prev_snare_note = snare_note;
       }
 
+      /** @type {number | false} */
       var kick_note = false;
+      /** @type {number | false} */
       var kick_splash_note = false;
       switch (Kick_Array[i]) {
         case constant_ABC_KI_Splash: // just HH Foot
@@ -542,6 +546,7 @@ export function MIDI_from_HH_Snare_Kick_Arrays(
 
       if (Toms_Array) {
         for (var which_array = 0; which_array < constant_NUMBER_OF_TOMS; which_array++) {
+          /** @type {number | false} */
           var tom_note = false;
           if (Toms_Array[which_array][i] !== undefined) {
             switch (Toms_Array[which_array][i]) {
