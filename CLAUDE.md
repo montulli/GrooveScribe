@@ -227,7 +227,7 @@ Pure / low-coupling core (extracted from the two big files, imported back):
   shows a tip (`#gridTip`, "Click to add · Right-click: ...") until the user has right-clicked a note once
   (`localStorage` `gsKnowsNoteMenu`); a "?" in the grid card's corner (`#gridHelpButton`; not on phones held sideways, Mike's choice) opens a short legend
   (`#gridHelp`, mouse or touch wording; centred on short screens). Styling in `modern.css` ("Note grid help"). On
-  computers its last line, **Keyboard shortcuts** with an arrow, opens them.
+  computers its last line, **Keyboard shortcuts** with an arrow (pointing left, as the main menu's), opens them.
 - `shortcutSheet.js` — the keyboard shortcuts in a dialog over the groove (`#shortcutSheet`; Mike's pick, option A), opened by
   that line or the ? key, with the keys of the computer it is on (Cmd on a Mac, Ctrl elsewhere).
 - `playerAlign.js` — lines the player bar up with the top bar (`initPlayerAlign` in main.js, after the player is
