@@ -33,8 +33,8 @@ build step). A groove is encoded in the URL, rendered to sheet music as SVG
 
 | Command                | Expectation                                                                                                                                                                                                                                                                                                                |
 | ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `npm test`             | Vitest unit suite — **954 pass**                                                                                                                                                                                                                                                                                           |
-| `npm run test:e2e`     | Playwright golden-master + UI flows — **353 pass**. Byte-identical SVG+MIDI snapshots; this is the real proof that a refactor changed nothing functional. Finishes in <5 min by design. The `playback.spec.js` timing tests can fail on a busy or audio-less machine (no notes heard); rerun them before blaming a change. |
+| `npm test`             | Vitest unit suite — **956 pass**                                                                                                                                                                                                                                                                                           |
+| `npm run test:e2e`     | Playwright golden-master + UI flows — **356 pass**. Byte-identical SVG+MIDI snapshots; this is the real proof that a refactor changed nothing functional. Finishes in <5 min by design. The `playback.spec.js` timing tests can fail on a busy or audio-less machine (no notes heard); rerun them before blaming a change. |
 | `npm run lint`         | ESLint — **0 errors, 23 warnings** (all SonarJS cognitive-complexity, an accepted refactor backlog; `--max-warnings` in `package.json` fails a 24th, so lower it when one goes)                                                                                                                                            |
 | `npm run typecheck`    | `tsc --noEmit` checkJs via JSDoc — **0 errors**. A new form field read by id goes in `types/globals.d.ts`                                                                                                                                                                                                                  |
 | `npm run knip`         | no unused exports/files                                                                                                                                                                                                                                                                                                    |
@@ -226,7 +226,10 @@ Pure / low-coupling core (extracted from the two big files, imported back):
   CSS only: the grid is read from the parts' inline colours, so a preview is never a note), and resting 700ms
   shows a tip (`#gridTip`, "Click to add · Right-click: ...") until the user has right-clicked a note once
   (`localStorage` `gsKnowsNoteMenu`); a "?" in the grid card's corner (`#gridHelpButton`; not on phones held sideways, Mike's choice) opens a short legend
-  (`#gridHelp`, mouse or touch wording; centred on short screens). Styling in `modern.css` ("Note grid help").
+  (`#gridHelp`, mouse or touch wording; centred on short screens). Styling in `modern.css` ("Note grid help"). On
+  computers its last line, **Keyboard shortcuts** with an arrow, opens them.
+- `shortcutSheet.js` — the keyboard shortcuts in a dialog over the groove (`#shortcutSheet`; Mike's pick, option A), opened by
+  that line or the ? key, with the keys of the computer it is on (Cmd on a Mac, Ctrl elsewhere).
 - `playerAlign.js` — lines the player bar up with the top bar (`initPlayerAlign` in main.js, after the player is
   built; computers, with the sidebar showing): BPM and SWING start under the CLICK group's OFF button and the sliders
   run to the hamburger menu button's right edge (the cards' right edge too). Measured on load, font load, resize and
@@ -450,7 +453,7 @@ Entry/support: `main.js` (index.html bootstrap, wires `window.myGrooveWriter` et
 - **The help page's keyboard shortcuts** open with Mike's shortcut sheet (the picture he approved: Write notes,
   grouped by drum row, beside Play and Edit, Mac keys under each where they differ), built into the page rather than pasted in as an image, so
   it stays sharp and stacks into one column on a phone (`.keySheet` in `info.css`, markup in `gscribe_help.html`). It took the place of the old written table (Mike's choice); a new
-  shortcut goes in the sheet.
+  shortcut goes in the sheet, and in the editor's own list (`shortcutSheet.js`).
 - **Text on the sheet music:** `escapeTextLine` (abcNotation.js) writes a `%` as `\%` and a `$` as `&#36;`, since abc2svg takes
   them as a comment and a font change ("100% Funk" was drawn as "100").
 - **Old links must keep working** (Mike): checked on Dec 26, 2026 against the 2021 version (`0a6b897`): 6,073 links (every

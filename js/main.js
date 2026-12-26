@@ -17,6 +17,8 @@ import { initSidebarNav } from './sidebarNav.js';
 import { initEmbedFrame } from './embedFrame.js';
 import { initCountScreen } from './countScreen.js';
 import { initGridHelp } from './gridHelp.js';
+import { initShortcutSheet } from './shortcutSheet.js';
+import { getBrowserInfo } from './browserInfo.js';
 import { initPlayerAlign } from './playerAlign.js';
 
 // Inline HTML handlers (onclick="myGrooveWriter.…") and other consumers still
@@ -124,5 +126,6 @@ window.addEventListener('load', function () {
   startUpStep('volume', () => myGrooveWriter.showPlayerVolume()); // the gear menu's Volume, as kept from last time
   startUpStep('click sound', () => myGrooveWriter.showClickSound()); // and Mike's count, ticked if chosen here
   startUpStep('grid help', () => initGridHelp(myGrooveWriter));
+  startUpStep('shortcut sheet', () => initShortcutSheet(getBrowserInfo().platform));
   startUpStep('player alignment', () => initPlayerAlign()); // after the player is built
 });

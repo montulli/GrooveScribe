@@ -2,11 +2,13 @@
 //  - on computers, hovering an empty note shows a faint preview of it, and resting there a moment shows
 //    a small tip ("Click to add · Right-click: accents, ghost notes, flams"). The tip stops appearing once
 //    the user has opened a note's menu with a right-click (remembered on this device); the preview stays.
-//  - a "?" in the grid's corner opens a short legend of what the grid does (mouse or touch wording).
+//  - a "?" in the grid's corner opens a short legend of what the grid does (mouse or touch wording), whose last line,
+//    on computers, opens the keyboard shortcuts (shortcutSheet.js).
 // The preview is a class on the note cell; the grid's state is read from the parts' inline colours
 // (gridState.js), which CSS never changes, so it can't be mistaken for a real note.
 // Styling in modern.css ("Note grid help").
 
+import { openShortcutSheet } from './shortcutSheet.js';
 import { constant_note_on_color_rgb, constant_snare_accent_on_color_rgb } from './constants.js';
 
 const CELL_SELECTOR = '.hi-hat, .snare, .kick, .tom';
@@ -25,7 +27,6 @@ const LEGEND_MOUSE = [
   ['Click a row name', 'fill, clear or mute the whole row'],
   ['Hold Ctrl and sweep', 'add many notes at once (Alt removes them)'],
   ['<i class="fa fa-plus-circle"></i>', 'add a measure'],
-  ['Space', 'play / stop &nbsp;·&nbsp; <b>Ctrl-Z</b> undo'],
 ];
 const LEGEND_TOUCH = [
   ['Tap a note', 'add or remove it'],
@@ -64,11 +65,20 @@ function rowOf(cell) {
   return ['hi-hat', 'snare', 'kick', 'tom'].find((row) => cell.classList.contains(row));
 }
 
-function legendHTML(touch) {
+// (Mike: an arrow, as it leads somewhere)
+const SHORTCUTS_LINE =
+  '<button type="button" class="gridHelpShortcuts">' +
+  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+  '<rect x="2.5" y="6" width="19" height="12" rx="2.5"/><path d="M6.5 10h.01M10 10h.01M14 10h.01M17.5 10h.01M8 14h8"/></svg>' +
+  '<span>Keyboard shortcuts</span>' +
+  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+  '<path d="M9 5l7 7-7 7"/></svg></button>';
+
+function legendHTML(touch, computer) {
   var rows = (touch ? LEGEND_TOUCH : LEGEND_MOUSE)
     .map((r) => '<li><b>' + r[0] + '</b><span>' + r[1] + '</span></li>')
     .join('');
-  return '<h3>Using the note grid</h3><ul>' + rows + '</ul>';
+  return '<h3>Using the note grid</h3><ul>' + rows + '</ul>' + (computer ? SHORTCUTS_LINE : '');
 }
 
 /**
@@ -79,6 +89,9 @@ export function initGridHelp(writer) {
   var grid = document.getElementById('musicalInput');
   if (!grid) return;
   var touch = writer.myGrooveUtils.is_touch_device();
+  var computer = Boolean(
+    window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches
+  );
 
   // ---- the "?" button and its legend
   var button = document.createElement('button');
@@ -96,7 +109,7 @@ export function initGridHelp(writer) {
   legend.className = 'gridHelp';
   legend.setAttribute('role', 'dialog');
   legend.setAttribute('aria-label', 'Using the note grid');
-  legend.innerHTML = legendHTML(touch);
+  legend.innerHTML = legendHTML(touch, computer);
   document.body.appendChild(legend);
 
   function closeLegend() {
@@ -124,10 +137,15 @@ export function initGridHelp(writer) {
     if (event.key === 'Escape') closeLegend();
   });
   window.addEventListener('resize', closeLegend);
+  var shortcuts = legend.querySelector('.gridHelpShortcuts');
+  if (shortcuts)
+    shortcuts.addEventListener('click', function () {
+      closeLegend();
+      openShortcutSheet();
+    });
 
   // ---- the hover preview and tip: computers only
-  if (!window.matchMedia || !window.matchMedia('(hover: hover) and (pointer: fine)').matches)
-    return;
+  if (!computer) return;
 
   var tip = document.createElement('div');
   tip.id = 'gridTip';

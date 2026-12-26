@@ -3943,12 +3943,71 @@ test.describe('note grid help', () => {
   });
 });
 
+test.describe('keyboard shortcuts in the editor', () => {
+  test("the ? panel's last line opens them over the groove; the X, Esc and a click beside close them", async ({
+    page,
+  }) => {
+    await loadGroove(page, '/index.html');
+    const sheet = page.locator('#shortcutSheet');
+    const close = [
+      () => page.click('#shortcutSheetCloseButton'),
+      () => page.keyboard.press('Escape'),
+      () => page.mouse.click(5, 300),
+    ];
+    for (const closeIt of close) {
+      await page.click('#gridHelpButton');
+      await page.click('.gridHelpShortcuts');
+      await expect(sheet).toBeVisible();
+      await expect(page.locator('#gridHelp')).toBeHidden();
+      await expect(sheet).toContainText('Copy a beat');
+      await closeIt();
+      await expect(sheet).toBeHidden();
+    }
+  });
+
+  test('the ? key opens them, but not while typing; the note keys wait while they are open', async ({
+    page,
+  }) => {
+    await loadGroove(page, grooveUrl(GROOVE));
+    const link = () => page.evaluate(() => location.search);
+    const before = await link();
+    await page.keyboard.press('?');
+    await expect(page.locator('#shortcutSheet')).toBeVisible();
+    await page.keyboard.press('k');
+    await page.waitForTimeout(200);
+    expect(await link()).toBe(before);
+    await page.keyboard.press('Escape');
+    await page.click('#sideTimeSig');
+    await page.locator('#tuneTitle').fill('');
+    await page.locator('#tuneTitle').pressSequentially('Why?');
+    await expect(page.locator('#tuneTitle')).toHaveValue('Why?');
+    await expect(page.locator('#shortcutSheet')).toBeHidden();
+  });
+
+  test('they fit a small laptop, and a narrow window in one column', async ({ page }) => {
+    await loadGroove(page, '/index.html');
+    for (const [width, height] of [
+      [1280, 600],
+      [560, 700],
+    ]) {
+      await page.setViewportSize({ width, height });
+      await page.keyboard.press('?');
+      const card = await page.locator('.shortcutSheetCard').boundingBox();
+      expect(card.x).toBeGreaterThanOrEqual(0);
+      expect(card.y).toBeGreaterThanOrEqual(0);
+      expect(card.x + card.width).toBeLessThanOrEqual(width);
+      expect(card.y + card.height).toBeLessThanOrEqual(height);
+      await page.keyboard.press('Escape');
+    }
+  });
+});
 test.describe('note grid help on touch screens', () => {
   test.use({ viewport: { width: 1024, height: 768 }, isMobile: true, hasTouch: true });
   test('on a tablet the legend speaks of taps and fits the screen', async ({ page }) => {
     await loadGroove(page, '/index.html');
     await page.tap('#gridHelpButton');
     await expect(page.locator('#gridHelp')).toContainText('Double-tap a note');
+    await expect(page.locator('.gridHelpShortcuts')).toHaveCount(0); // (no keyboard, no shortcuts line)
     const legend = await page.locator('#gridHelp').boundingBox();
     expect(legend.y).toBeGreaterThanOrEqual(0);
     expect(legend.y + legend.height).toBeLessThanOrEqual(768);

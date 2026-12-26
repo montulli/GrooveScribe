@@ -158,7 +158,7 @@ function firstHotKeyPlayer() {
 
 // true for a field being typed into (a text input, a textarea, or editable text such as the swing amount), where
 // the spacebar types a space rather than playing; sliders don't count
-function isTypingIn(target) {
+export function isTypingIn(target) {
   if (target.isContentEditable) return true;
   var tag = (target.tagName || '').toUpperCase();
   return target.type != 'range' && (tag == 'INPUT' || tag == 'TEXTAREA');

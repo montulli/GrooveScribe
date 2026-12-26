@@ -453,6 +453,16 @@
 			</div>
 		</div>
 
+		<!-- Keyboard shortcuts (js/shortcutSheet.js fills it in): opened from the note grid's "?" or by the ? key -->
+		<div id="shortcutSheet" class="navModal" role="dialog" aria-labelledby="shortcutSheetTitle">
+			<div class="navModalCard shortcutSheetCard">
+				<button type="button" id="shortcutSheetCloseButton" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M7 7 17 17M17 7 7 17"/></svg></button>
+				<div id="shortcutSheetTitle" class="navModalTitle">Keyboard Shortcuts</div>
+				<div id="shortcutSheetColumns"></div>
+				<p>Each note key writes on the next spot of its row, starting on 1. Shortcuts rest while you&rsquo;re typing in a box.</p>
+			</div>
+		</div>
+
 		<!-- Message box: GrooveScribe's notices (what Mixed Division does, a subdivision that does not fit
 		     the time signature, a failed PNG download) in the dialogs' look rather than the browser's alert().
 		     Filled and opened by showMessage() in groove_writer.js; OK or a tap on the backdrop closes it. -->
