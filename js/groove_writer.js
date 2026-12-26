@@ -26,7 +26,7 @@
 // provided by the classic <script> tags loaded before this module.
 import { cleanExerciseNumber } from './grooveData.js';
 import { GrooveUtils } from './groove_utils.js';
-import { centredStaffs, PAPER_STAFF_WIDTH } from './staffLayout.js';
+import { withThinStaffs, PAPER_STAFF_WIDTH } from './staffLayout.js';
 import {
   constant_MAX_MEASURES,
   constant_ABC_HH_Accent,
@@ -3197,15 +3197,10 @@ function GrooveWriter() {
     root.displayNewSVG();
   }
 
-  // the sheet music of an ABC source, its notes centred on each staff
+  // the sheet music of an ABC source
   function drawSheetMusic(abc_source) {
-    var error_html = '';
-    var svg = centredStaffs(abc_source, function (abc) {
-      var drawn = root.myGrooveUtils.renderABCtoSVG(abc);
-      error_html = error_html || drawn.error_html;
-      return drawn.svg;
-    });
-    return { svg: svg, error_html: error_html };
+    var drawn = root.myGrooveUtils.renderABCtoSVG(abc_source);
+    return { svg: withThinStaffs(drawn.svg), error_html: drawn.error_html };
   }
 
   // called by generate_ABC to remake the sheet music on the page

@@ -33,8 +33,8 @@ build step). A groove is encoded in the URL, rendered to sheet music as SVG
 
 | Command                | Expectation                                                                                                                                                                                                                                                                                                                |
 | ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `npm test`             | Vitest unit suite — **951 pass**                                                                                                                                                                                                                                                                                           |
-| `npm run test:e2e`     | Playwright golden-master + UI flows — **354 pass**. Byte-identical SVG+MIDI snapshots; this is the real proof that a refactor changed nothing functional. Finishes in <5 min by design. The `playback.spec.js` timing tests can fail on a busy or audio-less machine (no notes heard); rerun them before blaming a change. |
+| `npm test`             | Vitest unit suite — **947 pass**                                                                                                                                                                                                                                                                                           |
+| `npm run test:e2e`     | Playwright golden-master + UI flows — **353 pass**. Byte-identical SVG+MIDI snapshots; this is the real proof that a refactor changed nothing functional. Finishes in <5 min by design. The `playback.spec.js` timing tests can fail on a busy or audio-less machine (no notes heard); rerun them before blaming a change. |
 | `npm run lint`         | ESLint — **0 errors, 23 warnings** (all SonarJS cognitive-complexity, an accepted refactor backlog; `--max-warnings` in `package.json` fails a 24th, so lower it when one goes)                                                                                                                                            |
 | `npm run typecheck`    | `tsc --noEmit` checkJs via JSDoc — **0 errors**. A new form field read by id goes in `types/globals.d.ts`                                                                                                                                                                                                                  |
 | `npm run knip`         | no unused exports/files                                                                                                                                                                                                                                                                                                    |
@@ -394,14 +394,14 @@ Entry/support: `main.js` (index.html bootstrap, wires `window.myGrooveWriter` et
   by the title's size). abc2svg can't measure text, so widths are guessed from the letters: when the title and the
   author won't share a line, the author goes on the comment's line; a title wider than the music shrinks to fit, the
   author and the comment with it.
-- **The notes are centred on each staff** (Mike's pick, from a PDF of his favourite staffs): as much room after the last
-  note as before the first, every line's notes starting under the first line's, the staff's lines a hair thinner
-  (`js/staffLayout.js`, `centredStaffs`, called by `drawSheetMusic` in groove_writer.js). abc2svg can't be asked for it, so
-  the music is drawn a few times at other page widths (lines alike share a drawing) and each line's staff ended where it
-  was. In the editor the staffs keep their size; **print and the PNG / SVG downloads** have Mike's (`PAPER_STAFF_WIDTH`, 512
-  units: 6.5in wide and 0.305in tall on a letter page, 1in side margins), drawn on their own: `#printTarget` is filled as
-  the page is about to print (`beforeprint`) and emptied after. The embed player doesn't use it (the bigger staff cut off
-  a phone's second line): lesson pages only got the smaller stickings. `tests/staffLayout.test.js`, `ui.spec.js`.
+- **The staffs** (Mike's pick, from a PDF of his favourite ones; `js/staffLayout.js`): their lines are a hair thinner in
+  the editor, print and the downloads (`withThinStaffs`, called by `drawSheetMusic` in groove_writer.js). In the editor
+  they keep their size; **print and the PNG / SVG downloads** have Mike's (`PAPER_STAFF_WIDTH`, 512 units: 6.5in wide and
+  0.305in tall on a letter page, 1in side margins), drawn on their own: `#printTarget` is filled as the page is about to
+  print (`beforeprint`) and emptied after. The notes run to the end of the staff, evenly spaced: centring them on it, with
+  as much room after the last as before the first, was tried (commit c77dccc), and Mike found it left too much empty space
+  at the right. The embed player only got the smaller stickings (the bigger staff cut off a phone's second line).
+  `tests/staffLayout.test.js`, `ui.spec.js` ("the staffs on screen and on paper").
 - **The sticking letters** (R, L, R/L and the counts) are in the title's font, the device's own, at medium weight
   (Mike's pick: option A, one weight lighter than semibold; they were Times, the "drum-book" serif), in the sheet
   music (`STICKING_FONT` in abcNotation.js, `%%gchordfont`, size 13, Mike's pick: 16 was a little imposing; the weight rides after the name, `;font-weight:500`) and

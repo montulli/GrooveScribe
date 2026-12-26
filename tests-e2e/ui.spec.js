@@ -465,7 +465,7 @@ test.describe('Groove Info text boxes', () => {
   });
 });
 
-test.describe('the notes are centred on each staff', () => {
+test.describe('the staffs on screen and on paper', () => {
   const bars = (n, row) => '|' + (row + '|').repeat(n);
   const FOUR_BARS =
     `?TimeSig=4/4&Div=16&Title=Groove&Author=Mike&Tempo=80&Measures=4&H=${bars(4, 'x-x-x-x-x-x-x-x-')}` +
@@ -491,32 +491,25 @@ test.describe('the notes are centred on each staff', () => {
       });
     }, target);
 
-  test('in the editor, on every line, and the playing highlight stays on its note', async ({
+  test('in the editor the notes run to the end of every line, evenly spaced (Mike)', async ({
     page,
   }) => {
     await page.goto('/index.html' + FOUR_BARS);
     await page.waitForSelector('#svgTarget svg');
     const drawn = await lines(page, '#svgTarget');
     expect(drawn).toHaveLength(2);
-    for (const line of drawn) {
-      expect(Math.abs(line.before - line.after)).toBeLessThan(2);
-      expect(Math.abs(line.before - drawn[0].before)).toBeLessThan(1);
-    }
-    // each note's highlight box is around a note head, the second line's too
-    const off = await page.evaluate(() => {
-      const middle = (el) => {
-        const box = el.getBoundingClientRect();
-        return box.left + box.width / 2;
-      };
-      return [...document.querySelectorAll('#svgTarget svg')].flatMap((svg) => {
-        const heads = [...svg.querySelectorAll('use[*|href="#Xhead"]')].map(middle);
-        return [...svg.querySelectorAll('rect.abcr')].map((rect) =>
-          Math.min(...heads.map((x) => Math.abs(x - middle(rect))))
-        );
-      });
+    for (const line of drawn) expect(line.after).toBeLessThan(line.wide * 0.06);
+    // the hi-hats of a bar are the same distance apart, in both of a line's bars
+    const steps = await page.evaluate(() => {
+      const hats = document
+        .querySelector('#svgTarget svg')
+        .querySelectorAll('g use[*|href="#Xhead"]');
+      const x = [...hats].map((hat) => Number(hat.getAttribute('x'))).sort((a, b) => a - b);
+      return x.slice(1).map((at, i) => at - x[i]);
     });
-    expect(off).toHaveLength(32);
-    expect(Math.max(...off)).toBeLessThan(6);
+    expect(steps).toHaveLength(15);
+    const inBars = steps.filter((_, i) => i !== 7); // (the bar line is between two of them)
+    expect(Math.max(...inBars) - Math.min(...inBars)).toBeLessThan(Math.min(...inBars) * 0.15);
   });
 
   test("print has Mike's staff size, 6.5in wide and 0.305in tall, whatever the screen's", async ({
@@ -533,20 +526,13 @@ test.describe('the notes are centred on each staff', () => {
       for (const line of await lines(page, '#printTarget')) {
         expect(line.wide / 96).toBeCloseTo(6.5, 1);
         expect(line.tall / 96).toBeCloseTo(0.305, 2);
-        expect(Math.abs(line.before - line.after)).toBeLessThan(2);
+        expect(line.after).toBeLessThan(line.wide * 0.06);
       }
       await page.evaluate(() => window.dispatchEvent(new Event('afterprint')));
       await expect(page.locator('#svgTarget')).toBeVisible();
       expect(await page.locator('#printTarget').innerHTML()).toBe('');
       await page.emulateMedia({ media: 'screen' });
     }
-  });
-
-  test("the lesson pages' player keeps its layout", async ({ page }) => {
-    await page.goto('/GrooveEmbed.html' + FOUR_BARS);
-    await page.waitForSelector('.svgTarget svg');
-    const [first, second] = await lines(page, '.svgTarget');
-    expect(first.before - second.before).toBeGreaterThan(5); // (no line moved under the one before)
   });
 });
 
