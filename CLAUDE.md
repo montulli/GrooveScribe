@@ -33,8 +33,8 @@ build step). A groove is encoded in the URL, rendered to sheet music as SVG
 
 | Command                | Expectation                                                                                                                                                                                                                                                                                                                |
 | ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `npm test`             | Vitest unit suite — **969 pass**                                                                                                                                                                                                                                                                                           |
-| `npm run test:e2e`     | Playwright golden-master + UI flows — **365 pass**. Byte-identical SVG+MIDI snapshots; this is the real proof that a refactor changed nothing functional. Finishes in <5 min by design. The `playback.spec.js` timing tests can fail on a busy or audio-less machine (no notes heard); rerun them before blaming a change. |
+| `npm test`             | Vitest unit suite — **975 pass**                                                                                                                                                                                                                                                                                           |
+| `npm run test:e2e`     | Playwright golden-master + UI flows — **374 pass**. Byte-identical SVG+MIDI snapshots; this is the real proof that a refactor changed nothing functional. Finishes in <5 min by design. The `playback.spec.js` timing tests can fail on a busy or audio-less machine (no notes heard); rerun them before blaming a change. |
 | `npm run lint`         | ESLint — **0 errors, 23 warnings** (all SonarJS cognitive-complexity, an accepted refactor backlog; `--max-warnings` in `package.json` fails a 24th, so lower it when one goes)                                                                                                                                            |
 | `npm run typecheck`    | `tsc --noEmit` checkJs via JSDoc — **0 errors**. A new form field read by id goes in `types/globals.d.ts`                                                                                                                                                                                                                  |
 | `npm run knip`         | no unused exports/files                                                                                                                                                                                                                                                                                                    |
@@ -458,8 +458,12 @@ Entry/support: `main.js` (index.html bootstrap, wires `window.myGrooveWriter` et
   shortcut goes in the sheet, and in the editor's own list (`shortcutSheet.js`).
 - **Text on the sheet music:** `escapeTextLine` (abcNotation.js) writes a `%` as `\%` and a `$` as `&#36;`, since abc2svg takes
   them as a comment and a font change ("100% Funk" was drawn as "100").
-- **Old links must keep working** (Mike): checked on Dec 26, 2026 against the 2021 version (`0a6b897`): 6,073 links (every
-  subdivision, time signature and note letter it had) are read exactly alike. For the launch, the site must answer at the
+- **Old links must keep working** (Mike), and he wants that tested with every change. `tests/old-links.test.js` (in
+  `npm test`) has the 2021 version's own link reader (`0a6b897`, kept untouched in `tests/fixtures/old-links/`) and
+  today's read 3,000 links: Mike's own, every one in that version's pages and library, and made-up ones, all different, in
+  every subdivision, time signature and note letter it had. `tests-e2e/old-links.spec.js` opens some in the editor and
+  the embed page. If one fails, fix the app: never change the 2021 reader or drop a link. The one known difference: a
+  time signature whose / an app wrote as `%2F` was read as 4/4 in 2021, and is now read as made. For the launch, the site must answer at the
   old addresses, `/groove/`, `/gscribe/` and `/groove/GrooveEmbed.html` (or redirect them with everything after the `?`
   kept). Two things of the old site don't carry over: a page that loads `js/groove_display.js` with a plain `<script>`
   tag (it needs `type="module"` now; an `<iframe>` of `GrooveEmbed.html` is fine), and the old example pages, which
