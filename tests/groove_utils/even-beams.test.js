@@ -85,6 +85,27 @@ describe('even beam heights', () => {
   });
 });
 
+// Mike's rule: music without a hi-hat has its beams as high as music with one
+describe('beams without a hi-hat', () => {
+  it.each([8, 12, 16, 20, 24, 28, 32])('sit where a hi-hat puts them: Div=%i', async (div) => {
+    const row = (first, rest) => '|' + first + rest.repeat(div - 1) + '|';
+    // over the staff's top line
+    const height = async (hihat, snare, kick) => {
+      const svg = await drawnFor(
+        `?TimeSig=4/4&Div=${div}&Measures=1&H=${hihat}&S=${snare}&K=${kick}`,
+        1000
+      );
+      const staff = Number(svg.match(/m0\.00 ([\d.]+)\s*\nh/)[1]) - 24;
+      return staff - Math.min(...beamTops(svg));
+    };
+    const none = row('-', '-');
+    const withHiHat = await height(row('x', '-'), row('-', 'o'), none);
+    expect(await height(none, row('o', 'o'), none)).toBeCloseTo(withHiHat, 1);
+    expect(await height(none, none, row('o', 'o'))).toBeCloseTo(withHiHat, 1);
+    expect(await height(row('x', 'x'), row('o', 'o'), none)).toBeCloseTo(withHiHat, 1);
+  });
+});
+
 // Mike's buzz stroke: three slanted lines across the stem, on beamed notes as on a note by itself
 describe('buzz strokes', () => {
   const flatBar = /l10\.00 0\.00v/;

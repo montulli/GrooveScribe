@@ -33,7 +33,7 @@ build step). A groove is encoded in the URL, rendered to sheet music as SVG
 
 | Command                | Expectation                                                                                                                                                                                                                                                                                                                |
 | ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `npm test`             | Vitest unit suite — **961 pass**                                                                                                                                                                                                                                                                                           |
+| `npm test`             | Vitest unit suite — **968 pass**                                                                                                                                                                                                                                                                                           |
 | `npm run test:e2e`     | Playwright golden-master + UI flows — **358 pass**. Byte-identical SVG+MIDI snapshots; this is the real proof that a refactor changed nothing functional. Finishes in <5 min by design. The `playback.spec.js` timing tests can fail on a busy or audio-less machine (no notes heard); rerun them before blaming a change. |
 | `npm run lint`         | ESLint — **0 errors, 23 warnings** (all SonarJS cognitive-complexity, an accepted refactor backlog; `--max-warnings` in `package.json` fails a 24th, so lower it when one goes)                                                                                                                                            |
 | `npm run typecheck`    | `tsc --noEmit` checkJs via JSDoc — **0 errors**. A new form field read by id goes in `types/globals.d.ts`                                                                                                                                                                                                                  |
@@ -521,10 +521,12 @@ Entry/support: `main.js` (index.html bootstrap, wires `window.myGrooveWriter` et
   `tests-e2e/marks.spec.js`.
 - **The buzz stroke** is three slanted lines across the stem, on every note (Mike's request). abc2svg draws them so on
   a note by itself, but on beamed notes as flat bars hung from the beam: `evenBeamsOnOneLine` (abcNotation.js) takes
-  those out and draws the slanted ones, as high over the note as on a note by itself. **`js/abc2svg-1.js` carries one
-  GrooveScribe patch** (marked so in the file): `min_tb`, its shortest stems, has a seventh length, which a buzzed 1/32
-  note needs (without it a beat of them had its stems turned over); re-apply it if abc2svg is ever updated.
-  `tests/groove_utils/even-beams.test.js` ("buzz strokes").
+  those out and draws the slanted ones, as high over the note as on a note by itself. `tests/groove_utils/even-beams.test.js` ("buzz strokes").
+- **Beams without a hi-hat** (snare-only or kick-only music) sit exactly as high as with one, in every subdivision (Mike's
+  request); a crash or a buzz under a hi-hat still raises them further. `even-beams.test.js` ("beams without a hi-hat").
+- **`js/abc2svg-1.js` is vendored but carries two GrooveScribe patches** (marked so in the file, both in
+  `calculate_beam`): that lowest beam height, and a seventh entry in `min_tb`, its shortest stems, which a buzzed 1/32
+  note needs (without it a beat of them had its stems turned over). Re-apply them if abc2svg is ever updated.
 - **The exercise number** (Groove Info's Exercise number box, `#tuneExercise`: digits, up to three,
   `cleanExerciseNumber` in `grooveData.js`; `grooveData.exerciseNumber`; links `&Exercise=3`, left out when empty):
   white on a solid black circle under the comment (a pill for three digits; Mike's pick). abc2svg writes it as the A:
