@@ -154,10 +154,12 @@ function GrooveWriter() {
   var class_permutation_type = 'none';
   // Mike's note keys (NOTE_KEYS): on the hi-hat row H (a hi-hat), O (open), R (a ride), B (the ride's bell) and C (a
   // crash); on the snare row S (a snare), A (an accent) and G (a ghost note); on the kick row K (a kick) and F (the
-  // hi-hat foot). Each press puts its note on the next spot of its row, from 1; Shift with the letter skips a spot;
-  // after the last spot it starts on 1 again. The keys of a row share its place. A new groove, a blank one, Clear all
-  // or a new subdivision start them all on 1 again.
-  var class_note_key_steps = { hh: 0, snare: 0, kick: 0 };
+  // hi-hat foot). Each press puts its note on the spot after the last note written, on any row, by a key, a click or a
+  // note's menu (Mike), from 1; Shift with the letter skips a spot; after the last spot it starts on 1 again. A new
+  // groove, a blank one or Clear all start on 1 again. The place is kept in time (a measure, and quarter notes into it),
+  // so it holds through a new subdivision.
+  var class_writing_place = { measure: 0, quarters: 0 };
+  var class_writing_place_by_url = {}; // where writing was at each undo / redo step
   // The custom measure (customMeasure.js; Mike's design): every beat its own subdivision. While one is being
   // written, class_time_division is 32 (the grid it is stored on), class_custom_beats holds each measure's notes
   // per beat, and class_custom_same is "Same in every measure" (a beat changed changes in every measure). Each
@@ -228,14 +230,6 @@ function GrooveWriter() {
   function customPatternOf(measure) {
     if (!class_custom_beats) return null;
     return class_custom_beats[Math.min(measure, class_custom_beats.length - 1)];
-  }
-  // is grid place i one the grid shows? (a custom measure's beat uses only its first places)
-  function placeIsUsed(i) {
-    if (!class_custom_beats) return true;
-    return customPlaceIsUsed(
-      i % class_notes_per_measure,
-      customPatternOf(Math.floor(i / class_notes_per_measure))
-    );
   }
   // the subdivision as the menus name it: a division, or 'custom'
   function currentDivisionChoice() {
@@ -1954,6 +1948,7 @@ function GrooveWriter() {
     var touch = !(event && event.pointerType === 'mouse') && root.myGrooveUtils.is_touch_device();
     if (!touch && type !== 'snare' && type !== 'hh') return false;
     window.clearTimeout(last.soundTimer); // the first tap's sound never plays
+    class_writing_place = last.place;
     last.styles.forEach(function (saved) {
       saved.el.style.cssText = saved.css;
     });
@@ -1964,6 +1959,7 @@ function GrooveWriter() {
       root.noteRightClick(event, type, id);
     } else {
       INSTRUMENTS[type].set(id, 'accent', true);
+      writingMovesPast(id);
       updateSheetMusic();
     }
     return true;
@@ -1976,8 +1972,10 @@ function GrooveWriter() {
       sticking_rotate_state(id);
     } else if (type == 'kick' && hidesHiHatFoot()) {
       setKickKeepingHiddenFoot(id, !kickIsOn(id), true);
+      noteChanged(id, kickIsOn(id));
     } else if (info) {
       info.set(id, info.isOn(id) ? 'off' : info.onState, true);
+      noteChanged(id, info.isOn(id));
     } else {
       console.log('Bad case in noteLeftClick: ' + type);
     }
@@ -1990,6 +1988,7 @@ function GrooveWriter() {
     // remember the cell as it was, for a double tap
     var cell = event && event.currentTarget;
     var stylesBefore = cell && cell.querySelectorAll ? noteCellStyles(cell) : null;
+    var placeBefore = class_writing_place;
     var touch = Boolean(stylesBefore) && root.myGrooveUtils.is_touch_device();
     var sounds = [];
     if (touch) class_tap_sounds_held = sounds;
@@ -2009,6 +2008,7 @@ function GrooveWriter() {
         id: id,
         time: Date.now(),
         styles: stylesBefore,
+        place: placeBefore,
         url: class_undo_stack[class_undo_stack.length - 1],
         soundTimer: soundTimer,
       };
@@ -2019,6 +2019,7 @@ function GrooveWriter() {
 
     if (INSTRUMENTS[type]) {
       INSTRUMENTS[type].set(id, new_setting, true);
+      if (type !== 'sticking') noteChanged(id, new_setting !== 'off');
     } else {
       console.log('Bad case in contextMenuClick');
     }
@@ -2044,6 +2045,7 @@ function GrooveWriter() {
       } else {
         console.log('Bad case in noteOnMouseEnter');
       }
+      if (instrument !== 'sticking') noteChanged(id, action === 'on');
       updateSheetMusic(); // update music
     }
 
@@ -2793,6 +2795,7 @@ function GrooveWriter() {
       // the one we want to load is behind the head, since all changes go on the undo stack immediately
       // no need to pop, since it would just get added right back on anyways
       undoURL = class_undo_stack[class_undo_stack.length - 1];
+      class_writing_place = class_writing_place_by_url[undoURL] || class_writing_place;
       set_Default_notes(undoURL, true, class_note_memory_by_url[undoURL]);
     }
   };
@@ -2802,6 +2805,7 @@ function GrooveWriter() {
     if (class_redo_stack.length > 0) {
       var redoURL = class_redo_stack.pop();
       root.AddItemToUndoOrRedoStack(redoURL, class_undo_stack); // add to undo stack
+      class_writing_place = class_writing_place_by_url[redoURL] || class_writing_place;
       set_Default_notes(redoURL, true, class_note_memory_by_url[redoURL]);
     }
   };
@@ -2824,13 +2828,18 @@ function GrooveWriter() {
   // keep the note memory each undo / redo step had; forget the ones no longer on either stack
   function rememberNoteMemoryForUrl(urlFragment) {
     class_note_memory_by_url[urlFragment] = class_note_memory;
+    class_writing_place_by_url[urlFragment] = class_writing_place;
     var keys = Object.keys(class_note_memory_by_url);
     if (keys.length <= 3 * constant_undo_stack_max_size) return;
     var kept = {};
+    var keptPlaces = {};
     class_undo_stack.concat(class_redo_stack, [urlFragment]).forEach(function (url) {
-      if (url in class_note_memory_by_url) kept[url] = class_note_memory_by_url[url];
+      if (!(url in class_note_memory_by_url)) return;
+      kept[url] = class_note_memory_by_url[url];
+      keptPlaces[url] = class_writing_place_by_url[url];
     });
     class_note_memory_by_url = kept;
+    class_writing_place_by_url = keptPlaces;
   }
 
   // A run of tempo and click changes in a row (a tempo slider dragged, Auto Speed Up's climb, the full-screen count
@@ -3347,6 +3356,14 @@ function GrooveWriter() {
       if (m !== measureNum - 1) fromMeasures.push(m);
     rearrangeNoteMemory(fromMeasures);
     if (class_custom_beats) class_custom_beats.splice(measureNum - 1, 1); // a custom measure's pattern
+    // the place to write next moves up with its measure
+    if (class_writing_place.measure === measureNum - 1)
+      class_writing_place = { measure: measureNum - 1, quarters: 0 };
+    else if (class_writing_place.measure >= measureNum)
+      class_writing_place = {
+        measure: class_writing_place.measure - 1,
+        quarters: class_writing_place.quarters,
+      };
 
     class_number_of_measures--;
     class_removed_measure = measureNum; // (its mutes go; the next measures' move up)
@@ -3732,6 +3749,7 @@ function GrooveWriter() {
       if (get_sticking_state(id, 'URL') === 'c') set_sticking_state(id, 'count', false);
     }
     syncGridStateClasses();
+    writingMovesPast((beat + 1) * copy.per - 1);
     updateSheetMusic(); // one undo step
     class_paste_next_beat = beat + 1;
     return true;
@@ -3762,26 +3780,75 @@ function GrooveWriter() {
   }
 
   function startNoteKeysOnOne() {
-    class_note_key_steps = { hh: 0, snare: 0, kick: 0 };
+    class_writing_place = { measure: 0, quarters: 0 };
   }
 
-  // a note key: its note on its row's next spot (skip: Shift with the letter, the spot left as it is), then on to
-  // the one after
-  function noteKeyStep(noteKey, skip) {
-    var total = class_notes_per_measure * class_number_of_measures;
-    var step = class_note_key_steps[noteKey.row];
-    if (step >= total) step = 0;
-    // past a custom beat's unused places (every beat has at least one place, so this ends)
-    while (!placeIsUsed(step)) step = (step + 1) % total;
-    if (!skip) {
-      if (noteKey.row === 'kick') putOnKickRow(step, noteKey.state);
-      else INSTRUMENTS[noteKey.row].set(step, noteKey.state, true);
-      updateSheetMusic();
+  // the place in time of a spot of the grid
+  function placeOfSpot(id) {
+    var measure = Math.floor(id / class_notes_per_measure);
+    var spot = id % class_notes_per_measure;
+    if (class_custom_beats) {
+      // each beat's notes are its first places
+      var perBeat = class_notes_per_measure / class_num_beats_per_measure;
+      var beat = Math.floor(spot / perBeat);
+      var notes = customPatternOf(measure)[beat];
+      return { measure: measure, quarters: beat + Math.min((spot % perBeat) / notes, 1) };
     }
-    class_note_key_steps[noteKey.row] = (step + 1) % total;
+    return { measure: measure, quarters: (spot / class_notes_per_measure) * quartersPerMeasure() };
   }
 
-  // Mike's note shortcuts: the note keys (NOTE_KEYS: a note on its row's next spot; alone or with Shift only, so Ctrl+C
+  function quartersPerMeasure() {
+    return (class_num_beats_per_measure * 4) / class_note_value_per_measure;
+  }
+
+  // the first spot of the grid from the place to write on; past the last one, spot 1
+  function spotToWriteOn() {
+    var hair = 0.0001; // (thirds and fifths of a beat aren't exact)
+    var place = class_writing_place;
+    var spot;
+    if (class_custom_beats) {
+      var perBeat = class_notes_per_measure / class_num_beats_per_measure;
+      var beat = Math.floor(place.quarters + hair);
+      var notes = customPatternOf(place.measure)[beat] || 1;
+      var inBeat = Math.ceil((place.quarters - beat) * notes - hair);
+      spot = inBeat >= notes ? (beat + 1) * perBeat : beat * perBeat + Math.max(inBeat, 0);
+    } else {
+      spot = Math.ceil((place.quarters / quartersPerMeasure()) * class_notes_per_measure - hair);
+    }
+    // (a place past the end of its measure, in a shorter time signature, is the next measure's 1)
+    var id =
+      place.measure * class_notes_per_measure +
+      Math.max(0, Math.min(spot, class_notes_per_measure));
+    return id < class_notes_per_measure * class_number_of_measures ? id : 0;
+  }
+
+  // the next note goes on the spot after this one
+  function writingMovesPast(id) {
+    class_writing_place = placeOfSpot(id + 1);
+  }
+
+  // a note clicked, or picked from its menu: writing goes on after it, or on its spot when it was taken off
+  function noteChanged(id, isOn) {
+    if (isOn) writingMovesPast(id);
+    else class_writing_place = placeOfSpot(id);
+  }
+
+  // a note key: its note on the spot after the last one written (skip: Shift with the letter, the spot left as it is)
+  function noteKeyStep(noteKey, skip) {
+    var id = spotToWriteOn();
+    if (!skip) {
+      if (noteKey.row === 'kick') putOnKickRow(id, noteKey.state);
+      else INSTRUMENTS[noteKey.row].set(id, noteKey.state, true);
+    }
+    writingMovesPast(id);
+    if (skip)
+      // (Undo of the next note comes back to the spot skipped to)
+      class_writing_place_by_url[class_undo_stack[class_undo_stack.length - 1]] =
+        class_writing_place;
+    else updateSheetMusic();
+  }
+
+  // Mike's note shortcuts: the note keys (NOTE_KEYS: a note after the last one written; alone or with Shift only, so Ctrl+C
   // still copies and the browser's shortcuts work), Ctrl+C / Ctrl+V (Cmd on a Mac: copy a beat, paste it on the
   // next). True when the key was one of them and was used.
   function noteShortcut(e) {
@@ -5106,7 +5173,6 @@ function GrooveWriter() {
   // noteMemory: the notes to lay out, when the caller has them (a time signature change reads them before
   // the time signature changes); otherwise they are read from the grid as it is now
   root.changeDivision = function (newDivision, noteMemory) {
-    startNoteKeysOnOne();
     if (newDivision === 'custom') {
       changeToCustomMeasure(noteMemory);
       return;

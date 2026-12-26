@@ -2238,77 +2238,117 @@ test.describe('copy and paste a beat (Ctrl+C / Ctrl+V)', () => {
   });
 });
 
-test.describe('the note keys (R, H, S and K)', () => {
-  test('each press puts a ride on the next spot from 1, Shift+R skips one, and it wraps after the last (Mike)', async ({
+// Mike: a note key writes the next note after what has been written so far, whichever way that was written
+test.describe('the note keys', () => {
+  const EMPTY = '|----------------|';
+  const open = async (page, query) => {
+    await page.goto('/index.html?TimeSig=4/4&Tempo=80&' + query);
+    await page.waitForSelector('#hi-hat0');
+  };
+  const openEmpty = (page) => open(page, `Div=16&Measures=1&H=${EMPTY}&S=${EMPTY}&K=${EMPTY}`);
+  const row = (page, key) => page.evaluate((k) => new URLSearchParams(location.search).get(k), key);
+  const press = async (page, keys) => {
+    for (const key of keys) await page.keyboard.press(key);
+  };
+
+  test('start on 1 and go on after the last note, whichever row it is on (Mike)', async ({
     page,
   }) => {
-    await page.goto(
-      '/index.html?TimeSig=4/4&Div=16&Tempo=80&Measures=1&H=|----------------|&S=|----------------|&K=|----------------|'
-    );
-    await page.waitForSelector('#hi-hat0');
-    const H = () => page.evaluate(() => new URLSearchParams(location.search).get('H'));
-    await page.keyboard.press('r');
-    await page.keyboard.press('r');
-    await page.keyboard.press('Shift+R');
-    await page.keyboard.press('r');
-    await expect.poll(H).toBe('|rr-r------------|');
-    for (let i = 0; i < 12; i++) await page.keyboard.press('Shift+R'); // to the end of the measure
-    await page.keyboard.press('Control+z'); // undo the last ride, then put it back: one press, one step
-    await expect.poll(H).toBe('|rr--------------|');
-    await page.keyboard.press('Control+y');
-    await page.keyboard.press('r'); // past the last spot: back on 1
-    await expect.poll(H).toBe('|rr-r------------|');
+    await openEmpty(page);
+    await press(page, ['o', 's', 'k', 'f', 'h', 'a', 'g', 'r', 'b', 'c']);
+    await expect.poll(() => row(page, 'H')).toBe('|o---x--rbc------|');
+    expect(await row(page, 'S')).toBe('|-o---Og---------|');
+    expect(await row(page, 'K')).toBe('|--ox------------|');
   });
 
-  test('H, S, K and F step along their own rows; R and H share the hi-hat row, K and F the kick row, each keeping the other (Mike)', async ({
+  test('go on after a note that was clicked, and on the spot of one taken off', async ({
     page,
   }) => {
-    await page.goto(
-      '/index.html?TimeSig=4/4&Div=16&Tempo=80&Measures=1&H=|----------------|&S=|----------------|&K=|--x---o---------|'
-    );
-    await page.waitForSelector('#hi-hat0');
-    const row = (key) => page.evaluate((k) => new URLSearchParams(location.search).get(k), key);
-    for (let i = 0; i < 4; i++) await page.keyboard.press('h');
-    await page.keyboard.press('r'); // the hi-hat row's next spot, beat 2
-    await expect.poll(() => row('H')).toBe('|xxxxr-----------|');
-    await page.keyboard.press('s'); // the snare row starts on 1, whatever the others did
-    await page.keyboard.press('Shift+S');
-    await page.keyboard.press('s');
-    await expect.poll(() => row('S')).toBe('|o-o-------------|');
-    await page.keyboard.press('Shift+K');
-    await page.keyboard.press('Shift+K');
-    await page.keyboard.press('k'); // on the hi-hat foot: a kick with the foot kept
-    await page.keyboard.press('k');
-    await page.keyboard.press('f'); // the kick row's next spot: a foot
-    await page.keyboard.press('Shift+F');
-    await page.keyboard.press('f'); // on a kick: the foot with the kick kept
-    await expect.poll(() => row('K')).toBe('|--Xox-X---------|');
-    await page.keyboard.press('Control+z'); // one press, one undo step
-    await expect.poll(() => row('K')).toBe('|--Xox-o---------|');
-    await page.keyboard.press('Control+k'); // with Ctrl (the browser's own shortcuts) a letter places nothing
-    await page.keyboard.press('Control+h');
-    await expect.poll(() => row('H')).toBe('|xxxxr-----------|');
+    await openEmpty(page);
+    await page.dblclick('#snare5'); // Mike's example: a snare accent on the e of 2, then O
+    await press(page, ['o']);
+    await expect.poll(() => row(page, 'H')).toBe('|------o---------|');
+    expect(await row(page, 'S')).toBe('|-----O----------|');
+    await page.click('#kick9');
+    await press(page, ['h']);
+    await expect.poll(() => row(page, 'H')).toBe('|------o---x-----|');
+    await page.waitForTimeout(400);
+    await page.click('#kick9'); // off again: the next note goes there
+    await press(page, ['s']);
+    await expect.poll(() => row(page, 'S')).toBe('|-----O---o------|');
+    // a sticking isn't a note: writing goes on where it was
+    await page.click('#bottomActionRow >> text=Stickings');
+    await page.click('#sticking1');
+    await press(page, ['k']);
+    await expect.poll(() => row(page, 'K')).toBe('|----------o-----|');
   });
 
-  test('O, B and C join the hi-hat row and A and G the snare row, sharing their places; Ctrl with them is left alone (Mike)', async ({
+  test('go on after a note picked from its menu', async ({ page }) => {
+    await openEmpty(page);
+    await page.click('#snare3', { button: 'right' });
+    await page.click('#snareContextMenu >> text=Ghost');
+    await press(page, ['h']);
+    await expect.poll(() => row(page, 'H')).toBe('|----x-----------|');
+    expect(await row(page, 'S')).toBe('|---g------------|');
+  });
+
+  test('Shift skips a spot; after the last one, 1 again', async ({ page }) => {
+    await openEmpty(page);
+    await press(page, ['r', 'r', 'Shift+R', 'r']);
+    await expect.poll(() => row(page, 'H')).toBe('|rr-r------------|');
+    await press(page, Array(12).fill('Shift+S'));
+    await press(page, ['h']);
+    await expect.poll(() => row(page, 'H')).toBe('|xr-r------------|');
+  });
+
+  test('Undo takes the note and the place back; Redo brings both back', async ({ page }) => {
+    await openEmpty(page);
+    await press(page, ['h', 'Shift+H', 's', 'Control+z']);
+    await expect.poll(() => row(page, 'S')).toBe(EMPTY);
+    await press(page, ['k']); // where the snare was
+    await expect.poll(() => row(page, 'K')).toBe('|--o-------------|');
+    await press(page, ['Control+z', 'Control+y', 'a']);
+    await expect.poll(() => row(page, 'S')).toBe('|---O------------|');
+    expect(await row(page, 'K')).toBe('|--o-------------|');
+  });
+
+  test('a kick and a hi-hat foot keep each other on a spot', async ({ page }) => {
+    await open(page, `Div=16&Measures=1&H=${EMPTY}&S=${EMPTY}&K=|xo--------------|`);
+    await press(page, ['k', 'f']);
+    await expect.poll(() => row(page, 'K')).toBe('|XX--------------|');
+  });
+
+  test('Ctrl with a letter writes nothing', async ({ page }) => {
+    await openEmpty(page);
+    await press(page, ['Control+a', 'Control+Alt+b', 'Control+k', 'Control+h', 'Escape']);
+    await press(page, ['h']);
+    await expect.poll(() => row(page, 'H')).toBe('|x---------------|');
+    expect(await row(page, 'S')).toBe(EMPTY);
+    expect(await row(page, 'K')).toBe(EMPTY);
+  });
+
+  test('hold their place in time through a new subdivision, and go on into an added measure', async ({
     page,
   }) => {
-    await page.goto(
-      '/index.html?TimeSig=4/4&Div=16&Tempo=80&Measures=1&H=|----------------|&S=|----------------|&K=|----------------|'
-    );
-    await page.waitForSelector('#hi-hat0');
-    const row = (key) => page.evaluate((k) => new URLSearchParams(location.search).get(k), key);
-    for (const key of ['h', 'o', 'r', 'b', 'c']) await page.keyboard.press(key);
-    await page.keyboard.press('Shift+O');
-    await page.keyboard.press('c');
-    await expect.poll(() => row('H')).toBe('|xorbc-c---------|');
-    for (const key of ['s', 'a', 'g']) await page.keyboard.press(key);
-    await expect.poll(() => row('S')).toBe('|oOg-------------|');
-    await page.keyboard.press('Control+a'); // the browser's select all, not an accent
-    await page.keyboard.press('Control+Alt+b'); // not a ride bell
-    await page.keyboard.press('Escape');
-    await expect.poll(() => row('S')).toBe('|oOg-------------|');
-    await expect.poll(() => row('H')).toBe('|xorbc-c---------|');
+    await openEmpty(page);
+    await press(page, ['h', 'h', 'h', 'h', 'h']); // to the 1/16 after beat 2
+    await page.evaluate(() => window.myGrooveWriter.changeDivision(12));
+    await press(page, ['s']); // the triplet after beat 2
+    await expect.poll(() => row(page, 'S')).toBe('|----o-------|');
+    await press(page, Array(7).fill('Shift+S')); // past the last spot
+    await page.click('#addMeasureButton');
+    await expect(page.locator('.staff-container')).toHaveCount(2);
+    await press(page, ['a']);
+    await expect.poll(() => row(page, 'S')).toBe('|----o-------|O---o-------|');
+  });
+
+  test("a custom measure: from one beat's notes to the next beat's", async ({ page }) => {
+    const none = '-'.repeat(32);
+    await open(page, `Div=Custom&SubDiv=3426&Measures=1&H=|${none}|&S=|${none}|&K=|${none}|`);
+    await press(page, ['h', 'h', 'h', 's', 's', 's', 's', 'k', 'k', 'o', 'o']);
+    await expect.poll(() => row(page, 'H')).toBe('|xxx---------------------oo------|');
+    expect(await row(page, 'S')).toBe('|--------oooo--------------------|');
+    expect(await row(page, 'K')).toBe('|----------------oo--------------|');
   });
 
   test('on a Mac, Cmd+Z undoes and Cmd+Shift+Z redoes, as Ctrl+Z and Ctrl+Y do', async ({

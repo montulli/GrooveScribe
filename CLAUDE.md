@@ -34,7 +34,7 @@ build step). A groove is encoded in the URL, rendered to sheet music as SVG
 | Command                | Expectation                                                                                                                                                                                                                                                                                                                |
 | ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `npm test`             | Vitest unit suite — **969 pass**                                                                                                                                                                                                                                                                                           |
-| `npm run test:e2e`     | Playwright golden-master + UI flows — **359 pass**. Byte-identical SVG+MIDI snapshots; this is the real proof that a refactor changed nothing functional. Finishes in <5 min by design. The `playback.spec.js` timing tests can fail on a busy or audio-less machine (no notes heard); rerun them before blaming a change. |
+| `npm run test:e2e`     | Playwright golden-master + UI flows — **365 pass**. Byte-identical SVG+MIDI snapshots; this is the real proof that a refactor changed nothing functional. Finishes in <5 min by design. The `playback.spec.js` timing tests can fail on a busy or audio-less machine (no notes heard); rerun them before blaming a change. |
 | `npm run lint`         | ESLint — **0 errors, 23 warnings** (all SonarJS cognitive-complexity, an accepted refactor backlog; `--max-warnings` in `package.json` fails a 24th, so lower it when one goes)                                                                                                                                            |
 | `npm run typecheck`    | `tsc --noEmit` checkJs via JSDoc — **0 errors**. A new form field read by id goes in `types/globals.d.ts`                                                                                                                                                                                                                  |
 | `npm run knip`         | no unused exports/files                                                                                                                                                                                                                                                                                                    |
@@ -443,12 +443,14 @@ Entry/support: `main.js` (index.html bootstrap, wires `window.myGrooveWriter` et
   change does nothing (a different grid). `ui.spec.js` ("copy and paste a beat").
 - **The note keys** (Mike's shortcuts; `NOTE_KEYS` / `noteKeyStep` in groove_writer.js): on the hi-hat row H (a
   hi-hat), O (open), R (a ride), B (the ride's bell) and C (a crash); on the snare row S (a snare), A (an accent) and
-  G (a ghost note); on the kick row K (a kick) and F (the hi-hat foot). Each press puts its note on the next spot of
-  its row, from 1, in the subdivision shown; Shift with the letter skips a spot, leaving it as it is; after the last
-  spot of the groove it starts on 1 again (Mike's picks, R first, then H / S / K, F, then O / B / C / A / G). The keys
-  of a row share its place (`class_note_key_steps`), and K and F each keep the other on that spot (`putOnKickRow`). A
-  new groove, a blank one, Clear all or a new subdivision start them all on 1 (`startNoteKeysOnOne`). Each press is
-  one undo step; not with Ctrl / Cmd / Alt (so Ctrl+C still copies and the browser's
+  G (a ghost note); on the kick row K (a kick) and F (the hi-hat foot). Each press puts its note on the
+  spot after the last note written, on any row, by a key, a click, a note's menu, a sweep or a paste (Mike's rule: "the
+  next note after what they have written so far"; the rows used to keep places of their own), starting on 1; Shift with
+  the letter skips a spot, leaving it as it is; after the last spot of the groove it starts on 1 again. A note taken off
+  puts the place back on its spot, a sticking leaves it alone, and undo / redo bring back each step's place. The place
+  (`class_writing_place`) is kept in time, so it holds through a new subdivision, a custom beat's change or an added
+  measure; a new groove, a blank one and Clear all start on 1 (`startNoteKeysOnOne`). K and F keep each other on a spot
+  (`putOnKickRow`). Each press is one undo step; not with Ctrl / Cmd / Alt (so Ctrl+C still copies and the browser's
   shortcuts work), while typing in a box or in a permutation mode. `ui.spec.js` ("the note keys").
 - **The help page's keyboard shortcuts** open with Mike's shortcut sheet (the picture he approved: Write notes,
   grouped by drum row, beside Play and Edit, Mac keys under each where they differ), built into the page rather than pasted in as an image, so
