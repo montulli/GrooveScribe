@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach, vi, afterAll } from 'vitest';
 import {
   newGrooveWriter,
   buildGridDOM,
@@ -60,6 +60,9 @@ beforeEach(async () => {
   gw.updateCurrentURL = vi.fn();
   gw.displayNewSVG = vi.fn();
 });
+
+// an opened note menu waits 100ms before a click closes it (groove_utils.js): let that pass before the page goes
+afterAll(() => new Promise((done) => setTimeout(done, 150)));
 
 describe('GrooveWriter clickable grid: grooveDataFromClickableUI', () => {
   it('returns all-false arrays sized notesPerMeasure * numberOfMeasures on an empty grid', () => {
@@ -142,7 +145,7 @@ describe('GrooveWriter clickable grid: noteLeftClick', () => {
     expect(gw.grooveDataFromClickableUI().snare_array[1]).toBe(false); // a later single click turns it off
   });
 
-  it('keeps a double click on the hi-hat as two plain clicks (on, then off)', () => {
+  it('makes a hi-hat note an accent on a double click, as the snare (Mike)', () => {
     const cell = document.getElementById('hi-hat0');
     const click = {
       target: cell,
@@ -153,7 +156,23 @@ describe('GrooveWriter clickable grid: noteLeftClick', () => {
     };
     gw.noteLeftClick(click, 'hh', 0);
     gw.noteLeftClick(click, 'hh', 0);
+    expect(gw.grooveDataFromClickableUI().hh_array[0]).toBe('!accent!^g'); // constant_ABC_HH_Accent
+    gw.noteLeftClick(click, 'hh', 0);
     expect(gw.grooveDataFromClickableUI().hh_array[0]).toBe(false);
+  });
+
+  it('keeps a double click on the kick as two plain clicks (on, then off)', () => {
+    const cell = document.getElementById('kick0');
+    const click = {
+      target: cell,
+      currentTarget: cell,
+      pointerType: 'mouse',
+      preventDefault() {},
+      stopPropagation() {},
+    };
+    gw.noteLeftClick(click, 'kick', 0);
+    gw.noteLeftClick(click, 'kick', 0);
+    expect(gw.grooveDataFromClickableUI().kick_array[0]).toBe(false);
   });
 
   it('toggles a kick note on (normal) then back off', () => {

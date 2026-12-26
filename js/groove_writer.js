@@ -1943,7 +1943,7 @@ function GrooveWriter() {
   }
 
   // true if this click or tap is the second of a double one on the same note: the first is taken back, then a
-  // touch device opens the note's menu, and a computer's double click on the snare makes it an accent (Mike's
+  // touch device opens the note's menu, and a computer's double click on the snare or hi-hat makes it an accent (Mike's
   // choice: one click a normal stroke, another off, a double click an accent)
   function handledAsDoubleTap(event, type, id) {
     var last = class_last_note_tap;
@@ -1952,7 +1952,7 @@ function GrooveWriter() {
       return false;
     // a mouse click is a mouse click even on a laptop with a touch screen
     var touch = !(event && event.pointerType === 'mouse') && root.myGrooveUtils.is_touch_device();
-    if (!touch && type !== 'snare') return false;
+    if (!touch && type !== 'snare' && type !== 'hh') return false;
     window.clearTimeout(last.soundTimer); // the first tap's sound never plays
     last.styles.forEach(function (saved) {
       saved.el.style.cssText = saved.css;
@@ -1963,7 +1963,7 @@ function GrooveWriter() {
       updateSheetMusic();
       root.noteRightClick(event, type, id);
     } else {
-      set_snare_state(id, 'accent', true);
+      INSTRUMENTS[type].set(id, 'accent', true);
       updateSheetMusic();
     }
     return true;

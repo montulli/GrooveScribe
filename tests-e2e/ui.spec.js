@@ -2328,27 +2328,38 @@ test.describe('the note keys (R, H, S and K)', () => {
   });
 });
 
-test.describe('snare clicks', () => {
-  test('a click is a normal stroke, another turns it off, a double click is an accent (Mike)', async ({
-    page,
-  }) => {
-    await page.goto(
-      '/index.html?TimeSig=4/4&Div=16&Tempo=80&Measures=1&H=|----------------|&S=|----------------|&K=|----------------|'
-    );
-    await page.waitForSelector('#snare4');
-    const snareAt4 = async () => new URL(page.url()).searchParams.get('S').slice(5, 6);
-    await page.click('#snare4');
-    await expect.poll(snareAt4).toBe('o');
-    await page.waitForTimeout(400); // not a double click
-    await page.click('#snare4');
-    await expect.poll(snareAt4).toBe('-');
-    await page.waitForTimeout(400);
-    await page.dblclick('#snare4');
-    await expect.poll(snareAt4).toBe('O');
-    await page.waitForTimeout(400);
-    await page.click('#snare4');
-    await expect.poll(snareAt4).toBe('-');
-  });
+test.describe('note clicks', () => {
+  for (const [row, note, key, accent] of [
+    ['snare', '#snare4', 'S', 'O'],
+    ['hi-hat', '#hi-hat4', 'H', 'X'],
+  ]) {
+    test(`${row}: a click is a normal stroke, another turns it off, a double click is an accent (Mike)`, async ({
+      page,
+    }) => {
+      await page.goto(
+        '/index.html?TimeSig=4/4&Div=16&Tempo=80&Measures=1&H=|----------------|&S=|----------------|&K=|----------------|'
+      );
+      await page.waitForSelector(note);
+      const at4 = async () => new URL(page.url()).searchParams.get(key).slice(5, 6);
+      await page.click(note);
+      await expect.poll(at4).toBe(accent.toLowerCase());
+      await page.waitForTimeout(400); // not a double click
+      await page.click(note);
+      await expect.poll(at4).toBe('-');
+      await page.waitForTimeout(400);
+      await page.dblclick(note);
+      await expect.poll(at4).toBe(accent);
+      await page.waitForTimeout(400);
+      // one step to undo, back to no note
+      await page.evaluate(() => window.myGrooveWriter.undoCommand());
+      await expect.poll(at4).toBe('-');
+      await page.dblclick(note);
+      await expect.poll(at4).toBe(accent);
+      await page.waitForTimeout(400);
+      await page.click(note);
+      await expect.poll(at4).toBe('-');
+    });
+  }
 });
 
 test.describe('Clear all', () => {
