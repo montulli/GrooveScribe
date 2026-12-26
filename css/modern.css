@@ -914,16 +914,19 @@ html {
   color: var(--ml-text);
 }
 /* the space under the last Kick bar matches the space above the first Hi-hat bar: the kick row runs
- * 7px below its bar (13px with the toms shown), the inline-block staff adds 4px under that, and each
- * measure has a 26px gap under it (the gap between measures that wrap one under another) */
+ * 7px below its bar (13px with the toms shown) and the inline-block staff adds 4px under that. Each measure
+ * has a 26px gap over it (the gap between measures that wrap one under another), which the container's
+ * negative top margin takes back over the first. Over, not under: blank room past the card's bottom edge let
+ * the card scroll inside itself when a new measure was brought into view, cutting off the "?" */
 #measureContainer {
-  margin-bottom: -32px;
+  margin-top: -26px;
+  margin-bottom: -6px;
 }
 #musicalInput.tomsShown #measureContainer {
-  margin-bottom: -37px;
+  margin-bottom: -11px;
 }
 .staff-container {
-  margin-bottom: 26px;
+  margin-top: 26px;
   background: transparent;
 }
 /* every measure is as wide as the last one, which carries the round add-measure button (18px gap + 56px),
@@ -1128,6 +1131,12 @@ html {
 .notes-row-container:not(.hasHiHatFoot) .kick-label,
 #musicalInput.steppedHatsMode .kick-label {
   height: 40px;
+}
+/* the hi-hat foot marks don't show in this shorter row: kept inside it, so they don't hang past the card's
+ * bottom edge and let it scroll inside itself (see #measureContainer) */
+.notes-row-container:not(.hasHiHatFoot) .kick_splash,
+#musicalInput.steppedHatsMode .kick_splash {
+  top: 10px;
 }
 .notes-row-container:not(.hasHiHatFoot) .background-highlight-container,
 #musicalInput.steppedHatsMode .background-highlight-container {
@@ -1795,10 +1804,10 @@ div.navMenu li.grooveListHeaderLI {
     border-radius: 16px;
   }
   #measureContainer {
-    margin-bottom: -36px;
+    margin-bottom: -10px;
   }
   #musicalInput.tomsShown #measureContainer {
-    margin-bottom: -41px;
+    margin-bottom: -15px;
   }
   #hamburgerMenu {
     right: 8px;
@@ -1859,9 +1868,14 @@ div.navMenu li.grooveListHeaderLI {
    * centred across (no -3px right margin from editor.css pulling it off centre) */
   #measureContainer,
   #musicalInput.tomsShown #measureContainer {
-    margin-bottom: -43px;
+    margin-top: -38px;
+    margin-bottom: -5px;
+    overflow-y: clip; /* (the card's bottom padding is smaller here: 12px of each measure's blank end is let go) */
   }
   .staff-container {
+    margin-top: 38px;
+    margin-bottom: -12px;
+    vertical-align: top;
     margin-right: 0;
   }
   /* the playing column's highlight spans the three rows (60px less than with the toms' two rows) */
@@ -2031,7 +2045,7 @@ div.navMenu li.grooveListHeaderLI {
 /* Tablets and small windows with the sidebar showing: the card is narrower than a 1/16-note measure with
  * its add-measure button (~945px with its margins, against the window less 146px), so the measure scales down the same way,
  * and the button and the "?" stay on screen. */
-@media screen and (min-width: 901px) and (max-width: 1095px) and (min-height: 501px) {
+@media screen and (min-width: 901px) and (max-width: 1112px) and (min-height: 501px) {
   body.sidebarShown #measureContainer {
     zoom: 0.9;
   }

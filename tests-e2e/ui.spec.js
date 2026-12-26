@@ -3898,6 +3898,27 @@ test.describe('full-screen count', () => {
 });
 
 test.describe('note grid help', () => {
+  // the card used to scroll inside itself as the new measure came into view, cutting off its top
+  for (const [where, width, height] of [
+    ['a laptop', 1366, 768],
+    ['a phone held sideways', 844, 390],
+  ]) {
+    test(`adding measures keeps the top of the grid card in view: ${where}`, async ({ page }) => {
+      await page.setViewportSize({ width, height });
+      await loadGroove(
+        page,
+        '/index.html?TimeSig=4/4&Div=16&Tempo=100&Measures=1&H=|x-x-x-x-x-x-x-x-|&S=|----O-------O---|&K=|o-------o-------|&Stickings=|RLRRLRLLRLRRLRLL|'
+      );
+      const card = page.locator('#musicalInput');
+      for (const measures of [2, 3]) {
+        await page.click('#addMeasureButton');
+        await expect(page.locator('.staff-container')).toHaveCount(measures);
+        await page.waitForTimeout(700); // (the smooth scroll)
+        expect(await card.evaluate((el) => el.scrollTop)).toBe(0);
+      }
+    });
+  }
+
   test('hovering a note previews it and shows a tip until the user right-clicks one', async ({
     page,
   }) => {
