@@ -24,12 +24,14 @@ import {
 } from './noteArrays.js';
 
 // the subdivisions a link can have: 1/4, 1/8, 1/8 triplets, 1/16, quintuplets, 1/16 triplets, septuplets, 1/32 and
-// Mixed Division (a custom measure is Div=32 with its Beats=)
+// Mixed Division (a custom measure is Custom=32 with its SubDiv=)
 const KNOWN_DIVISIONS = [4, 8, 12, 16, 20, 24, 28, 32, 48];
 
 // the link's subdivision: one GrooveScribe doesn't have (a typo, a link cut short: Div=512 froze the page) is 1/16
 function readDivision(encodedURLData) {
-  var division = parseInt(getQueryVariableFromString('Div', 16, encodedURLData), 10);
+  // (a custom measure's link names it Custom, not Div)
+  var custom = getQueryVariableFromString('Custom', 16, encodedURLData);
+  var division = parseInt(getQueryVariableFromString('Div', custom, encodedURLData), 10);
   return KNOWN_DIVISIONS.indexOf(division) < 0 ? 16 : division;
 }
 
@@ -50,11 +52,15 @@ export function getQueryVariableFromString(variable, def_value, my_string) {
 }
 
 // A custom measure (customMeasure.js): each beat its own subdivision, on the 32nd-note grid; x/4 time only.
-// Read before the notes, which it lays out.
+// Read before the notes, which it lays out. (Its first links, before release, said Div=32&Beats=4536: still read.)
 function readCustomBeats(myGrooveData, encodedURLData) {
   if (myGrooveData.noteValue != 4) return;
   var customBeats = parseCustomBeats(
-    getQueryVariableFromString('Beats', false, encodedURLData),
+    getQueryVariableFromString(
+      'SubDiv',
+      getQueryVariableFromString('Beats', false, encodedURLData),
+      encodedURLData
+    ),
     myGrooveData.numBeats,
     myGrooveData.numberOfMeasures
   );
@@ -311,13 +317,13 @@ export function getUrlStringFromGrooveData(myGrooveData, url_destination) {
 
   fullURL += 'TimeSig=' + myGrooveData.numBeats + '/' + myGrooveData.noteValue;
 
-  // # of notes
-  fullURL += '&Div=' + myGrooveData.timeDivision;
+  // # of notes (a custom measure's link says Custom, every other one Div)
+  fullURL += (myGrooveData.customBeats ? '&Custom=' : '&Div=') + myGrooveData.timeDivision;
 
   // a custom measure: its notes per beat (customMeasure.js)
   if (myGrooveData.customBeats)
     fullURL +=
-      '&Beats=' + customBeatsUrlValue(myGrooveData.customBeats, myGrooveData.customBeatsSame);
+      '&SubDiv=' + customBeatsUrlValue(myGrooveData.customBeats, myGrooveData.customBeatsSame);
 
   if (myGrooveData.title !== '') fullURL += '&Title=' + encodeURIComponent(myGrooveData.title);
 

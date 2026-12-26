@@ -8,7 +8,7 @@
 // as the rest of GrooveScribe expects, and only what depends on time (the sheet music, playback, the
 // highlights and the counts) reads the pattern: one number per beat. x/4 time only.
 //
-// Links: &Div=32&Beats=4536 (one pattern, the same in every measure) or &Beats=|4536|4448| (a pattern per
+// Links: &Custom=32&SubDiv=4536 (one pattern, the same in every measure) or &SubDiv=|4536|4448| (a pattern per
 // measure: "Same in every measure" was off).
 
 export const CUSTOM_DIVISION = 32; // the grid a custom measure is stored on
@@ -64,7 +64,7 @@ function cleanPattern(digits, numBeats) {
 }
 
 /**
- * The patterns a link's Beats= value gives: "4536" is one pattern for every measure (same: true);
+ * The patterns a link's SubDiv= value gives: "4536" is one pattern for every measure (same: true);
  * "|4536|4448|" is a pattern per measure (same: false), the last one repeated for any measures past it.
  * @param {string|false|null|undefined} value
  * @param {number} numBeats the time signature's top number
@@ -92,7 +92,7 @@ export function parseCustomBeats(value, numBeats, numberOfMeasures) {
 }
 
 /**
- * The link's Beats= value for these patterns: one pattern when every measure shares it, else one per
+ * The link's SubDiv= value for these patterns: one pattern when every measure shares it, else one per
  * measure between bars.
  * @param {number[][]} patterns one per measure
  * @param {boolean} same "Same in every measure"

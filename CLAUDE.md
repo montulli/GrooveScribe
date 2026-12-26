@@ -33,7 +33,7 @@ build step). A groove is encoded in the URL, rendered to sheet music as SVG
 
 | Command                | Expectation                                                                                                                                                                                                                                                                                                                |
 | ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `npm test`             | Vitest unit suite — **945 pass**                                                                                                                                                                                                                                                                                           |
+| `npm test`             | Vitest unit suite — **946 pass**                                                                                                                                                                                                                                                                                           |
 | `npm run test:e2e`     | Playwright golden-master + UI flows — **351 pass**. Byte-identical SVG+MIDI snapshots; this is the real proof that a refactor changed nothing functional. Finishes in <5 min by design. The `playback.spec.js` timing tests can fail on a busy or audio-less machine (no notes heard); rerun them before blaming a change. |
 | `npm run lint`         | ESLint — **0 errors, 23 warnings** (all SonarJS cognitive-complexity, an accepted refactor backlog; `--max-warnings` in `package.json` fails a 24th, so lower it when one goes)                                                                                                                                            |
 | `npm run typecheck`    | `tsc --noEmit` checkJs via JSDoc — **0 errors**. A new form field read by id goes in `types/globals.d.ts`                                                                                                                                                                                                                  |
@@ -191,8 +191,9 @@ Pure / low-coupling core (extracted from the two big files, imported back):
 - `customMeasure.js` — the **custom measure** (Mike's design, option A; it took Mixed Division's place): every
   beat its own subdivision, 1 to 8 notes a beat (1/4, 1/8, 1/8 trip, 1/16, quints, 1/16 trip, septs, 1/32). Each
   beat is stored on the 32nd-note grid (Div=32, eight places a beat) using its first n, so measures keep one length
-  and only what depends on time reads the pattern: links `&Div=32&Beats=4536` (one pattern, "Same in every measure")
-  or `&Beats=|4536|4448|` (one per measure), x/4 only (`parseCustomBeats` / `customBeatsUrlValue`, read in
+  and only what depends on time reads the pattern: links `&Custom=32&SubDiv=4536` (one pattern, "Same in every measure")
+  or `&SubDiv=|4536|4448|` (one per measure; Mike's names, regular links keep `Div`; the first ones,
+  `Div=32&Beats=4536`, are still read), x/4 only (`parseCustomBeats` / `customBeatsUrlValue`, read in
   `urlSerialization.js`); `grooveData.customBeats` / `customBeatsSame`. Pure helpers: places in time (840ths of a
   beat, `customPlaceInTime` / `customIndexAtTime`), Mike's counts (`customCount`: 1 e & a, 1 & a, 1 e & a ga,
   1 & a 1 & a, 1 & a 1 & a ga, 1 e & a 1 e & a), and even steps for playback and the playing highlight
@@ -211,7 +212,7 @@ Pure / low-coupling core (extracted from the two big files, imported back):
   spaces between them (a note's step is its width and a space), and `placeBeatLabels` then nudges each label over
   the middle of its beat's notes (a zoomed grid rounds the spaces differently). Each measure has its own pattern unless
   "Same in every measure" is ticked (Mike's choice: off by default, as a second measure may want other subdivisions;
-  a link records it by its form: `Beats=4536` ticked, `Beats=|4536|4448|` not). Switching to Custom starts from the
+  a link records it by its form: `SubDiv=4536` ticked, `SubDiv=|4536|4448|` not). Switching to Custom starts from the
   subdivision's own count in every beat; a new measure copies the last; a time signature in x/4 keeps the
   patterns (a new beat copies the last one), elsewhere 1/16. Row menus, the R key and copy / paste skip unused
   places and go by the beat (a pasted beat brings its subdivision). On any screen, a custom grid wider than the card
