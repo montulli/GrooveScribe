@@ -33,7 +33,7 @@ build step). A groove is encoded in the URL, rendered to sheet music as SVG
 
 | Command                | Expectation                                                                                                                                                                                                                                                                                                                |
 | ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `npm test`             | Vitest unit suite — **943 pass**                                                                                                                                                                                                                                                                                           |
+| `npm test`             | Vitest unit suite — **945 pass**                                                                                                                                                                                                                                                                                           |
 | `npm run test:e2e`     | Playwright golden-master + UI flows — **351 pass**. Byte-identical SVG+MIDI snapshots; this is the real proof that a refactor changed nothing functional. Finishes in <5 min by design. The `playback.spec.js` timing tests can fail on a busy or audio-less machine (no notes heard); rerun them before blaming a change. |
 | `npm run lint`         | ESLint — **0 errors, 23 warnings** (all SonarJS cognitive-complexity, an accepted refactor backlog; `--max-warnings` in `package.json` fails a 24th, so lower it when one goes)                                                                                                                                            |
 | `npm run typecheck`    | `tsc --noEmit` checkJs via JSDoc — **0 errors**. A new form field read by id goes in `types/globals.d.ts`                                                                                                                                                                                                                  |
@@ -440,6 +440,12 @@ Entry/support: `main.js` (index.html bootstrap, wires `window.myGrooveWriter` et
   shortcut goes in the sheet.
 - **Text on the sheet music:** `escapeTextLine` (abcNotation.js) writes a `%` as `\%` and a `$` as `&#36;`, since abc2svg takes
   them as a comment and a font change ("100% Funk" was drawn as "100").
+- **Old links must keep working** (Mike): checked on Dec 26, 2026 against the 2021 version (`0a6b897`): 6,073 links (every
+  subdivision, time signature and note letter it had) are read exactly alike. For the launch, the site must answer at the
+  old addresses, `/groove/`, `/gscribe/` and `/groove/GrooveEmbed.html` (or redirect them with everything after the `?`
+  kept). Two things of the old site don't carry over: a page that loads `js/groove_display.js` with a plain `<script>`
+  tag (it needs `type="module"` now; an `<iframe>` of `GrooveEmbed.html` is fine), and the old example pages, which
+  moved to `html_examples_and_tests/`.
 - **Links are read defensively** (the pre-release audit): the title, author and comment are one line each
   (`cleanTextLine` / `decodeLinkText` in grooveData.js: abc2svg runs a `%%beginjs` block in the notation as code, so
   a line break in a link could have run code on the page), a `+` is a space and `%2B` a plus, a broken `%` escape

@@ -617,3 +617,27 @@ describe('links that are odd, cut short or made to cause harm', () => {
     expect(gd.notesPerMeasure).toBe(16);
   });
 });
+
+// Links made by the GrooveScribe that was live on mikeslessons.com before this one (students' bookmarks, lesson pages):
+// they must open the same groove, note for note, for good.
+describe("links from the old GrooveScribe (Mike's own example)", () => {
+  const OLD_LINK =
+    '?TimeSig=4/4&Div=16&Tempo=100&Measures=4' +
+    '&H=|----------------|----------------|----------------|----------------|' +
+    '&S=|OoooOoooOoooOooo|oooooooooooooooo|OoooOoooOoooOooo|OoooOoooOoooOooo|' +
+    '&K=|x---x---x---x---|x---x---x---x---|x---x---x---x---|x---x---x---x---|' +
+    '&Stickings=|RLRLRLRLRLRLRLRL|RRLLRRLLRRLLRRLL|RLRRLRLLRLRRLRLL|RLRRLRLLRLRRLRLL|';
+
+  it.each([
+    ['as it was copied', OLD_LINK],
+    [
+      'as mail and chat apps rewrite it',
+      OLD_LINK.replace(/\|/g, '%7C').replace('TimeSig=4/4', 'TimeSig=4%2F4'),
+    ],
+  ])('opens the same groove %s', async (_how, link) => {
+    const gu = await newGrooveUtils();
+    const written = gu.getUrlStringFromGrooveData(gu.getGrooveDataFromUrlString(link));
+    // (without the editor, links are written for view mode)
+    expect(written.slice(written.indexOf('?')).replace('Mode=view&', '')).toBe(OLD_LINK);
+  });
+});
