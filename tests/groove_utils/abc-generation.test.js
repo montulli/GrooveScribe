@@ -110,7 +110,7 @@ describe('GrooveUtils ABC notation generation', () => {
         480
       );
       expect(abc).toContain('sans-serif-Bold 15\n');
-      expect(abc).toContain('font-size:18px;font-size-adjust:0.333 9\n'); // the author: 28 and 15 * 15/24
+      expect(abc).toContain(';fill:#6e6e73 9\n'); // the author: 15 * 15/24
       expect(abc).toContain(';font-size:9px 15\n'); // the comment: 15 * 15/24
     });
 
@@ -161,7 +161,7 @@ describe('GrooveUtils ABC notation generation', () => {
           '%%topspace 10px\n' +
           '%%titleformat T-1 C1, P-1, A-1\n' +
           '%%titlefont system-ui,-apple-system,BlinkMacSystemFont,Arial,sans-serif-Bold 24\n' +
-          '%%composerfont Dynalight,system-ui,-apple-system,BlinkMacSystemFont,Arial,sans-serif;fill:#3a3a3e;font-size:28px;font-size-adjust:0.333 15\n' +
+          '%%composerfont system-ui,-apple-system,BlinkMacSystemFont,Arial,sans-serif;fill:#6e6e73 15\n' +
           '%%partsfont system-ui,-apple-system,BlinkMacSystemFont,Arial,sans-serif;fill:#6e6e73;font-size:15px 24\n' +
           '%%gchordfont system-ui,-apple-system,BlinkMacSystemFont,Arial,sans-serif;font-weight:500 13\n' +
           '%%annotationfont calibri 16\n' +
@@ -387,7 +387,7 @@ describe('GrooveUtils ABC notation generation', () => {
           '%%topspace 10px\n' +
           '%%titleformat T-1 C1, P-1, A-1\n' +
           '%%titlefont system-ui,-apple-system,BlinkMacSystemFont,Arial,sans-serif-Bold 24\n' +
-          '%%composerfont Dynalight,system-ui,-apple-system,BlinkMacSystemFont,Arial,sans-serif;fill:#3a3a3e;font-size:28px;font-size-adjust:0.333 15\n' +
+          '%%composerfont system-ui,-apple-system,BlinkMacSystemFont,Arial,sans-serif;fill:#6e6e73 15\n' +
           '%%partsfont system-ui,-apple-system,BlinkMacSystemFont,Arial,sans-serif;fill:#6e6e73;font-size:15px 24\n' +
           '%%gchordfont system-ui,-apple-system,BlinkMacSystemFont,Arial,sans-serif;font-weight:500 13\n' +
           '%%annotationfont calibri 16\n' +

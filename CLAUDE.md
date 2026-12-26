@@ -33,8 +33,8 @@ build step). A groove is encoded in the URL, rendered to sheet music as SVG
 
 | Command                | Expectation                                                                                                                                                                                                                                                                                                                |
 | ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `npm test`             | Vitest unit suite — **949 pass**                                                                                                                                                                                                                                                                                           |
-| `npm run test:e2e`     | Playwright golden-master + UI flows — **354 pass**. Byte-identical SVG+MIDI snapshots; this is the real proof that a refactor changed nothing functional. Finishes in <5 min by design. The `playback.spec.js` timing tests can fail on a busy or audio-less machine (no notes heard); rerun them before blaming a change. |
+| `npm test`             | Vitest unit suite — **947 pass**                                                                                                                                                                                                                                                                                           |
+| `npm run test:e2e`     | Playwright golden-master + UI flows — **353 pass**. Byte-identical SVG+MIDI snapshots; this is the real proof that a refactor changed nothing functional. Finishes in <5 min by design. The `playback.spec.js` timing tests can fail on a busy or audio-less machine (no notes heard); rerun them before blaming a change. |
 | `npm run lint`         | ESLint — **0 errors, 23 warnings** (all SonarJS cognitive-complexity, an accepted refactor backlog; `--max-warnings` in `package.json` fails a 24th, so lower it when one goes)                                                                                                                                            |
 | `npm run typecheck`    | `tsc --noEmit` checkJs via JSDoc — **0 errors**. A new form field read by id goes in `types/globals.d.ts`                                                                                                                                                                                                                  |
 | `npm run knip`         | no unused exports/files                                                                                                                                                                                                                                                                                                    |
@@ -388,11 +388,9 @@ Entry/support: `main.js` (index.html bootstrap, wires `window.myGrooveWriter` et
   Mike's pick over the old red "no" sign. The Tom1 / Tom4 / Snare / Kick buttons are left unclosed in the markup, so the
   row's `end_note_space` sits inside them, as it always has: keep that, or the rows' widths change.
 - **The title block** (sheet music, print and downloads; Mike's design): a bold title at the left with the author at
-  the right of its line, in cursive, and the comment under the title in grey (sizes 24 and 15: the golden ratio), in the
-  device's own font (`system-ui`). The author is in **Dynalight** (Mike's pick; `js/authorFont.js`), a free Google font
-  linked with Montserrat, drawn at 28 in a dark grey; `font-size-adjust` keeps the device's font at a matching size for
-  letters it lacks or without a network. Downloads and Chrome's print window on Windows carry the font inside them
-  (`authorFontCSS`). Mike's own favourites, Amsterdam and Jane Austen, aren't licensed for a site where visitors type. abc2svg lays it out from `%%titleformat` (`get_top_ABC_BoilerPlate` in `abcNotation.js`); its font names go into
+  the right of its line, in grey, and the comment under the title in grey (sizes 24 and 15: the golden ratio), in the
+  device's own font (`system-ui`). A cursive author's name (Dynalight, commit 5588d7f) was tried and taken back out: Mike
+  found it confused the page's simplicity. abc2svg lays it out from `%%titleformat` (`get_top_ABC_BoilerPlate` in `abcNotation.js`); its font names go into
   the SVG's CSS as they are, so they carry the grey (`;fill:`) and the comment's size (`;font-size:`, its line spaced
   by the title's size). abc2svg can't measure text, so widths are guessed from the letters: when the title and the
   author won't share a line, the author goes on the comment's line; a title wider than the music shrinks to fit, the

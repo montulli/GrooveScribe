@@ -26,7 +26,6 @@
 // provided by the classic <script> tags loaded before this module.
 import { cleanExerciseNumber } from './grooveData.js';
 import { GrooveUtils } from './groove_utils.js';
-import { AUTHOR_FONT, authorFontCSS } from './authorFont.js';
 import { withThinStaffs, PAPER_STAFF_WIDTH } from './staffLayout.js';
 import {
   constant_MAX_MEASURES,
@@ -3279,29 +3278,10 @@ function GrooveWriter() {
   // The sheet music as one picture, 2000px wide with 30px of room on each side (2060px in all),
   // to download as an SVG or PNG file; the staffs are print's size.
   function downloadImages(imageType) {
-    var svg = drawSheetMusic(generate_ABC(PAPER_STAFF_WIDTH)).svg;
-    var picture = stackSVGLines(svg, 2000, 30);
-    if (!hasAuthor()) {
-      savePicture(picture, imageType);
-      return;
-    }
-    // the picture carries the author's font: outside this page it couldn't find it
-    authorFontCSS().then(function (css) {
-      savePicture(
-        picture.replace('>', () => '><style>' + css + '</style>'),
-        imageType
-      );
-    });
-  }
-
-  function hasAuthor() {
-    var field = /** @type {HTMLInputElement|null} */ (document.getElementById('tuneAuthor'));
-    return Boolean(field && field.value.trim());
-  }
-
-  function savePicture(picture, imageType) {
+    var svg_obj = drawSheetMusic(generate_ABC(PAPER_STAFF_WIDTH));
     var filename = downloadFileName(imageType);
-    Pablo(picture).download(imageType, filename, function (result) {
+
+    Pablo(stackSVGLines(svg_obj.svg, 2000, 30)).download(imageType, filename, function (result) {
       if (result.error) {
         showMessage(
           'Download PNG images',
@@ -3647,28 +3627,6 @@ function GrooveWriter() {
     if (target) target.innerHTML = '';
   });
 
-  // the print window is a page of its own: it needs the author's font too, and prints once it has it (or can't)
-  function printWithAuthorFont(win) {
-    if (!hasAuthor()) {
-      win.print();
-      return;
-    }
-    authorFontCSS()
-      .then(function (css) {
-        var style = win.document.createElement('style');
-        style.textContent = css;
-        win.document.head.appendChild(style);
-        return win.document.fonts.load(
-          '28px ' + AUTHOR_FONT,
-          document.getElementById('tuneAuthor').value
-        );
-      })
-      .catch(function () {}) // (printed in the device's own font)
-      .then(function () {
-        win.print();
-      });
-  }
-
   root.printMusic = function () {
     var oldMethod = true;
 
@@ -3692,7 +3650,7 @@ function GrooveWriter() {
         '<center>\n';
       win.document.body.innerHTML += drawSheetMusic(generate_ABC(PAPER_STAFF_WIDTH)).svg;
       win.document.body.innerHTML += '\n</center>';
-      printWithAuthorFont(win);
+      win.print();
     }
   };
 

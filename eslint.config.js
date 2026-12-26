@@ -103,7 +103,6 @@ export default [
       'js/hamburgerMenu.js',
       'js/mikesCount.js',
       'js/staffLayout.js',
-      'js/authorFont.js',
       'js/customMeasure.js',
       'js/screenOrientation.js',
       'js/sidebarNav.js',

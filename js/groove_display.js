@@ -114,9 +114,9 @@ if (typeof GrooveDisplay === 'undefined') {
 
     // (groove_utils.js is imported as an ES module above, not injected.)
 
-    // the player's font and the author's, as in the editor
+    // the player's font, as in the editor
     root.loadjscssfile(
-      'https://fonts.googleapis.com/css2?family=Dynalight&family=Montserrat:wght@400;500;600;700&display=swap',
+      'https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=swap',
       'css'
     );
     root.loadjscssfile('../font-awesome/4.7.0/css/font-awesome.min.css', 'css');
