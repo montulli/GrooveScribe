@@ -85,6 +85,56 @@ describe('even beam heights', () => {
   });
 });
 
+// Mike's buzz stroke: three slanted lines across the stem, on beamed notes as on a note by itself
+describe('buzz strokes', () => {
+  const flatBar = /l10\.00 0\.00v/;
+  const lines = (svg) =>
+    [
+      ...svg.matchAll(
+        /d="m([\d.]+) ([\d.]+)\s+l9 -3v3l-9 3zm0 5\.4l9 -3v3l-9 3zm0 5\.4l9 -3v3l-9 3z"/g
+      ),
+    ].map((m) => [Number(m[1]), Number(m[2])]);
+  const empty = (places) => '|' + '-'.repeat(places) + '|';
+
+  it.each([
+    ['1/16 notes', 16, 'obobbbbbb-b--bb-', 10],
+    ['1/8 triplets', 12, 'bbbb-bobobbb', 9],
+    ['1/32 notes, a whole beat of them too', 32, 'bbbbbbbbobobobobb-b-b-b-b---b---', 18],
+  ])('are three slanted lines in %s', async (what, div, snare, count) => {
+    const svg = await drawnFor(
+      `?TimeSig=4/4&Div=${div}&Measures=1&H=${empty(div)}&S=|${snare}|&K=${empty(div)}`,
+      1000
+    );
+    expect(svg).not.toMatch(flatBar);
+    expect(lines(svg)).toHaveLength(count);
+    // every stem goes up from its note (eight buzzed 1/32 notes in a beat had theirs turned over)
+    expect(svg).not.toMatch(/class="stroke" d="m[\d.]+ [\d.]+v[\d.]+"/);
+  });
+
+  it('fit between the beams and the note, touching neither', async () => {
+    const svg = await drawnFor(
+      `?TimeSig=4/4&Div=16&Measures=1&H=${empty(16)}&S=|b-b-bbbb--------|&K=${empty(16)}`,
+      1000
+    );
+    const head = Number(svg.match(/y="([\d.]+)" xlink:href="#hd"/)[1]);
+    const lowestBeam = Math.max(...beamTops(svg).filter((y) => y < head - 23)) + 3.2;
+    expect(lines(svg)).toHaveLength(6);
+    // (a note head reaches 3 above its middle)
+    for (const [, y] of lines(svg)) expect(y + 13.8).toBeLessThan(head - 3);
+    // the four 1/16 notes, under two beams
+    for (const [, y] of lines(svg).slice(2)) expect(y - 3).toBeGreaterThan(lowestBeam);
+  });
+
+  it('raises a short beam to the right of its stem with its group', () => {
+    const svg = line(
+      beam('50.00', '25.84', '40.00') +
+        beam('150.00', '31.84', '40.00') +
+        '<path class="fill" d="m156.34 36.84\nl-6.00 0.00v3.20l6.00 0.00"/>'
+    );
+    expect(evenBeamHeights(svg)).toContain('m156.34 30.84');
+  });
+});
+
 // A drawing hides what passes its top edge, and abc2svg sizes it before the marks move up: a line whose raised marks
 // would be cut is shown from higher up, at the same size (so nothing around it moves).
 describe('marks raised past the top of their line', () => {

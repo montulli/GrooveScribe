@@ -38,19 +38,9 @@ h800.00m-800.00 -6h800.00m-800.00 -6h800.00m-800.00 -6h800.00m-800.00 -6h800.00"
 l170.45 0.00v3.20l-170.45 0.00"></path>
 <path class="fill" d="m52.00 57.84
 l169.77 0.00v3.20l-169.77 0.00"></path>
-<path class="fill" d="m47.00 65.34
-l10.00 0.00v3.20l-10.00 0.00"></path>
-<path class="fill" d="m96.89 65.34
-l10.00 0.00v3.20l-10.00 0.00"></path>
-<path class="fill" d="m47.00 70.34
-l10.00 0.00v3.20l-10.00 0.00"></path>
-<path class="fill" d="m96.89 70.34
-l10.00 0.00v3.20l-10.00 0.00"></path>
-<path class="fill" d="m47.00 75.34
-l10.00 0.00v3.20l-10.00 0.00"></path>
-<path class="fill" d="m96.89 75.34
-l10.00 0.00v3.20l-10.00 0.00"></path>
 <use x="48.50" y="83.04" xlink:href="#hl"></use>
+<path class="fill" d="m47.50 66.54
+l9 -3v3l-9 3zm0 5.4l9 -3v3l-9 3zm0 5.4l9 -3v3l-9 3z"></path>
 <path class="stroke" d="m52.00 110.04v-56.20"></path>
 <use x="48.50" y="110.04" xlink:href="#hd"></use>
 <use x="48.50" y="98.04" xlink:href="#hd"></use>
@@ -58,6 +48,8 @@ l10.00 0.00v3.20l-10.00 0.00"></path>
 <use x="48.50" y="83.04" xlink:href="#Trihead"></use>
 <rect style="fill: transparent;" class="abcr" id="abcNoteNum_1_0" x="42.00" y="80.04" width="13.00" height="42.00"></rect>
 <use x="98.39" y="83.04" xlink:href="#hl"></use>
+<path class="fill" d="m97.39 66.54
+l9 -3v3l-9 3zm0 5.4l9 -3v3l-9 3zm0 5.4l9 -3v3l-9 3z"></path>
 <path class="stroke" d="m101.89 116.04v-62.20"></path>
 <use x="98.39" y="116.04" xlink:href="#Xhead"></use>
 <use x="98.39" y="98.04" xlink:href="#hd"></use>

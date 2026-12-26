@@ -905,8 +905,9 @@ export function evenBeamHeights(svg) {
   return svg.replace(/<svg[\s\S]*?<\/svg>/g, evenBeamsOnOneLine);
 }
 
+// (a short beam to the right of its stem is drawn from its right end: its width is negative)
 var BEAM_PATH =
-  /<path class="fill" d="m([\d.]+) ([\d.]+)\nl([\d.]+) 0\.00v([\d.]+)l-[\d.]+ 0\.00"/g;
+  /<path class="fill" d="m([\d.]+) ([\d.]+)\nl(-?[\d.]+) 0\.00v([\d.]+)l-?[\d.]+ 0\.00"/g;
 var STEM_UP_PATH = /<path class="stroke" d="m([\d.]+) ([\d.]+)v-([\d.]+)"/g;
 // marks, and the groups that move them (abc2svg draws tuplet numbers inside a translated group)
 var MARK_OR_GROUP = /<g\b[^>]*>|<\/g>|<(use|text)(\s[^>]*?)x="([-\d.]+)" y="([-\d.]+)"/g;
@@ -929,11 +930,101 @@ function showFrom(line, top) {
   return line.replace('viewBox="0 0 ', 'viewBox="0 ' + Math.floor(top * DRAWING_SCALE) + ' ');
 }
 
+// A buzz stroke is three slanted lines across the stem. abc2svg draws them so on a note by itself, but as flat bars,
+// 10 wide, on beamed ones, counted down from the beam as if they were beams (so one could drift from the others).
+var BUZZ_BAR = /<path class="fill" d="m([\d.]+) [\d.]+\nl10\.00 0\.00v[\d.]+l-10\.00 0\.00"\/>\n?/g;
+var NOTE_HEAD = /<use x="([\d.]+)" y="([\d.]+)" xlink:href="#/g;
+var BUZZ_OVER_HEAD = 22.2; // from a note head up to the top line's left end, as on a note by itself
+var BUZZ_UNDER_BEAM = 5.5; // from the beams down to it, at the least (the line rises 3 of that)
+
+/**
+ * Takes the flat bars out of a line of music.
+ * @param {string} line
+ * @returns {{line: string, stems: number[]}} the line without them, and where across the buzzed stems are
+ */
+function takeOutBuzzBars(line) {
+  var stems = [];
+  line.replace(STEM_UP_PATH, function (all, x) {
+    stems.push(+x);
+    return all;
+  });
+  var buzzed = [];
+  var without = line.replace(BUZZ_BAR, function (all, x) {
+    var stem = stems.find(function (at) {
+      return Math.abs(at - +x - 5) < 0.02;
+    });
+    if (stem === undefined) return all; // a short beam
+    if (!buzzed.includes(stem)) buzzed.push(stem);
+    return '';
+  });
+  return { line: without, stems: buzzed };
+}
+
+/**
+ * Draws the three slanted lines on each of those stems, over its top note and under its beams.
+ * @param {string} line
+ * @param {number[]} buzzed
+ */
+function drawBuzzLines(line, buzzed) {
+  if (!buzzed.length) return line;
+  var beams = Array.from(line.matchAll(BEAM_PATH), function (b) {
+    return {
+      x: +b[1] + Math.min(+b[3], 0),
+      end: +b[1] + Math.max(+b[3], 0),
+      bottom: +b[2] + +b[4],
+    };
+  });
+  var heads = Array.from(line.matchAll(NOTE_HEAD), function (h) {
+    return { x: +h[1], y: +h[2] };
+  });
+  return line.replace(STEM_UP_PATH, function (all, x, y, len) {
+    if (!buzzed.includes(+x)) return all;
+    var top = +y - +len;
+    var beamsEnd = Math.max.apply(
+      null,
+      beams
+        .filter(function (b) {
+          return +x >= b.x - 1 && +x <= b.end + 1 && b.bottom < +y && b.bottom < top + 25;
+        })
+        .map(function (b) {
+          return b.bottom;
+        })
+        .concat(top)
+    );
+    var head = Math.min.apply(
+      null,
+      heads
+        .filter(function (h) {
+          return +x - h.x > 2 && +x - h.x < 5 && h.y > beamsEnd && h.y <= +y + 4;
+        })
+        .map(function (h) {
+          return h.y;
+        })
+        .concat(+y)
+    );
+    var at = Math.max(head - BUZZ_OVER_HEAD, beamsEnd + BUZZ_UNDER_BEAM);
+    return (
+      '<path class="fill" d="m' +
+      (+x - 4.5).toFixed(2) +
+      ' ' +
+      at.toFixed(2) +
+      '\nl9 -3v3l-9 3zm0 5.4l9 -3v3l-9 3zm0 5.4l9 -3v3l-9 3z"/>\n' +
+      all
+    );
+  });
+}
+
 /** @param {string} line one <svg> of abc2svg's output */
 function evenBeamsOnOneLine(line) {
+  var buzz = takeOutBuzzBars(line);
+  return drawBuzzLines(raiseBeams(buzz.line), buzz.stems);
+}
+
+/** @param {string} line */
+function raiseBeams(line) {
   var beams = [];
   line.replace(BEAM_PATH, function (all, x, y, w) {
-    beams.push({ x: +x, y: +y, end: +x + +w });
+    beams.push({ x: +x + Math.min(+w, 0), y: +y, end: +x + Math.max(+w, 0) });
     return all;
   });
   if (beams.length < 2) return line;
@@ -978,8 +1069,8 @@ function evenBeamsOnOneLine(line) {
   var moved = []; // the translations of the <g>s the scan is inside
   var top = 0; // the highest a moved mark reaches: above the drawing's top edge when it is under 0
   var even = line
-    .replace(BEAM_PATH, function (all, x, y) {
-      var g = groupAt(+x + 0.5, +y);
+    .replace(BEAM_PATH, function (all, x, y, w) {
+      var g = groupAt(+x + Math.min(+w, 0) + 0.5, +y);
       var d = shift(g);
       return d > 0.005 ? all.replace('m' + x + ' ' + y, 'm' + x + ' ' + fmt(+y - d)) : all;
     })
