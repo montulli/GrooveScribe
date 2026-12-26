@@ -22,21 +22,21 @@
 </g>
 <circle id="opend" class="stroke" cx="0" cy="-3" r="2.5"></circle>
 <path id="dplus" class="stroke" style="stroke-width:1.7" d="m0 -0.5v-6m-3 3h6"></path>
-</defs><g transform="scale(0.75)"><g transform="translate(0,76.70)">
+</defs><g transform="scale(0.75)"><g style="font:bold 16px serif" transform="translate(30.50,98.04) scale(1.2,1)">
+	<text y="-12" text-anchor="middle">4</text>
+	<text text-anchor="middle">4</text>
+</g><path class="stroke" d="m800.00 98.04v-24.00"></path><path class="stroke" d="m797.00 98.04v-24.00"></path><path class="stroke" style="stroke-width:0.57" d="m0.00 98.04
+h800.00m-800.00 -6h800.00m-800.00 -6h800.00m-800.00 -6h800.00m-800.00 -6h800.00"></path><use x="12.00" y="86.04" xlink:href="#pclef"></use><g transform="translate(8.299999999999997,0)"><g transform="translate(0,76.70)">
 <text style="font:italic 12px serif" x="124.69" y="-45.36" text-anchor="middle">5</text>
 "<text style="font:italic 12px serif" x="315.58" y="-45.36" text-anchor="middle">5</text>
 "<text style="font:italic 12px serif" x="504.59" y="-52.36" text-anchor="middle">5</text>
 "<text style="font:italic 12px serif" x="693.61" y="-45.36" text-anchor="middle">5</text>
 "</g>
-<path class="stroke" d="m800.00 98.04v-24.00"></path>
-<path class="stroke" d="m797.00 98.04v-24.00"></path>
-<path class="stroke" style="stroke-width:0.57" d="m0.00 98.04
-h800.00m-800.00 -6h800.00m-800.00 -6h800.00m-800.00 -6h800.00m-800.00 -6h800.00"></path>
-<use x="12.00" y="86.04" xlink:href="#pclef"></use>
-<g style="font:bold 16px serif" transform="translate(30.50,98.04) scale(1.2,1)">
-	<text y="-12" text-anchor="middle">4</text>
-	<text text-anchor="middle">4</text>
-</g>
+
+
+
+
+
 <path class="fill" d="m51.66 37.84
 l150.07 0.00v3.20l-150.07 0.00"></path>
 <path class="fill" d="m52.00 42.84
@@ -134,4 +134,4 @@ l149.39 0.00v3.20l-149.39 0.00"></path>
 <use x="504.96" y="33.34" xlink:href="#dplus"></use>
 <use x="575.92" y="33.34" xlink:href="#opend"></use>
 <use x="617.42" y="33.34" xlink:href="#accent"></use>
-</g></svg>
+</g></g></svg>

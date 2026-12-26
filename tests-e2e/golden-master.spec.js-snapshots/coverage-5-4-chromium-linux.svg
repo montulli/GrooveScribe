@@ -9,15 +9,15 @@
 <g id="accent" class="stroke">
 	<path d="m-4 0l8 -2l-8 -2" style="stroke-width:1.2"></path>
 </g>
-</defs><g transform="scale(0.75)"><path class="stroke" d="m800.00 79.04v-24.00"></path>
-<path class="stroke" d="m797.00 79.04v-24.00"></path>
-<path class="stroke" style="stroke-width:0.57" d="m0.00 79.04
-h800.00m-800.00 -6h800.00m-800.00 -6h800.00m-800.00 -6h800.00m-800.00 -6h800.00"></path>
-<use x="12.00" y="67.04" xlink:href="#pclef"></use>
-<g style="font:bold 16px serif" transform="translate(30.50,79.04) scale(1.2,1)">
+</defs><g transform="scale(0.75)"><g style="font:bold 16px serif" transform="translate(30.50,79.04) scale(1.2,1)">
 	<text y="-12" text-anchor="middle">5</text>
 	<text text-anchor="middle">4</text>
-</g>
+</g><path class="stroke" d="m800.00 79.04v-24.00"></path><path class="stroke" d="m797.00 79.04v-24.00"></path><path class="stroke" style="stroke-width:0.57" d="m0.00 79.04
+h800.00m-800.00 -6h800.00m-800.00 -6h800.00m-800.00 -6h800.00m-800.00 -6h800.00"></path><use x="12.00" y="67.04" xlink:href="#pclef"></use><g transform="translate(8.299999999999997,0)">
+
+
+
+
 <path class="fill" d="m51.66 31.84
 l111.56 0.00v3.20l-111.56 0.00"></path>
 <path class="fill" d="m52.00 36.84
@@ -105,4 +105,4 @@ l110.88 0.00v3.20l-110.88 0.00"></path>
 <rect style="fill: transparent;" class="abcr" id="abcNoteNum_1_19" x="760.65" y="46.04" width="13.00" height="42.00"></rect>
 <use x="200.44" y="27.34" xlink:href="#accent"></use>
 <use x="504.33" y="27.34" xlink:href="#accent"></use>
-</g></svg>
+</g></g></svg>

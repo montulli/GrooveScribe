@@ -21,7 +21,11 @@
 <g id="accent" class="stroke">
 	<path d="m-4 0l8 -2l-8 -2" style="stroke-width:1.2"></path>
 </g>
-</defs><g transform="scale(0.75)"><g transform="translate(0,85.70)">
+</defs><g transform="scale(0.75)"><g style="font:bold 16px serif" transform="translate(30.50,107.04) scale(1.2,1)">
+	<text y="-12" text-anchor="middle">4</text>
+	<text text-anchor="middle">4</text>
+</g><path class="stroke" d="m800.00 107.04v-24.00"></path><path class="stroke" d="m797.00 107.04v-24.00"></path><path class="stroke" style="stroke-width:0.57" d="m0.00 107.04
+h800.00m-800.00 -6h800.00m-800.00 -6h800.00m-800.00 -6h800.00m-800.00 -6h800.00"></path><use x="12.00" y="95.04" xlink:href="#pclef"></use><g transform="translate(8.299999999999997,0)"><g transform="translate(0,85.70)">
 <text style="font:italic 12px serif" x="132.44" y="-48.36" text-anchor="middle">5</text>
 "<path class="stroke" d="m249.30 -33.36v-3.00l156.18 0.00v3.00"></path>
 <rect fill="white" x="320.79" y="-42.36" width="13.20" height="12"></rect>
@@ -50,15 +54,11 @@
 <text class="f1_1" x="726.77" y="-51.96">L</text>
 <text class="f1_1" x="763.37" y="-51.96">R</text>
 </g>
-<path class="stroke" d="m800.00 107.04v-24.00"></path>
-<path class="stroke" d="m797.00 107.04v-24.00"></path>
-<path class="stroke" style="stroke-width:0.57" d="m0.00 107.04
-h800.00m-800.00 -6h800.00m-800.00 -6h800.00m-800.00 -6h800.00m-800.00 -6h800.00"></path>
-<use x="12.00" y="95.04" xlink:href="#pclef"></use>
-<g style="font:bold 16px serif" transform="translate(30.50,107.04) scale(1.2,1)">
-	<text y="-12" text-anchor="middle">4</text>
-	<text text-anchor="middle">4</text>
-</g>
+
+
+
+
+
 <path class="fill" d="m51.66 49.84
 l165.56 0.00v3.20l-165.56 0.00"></path>
 <path class="fill" d="m52.00 54.84
@@ -164,4 +164,4 @@ l73.84 0.00v3.20l-73.84 0.00"></path>
 <text style="font:14px serif" x="168.46" y="94.04">(</text>
 <text style="font:14px serif" x="180.46" y="94.04">)</text>
 <use x="213.38" y="45.34" xlink:href="#accent"></use>
-</g></svg>
+</g></g></svg>

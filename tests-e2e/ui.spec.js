@@ -491,7 +491,7 @@ test.describe('the staffs on screen and on paper', () => {
       });
     }, target);
 
-  test('in the editor the notes run to the end of every line, evenly spaced (Mike)', async ({
+  test('in the editor the notes sit midway between the time signature and the end of the staff, evenly spaced (Mike)', async ({
     page,
   }) => {
     await page.goto('/index.html' + FOUR_BARS);
@@ -499,6 +499,36 @@ test.describe('the staffs on screen and on paper', () => {
     const drawn = await lines(page, '#svgTarget');
     expect(drawn).toHaveLength(2);
     for (const line of drawn) expect(line.after).toBeLessThan(line.wide * 0.06);
+    // the same room after the 4/4 as before the closing bar line
+    const room = await page.evaluate(() => {
+      const svg = document.querySelector('#svgTarget svg');
+      const box = (el) => el.getBoundingClientRect();
+      const heads = [...svg.querySelectorAll('g use[*|href="#Xhead"]')].map(box);
+      const bar = [...svg.querySelectorAll('path.stroke')]
+        .filter((path) => /v-24\.00$/.test(path.getAttribute('d')))
+        .map((path) => box(path).left);
+      const time = [...svg.querySelectorAll('g[transform*="scale(1.2,1)"] text')].map(box);
+      return [
+        Math.min(...heads.map((head) => head.left)) - Math.max(...time.map((digit) => digit.right)),
+        Math.max(...bar) - Math.max(...heads.map((head) => head.right)),
+      ];
+    });
+    expect(Math.abs(room[0] - room[1])).toBeLessThan(5); // (the double bar line is 3 wide)
+    // each note's highlight box is around its note
+    const off = await page.evaluate(() => {
+      const middle = (el) => {
+        const box = el.getBoundingClientRect();
+        return box.left + box.width / 2;
+      };
+      return [...document.querySelectorAll('#svgTarget svg')].flatMap((svg) => {
+        const heads = [...svg.querySelectorAll('g use[*|href="#Xhead"]')].map(middle);
+        return [...svg.querySelectorAll('rect.abcr')].map((rect) =>
+          Math.min(...heads.map((x) => Math.abs(x - middle(rect))))
+        );
+      });
+    });
+    expect(off).toHaveLength(32);
+    expect(Math.max(...off)).toBeLessThan(6);
     // the hi-hats of a bar are the same distance apart, in both of a line's bars
     const steps = await page.evaluate(() => {
       const hats = document

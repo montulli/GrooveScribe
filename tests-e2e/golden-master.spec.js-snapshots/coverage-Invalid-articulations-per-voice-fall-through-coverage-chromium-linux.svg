@@ -9,17 +9,17 @@
 	c-2.6 -2.3 -5.1 0 -2.4 2.6
 	-4.8 -3 -1.5 -6.9 1.4 -4.1
 	l-3.1 -4.5 1.9 -5.1 -1.5 -3.5"></path>
-</defs><g transform="scale(0.75)"><path class="stroke" d="m800.00 68.34v-24.00"></path>
-<path class="stroke" d="m797.00 68.34v-24.00"></path>
-<path class="stroke" style="stroke-width:0.57" d="m0.00 68.34
-h800.00m-800.00 -6h800.00m-800.00 -6h800.00m-800.00 -6h800.00m-800.00 -6h800.00"></path>
-<use x="12.00" y="56.34" xlink:href="#pclef"></use>
-<g style="font:bold 16px serif" transform="translate(30.50,68.34) scale(1.2,1)">
+</defs><g transform="scale(0.75)"><g style="font:bold 16px serif" transform="translate(30.50,68.34) scale(1.2,1)">
 	<text y="-12" text-anchor="middle">4</text>
 	<text text-anchor="middle">4</text>
-</g>
+</g><path class="stroke" d="m800.00 68.34v-24.00"></path><path class="stroke" d="m797.00 68.34v-24.00"></path><path class="stroke" style="stroke-width:0.57" d="m0.00 68.34
+h800.00m-800.00 -6h800.00m-800.00 -6h800.00m-800.00 -6h800.00m-800.00 -6h800.00"></path><use x="12.00" y="56.34" xlink:href="#pclef"></use><g transform="translate(8.299999999999955,0)">
+
+
+
+
 <use x="48.50" y="56.34" xlink:href="#r4"></use>
-<use x="237.69" y="56.34" xlink:href="#r4"></use>
-<use x="426.88" y="56.34" xlink:href="#r4"></use>
-<use x="616.07" y="56.34" xlink:href="#r4"></use>
-</g></svg>
+<use x="288.07" y="56.34" xlink:href="#r4"></use>
+<use x="527.63" y="56.34" xlink:href="#r4"></use>
+<use x="767.20" y="56.34" xlink:href="#r4"></use>
+</g></g></svg>
