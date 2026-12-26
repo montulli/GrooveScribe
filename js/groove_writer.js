@@ -25,7 +25,6 @@
 // Vendored libraries (Midi, MIDI, Pablo) remain window globals
 // provided by the classic <script> tags loaded before this module.
 import { cleanExerciseNumber } from './grooveData.js';
-import { withExerciseNumber } from './urlSerialization.js';
 import { GrooveUtils } from './groove_utils.js';
 import {
   constant_MAX_MEASURES,
@@ -2273,8 +2272,6 @@ function GrooveWriter() {
   // set by js/countScreen.js; called with each note the player plays
   root.countScreenNotePlaying = null;
   root.openCountScreen = function () {}; // until js/countScreen.js is set up
-  // set by js/bookPage.js; called whenever the groove on screen has changed (its link is up to date by then)
-  root.bookPageGrooveChanged = null;
 
   function get_numberOfActivePermutationSections() {
     var max_num = get_numSectionsFor_permutation_array();
@@ -2786,32 +2783,6 @@ function GrooveWriter() {
     document.getElementById('GrooveDB_source').value = DBString;
   };
 
-  // Undo starts here: the steps before are forgotten (the book page, on going to another exercise, so that Undo
-  // can't bring an earlier exercise's groove into this one)
-  root.startUndoHistoryHere = function () {
-    class_undo_stack = class_undo_stack.slice(-1);
-    class_redo_stack = [];
-    class_top_is_settings_change = false;
-  };
-
-  // The exercise on screen has another place on its book page: its new number goes on the sheet music and into every
-  // Undo and Redo step, so Undo still takes back its notes and never brings the old number back
-  root.renumberExercise = function (number) {
-    var renumbered = function (url) {
-      return withExerciseNumber(url, number);
-    };
-    class_undo_stack = class_undo_stack.map(renumbered);
-    class_redo_stack = class_redo_stack.map(renumbered);
-    var memories = {};
-    Object.keys(class_note_memory_by_url).forEach(function (url) {
-      memories[renumbered(url)] = class_note_memory_by_url[url];
-    });
-    class_note_memory_by_url = memories;
-    var field = /** @type {HTMLInputElement|null} */ (document.getElementById('tuneExercise'));
-    if (field) field.value = String(number);
-    updateSheetMusic();
-  };
-
   root.undoCommand = function () {
     class_top_is_settings_change = false; // (a tempo change after Undo is a step of its own)
     if (class_undo_stack.length > 1) {
@@ -2943,8 +2914,6 @@ function GrooveWriter() {
         searchDataEle.innerHTML = '<p style="margin-left: 10px;"><b>' + searchURL + '</b><p>';
       }
     }
-
-    if (root.bookPageGrooveChanged) root.bookPageGrooveChanged();
   };
 
   // the exercise number box (Groove Setup), as the sheet music and links take it: digits, up to three
@@ -3169,7 +3138,6 @@ function GrooveWriter() {
             true,
             class_num_beats_per_measure,
             class_note_value_per_measure,
-            undefined,
             usingCustomMeasure() ? [customPatternOf(i)] : undefined
           );
           root.myGrooveUtils.note_mapping_array = root.myGrooveUtils.note_mapping_array.concat(
@@ -3791,7 +3759,7 @@ function GrooveWriter() {
   }
 
   // Mike's note shortcuts: the note keys (NOTE_KEYS: a note on its row's next spot; alone or with Shift only, so Ctrl+C
-  // still copies and Ctrl+Alt+B opens the book page), Ctrl+C / Ctrl+V (Cmd on a Mac: copy a beat, paste it on the
+  // still copies and the browser's shortcuts work), Ctrl+C / Ctrl+V (Cmd on a Mac: copy a beat, paste it on the
   // next). True when the key was one of them and was used.
   function noteShortcut(e) {
     var command = e.ctrlKey || e.metaKey;
@@ -3806,13 +3774,12 @@ function GrooveWriter() {
     return false;
   }
 
-  // something covers the note grid: a dialog, the full-screen count or the book page's preview (its shortcuts
+  // something covers the note grid: a dialog or the full-screen count (its shortcuts
   // must not change a groove that can't be seen)
   function gridIsCovered() {
     return (
       Boolean(document.querySelector('.navModal.open')) ||
-      document.documentElement.classList.contains('countScreenOpen') ||
-      Boolean(document.querySelector('#bookPreview:not([hidden])'))
+      document.documentElement.classList.contains('countScreenOpen')
     );
   }
 
@@ -4677,7 +4644,7 @@ function GrooveWriter() {
   }
 
   function putGrooveIn(encodedURLData, applyPermutation, noteMemory) {
-    closeBeatChooser(); // (open over the groove being replaced: undo / redo by keyboard, a book exercise)
+    closeBeatChooser(); // (open over the groove being replaced: undo / redo by keyboard)
     class_note_memory = noteMemory || null;
     var myGrooveData = root.myGrooveUtils.getGrooveDataFromUrlString(encodedURLData);
     // a groove in another time signature or subdivision lays the grid out again even when its measures have
@@ -4758,12 +4725,11 @@ function GrooveWriter() {
     root.setDrumKit(myGrooveData.drumKit, true);
   }
 
-  // withPermutation: the groove's own permutation mode (or none) is put in too (a book exercise); a groove from
-  // the library keeps the mode on screen
-  root.loadNewGroove = function (encodedURLData, withPermutation) {
+  // a groove from the library keeps the permutation mode on screen
+  root.loadNewGroove = function (encodedURLData) {
     startNoteKeysOnOne();
     class_permutation_options_by_type = {}; // a different groove starts with the default options
-    set_Default_notes(encodedURLData, Boolean(withPermutation));
+    set_Default_notes(encodedURLData, false);
     unmuteAllRows();
   };
 

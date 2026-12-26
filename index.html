@@ -153,15 +153,6 @@
 
 			<div class="Printable">
 				<!-- rendering area -->
-				<!-- the Book page strip (js/bookPage.js): which exercise of the page is on screen -->
-				<div id="bookBar" class="bookBar" hidden>
-					<span class="bookBarLabel">Book page</span>
-					<span id="bookBarTitle" class="bookBarTitle"></span>
-					<span id="bookChips" class="bookChips" role="group" aria-label="Exercise"></span>
-					<button type="button" id="bookBarCopy" class="bookBarButton bookBarBlue bookBarCopy" hidden></button>
-					<button type="button" id="bookBarPreview" class="bookBarButton">Page preview</button>
-					<button type="button" id="bookBarDone" class="bookBarButton bookBarDone">Done</button>
-				</div>
 				<div id="sheetMusicDiv" class="fullWidthEle">
 					<div id="svgTarget" class="svgTarget">
 						<!-- space for the SVG sheet music to display -->
@@ -438,43 +429,6 @@
 				<div class="navModalButtons">
 					<button type="button" id="grooveSetupModalCancel" class="navModalCancel">Cancel</button>
 					<button type="button" id="grooveSetupModalDone" class="navModalDone">Done</button>
-				</div>
-			</div>
-		</div>
-
-		<!-- Book page dialog (js/bookPage.js; opened by Ctrl+Alt+B, a hidden shortcut): a new page of numbered exercises, or back to
-		     the one in progress -->
-		<div id="bookPageModal" class="navModal navModalStrict">
-			<div class="navModalCard">
-				<div class="navModalTitle">Book Page</div>
-				<div class="navModalRow navModalRowStacked">
-					<label class="navModalLabel" for="bookTitle">Book title</label>
-					<span class="navModalInputWrap"><input id="bookTitle" type="text" spellcheck="true" autocomplete="off"></span>
-				</div>
-				<div class="navModalRow navModalRowStacked">
-					<label class="navModalLabel" for="bookPageTitle">Page title</label>
-					<span class="navModalInputWrap"><input id="bookPageTitle" type="text" spellcheck="true" autocomplete="off"></span>
-				</div>
-				<div class="navModalRow navModalRowStacked">
-					<label class="navModalLabel" for="bookPageSubtitle">Subtitle</label>
-					<span class="navModalInputWrap"><input id="bookPageSubtitle" type="text" spellcheck="true" autocomplete="off"></span>
-				</div>
-				<div class="navModalRow">
-					<span class="navModalLabel">Staffs on the page</span>
-					<span class="navModalControl bookCount" role="group" aria-label="Staffs on the page">
-						<button type="button" data-count="4">4</button><button type="button" data-count="6">6</button><button type="button" data-count="8">8</button>
-					</span>
-				</div>
-				<div class="navModalRow">
-					<span class="navModalLabel">Bars per line</span>
-					<span class="navModalControl bookCount" role="group" aria-label="Bars per line">
-						<button type="button" data-bars="1">1</button><button type="button" data-bars="2">2</button>
-					</span>
-				</div>
-				<div class="navModalButtons">
-					<button type="button" class="navModalCancel">Cancel</button>
-					<button type="button" id="bookPageStart" class="navModalDone">Start new page</button>
-					<button type="button" id="bookPageContinue" class="navModalDone" hidden>Continue page</button>
 				</div>
 			</div>
 		</div>

@@ -33,8 +33,8 @@ build step). A groove is encoded in the URL, rendered to sheet music as SVG
 
 | Command                | Expectation                                                                                                                                                                                                                                                                                                                |
 | ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `npm test`             | Vitest unit suite — **976 pass**                                                                                                                                                                                                                                                                                           |
-| `npm run test:e2e`     | Playwright golden-master + UI flows — **371 pass**. Byte-identical SVG+MIDI snapshots; this is the real proof that a refactor changed nothing functional. Finishes in <5 min by design. The `playback.spec.js` timing tests can fail on a busy or audio-less machine (no notes heard); rerun them before blaming a change. |
+| `npm test`             | Vitest unit suite — **943 pass**                                                                                                                                                                                                                                                                                           |
+| `npm run test:e2e`     | Playwright golden-master + UI flows — **351 pass**. Byte-identical SVG+MIDI snapshots; this is the real proof that a refactor changed nothing functional. Finishes in <5 min by design. The `playback.spec.js` timing tests can fail on a busy or audio-less machine (no notes heard); rerun them before blaming a change. |
 | `npm run lint`         | ESLint — **0 errors, 23 warnings** (all SonarJS cognitive-complexity, an accepted refactor backlog; `--max-warnings` in `package.json` fails a 24th, so lower it when one goes)                                                                                                                                            |
 | `npm run typecheck`    | `tsc --noEmit` checkJs via JSDoc — **0 errors**. A new form field read by id goes in `types/globals.d.ts`                                                                                                                                                                                                                  |
 | `npm run knip`         | no unused exports/files                                                                                                                                                                                                                                                                                                    |
@@ -170,63 +170,6 @@ Pure / low-coupling core (extracted from the two big files, imported back):
   for 150ms (`addSubmenuHover`). Its Templates submenu (edit mode) calls `GrooveWriter.startBlankGroove(n)`: a blank
   groove of 1 / 2 / 4 / 8 / 12 / 16 measures keeping the time signature and subdivision (permutation mode off; the old
   groove's title and comment cleared, the author kept; undoable).
-- `bookPage.js` — the **Book page** builder (Mike's design, option A; in progress, built in steps): a hidden
-  keyboard shortcut, **Ctrl+Alt+B** (Control+Option+B on a Mac, read by `e.code`; Mike's choice, so no one finds it by accident while it is in progress; it was Shift+B; not in the menu or the help), opens `#bookPageModal` (page title, subtitle, 4, 6 or 8 staffs, one exercise each, and 1 or 2 bars a
-  line, where a new exercise starts; 6 staffs and 1 bar unless chosen, Mike's defaults, and a new page in a book starts with the page before's; Start new page / Continue page), and `#bookBar` over the sheet music picks the exercise on screen (`.bookChip`, the current
-  one blue). Switching saves the exercise being left (its whole editor link, `location.search`) and loads the one
-  picked, or starts it blank (`startBlankGroove(page.bars)`, keeping the time signature and subdivision, so the page shares
-  them); the exercise number box gets its number. While the exercise on screen is blank, **Copy exercise 5**
-  (`#bookBarCopy`, `exerciseToCopy`: the last one written before it, else the next after it) fills it in from that one, but
-  for its title and comment (`copiedExercise`), as one undo step. An exercise is moved by dragging its number, or its
-  line in the preview (`dragToMove.js`; Mike's pick over arrows): `withExerciseMoved` renumbers every link, and
-  `GrooveWriter.renumberExercise` the one on screen all through its undo history, so Undo takes back its notes, never
-  the move. The page lives in `localStorage` (`gsBookPage`), so a reload keeps
-  it; Done hides the strip and keeps the page. **Page preview** (`#bookBarPreview`, step 2) shows the whole page
-  (`#bookPreview`, a letter-size `.bookSheet`; Esc or Back closes it; a tap on a line edits that exercise), each
-  exercise drawn by `createABCFromGrooveData(groove, 600, 2)`: its own title / number left out, two
-  measures a line (the optional `measuresPerLine`; the embed player leaves it out), all at one width so the notes
-  are one size; unwritten ones show "Not written yet". Its comment is a note under its staff, small, grey and italic
-  (`.bookNote`; Mike's pick), typed in Groove Info like any comment. A page too full for the paper (8 staffs with
-  stickings and notes) is drawn closer so it stays one letter page (`fitSheet`: first the blank space in the drawings
-  goes, then every line shrinks alike); a page that fits is left as it is. Each drawing's fonts get names of their own
-  (`p1ex2f1_1`), since the drawings' styles reach the whole document. Step 3, in the preview: **Print / PDF** prints the page drawn again as one letter-size
-  SVG (2550 x 3300, `pageSVG`, from the preview's own layout; unwritten exercises left out) from a hidden frame with
-  `@page {size: letter; margin: 0}`; **Download picture** saves that SVG as a PNG (Pablo); **Copy page link** copies
-  `?Book=` + `encodeBookPage(page)` (base64url of the page's JSON: title, subtitle, staffs, bars, every exercise's
-  link), which opens the whole page on any computer (read from `OPENING_SEARCH`, the address as it was before the
-  editor rewrote it; it is added to the book, see Books below).
-  The page's layout (Mike's picks from a sample PDF): US Letter, the title bold at the top left over the
-  subtitle in grey, both starting where the exercise numbers do (Mike; `placeNumbers` measures it), the staffs the same distance apart down the page (`spaceStaffs`, `evenMiddles`: the notes sit in the gaps; a page without the room for that, such as 8 staffs with a two-line note, spaces its lines evenly instead), every line one width whether 1 or 2 bars (halfway
-  between the two: 1-bar lines a little looser, 2-bar a little tighter, the notes one size), centred, each with its
-  number circled at its left, sized as on screen (the circle a little taller than the staff) and centred on it. Mike's logo mark (the dotted "M" from MikesLessons.com's icon, redrawn as 11 dots, `markSVG`) sits in black, centred, 0.45in from the bottom (`.bookMark`; in the preview, print and picture). He may send a high-res PNG of it to check the dots against. A QR code of the page link (mocked up top or bottom right, with the link squeezed by deflate to fit) was left out: Mike found it made the page busy. **Books** (Mike's pick, option B): the pages are kept together as a book (`gsBook` in `localStorage`:
-  its title, its pages in order, the one being worked on; a page saved before books, `gsBookPage`, becomes a book of one
-  page). The dialog has a Book title; **Start new page** adds a page at the end (of the chapter being worked on). Beside the preview, `#bookPages`
-  shows every page small (`pagePictures`: each page laid out on the sheet in turn and drawn by `pageSVG`, kept until it
-  changes), the current one outlined with up / down / **Duplicate** (`withPageDuplicated`: a copy right after it, opened,
-  for a second page of variations) / Delete; a tap opens another page; **+ New page**. The page's title and subtitle are typed over with a click, on the page
-  itself (Mike's pick; `typeHead` / `doneTyping`, `[data-head]`: Enter or a click elsewhere keeps them, Esc doesn't); a
-  page without one has a grey "Add a subtitle" there while the mouse is over the title, which never prints. **Save book
-  file** (`<title>.gsbook`, JSON: `encodeBookFile`), **Open book file** and **Copy book link** (`?BookAll=`, the book
-  file's text squeezed by deflate-raw, `squeeze` / `unsqueeze`; a snapshot of the book when copied). **Export book
-  PDF** prints every page, in order, as one print (one letter page each). A page link (`?Book=`) adds its page to the
-  book (or opens it, if the book has it); a book file or link replaces the book (asking first if it differs). Each page's number in the book sits level with the logo on the outside corner (Mike's pick, option C; `PAGE_NUMBER_SIDE`, `.bookPageNum`): odd pages at the right, ending where the staffs end; even pages at the left, centred under the exercise numbers' circles (Mike; `placeFoot` measures both). Moving a page renumbers it. **Chapters** (Mike's camp books: Day 1, Day 2 ...; his pick, option C: he first had
-  option B, a page in front of each day with a list of what is in it, commit e93c15e): the day's name at the foot of each of
-  its pages, level with the page number and across from it, in the same type (`footHTML`, `placeFoot`): it starts where the
-  title does, or on an even page ends where the staffs end. A name is one line of up to 40 letters (`cleanChapterName`),
-  set smaller when it would come too near the logo. Where a chapter starts is kept among the book's pages (an entry in
-  `book.pages` with `chapter: true`, its title the name; its pages are the ones after it, up to the next), so a page moved
-  past it changes its day, and book files and links carry it (a version from before chapters reads it as a page with
-  nothing written). It is no page: never drawn, printed or counted (`numberOfPage`), and `book.current` is always a page
-  (`pageNear`). **+ New chapter** puts the first, "Day 1", in front of the pages already written, the next ones at the
-  end, one on from the last (`nextChapterName`), the name ready to be typed over in the list (Enter or a click elsewhere
-  keeps it, Esc puts it back). In the page list one chapter has its pages out (`openChapter`), the others are one line
-  each; a click on a name only opens or folds it, and **+ New page** goes in the open one. Its three dots bring out its
-  tools: arrows that move it with its pages, Rename, and Delete, which takes only the name, its pages staying in the
-  chapter before; days numbered 1, 2, 3 ... are numbered again after either (`withChaptersNumbered`; other names are left
-  alone). Mike uses the book page on a computer, not a phone (his words), so it isn't laid out for phones. `tests/bookPage.test.js`, `ui.spec.js` ("Book page").
-- `dragToMove.js` — drags a list's item to another place (`dragToMove(list, itemSelector, vertical, onMove)`; the book
-  page's exercises): the others make room, a press that hardly moves is still a click, Esc puts the item back. Pure
-  parts: `placeAfterDrag`, `movesAside`. `tests/dragToMove.test.js`.
 - `sidebarNav.js` — the time signature + subdivision sidebar (`#divisionSidebar`, edit mode; hidden at 900px wide or 500px tall and below;
   slim, 96px, each choice its fraction over a small label, so the notation gets the room; all CSS in `modern.css`):
   1/8, 1/8 triplets, 1/16 and 1/16 triplets are the big tiles; the rest (quints, septs,
@@ -489,28 +432,23 @@ Entry/support: `main.js` (index.html bootstrap, wires `window.myGrooveWriter` et
   spot of the groove it starts on 1 again (Mike's picks, R first, then H / S / K, F, then O / B / C / A / G). The keys
   of a row share its place (`class_note_key_steps`), and K and F each keep the other on that spot (`putOnKickRow`). A
   new groove, a blank one, Clear all or a new subdivision start them all on 1 (`startNoteKeysOnOne`). Each press is
-  one undo step; not with Ctrl / Cmd / Alt (so Ctrl+C still copies, Ctrl+Alt+B opens the book page and the browser's
+  one undo step; not with Ctrl / Cmd / Alt (so Ctrl+C still copies and the browser's
   shortcuts work), while typing in a box or in a permutation mode. `ui.spec.js` ("the note keys").
 - **The help page's keyboard shortcuts** open with Mike's shortcut sheet (the picture he approved: Write notes,
   grouped by drum row, beside Play and Edit, Mac keys under each where they differ), built into the page rather than pasted in as an image, so
-  it stays sharp and stacks into one column on a phone (`.keySheet` in `info.css`, markup in `gscribe_help.html`; the
-  book page's shortcut stays off it, Mike's choice). It took the place of the old written table (Mike's choice); a new
+  it stays sharp and stacks into one column on a phone (`.keySheet` in `info.css`, markup in `gscribe_help.html`). It took the place of the old written table (Mike's choice); a new
   shortcut goes in the sheet.
 - **Text on the sheet music:** `escapeTextLine` (abcNotation.js) writes a `%` as `\%` and a `$` as `&#36;`, since abc2svg takes
   them as a comment and a font change ("100% Funk" was drawn as "100").
 - **Links are read defensively** (the pre-release audit): the title, author and comment are one line each
   (`cleanTextLine` / `decodeLinkText` in grooveData.js: abc2svg runs a `%%beginjs` block in the notation as code, so
   a line break in a link could have run code on the page), a `+` is a space and `%2B` a plus, a broken `%` escape
-  (a link cut short) is kept as text, an unknown `Div` is 1/16 and a time signature top that isn't a number is 4, a
-  book link that isn't one is ignored, and each start-up step in main.js runs on its own (`startUpStep`). Links keep
+  (a link cut short) is kept as text, an unknown `Div` is 1/16 and a time signature top that isn't a number is 4,
+  and each start-up step in main.js runs on its own (`startUpStep`). Links keep
   up to 16 measures (`constant_MAX_MEASURES`, the longest template; the add-measure button stops there). Loading a
   groove (undo, redo, a link) lays the grid out again when its time signature or subdivision differs, even with as
   many notes a measure (3/4 and 6/8 in 1/16; 2/4 1/16 and 4/4 1/8). Groove Info adds a time signature its lists
-  lack (1/4, 16/4 and up, x/2: links only) to them, so Done keeps it. The book page only keeps its strip when the
-  page reloads on its current exercise: opened any other way (the bare editor, a lesson link, a page or book link)
-  the page waits, so nothing is saved over an exercise, and going to another exercise starts Undo there
-  (`startUndoHistoryHere`), so Undo can't bring one exercise's groove into another; an exercise loads with its own
-  permutation (`loadNewGroove(query, true)`). Putting a groove in (`set_Default_notes`: undo, redo, links, the
+  lack (1/4, 16/4 and up, x/2: links only) to them, so Done keeps it. Putting a groove in (`set_Default_notes`: undo, redo, links, the
   library) writes the link once, at its end (`class_loading_groove` holds back `updateCurrentURL` meanwhile), with
   the toms and stickings rows shown or hidden as the groove has them; a half-written step (new notes, old kit)
   left Undo stuck. View / edit mode is left out of the undo history (`Mode=view&` stripped). A run of tempo and click changes in a
@@ -522,7 +460,7 @@ Entry/support: `main.js` (index.html bootstrap, wires `window.myGrooveWriter` et
   measure: no add-measure button while one is on (`#musicalInput.permutationOn`), and a groove of more put in during
   one keeps its first measure. `ui.spec.js` ("pre-release fixes"), `url-serialization-extended.test.js`.
 - **Spelling** (Mike's request) is checked by the browser itself, in every box whose words print (`spellcheck="true"`:
-  Groove Info's title and comment, the book, page and chapter titles, the subtitle); the author's name is left to the
+  Groove Info's title and comment); the author's name is left to the
   browser. It marks words only while their box is being typed in, and only if the browser's own spell check is on.
   The comment's box (`#tuneComments`, a textarea) starts two lines tall and grows with the text up to six, so a whole
   note can be proofread (Mike's pick); the comment itself stays one line (Enter does nothing, pasted breaks are spaces).
@@ -533,13 +471,11 @@ Entry/support: `main.js` (index.html bootstrap, wires `window.myGrooveWriter` et
   (`downloadFileName`; the MIDI file through an `<a download>`). The kick row's "Hi-Hat foot on the &s" goes on each
   count's middle, or with an odd number of places a count (triplets, quintuplets, septuplets) the "&" nearest it
   (`andPlaceInCount`); a count of one place (x/8 in 1/8 notes) leaves the row alone. Linux and ChromeOS are told
-  from Windows (`browserInfo.js`), whose Chrome prints from a window of its own. The book page: a second editor
-  tab takes the book another tab saves and its own page waits (`storage` event), and an exercise without a note
-  shows as "Not written yet" in the preview.
+  from Windows (`browserInfo.js`), whose Chrome prints from a window of its own.
 - **Keys, app-wide:** the editor's shortcuts (`answerEditorKey` in groove_writer.js: the note keys, Ctrl+C / Ctrl+V, Ctrl+Z /
   Ctrl+Y, the arrows for the tempo; on a Mac Cmd+C / Cmd+V, Cmd+Z and Cmd+Shift+Z, `undoRedoKey`, but not Cmd+Y, the
   browser's history) do nothing while something covers the grid (`gridIsCovered`: a dialog, the
-  full-screen count, the book preview) or in a text box; in view mode only the arrows work (no editing). A focused
+  full-screen count) or in a text box; in view mode only the arrows work (no editing). A focused
   slider's arrows move that slider only. Esc closes the top dialog (as its Cancel or close button would), the menu,
   or a popup menu (`initHamburgerMenu`). The metronome icon answers Enter only, so Space still plays / stops.
 - **The space bar** plays / stops (a keyboard's play and stop keys too), except while typing in a box
@@ -635,8 +571,7 @@ Entry/support: `main.js` (index.html bootstrap, wires `window.myGrooveWriter` et
   The full-screen count's controls never squash (`flex: none`) and shrink in steps under 600px and 380px wide; the
   full-screen top padding (for desktop Chrome's exit button) is only from 601px wide. On touch screens the player's
   BPM and Swing boxes are 16px (an iPhone zooms into smaller text boxes). In an embedded editor a dialog fits the
-  part of the frame on screen and scrolls inside it (`embedFrame.js`). The book preview's page sits right of its
-  page list under 1000px wide.
+  part of the frame on screen and scrolls inside it (`embedFrame.js`).
   Phones held sideways (500px tall or less) also get tighter gaps
   between the player bar, the sheet music card and the grid (so one measure's notation and whole grid fit one
   screen, iPhone SE included), and slimmer
@@ -649,6 +584,10 @@ Entry/support: `main.js` (index.html bootstrap, wires `window.myGrooveWriter` et
 - **Link previews** (`index.html` head): Open Graph / Twitter tags point at `images/GrooveScribe_share.png`
   (1200x630) by its absolute live URL, `https://montulli.github.io/GrooveScribe/images/GrooveScribe_share.png`,
   since link scrapers need an absolute address and don't run JavaScript. Update it if the site moves.
+- **The Book page** (numbered exercises on printable pages, Ctrl+Alt+B) was taken out before release, on Dec 26, 2026
+  (Mike's choice; the last commit with it is `14601b3`). Don't build book features here. Old book links (`?Book=`,
+  `?BookAll=`) open the plain editor, and a book kept in a browser's `localStorage` (`gsBook`, `gsBookPage`) is neither
+  read nor cleared. The exercise number, the comment box and spell check are Groove Info's own and stayed.
 - **Trimmed before release** (nothing on screen changed; the site 5.0 MB to 3.6 MB): MIDI.js's Flash fallback
   (`MIDI.js/inc/SoundManager2`, no browser can use it) and its `Base64.js` polyfill (every browser has `btoa`), Font
   Awesome's sources and old font formats (its `font-awesome.min.css` and the woff2 / woff files stay; the css still

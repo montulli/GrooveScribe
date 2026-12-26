@@ -1244,7 +1244,6 @@ export function create_ABC_from_snare_HH_kick_arrays(
   kick_stems_up,
   timeSigTop,
   timeSigBottom,
-  measuresPerLine,
   customBeats
 ) {
   // the stickings are rewritten below: work on a copy, as at 1/32, quintuplets and septuplets the array is the
@@ -1279,8 +1278,6 @@ export function create_ABC_from_snare_HH_kick_arrays(
     // subdivision; this still sets the embed player's lines, which pass whole-measure 32nd grids: one a line)
     numberOfMeasuresPerLine = 1;
   }
-  // a caller may ask for its own (the Book page: two a line, as in the editor)
-  if (measuresPerLine) numberOfMeasuresPerLine = measuresPerLine;
 
   if (customBeats) {
     return snare_HH_kick_ABC_for_custom(
@@ -1358,7 +1355,7 @@ export function create_ABC_from_snare_HH_kick_arrays(
  * @param {number} renderWidth  Target render width in pixels.
  * @returns {string}
  */
-export function createABCFromGrooveData(gu, myGrooveData, renderWidth, measuresPerLine) {
+export function createABCFromGrooveData(gu, myGrooveData, renderWidth) {
   var FullNoteStickingArray = scaleNoteArrayToFullSize(
     myGrooveData.sticking_array,
     myGrooveData.numberOfMeasures,
@@ -1442,7 +1439,6 @@ export function createABCFromGrooveData(gu, myGrooveData, renderWidth, measuresP
     myGrooveData.kickStemsUp,
     myGrooveData.numBeats,
     myGrooveData.noteValue,
-    measuresPerLine,
     myGrooveData.customBeats
   );
 

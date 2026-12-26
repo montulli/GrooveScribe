@@ -5,7 +5,6 @@ import { fileURLToPath } from 'node:url';
 import { newGrooveUtils } from '../helpers/legacyLoader.js';
 import { createGrooveData, cleanExerciseNumber } from '../../js/grooveData.js';
 import { drawExerciseNumber } from '../../js/abcNotation.js';
-import { withExerciseNumber } from '../../js/urlSerialization.js';
 
 // The exercise number (Mike's design): typed in Groove Setup, carried in links as &Exercise=3, written
 // into the ABC header as A: (a row of its own under the comment) and drawn as a white number on a
@@ -40,14 +39,6 @@ describe('exercise number', () => {
     ).not.toContain('Exercise');
     // anything but digits in a link is dropped
     expect(gu.getGrooveDataFromUrlString(GROOVE + '&Exercise=%3Cb%3E7').exerciseNumber).toBe('7');
-  });
-
-  it('is changed in a link when its exercise moves on a book page, nothing else in the link', () => {
-    const link = '?TimeSig=4/4&Title=Exercise%3D5&Exercise=5&Tempo=80&K=|o---|';
-    expect(withExerciseNumber(link, 12)).toBe(
-      '?TimeSig=4/4&Title=Exercise%3D5&Exercise=12&Tempo=80&K=|o---|'
-    );
-    expect(withExerciseNumber('?TimeSig=4/4&K=|o---|', 3)).toBe('?TimeSig=4/4&K=|o---|'); // it has none
   });
 
   it('puts the number in the ABC header, on a row of its own under the comment', () => {

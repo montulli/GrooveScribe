@@ -12,7 +12,6 @@ import { GrooveUtils } from './groove_utils.js';
 import { grooves } from './grooves.js';
 import { buildNoteMenusHTML } from './viewHtml.js';
 import { initHamburgerMenu } from './hamburgerMenu.js';
-import { initBookPage } from './bookPage.js';
 import { initScreenOrientation } from './screenOrientation.js';
 import { initSidebarNav } from './sidebarNav.js';
 import { initEmbedFrame } from './embedFrame.js';
@@ -124,7 +123,6 @@ window.addEventListener('load', function () {
   startUpStep('count screen', () => initCountScreen(myGrooveWriter)); // after the player is built
   startUpStep('volume', () => myGrooveWriter.showPlayerVolume()); // the gear menu's Volume, as kept from last time
   startUpStep('click sound', () => myGrooveWriter.showClickSound()); // and Mike's count, ticked if chosen here
-  startUpStep('book page', () => initBookPage(myGrooveWriter)); // the Book page strip, if a page is in progress
   startUpStep('grid help', () => initGridHelp(myGrooveWriter));
   startUpStep('player alignment', () => initPlayerAlign()); // after the player is built
 });
