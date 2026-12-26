@@ -16,7 +16,7 @@ import {
 import { create_note_mapping_array_for_custom } from '../../js/abcNotation.js';
 
 // The custom measure (Mike's design): every beat its own subdivision, stored on the 32nd-note grid (eight
-// places a beat, the first n used), the pattern in links as &Custom=32&SubDiv=4536 or &SubDiv=|4536|4448|.
+// places a beat, the first n used), the pattern in links as &Div=Custom&SubDiv=4536 or &SubDiv=|4536|4448|.
 
 // Minimal MIDI reader: every note-on in the file, as [absolute tick, note number].
 const DATA_BYTES = { 0x80: 2, 0x90: 2, 0xa0: 2, 0xb0: 2, 0xc0: 1, 0xd0: 1, 0xe0: 2 };
@@ -58,7 +58,7 @@ function noteOns(midiUrl) {
 // Mike's example: beat 1 in 1/16 notes, beat 2 quintuplets, beat 3 1/8 triplets, beat 4 1/16 triplets; the
 // snare on every note, accented on the beat, the kick on every beat
 const LADDER =
-  '?TimeSig=4/4&Custom=32&SubDiv=4536&Tempo=80&Measures=1' +
+  '?TimeSig=4/4&Div=Custom&SubDiv=4536&Tempo=80&Measures=1' +
   '&H=|--------------------------------|' +
   '&S=|Oooo----Ooooo---Ooo-----Oooooo--|' +
   '&K=|o-------o-------o-------o-------|';
@@ -177,7 +177,7 @@ describe('custom measure: links, sheet music and playback', () => {
     expect(gd.timeDivision).toBe(32);
     expect(gd.notesPerMeasure).toBe(32);
     const url = gu.getUrlStringFromGrooveData(gd);
-    expect(url).toContain('&Custom=32&SubDiv=4536');
+    expect(url).toContain('&Div=Custom&SubDiv=4536');
     expect(url).toContain('S=|Oooo----Ooooo---Ooo-----Oooooo--|');
     // a pattern per measure
     const two = gu.getGrooveDataFromUrlString(
@@ -190,13 +190,17 @@ describe('custom measure: links, sheet music and playback', () => {
     expect(gu.getUrlStringFromGrooveData(two)).toContain('&SubDiv=|4536|4448|');
   });
 
-  it('its first links, before release (Div=32&Beats=), still open, and are written the new way', () => {
-    const first = LADDER.replace('Custom=32&SubDiv=', 'Div=32&Beats=');
-    expect(first).toContain('Div=32&Beats=4536');
-    expect(gu.getGrooveDataFromUrlString(first)).toEqual(gu.getGrooveDataFromUrlString(LADDER));
-    const url = gu.getUrlStringFromGrooveData(gu.getGrooveDataFromUrlString(first));
-    expect(url).toContain('&Custom=32&SubDiv=4536');
-    expect(url).not.toMatch(/[?&](Div|Beats)=/);
+  it.each([
+    ['Div=32&Beats=', 'the first ones'],
+    ['Custom=32&SubDiv=', 'the next ones'],
+    ['Div=custom&SubDiv=', 'in small letters'],
+  ])('links from before release (%s, %s) still open, and are written the new way', (names) => {
+    const early = LADDER.replace('Div=Custom&SubDiv=', names);
+    expect(early).toContain(names + '4536');
+    expect(gu.getGrooveDataFromUrlString(early)).toEqual(gu.getGrooveDataFromUrlString(LADDER));
+    const url = gu.getUrlStringFromGrooveData(gu.getGrooveDataFromUrlString(early));
+    expect(url).toContain('&Div=Custom&SubDiv=4536');
+    expect(url).not.toMatch(/[?&](Custom|Beats)=/);
   });
 
   it('SubDiv= means nothing outside x/4 time, and a link without it is no custom measure', () => {
@@ -226,7 +230,7 @@ describe('custom measure: links, sheet music and playback', () => {
       gu
         .createABCFromGrooveData(
           gu.getGrooveDataFromUrlString(
-            `?TimeSig=4/4&Custom=32&SubDiv=${beats}&Tempo=80&Measures=1&H=|${H}|&S=|${S}|&K=|${K}|`
+            `?TimeSig=4/4&Div=Custom&SubDiv=${beats}&Tempo=80&Measures=1&H=|${H}|&S=|${S}|&K=|${K}|`
           ),
           600
         )

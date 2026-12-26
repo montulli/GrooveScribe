@@ -24,14 +24,20 @@ import {
 } from './noteArrays.js';
 
 // the subdivisions a link can have: 1/4, 1/8, 1/8 triplets, 1/16, quintuplets, 1/16 triplets, septuplets, 1/32 and
-// Mixed Division (a custom measure is Custom=32 with its SubDiv=)
+// Mixed Division (a custom measure is Div=Custom with its SubDiv=)
 const KNOWN_DIVISIONS = [4, 8, 12, 16, 20, 24, 28, 32, 48];
 
-// the link's subdivision: one GrooveScribe doesn't have (a typo, a link cut short: Div=512 froze the page) is 1/16
-function readDivision(encodedURLData) {
-  // (a custom measure's link names it Custom, not Div)
+/**
+ * A link's subdivision. Div=Custom is a custom measure, kept on the 32nd-note grid; one GrooveScribe doesn't have (a typo,
+ * a link cut short: Div=512 froze the page) is 1/16.
+ * @param {string} encodedURLData
+ * @returns {number}
+ */
+export function readDivision(encodedURLData) {
+  // (for a day before release, custom measures' links said Custom=32 in place of Div: still read)
   var custom = getQueryVariableFromString('Custom', 16, encodedURLData);
-  var division = parseInt(getQueryVariableFromString('Div', custom, encodedURLData), 10);
+  var value = String(getQueryVariableFromString('Div', custom, encodedURLData));
+  var division = value.toLowerCase() === 'custom' ? CUSTOM_DIVISION : parseInt(value, 10);
   return KNOWN_DIVISIONS.indexOf(division) < 0 ? 16 : division;
 }
 
@@ -317,8 +323,8 @@ export function getUrlStringFromGrooveData(myGrooveData, url_destination) {
 
   fullURL += 'TimeSig=' + myGrooveData.numBeats + '/' + myGrooveData.noteValue;
 
-  // # of notes (a custom measure's link says Custom, every other one Div)
-  fullURL += (myGrooveData.customBeats ? '&Custom=' : '&Div=') + myGrooveData.timeDivision;
+  // # of notes, or Custom, which its SubDiv= then spells out
+  fullURL += '&Div=' + (myGrooveData.customBeats ? 'Custom' : myGrooveData.timeDivision);
 
   // a custom measure: its notes per beat (customMeasure.js)
   if (myGrooveData.customBeats)

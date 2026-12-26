@@ -33,7 +33,7 @@ build step). A groove is encoded in the URL, rendered to sheet music as SVG
 
 | Command                | Expectation                                                                                                                                                                                                                                                                                                                |
 | ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `npm test`             | Vitest unit suite — **947 pass**                                                                                                                                                                                                                                                                                           |
+| `npm test`             | Vitest unit suite — **949 pass**                                                                                                                                                                                                                                                                                           |
 | `npm run test:e2e`     | Playwright golden-master + UI flows — **353 pass**. Byte-identical SVG+MIDI snapshots; this is the real proof that a refactor changed nothing functional. Finishes in <5 min by design. The `playback.spec.js` timing tests can fail on a busy or audio-less machine (no notes heard); rerun them before blaming a change. |
 | `npm run lint`         | ESLint — **0 errors, 23 warnings** (all SonarJS cognitive-complexity, an accepted refactor backlog; `--max-warnings` in `package.json` fails a 24th, so lower it when one goes)                                                                                                                                            |
 | `npm run typecheck`    | `tsc --noEmit` checkJs via JSDoc — **0 errors**. A new form field read by id goes in `types/globals.d.ts`                                                                                                                                                                                                                  |
@@ -191,9 +191,9 @@ Pure / low-coupling core (extracted from the two big files, imported back):
 - `customMeasure.js` — the **custom measure** (Mike's design, option A; it took Mixed Division's place): every
   beat its own subdivision, 1 to 8 notes a beat (1/4, 1/8, 1/8 trip, 1/16, quints, 1/16 trip, septs, 1/32). Each
   beat is stored on the 32nd-note grid (Div=32, eight places a beat) using its first n, so measures keep one length
-  and only what depends on time reads the pattern: links `&Custom=32&SubDiv=4536` (one pattern, "Same in every measure")
-  or `&SubDiv=|4536|4448|` (one per measure; Mike's names, regular links keep `Div`; the first ones,
-  `Div=32&Beats=4536`, are still read), x/4 only (`parseCustomBeats` / `customBeatsUrlValue`, read in
+  and only what depends on time reads the pattern: links `&Div=Custom&SubDiv=4536` (one pattern, "Same in every measure")
+  or `&SubDiv=|4536|4448|` (one per measure; Lou's format: `Div` is always there, `SubDiv` only with
+  `Div=Custom`; the ones from before, `Div=32&Beats=4536` and `Custom=32&SubDiv=4536`, are still read), x/4 only (`parseCustomBeats` / `customBeatsUrlValue`, read in
   `urlSerialization.js`); `grooveData.customBeats` / `customBeatsSame`. Pure helpers: places in time (840ths of a
   beat, `customPlaceInTime` / `customIndexAtTime`), Mike's counts (`customCount`: 1 e & a, 1 & a, 1 e & a ga,
   1 & a 1 & a, 1 & a 1 & a ga, 1 e & a 1 e & a), and even steps for playback and the playing highlight

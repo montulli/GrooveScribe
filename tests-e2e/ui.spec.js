@@ -1528,7 +1528,7 @@ test.describe('pre-release fixes (code review)', () => {
 
   test('the beat chooser closes when Undo changes the groove under it', async ({ page }) => {
     await page.setViewportSize({ width: 1600, height: 900 });
-    await page.goto(groove('TimeSig=4/4&Custom=32&SubDiv=4444&Measures=1'));
+    await page.goto(groove('TimeSig=4/4&Div=Custom&SubDiv=4444&Measures=1'));
     await page.waitForSelector('#hi-hat0');
     await openGrooveSetup(page);
     await page.selectOption('#timeSigPopupTimeSigTop', '5');
@@ -1754,7 +1754,7 @@ test.describe('pre-release fixes (custom measure labels)', () => {
     }) => {
       await page.setViewportSize({ width, height });
       await page.goto(
-        `/index.html?TimeSig=4/4&Custom=32&SubDiv=${beats}&Tempo=80&Measures=${beats.split('|').length - 2}`
+        `/index.html?TimeSig=4/4&Div=Custom&SubDiv=${beats}&Tempo=80&Measures=${beats.split('|').length - 2}`
       );
       await page.waitForSelector('#hi-hat0');
       for (const off of await labelOffsets(page)) expect(off).toBeLessThanOrEqual(1);
@@ -1765,7 +1765,7 @@ test.describe('pre-release fixes (custom measure labels)', () => {
     page,
   }) => {
     await page.setViewportSize({ width: 1024, height: 768 });
-    await page.goto('/index.html?TimeSig=4/4&Custom=32&SubDiv=4448&Tempo=80&Measures=1');
+    await page.goto('/index.html?TimeSig=4/4&Div=Custom&SubDiv=4448&Tempo=80&Measures=1');
     await page.waitForSelector('#hi-hat0');
     const fit = await page.evaluate(() => {
       const card = document.getElementById('musicalInput');
@@ -2030,7 +2030,6 @@ test.describe('custom measure (each beat its own subdivision)', () => {
       const u = new URLSearchParams(location.search);
       return {
         Div: u.get('Div'),
-        Custom: u.get('Custom'),
         SubDiv: u.get('SubDiv'),
         H: u.get('H'),
         S: u.get('S'),
@@ -2062,8 +2061,7 @@ test.describe('custom measure (each beat its own subdivision)', () => {
     await expect
       .poll(() => q(page))
       .toMatchObject({
-        Div: null,
-        Custom: '32',
+        Div: 'Custom',
         SubDiv: '|4444|', // each measure its own pattern (Same in every measure off)
         H: '|x-x-----x-x-----x-x-----x-x-----|',
         S: '|--------O---------------O-------|',
@@ -2090,7 +2088,7 @@ test.describe('custom measure (each beat its own subdivision)', () => {
     await expect.poll(() => q(page)).toMatchObject({ SubDiv: '|4544|' });
     // a regular subdivision again
     await page.click('#sideDivision16');
-    await expect.poll(() => q(page)).toMatchObject({ Div: '16', Custom: null, SubDiv: null });
+    await expect.poll(() => q(page)).toMatchObject({ Div: '16', SubDiv: null });
     await expect(page.locator('.beatLabel')).toHaveCount(0);
   });
 
@@ -2121,7 +2119,7 @@ test.describe('custom measure (each beat its own subdivision)', () => {
   }) => {
     const empty = '|' + '-'.repeat(32) + '|' + '-'.repeat(32) + '|';
     await page.goto(
-      `/index.html?TimeSig=4/4&Custom=32&SubDiv=4536&Tempo=80&Measures=2&H=${empty}&S=${empty}&K=${empty}`
+      `/index.html?TimeSig=4/4&Div=Custom&SubDiv=4536&Tempo=80&Measures=2&H=${empty}&S=${empty}&K=${empty}`
     );
     await page.waitForSelector('#beatLabel1_0');
     await choose(page, 1, 0, 8);

@@ -26,6 +26,7 @@
 // provided by the classic <script> tags loaded before this module.
 import { cleanExerciseNumber } from './grooveData.js';
 import { GrooveUtils } from './groove_utils.js';
+import { readDivision } from './urlSerialization.js';
 import { withThinStaffs, PAPER_STAFF_WIDTH } from './staffLayout.js';
 import {
   constant_MAX_MEASURES,
@@ -126,13 +127,7 @@ function GrooveWriter() {
 
   // public class vars
   var class_number_of_measures = 1;
-  var class_time_division = parseInt(
-    root.myGrooveUtils.getQueryVariableFromURL(
-      'Div',
-      root.myGrooveUtils.getQueryVariableFromURL('Custom', '16') // (a custom measure's link)
-    ),
-    10
-  ); // default to 16ths
+  var class_time_division = readDivision(window.location.search); // default to 16ths
   var class_num_beats_per_measure = 4; // TimeSigTop
   var class_note_value_per_measure = 4; // TimeSigBottom
   var class_notes_per_measure = root.myGrooveUtils.calc_notes_per_measure(

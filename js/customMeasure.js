@@ -8,7 +8,7 @@
 // as the rest of GrooveScribe expects, and only what depends on time (the sheet music, playback, the
 // highlights and the counts) reads the pattern: one number per beat. x/4 time only.
 //
-// Links: &Custom=32&SubDiv=4536 (one pattern, the same in every measure) or &SubDiv=|4536|4448| (a pattern per
+// Links: &Div=Custom&SubDiv=4536 (one pattern, the same in every measure) or &SubDiv=|4536|4448| (a pattern per
 // measure: "Same in every measure" was off).
 
 export const CUSTOM_DIVISION = 32; // the grid a custom measure is stored on
