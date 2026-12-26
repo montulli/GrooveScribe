@@ -1162,7 +1162,7 @@ export function get_top_ABC_BoilerPlate(
     '\n' +
     '%%gchordfont ' +
     STICKING_FONT +
-    ' 16\n' +
+    ' 13\n' + // (Mike's pick: 16 was a little imposing)
     '%%annotationfont calibri 16\n' +
     // the exercise number: its row spaced for the circle drawn round it (drawExerciseNumber), the
     // number itself at 15; the custom property marks its text for drawExerciseNumber to find

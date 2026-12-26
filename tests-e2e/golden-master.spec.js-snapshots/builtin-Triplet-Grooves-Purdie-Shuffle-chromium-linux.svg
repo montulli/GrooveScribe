@@ -14,14 +14,14 @@
 </g>
 </defs><g transform="scale(0.75)"><text class="f1_1" x="0.00" y="42.07">Purdie Shuffle</text>
 <g transform="translate(0,60.70)">
-<text style="font:italic 12px serif" x="113.21" y="-2.96" text-anchor="middle">3</text>
-"<text style="font:italic 12px serif" x="302.84" y="-2.96" text-anchor="middle">3</text>
-"<text style="font:italic 12px serif" x="492.47" y="-2.96" text-anchor="middle">3</text>
-"<text style="font:italic 12px serif" x="682.10" y="-2.96" text-anchor="middle">3</text>
+<text style="font:italic 12px serif" x="113.91" y="-2.96" text-anchor="middle">3</text>
+"<text style="font:italic 12px serif" x="305.64" y="-2.96" text-anchor="middle">3</text>
+"<text style="font:italic 12px serif" x="497.36" y="-2.96" text-anchor="middle">3</text>
+"<text style="font:italic 12px serif" x="689.09" y="-2.96" text-anchor="middle">3</text>
 "</g>
 <path class="stroke" d="m800.00 108.44v-24.00"></path>
 <path class="stroke" d="m797.00 108.44v-24.00"></path>
-<path class="stroke" d="m0.00 108.44
+<path class="stroke" style="stroke-width:0.57" d="m0.00 108.44
 h800.00m-800.00 -6h800.00m-800.00 -6h800.00m-800.00 -6h800.00m-800.00 -6h800.00"></path>
 <use x="12.00" y="96.44" xlink:href="#pclef"></use>
 <g style="font:bold 16px serif" transform="translate(30.50,108.44) scale(1.2,1)">
@@ -29,60 +29,60 @@ h800.00m-800.00 -6h800.00m-800.00 -6h800.00m-800.00 -6h800.00m-800.00 -6h800.00"
 	<text text-anchor="middle">4</text>
 </g>
 <path class="fill" d="m51.66 64.24
-l127.10 0.00v3.20l-127.10 0.00"></path>
+l128.50 0.00v3.20l-128.50 0.00"></path>
 <path class="stroke" d="m52.00 105.44v-40.20"></path>
 <use x="48.50" y="105.44" xlink:href="#hd"></use>
 <use x="48.50" y="81.44" xlink:href="#Xhead"></use>
 <rect style="fill: transparent;" class="abcr" id="abcNoteNum_1_0" x="42.00" y="75.44" width="13.00" height="42.00"></rect>
-<path class="stroke" d="m115.21 93.44v-28.20"></path>
-<use x="111.71" y="93.44" xlink:href="#hd"></use>
-<rect style="fill: transparent;" class="abcr" id="abcNoteNum_1_1" x="105.21" y="75.44" width="13.00" height="42.00"></rect>
-<path class="stroke" d="m178.42 81.44v-16.20"></path>
-<use x="174.92" y="81.44" xlink:href="#Xhead"></use>
-<rect style="fill: transparent;" class="abcr" id="abcNoteNum_1_2" x="168.42" y="75.44" width="13.00" height="42.00"></rect>
-<path class="fill" d="m241.29 64.24
-l127.10 0.00v3.20l-127.10 0.00"></path>
-<path class="stroke" d="m241.63 81.44v-16.20"></path>
-<use x="238.13" y="81.44" xlink:href="#Xhead"></use>
-<rect style="fill: transparent;" class="abcr" id="abcNoteNum_1_3" x="231.63" y="75.44" width="13.00" height="42.00"></rect>
-<path class="stroke" d="m304.84 93.44v-28.20"></path>
-<use x="301.34" y="93.44" xlink:href="#hd"></use>
-<rect style="fill: transparent;" class="abcr" id="abcNoteNum_1_4" x="294.84" y="75.44" width="13.00" height="42.00"></rect>
-<path class="stroke" d="m368.05 105.44v-40.20"></path>
-<use x="364.55" y="105.44" xlink:href="#hd"></use>
-<use x="364.55" y="81.44" xlink:href="#Xhead"></use>
-<rect style="fill: transparent;" class="abcr" id="abcNoteNum_1_5" x="358.05" y="75.44" width="13.00" height="42.00"></rect>
-<path class="fill" d="m430.92 64.24
-l127.10 0.00v3.20l-127.10 0.00"></path>
-<path class="stroke" d="m431.26 93.44v-28.20"></path>
-<use x="427.76" y="93.44" xlink:href="#hd"></use>
-<use x="427.76" y="81.44" xlink:href="#Xhead"></use>
-<rect style="fill: transparent;" class="abcr" id="abcNoteNum_1_6" x="421.26" y="75.44" width="13.00" height="42.00"></rect>
-<path class="stroke" d="m494.47 93.44v-28.20"></path>
-<use x="490.97" y="93.44" xlink:href="#hd"></use>
-<rect style="fill: transparent;" class="abcr" id="abcNoteNum_1_7" x="484.47" y="75.44" width="13.00" height="42.00"></rect>
-<path class="stroke" d="m557.68 81.44v-16.20"></path>
-<use x="554.18" y="81.44" xlink:href="#Xhead"></use>
-<rect style="fill: transparent;" class="abcr" id="abcNoteNum_1_8" x="547.68" y="75.44" width="13.00" height="42.00"></rect>
-<path class="fill" d="m620.55 64.24
-l127.10 0.00v3.20l-127.10 0.00"></path>
-<path class="stroke" d="m620.89 81.44v-16.20"></path>
-<use x="617.39" y="81.44" xlink:href="#Xhead"></use>
-<rect style="fill: transparent;" class="abcr" id="abcNoteNum_1_9" x="610.89" y="75.44" width="13.00" height="42.00"></rect>
-<path class="stroke" d="m684.10 93.44v-28.20"></path>
-<use x="680.60" y="93.44" xlink:href="#hd"></use>
-<rect style="fill: transparent;" class="abcr" id="abcNoteNum_1_10" x="674.10" y="75.44" width="13.00" height="42.00"></rect>
-<path class="stroke" d="m747.31 105.44v-40.20"></path>
-<use x="743.81" y="105.44" xlink:href="#hd"></use>
-<use x="743.81" y="81.44" xlink:href="#Xhead"></use>
-<rect style="fill: transparent;" class="abcr" id="abcNoteNum_1_11" x="737.31" y="75.44" width="13.00" height="42.00"></rect>
-<text style="font:14px serif" x="103.71" y="95.44">(</text>
-<text style="font:14px serif" x="115.71" y="95.44">)</text>
-<text style="font:14px serif" x="293.34" y="95.44">(</text>
-<text style="font:14px serif" x="305.34" y="95.44">)</text>
-<use x="427.76" y="59.74" xlink:href="#accent"></use>
-<text style="font:14px serif" x="482.97" y="95.44">(</text>
-<text style="font:14px serif" x="494.97" y="95.44">)</text>
-<text style="font:14px serif" x="672.60" y="95.44">(</text>
-<text style="font:14px serif" x="684.60" y="95.44">)</text>
+<path class="stroke" d="m115.91 93.44v-28.20"></path>
+<use x="112.41" y="93.44" xlink:href="#hd"></use>
+<rect style="fill: transparent;" class="abcr" id="abcNoteNum_1_1" x="105.91" y="75.44" width="13.00" height="42.00"></rect>
+<path class="stroke" d="m179.82 81.44v-16.20"></path>
+<use x="176.32" y="81.44" xlink:href="#Xhead"></use>
+<rect style="fill: transparent;" class="abcr" id="abcNoteNum_1_2" x="169.82" y="75.44" width="13.00" height="42.00"></rect>
+<path class="fill" d="m243.39 64.24
+l128.50 0.00v3.20l-128.50 0.00"></path>
+<path class="stroke" d="m243.73 81.44v-16.20"></path>
+<use x="240.23" y="81.44" xlink:href="#Xhead"></use>
+<rect style="fill: transparent;" class="abcr" id="abcNoteNum_1_3" x="233.73" y="75.44" width="13.00" height="42.00"></rect>
+<path class="stroke" d="m307.64 93.44v-28.20"></path>
+<use x="304.14" y="93.44" xlink:href="#hd"></use>
+<rect style="fill: transparent;" class="abcr" id="abcNoteNum_1_4" x="297.64" y="75.44" width="13.00" height="42.00"></rect>
+<path class="stroke" d="m371.54 105.44v-40.20"></path>
+<use x="368.04" y="105.44" xlink:href="#hd"></use>
+<use x="368.04" y="81.44" xlink:href="#Xhead"></use>
+<rect style="fill: transparent;" class="abcr" id="abcNoteNum_1_5" x="361.54" y="75.44" width="13.00" height="42.00"></rect>
+<path class="fill" d="m435.11 64.24
+l128.50 0.00v3.20l-128.50 0.00"></path>
+<path class="stroke" d="m435.45 93.44v-28.20"></path>
+<use x="431.95" y="93.44" xlink:href="#hd"></use>
+<use x="431.95" y="81.44" xlink:href="#Xhead"></use>
+<rect style="fill: transparent;" class="abcr" id="abcNoteNum_1_6" x="425.45" y="75.44" width="13.00" height="42.00"></rect>
+<path class="stroke" d="m499.36 93.44v-28.20"></path>
+<use x="495.86" y="93.44" xlink:href="#hd"></use>
+<rect style="fill: transparent;" class="abcr" id="abcNoteNum_1_7" x="489.36" y="75.44" width="13.00" height="42.00"></rect>
+<path class="stroke" d="m563.27 81.44v-16.20"></path>
+<use x="559.77" y="81.44" xlink:href="#Xhead"></use>
+<rect style="fill: transparent;" class="abcr" id="abcNoteNum_1_8" x="553.27" y="75.44" width="13.00" height="42.00"></rect>
+<path class="fill" d="m626.84 64.24
+l128.50 0.00v3.20l-128.50 0.00"></path>
+<path class="stroke" d="m627.18 81.44v-16.20"></path>
+<use x="623.68" y="81.44" xlink:href="#Xhead"></use>
+<rect style="fill: transparent;" class="abcr" id="abcNoteNum_1_9" x="617.18" y="75.44" width="13.00" height="42.00"></rect>
+<path class="stroke" d="m691.09 93.44v-28.20"></path>
+<use x="687.59" y="93.44" xlink:href="#hd"></use>
+<rect style="fill: transparent;" class="abcr" id="abcNoteNum_1_10" x="681.09" y="75.44" width="13.00" height="42.00"></rect>
+<path class="stroke" d="m755.00 105.44v-40.20"></path>
+<use x="751.50" y="105.44" xlink:href="#hd"></use>
+<use x="751.50" y="81.44" xlink:href="#Xhead"></use>
+<rect style="fill: transparent;" class="abcr" id="abcNoteNum_1_11" x="745.00" y="75.44" width="13.00" height="42.00"></rect>
+<text style="font:14px serif" x="104.41" y="95.44">(</text>
+<text style="font:14px serif" x="116.41" y="95.44">)</text>
+<text style="font:14px serif" x="296.14" y="95.44">(</text>
+<text style="font:14px serif" x="308.14" y="95.44">)</text>
+<use x="431.95" y="59.74" xlink:href="#accent"></use>
+<text style="font:14px serif" x="487.86" y="95.44">(</text>
+<text style="font:14px serif" x="499.86" y="95.44">)</text>
+<text style="font:14px serif" x="679.59" y="95.44">(</text>
+<text style="font:14px serif" x="691.59" y="95.44">)</text>
 </g></svg>

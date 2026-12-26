@@ -756,8 +756,29 @@ input[type='checkbox']:not(:checked) + label {
 .edit-block {
   display: none;
 }
+/* the music as it prints (its own size, not the screen's), there only while the page prints */
+#printTarget {
+  display: none;
+}
+@page {
+  margin: 0.5in 1in;
+}
 @media print {
   /* keep at bottom so it overrides the styles above */
+  #printTarget:not(:empty) {
+    display: block;
+  }
+  #printTarget:not(:empty) + .svgTarget {
+    display: none;
+  }
+  #printTarget svg {
+    display: block;
+    width: 100%;
+    max-width: 6.5in;
+    height: auto;
+    margin: 0 auto;
+    break-inside: avoid;
+  }
   /* there is another definition in player.css that adds more rules */
   #GrooveWriter {
     min-width: 10px;

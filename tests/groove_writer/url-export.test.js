@@ -484,10 +484,7 @@ describe('GrooveWriter url-export (js/groove_writer.js)', () => {
       const gw = await newGrooveWriter();
       buildGridDOM(gw, 1);
       gw.browserInfo = { browser: 'Chrome', platform: 'windows' };
-      const svgTarget = document.createElement('div');
-      svgTarget.id = 'svgTarget';
-      svgTarget.innerHTML = '<svg>MYSVG</svg>';
-      document.body.appendChild(svgTarget);
+      gw.myGrooveUtils.renderABCtoSVG = () => ({ svg: '<svg>MYSVG</svg>', error_html: '' });
       const fakeWin = { document: { body: {} }, print: vi.fn() };
       const openSpy = vi.spyOn(window, 'open').mockImplementation(() => fakeWin);
 
@@ -496,8 +493,8 @@ describe('GrooveWriter url-export (js/groove_writer.js)', () => {
       expect(openSpy).toHaveBeenCalledWith('', 'Groove Scribe Print');
       expect(fakeWin.document.body.innerHTML).toContain('<title>Groove Scribe</title>');
       expect(fakeWin.document.body.innerHTML).toContain('<svg>MYSVG</svg>');
-      // the music, drawn wider than a page, is scaled down to fit it
-      expect(fakeWin.document.body.innerHTML).toContain('svg { max-width: 100%; height: auto; }');
+      // the staffs are 6.5in wide, whatever the screen's size
+      expect(fakeWin.document.body.innerHTML).toContain('max-width: 6.5in');
       expect(fakeWin.print).toHaveBeenCalledTimes(1);
     });
 

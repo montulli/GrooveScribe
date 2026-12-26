@@ -11,7 +11,7 @@
 </defs><g transform="scale(0.75)"><text class="f1_1" x="0.00" y="42.07">Samba Ostinato</text>
 <path class="stroke" d="m800.00 94.74v-24.00"></path>
 <path class="stroke" d="m797.00 94.74v-24.00"></path>
-<path class="stroke" d="m0.00 94.74
+<path class="stroke" style="stroke-width:0.57" d="m0.00 94.74
 h800.00m-800.00 -6h800.00m-800.00 -6h800.00m-800.00 -6h800.00m-800.00 -6h800.00"></path>
 <use x="12.00" y="82.74" xlink:href="#pclef"></use>
 <g style="font:bold 16px serif" transform="translate(30.50,94.74) scale(1.2,1)">

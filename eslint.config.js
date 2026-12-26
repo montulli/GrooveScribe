@@ -102,6 +102,7 @@ export default [
       'js/permutations.js',
       'js/hamburgerMenu.js',
       'js/mikesCount.js',
+      'js/staffLayout.js',
       'js/customMeasure.js',
       'js/screenOrientation.js',
       'js/sidebarNav.js',

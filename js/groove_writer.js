@@ -26,6 +26,7 @@
 // provided by the classic <script> tags loaded before this module.
 import { cleanExerciseNumber } from './grooveData.js';
 import { GrooveUtils } from './groove_utils.js';
+import { centredStaffs, PAPER_STAFF_WIDTH } from './staffLayout.js';
 import {
   constant_MAX_MEASURES,
   constant_ABC_HH_Accent,
@@ -3196,13 +3197,24 @@ function GrooveWriter() {
     root.displayNewSVG();
   }
 
+  // the sheet music of an ABC source, its notes centred on each staff
+  function drawSheetMusic(abc_source) {
+    var error_html = '';
+    var svg = centredStaffs(abc_source, function (abc) {
+      var drawn = root.myGrooveUtils.renderABCtoSVG(abc);
+      error_html = error_html || drawn.error_html;
+      return drawn.svg;
+    });
+    return { svg: svg, error_html: error_html };
+  }
+
   // called by generate_ABC to remake the sheet music on the page
   root.displayNewSVG = function () {
     var svgTarget = document.getElementById('svgTarget'),
       diverr = document.getElementById('diverr');
 
     var abc_source = document.getElementById('ABCsource').value;
-    var svg_return = root.myGrooveUtils.renderABCtoSVG(abc_source);
+    var svg_return = drawSheetMusic(abc_source);
 
     diverr.innerHTML = svg_return.error_html;
     svgTarget.innerHTML = svg_return.svg;
@@ -3269,10 +3281,9 @@ function GrooveWriter() {
   }
 
   // The sheet music as one picture, 2000px wide with 30px of room on each side (2060px in all),
-  // to download as an SVG or PNG file.
+  // to download as an SVG or PNG file; the staffs are print's size.
   function downloadImages(imageType) {
-    var abc_source = generate_ABC(800);
-    var svg_obj = root.myGrooveUtils.renderABCtoSVG(abc_source);
+    var svg_obj = drawSheetMusic(generate_ABC(PAPER_STAFF_WIDTH));
     var filename = downloadFileName(imageType);
 
     Pablo(stackSVGLines(svg_obj.svg, 2000, 30)).download(imageType, filename, function (result) {
@@ -3609,6 +3620,18 @@ function GrooveWriter() {
     updateSheetMusic();
   };
 
+  // The music as it prints: Mike's staff size (6.5in wide on a letter page), whatever the screen's. It is made as the page
+  // is about to print, by the Print button or the browser's own, and taken away afterwards.
+  function fillPrintTarget() {
+    var target = document.getElementById('printTarget');
+    if (target) target.innerHTML = drawSheetMusic(generate_ABC(PAPER_STAFF_WIDTH)).svg;
+  }
+  window.addEventListener('beforeprint', fillPrintTarget);
+  window.addEventListener('afterprint', function () {
+    var target = document.getElementById('printTarget');
+    if (target) target.innerHTML = '';
+  });
+
   root.printMusic = function () {
     var oldMethod = true;
 
@@ -3624,14 +3647,13 @@ function GrooveWriter() {
     } else {
       // open a new window just for printing   (new method)
       var win = window.open('', class_app_title + ' Print');
-      // the music is drawn wider than a page (9.67in for one 4/4 line), so scale it down to fit
       win.document.body.innerHTML =
         '<title>' +
         class_app_title +
         '</title>\n' +
-        '<style>@page { margin: 0.5in; } body { margin: 0; } svg { max-width: 100%; height: auto; }</style>\n' +
+        '<style>@page { margin: 0.5in 1in; } body { margin: 0; } svg { display: block; width: 100%; max-width: 6.5in; height: auto; margin: 0 auto; break-inside: avoid; }</style>\n' +
         '<center>\n';
-      win.document.body.innerHTML += document.getElementById('svgTarget').innerHTML;
+      win.document.body.innerHTML += drawSheetMusic(generate_ABC(PAPER_STAFF_WIDTH)).svg;
       win.document.body.innerHTML += '\n</center>';
       win.print();
     }

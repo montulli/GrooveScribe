@@ -465,6 +465,91 @@ test.describe('Groove Info text boxes', () => {
   });
 });
 
+test.describe('the notes are centred on each staff', () => {
+  const bars = (n, row) => '|' + (row + '|').repeat(n);
+  const FOUR_BARS =
+    `?TimeSig=4/4&Div=16&Title=Groove&Author=Mike&Tempo=80&Measures=4&H=${bars(4, 'x-x-x-x-x-x-x-x-')}` +
+    `&S=${bars(4, '----O-------O---')}&K=${bars(4, 'o-------o-------')}`;
+  // for each line: the room before its first note and after its last, and how wide and tall its staff is, in pixels
+  const lines = (page, target) =>
+    page.evaluate((selector) => {
+      return [...document.querySelectorAll(selector + ' svg')].map((svg) => {
+        const box = svg.getBoundingClientRect();
+        const heads = [...svg.querySelectorAll('g use')].filter((use) =>
+          /^#([hH]d|\w+head|r\d+)$/.test(use.getAttribute('xlink:href'))
+        );
+        const at = heads.map((use) => {
+          const m = use.parentNode.getScreenCTM();
+          return m.a * Number(use.getAttribute('x')) + m.e;
+        });
+        return {
+          before: Math.min(...at) - box.left,
+          after: box.right - Math.max(...at),
+          wide: box.width,
+          tall: 24 * heads[0].parentNode.getScreenCTM().a,
+        };
+      });
+    }, target);
+
+  test('in the editor, on every line, and the playing highlight stays on its note', async ({
+    page,
+  }) => {
+    await page.goto('/index.html' + FOUR_BARS);
+    await page.waitForSelector('#svgTarget svg');
+    const drawn = await lines(page, '#svgTarget');
+    expect(drawn).toHaveLength(2);
+    for (const line of drawn) {
+      expect(Math.abs(line.before - line.after)).toBeLessThan(2);
+      expect(Math.abs(line.before - drawn[0].before)).toBeLessThan(1);
+    }
+    // each note's highlight box is around a note head, the second line's too
+    const off = await page.evaluate(() => {
+      const middle = (el) => {
+        const box = el.getBoundingClientRect();
+        return box.left + box.width / 2;
+      };
+      return [...document.querySelectorAll('#svgTarget svg')].flatMap((svg) => {
+        const heads = [...svg.querySelectorAll('use[*|href="#Xhead"]')].map(middle);
+        return [...svg.querySelectorAll('rect.abcr')].map((rect) =>
+          Math.min(...heads.map((x) => Math.abs(x - middle(rect))))
+        );
+      });
+    });
+    expect(off).toHaveLength(32);
+    expect(Math.max(...off)).toBeLessThan(6);
+  });
+
+  test("print has Mike's staff size, 6.5in wide and 0.305in tall, whatever the screen's", async ({
+    page,
+  }) => {
+    for (const width of [1600, 852]) {
+      await page.setViewportSize({ width, height: 700 });
+      await page.goto('/index.html' + FOUR_BARS);
+      await page.waitForSelector('#svgTarget svg');
+      await page.evaluate(() => window.dispatchEvent(new Event('beforeprint')));
+      await page.setViewportSize({ width: 624, height: 960 }); // a letter page inside its 1in margins
+      await page.emulateMedia({ media: 'print' });
+      await expect(page.locator('#svgTarget')).toBeHidden();
+      for (const line of await lines(page, '#printTarget')) {
+        expect(line.wide / 96).toBeCloseTo(6.5, 1);
+        expect(line.tall / 96).toBeCloseTo(0.305, 2);
+        expect(Math.abs(line.before - line.after)).toBeLessThan(2);
+      }
+      await page.evaluate(() => window.dispatchEvent(new Event('afterprint')));
+      await expect(page.locator('#svgTarget')).toBeVisible();
+      expect(await page.locator('#printTarget').innerHTML()).toBe('');
+      await page.emulateMedia({ media: 'screen' });
+    }
+  });
+
+  test("the lesson pages' player keeps its layout", async ({ page }) => {
+    await page.goto('/GrooveEmbed.html' + FOUR_BARS);
+    await page.waitForSelector('.svgTarget svg');
+    const [first, second] = await lines(page, '.svgTarget');
+    expect(first.before - second.before).toBeGreaterThan(5); // (no line moved under the one before)
+  });
+});
+
 test.describe('printing', () => {
   test('the page prints from the top of the paper, without the room the top bars take on screen', async ({
     page,
