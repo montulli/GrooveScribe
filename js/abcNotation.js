@@ -3,6 +3,7 @@
 // triplet / sticking-count helpers that remain in GrooveUtils; the internal
 // helpers below are pure. GrooveUtils delegates its ABC methods here.
 
+import { AUTHOR_FONT } from './authorFont.js';
 import { constant_NUMBER_OF_TOMS, constant_ABC_STICK_COUNT } from './constants.js';
 import { cleanTextLine } from './grooveData.js';
 import {
@@ -887,6 +888,12 @@ const HEADER_TITLE_SIZE = 24;
 // the author and the comment: the title's size over the golden ratio (24 / 1.618 = 15)
 const HEADER_AUTHOR_SIZE = 15;
 const HEADER_COMMENT_SIZE = 15;
+// the author is written in a cursive font (authorFont.js), whose small letters are small: drawn at 28 it reads as the
+// comment does at 15. A name with letters it lacks, or a page without it, has the device's font at a matching size.
+const AUTHOR_DRAWN_SIZE = 28;
+const AUTHOR_X_HEIGHT = 0.333; // Dynalight's, in font sizes
+const AUTHOR_LETTER_WIDTH = 0.5; // a generous average, in font sizes
+const AUTHOR_COLOR = '#3a3a3e'; // darker than the comment's grey, its lines being thin
 const HEADER_LETTER_WIDTH = 0.55; // a generous average letter width, in font sizes
 const HEADER_GAP = 40; // the least room between the title and the author
 const EXERCISE_MARK = '--gs-exercise'; // marks the exercise number's font in the SVG's CSS
@@ -1113,7 +1120,8 @@ export function get_top_ABC_BoilerPlate(
   // the author and the comment shrink with the title, so the title stays the biggest
   var authorSize = Math.round((HEADER_AUTHOR_SIZE * titleSize) / HEADER_TITLE_SIZE);
   var commentSize = Math.round((HEADER_COMMENT_SIZE * titleSize) / HEADER_TITLE_SIZE);
-  var authorWidth = tuneAuthor.length * HEADER_LETTER_WIDTH * authorSize;
+  var authorDrawnSize = Math.round((AUTHOR_DRAWN_SIZE * titleSize) / HEADER_TITLE_SIZE);
+  var authorWidth = tuneAuthor.length * AUTHOR_LETTER_WIDTH * authorDrawnSize;
   var authorFits = tuneTitle === '' || titleWidth + HEADER_GAP + authorWidth <= lineWidth;
 
   fullABC += 'L:1/' + 32 + '\n'; // 4/4 = 32,  6/8 = 64
@@ -1134,7 +1142,7 @@ export function get_top_ABC_BoilerPlate(
     '%%rightmargin 0cm\n' +
     '%%topspace 10px\n' +
     // the title block (Mike's design): a bold title at the left, the author at the right on its
-    // line, in grey, and the comment under the title in grey; in the device's own font
+    // line, in cursive, and the comment under the title in grey, in the device's own font
     // the exercise number (A:, abc2svg's "area" field) gets a row of its own under the comment
     (authorFits ? '%%titleformat T-1 C1, P-1, A-1\n' : '%%titleformat T-1, P-1 C1, A-1\n') +
     '%%titlefont ' +
@@ -1142,10 +1150,17 @@ export function get_top_ABC_BoilerPlate(
     '-Bold ' +
     titleSize +
     '\n' +
+    // (abc2svg spaces the author's line by its font size; the CSS font-size after it draws the name)
     '%%composerfont ' +
+    AUTHOR_FONT +
+    ',' +
     HEADER_FONT +
     ';fill:' +
-    HEADER_GREY +
+    AUTHOR_COLOR +
+    ';font-size:' +
+    authorDrawnSize +
+    'px;font-size-adjust:' +
+    AUTHOR_X_HEIGHT +
     ' ' +
     authorSize +
     '\n' +

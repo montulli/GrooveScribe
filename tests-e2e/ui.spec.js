@@ -465,6 +465,30 @@ test.describe('Groove Info text boxes', () => {
   });
 });
 
+test("the author's name is in cursive on the sheet music and in the player, the comment isn't", async ({
+  page,
+}) => {
+  const query =
+    '?TimeSig=4/4&Div=16&Title=Groove&Author=Mike%20Johnston&Comments=Slowly&Measures=1&H=|x-x-x-x-x-x-x-x-|';
+  for (const [address, music] of [
+    ['/index.html', '#svgTarget'],
+    ['/GrooveEmbed.html', '.svgTarget'],
+  ]) {
+    await page.goto(address + query);
+    const font = (text) =>
+      page
+        .locator(music + ' svg text', { hasText: text })
+        .first()
+        .evaluate((el) => {
+          const style = getComputedStyle(el);
+          return style.fontFamily.split(',')[0] + ' ' + style.fontSize;
+        });
+    expect(await font('Mike Johnston')).toBe('Dynalight 28px');
+    expect(await font('Slowly')).toBe('system-ui 15px');
+    await expect(page.locator('link[href*="family=Dynalight"]')).toHaveCount(1);
+  }
+});
+
 test.describe('the staffs on screen and on paper', () => {
   const bars = (n, row) => '|' + (row + '|').repeat(n);
   const FOUR_BARS =

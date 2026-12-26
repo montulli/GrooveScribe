@@ -3,7 +3,7 @@
 .fill {fill: currentColor}
 .stroke {stroke: currentColor; fill: none; stroke-width: .7}
 .f1_1 {font:bold 24px system-ui,-apple-system,BlinkMacSystemFont,Arial,sans-serif}
-.f2_1 {font:15px system-ui,-apple-system,BlinkMacSystemFont,Arial,sans-serif;fill:#6e6e73}
+.f2_1 {font:15px Dynalight,system-ui,-apple-system,BlinkMacSystemFont,Arial,sans-serif;fill:#3a3a3e;font-size:28px;font-size-adjust:0.333}
 .f3_1 {font:16px serif}
 .f4_1 {font:24px system-ui,-apple-system,BlinkMacSystemFont,Arial,sans-serif;fill:#6e6e73;font-size:15px}
 </style><defs>
