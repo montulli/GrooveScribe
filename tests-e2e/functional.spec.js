@@ -34,11 +34,11 @@ test.describe('grid editing', () => {
     expect(await getSvg(page)).toContain('<svg');
   });
 
-  test('Clear all (under the note grid) empties the grid', async ({ page }) => {
+  test('Clear (under the note grid) empties the grid', async ({ page }) => {
     await page.click('#hi-hat0');
     await page.click('#snare4');
     expect((await grooveData(page)).hhOn).toBeGreaterThan(0);
-    await page.click('#bottomClearAll');
+    await page.click('#bottomClear');
     const gd = await grooveData(page);
     expect(gd.hhOn).toBe(0);
     expect(gd.snareOn).toBe(0);

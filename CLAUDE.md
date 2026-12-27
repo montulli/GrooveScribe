@@ -34,7 +34,7 @@ build step). A groove is encoded in the URL, rendered to sheet music as SVG
 | Command                | Expectation                                                                                                                                                                                                                                                                                                                |
 | ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `npm test`             | Vitest unit suite — **975 pass**                                                                                                                                                                                                                                                                                           |
-| `npm run test:e2e`     | Playwright golden-master + UI flows — **374 pass**. Byte-identical SVG+MIDI snapshots; this is the real proof that a refactor changed nothing functional. Finishes in <5 min by design. The `playback.spec.js` timing tests can fail on a busy or audio-less machine (no notes heard); rerun them before blaming a change. |
+| `npm run test:e2e`     | Playwright golden-master + UI flows — **377 pass**. Byte-identical SVG+MIDI snapshots; this is the real proof that a refactor changed nothing functional. Finishes in <5 min by design. The `playback.spec.js` timing tests can fail on a busy or audio-less machine (no notes heard); rerun them before blaming a change. |
 | `npm run lint`         | ESLint — **0 errors, 23 warnings** (all SonarJS cognitive-complexity, an accepted refactor backlog; `--max-warnings` in `package.json` fails a 24th, so lower it when one goes)                                                                                                                                            |
 | `npm run typecheck`    | `tsc --noEmit` checkJs via JSDoc — **0 errors**. A new form field read by id goes in `types/globals.d.ts`                                                                                                                                                                                                                  |
 | `npm run knip`         | no unused exports/files                                                                                                                                                                                                                                                                                                    |
@@ -342,7 +342,7 @@ Entry/support: `main.js` (index.html bootstrap, wires `window.myGrooveWriter` et
   made meanwhile. Undo/redo keep each step's memory (`class_note_memory_by_url`); adding/removing measures carries
   it along; a new time signature (`applyTimeSignature`) keeps each measure's notes in place, reading them before
   the signature changes (`noteMemoryInTimeSignature`): a shorter measure loses those past its end, a longer one
-  gains empty space (Mike's report: notes used to stretch or slide across the bar lines); loading a groove, Clear all and Templates drop it; it is not saved in links. The bare editor (a link with
+  gains empty space (Mike's report: notes used to stretch or slide across the bar lines); loading a groove, Clear and Templates drop it; it is not saved in links. The bare editor (a link with
   no notes in 4/4, 1/16 notes, one measure; also the g logo) opens on a **starter groove**
   (accented 8th hats, snare on 2 and 4, kick on 1 and 3; other links without notes open blank:
   `withBlankGrooveIfNoNotes`). The starter groove carries across subdivisions like any written groove (Mike's
@@ -449,7 +449,7 @@ Entry/support: `main.js` (index.html bootstrap, wires `window.myGrooveWriter` et
   the letter skips a spot, leaving it as it is; after the last spot of the groove it starts on 1 again. A note taken off
   puts the place back on its spot, a sticking leaves it alone, and undo / redo bring back each step's place. The place
   (`class_writing_place`) is kept in time, so it holds through a new subdivision, a custom beat's change or an added
-  measure; a new groove, a blank one and Clear all start on 1 (`startNoteKeysOnOne`). K and F keep each other on a spot
+  measure; a new groove, a blank one and Clear start on 1 (`startNoteKeysOnOne`). K and F keep each other on a spot
   (`putOnKickRow`). Each press is one undo step; not with Ctrl / Cmd / Alt (so Ctrl+C still copies and the browser's
   shortcuts work), while typing in a box or in a permutation mode. `ui.spec.js` ("the note keys").
 - **The help page's keyboard shortcuts** open with Mike's shortcut sheet (the picture he approved: Write notes,
@@ -572,15 +572,17 @@ Entry/support: `main.js` (index.html bootstrap, wires `window.myGrooveWriter` et
   the menu says only "Doubles" and "Paradiddles": drummers know them). The help and About pages (`info.css`)
   use the app's near-black, cards, Montserrat and blue.
 - **The bottom action row** (`#bottomActionRow`, under the note grid) is evenly spaced: Toms, Stickings, Download,
-  Print, Share, then a dimmer Clear all (`.bottomActionDanger`), last, so it is hard to hit by accident. Toms and
+  Print, Share, then a dimmer Clear (`.bottomActionDanger`), last, so it is hard to hit by accident. Toms and
   Stickings are lit while their rows show (class `rowShown`, set in `showHideToms` / `stickingsShowHide`). Hiding
   them leaves their notes out of the link (gone after a reload), as it always has: Mike's choice, kept as is. Mike's
   pre-release simplification (less is more) took the menu's copies away: Edit has Undo and Redo only, Display has
   Show legend and Reverse stickings, and the Grooves library has no "Empty 16th note groove" (Templates start blank);
   Help is one menu item opening the help page, which links to About; there is no Advanced Edit, no Share button
-  (the share-button library with its Facebook SDK) in the Share box, and no practice counter (Total Play Time). Clear all
-  (`clearAllNotes`) clears everything the sheet music shows: the notes, and the title, author, comment and exercise
-  number (Mike's choice; Templates keeps the author); Undo brings them back.
+  (the share-button library with its Facebook SDK) in the Share box, and no practice counter (Total Play Time). **Clear**
+  (Mike's design; it was Clear) opens a small menu over the button, `#clearContextMenu`, as Download does and only as
+  wide as its longer choice: Clear notes (`clearNotes`, on top as the safer one) or Clear notes & text
+  (`clearNotesAndText`: the title, author, comment and exercise number too; Templates keeps the author). With no text
+  there is nothing to ask, so it clears at once (`gsBottomRow.clear` in main.js). Undo brings back either.
 - **Measures that don't fit side by side wrap** one under another in the note grid (`#musicalInput` is
   `white-space: normal`; each `.staff-container` is nowrap). Every measure reserves the add-measure button's width
   (`modern.css`, `.staff-container:not(:has(#addMeasureButton))::after`), so wrapped measures line up note for note,

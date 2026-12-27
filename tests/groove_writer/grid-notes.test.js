@@ -372,7 +372,7 @@ describe('GrooveWriter clickable grid: muteInstrument', () => {
   });
 });
 
-describe('GrooveWriter clickable grid: clearAllNotes', () => {
+describe('GrooveWriter clickable grid: clearNotesAndText', () => {
   it('turns every instrument off, including stickings and toms, across the whole grid', () => {
     const ev = { target: {}, preventDefault() {}, stopPropagation() {} };
     gw.showHideToms(true, true, true);
@@ -390,7 +390,7 @@ describe('GrooveWriter clickable grid: clearAllNotes', () => {
     expect(gd.hh_array[0]).not.toBe(false);
     expect(gd.sticking_array[0]).not.toBe('""x');
 
-    gw.clearAllNotes();
+    gw.clearNotesAndText();
 
     gd = gw.grooveDataFromClickableUI();
     expect(gd.hh_array.every((v) => v === false)).toBe(true);

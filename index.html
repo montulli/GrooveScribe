@@ -181,8 +181,8 @@
 					<button type="button" class="bottomAction grooveDB_hidden" id="bottomDownload" onclick="gsBottomRow.openDownloadMenu(event);"><svg class="bottomIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 19.5h14"/></svg><span>Download</span></button>
 					<button type="button" class="bottomAction grooveDB_hidden" id="bottomPrint" onclick="myGrooveWriter.printMusic();"><svg class="bottomIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 9V4h10v5M7 17H5v-7h14v7h-2"/><path d="M7 14h10v6H7z"/></svg><span>Print</span></button>
 					<button type="button" class="bottomAction grooveDB_hidden" id="bottomShare" onclick="myGrooveWriter.show_FullURLPopup();"><svg class="bottomIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4M8 8l4-4 4 4M6 12v8h12v-8"/></svg><span>Share</span></button>
-					<!-- Clear all last, and a little dimmer, so it is hard to hit by accident -->
-					<button type="button" class="bottomAction bottomActionDanger edit-block" id="bottomClearAll" onclick="myGrooveWriter.clearAllNotes();"><svg class="bottomIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 7h14M10 7V5h4v2M7 7l1 13h8l1-13"/></svg><span>Clear all</span></button>
+					<!-- Clear last, and a little dimmer, so it is hard to hit by accident -->
+					<button type="button" class="bottomAction bottomActionDanger edit-block" id="bottomClear" onclick="gsBottomRow.clear(event);"><svg class="bottomIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 7h14M10 7V5h4v2M7 7l1 13h8l1-13"/></svg><span>Clear</span></button>
 				</div>
 
 
@@ -348,6 +348,13 @@
 				<li onclick="myGrooveWriter.SVGSaveAs();">Download SVG images</li>
 				<li onclick="myGrooveWriter.PNGSaveAs();">Download PNG images</li>
 				<li onclick="myGrooveWriter.MIDISaveAs();">Download MIDI file</li>
+			</ul>
+		</div>
+		<!-- The bottom row's Clear button, when there is text it could clear too -->
+		<div class="noteContextMenu">
+			<ul id="clearContextMenu" class="list navMenu">
+				<li onclick="myGrooveWriter.clearNotes();">Clear notes</li>
+				<li onclick="myGrooveWriter.clearNotesAndText();">Clear notes &amp; text</li>
 			</ul>
 		</div>
 		<!-- The grooves menu is built by js/main.js (was document.write). -->

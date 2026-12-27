@@ -1205,7 +1205,7 @@ html {
 
 /* ------------------------------------------------------ bottom action row */
 /* evenly spaced: the view toggles (Toms, Stickings), the output (Download, Print, Share), then a
- * dimmer Clear all, last, so it is hard to hit by accident */
+ * dimmer Clear, last, so it is hard to hit by accident */
 #bottomActionRow {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(116px, 1fr));
@@ -1236,7 +1236,7 @@ html {
   visibility: hidden;
 }
 
-/* an edit-only button (Toms, Clear all) stays hidden until edit mode shows it: a link opened in view mode never
+/* an edit-only button (Toms, Clear) stays hidden until edit mode shows it: a link opened in view mode never
  * sets the inline display:block that edit mode does */
 .bottomAction.edit-block {
   display: none;
@@ -1276,8 +1276,13 @@ html {
 #bottomStickings.rowShown {
   color: var(--ml-accent-hover);
 }
-#downloadContextMenu {
+#downloadContextMenu,
+#clearContextMenu {
   position: fixed;
+}
+/* the Clear menu is only as wide as its longer choice (Mike: no dead space at its right) */
+.noteContextMenu > ul#clearContextMenu.navMenu {
+  width: max-content !important; /* (nav.css's 240px is !important) */
 }
 
 /* ------------------------------------------------- hamburger menu & popups */

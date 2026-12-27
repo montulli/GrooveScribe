@@ -156,7 +156,7 @@ function GrooveWriter() {
   // crash); on the snare row S (a snare), A (an accent) and G (a ghost note); on the kick row K (a kick) and F (the
   // hi-hat foot). Each press puts its note on the spot after the last note written, on any row, by a key, a click or a
   // note's menu (Mike), from 1; Shift with the letter skips a spot; after the last spot it starts on 1 again. A new
-  // groove, a blank one or Clear all start on 1 again. The place is kept in time (a measure, and quarter notes into it),
+  // groove, a blank one or Clear start on 1 again. The place is kept in time (a measure, and quarter notes into it),
   // so it holds through a new subdivision.
   var class_writing_place = { measure: 0, quarters: 0 };
   var class_writing_place_by_url = {}; // where writing was at each undo / redo step
@@ -3523,15 +3523,34 @@ function GrooveWriter() {
     updateSheetMusic();
   };
 
-  // clear everything the sheet music shows: the notes on all measures, and the title, author, comment and
-  // exercise number (Mike: Clear all used to leave the words behind). Undo brings it all back.
-  root.clearAllNotes = function () {
+  // the sheet music's text: the title, author, comment and exercise number (Groove Info)
+  function textFields() {
+    return ['tuneTitle', 'tuneAuthor', 'tuneComments', 'tuneExercise']
+      .map(function (id) {
+        return /** @type {HTMLInputElement|null} */ (document.getElementById(id));
+      })
+      .filter(Boolean);
+  }
+
+  root.hasText = function () {
+    return textFields().some(function (field) {
+      return field.value.trim() !== '';
+    });
+  };
+
+  // The Clear button's two choices (Mike's design): everything the sheet music shows, or the notes only. Undo brings
+  // back either.
+  root.clearNotesAndText = function () {
+    textFields().forEach(function (field) {
+      field.value = '';
+    });
+    root.clearNotes();
+  };
+
+  // the notes, on all measures
+  root.clearNotes = function () {
     startNoteKeysOnOne();
     class_note_memory = null;
-    ['tuneTitle', 'tuneAuthor', 'tuneComments', 'tuneExercise'].forEach(function (id) {
-      var field = /** @type {HTMLInputElement|null} */ (document.getElementById(id));
-      if (field) field.value = '';
-    });
     for (var i = 0; i < class_number_of_measures * class_notes_per_measure; i++) {
       set_sticking_state(i, 'off');
       set_hh_state(i, 'off');

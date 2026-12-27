@@ -1362,7 +1362,7 @@ test.describe('the playing note highlight', () => {
 });
 
 test.describe('pre-release fixes', () => {
-  test('a link opened in view mode shows no Toms or Clear all (they are for editing)', async ({
+  test('a link opened in view mode shows no Toms or Clear (they are for editing)', async ({
     page,
   }) => {
     await page.goto(
@@ -1370,12 +1370,12 @@ test.describe('pre-release fixes', () => {
     );
     await page.waitForSelector('#svgTarget svg');
     await expect(page.locator('#bottomToms')).toBeHidden();
-    await expect(page.locator('#bottomClearAll')).toBeHidden();
+    await expect(page.locator('#bottomClear')).toBeHidden();
     await expect(page.locator('#bottomShare')).toBeVisible();
     // and edit mode shows them again
     await page.evaluate(() => window.myGrooveWriter.swapViewEditMode());
     await expect(page.locator('#bottomToms')).toBeVisible();
-    await expect(page.locator('#bottomClearAll')).toBeVisible();
+    await expect(page.locator('#bottomClear')).toBeVisible();
   });
 
   test('a kick or snare permutation hides its row with any number of bars', async ({ page }) => {
@@ -2402,8 +2402,71 @@ test.describe('note clicks', () => {
   }
 });
 
-test.describe('Clear all', () => {
-  test('clears the notes and the title, author, comment and exercise number; Undo brings them back', async ({
+test.describe('Clear', () => {
+  const GROOVE = '&Measures=1&H=|x-x-x-x-x-x-x-x-|&S=|----O-------O---|&K=|o-------o-------|';
+  const TEXT = '&Title=Trading%20Fills&Author=Mike&Comments=Test%20Groove&Exercise=3';
+  const param = (page, key) => new URL(page.url()).searchParams.get(key) || '';
+  const NO_NOTES = '|' + '-'.repeat(16) + '|';
+
+  test('asks whether the text goes too; Clear notes keeps it (Mike)', async ({ page }) => {
+    await loadGroove(page, '/index.html?TimeSig=4/4&Div=16' + TEXT + GROOVE);
+    const menu = page.locator('#clearContextMenu');
+    await page.click('#bottomClear');
+    await expect(menu).toBeVisible();
+    expect(param(page, 'S')).toBe('|----O-------O---|'); // nothing cleared yet
+    await page.click('#bottomClear'); // again: closed
+    await expect(menu).toBeHidden();
+
+    await page.click('#bottomClear');
+    await menu.getByText('Clear notes', { exact: true }).click();
+    await expect(menu).toBeHidden();
+    await expect.poll(() => param(page, 'S')).toBe(NO_NOTES);
+    for (const [key, text] of [
+      ['Title', 'Trading Fills'],
+      ['Author', 'Mike'],
+      ['Comments', 'Test Groove'],
+      ['Exercise', '3'],
+    ])
+      expect(param(page, key)).toBe(text);
+    await expect(page.locator('#svgTarget')).toContainText('Trading Fills');
+
+    await page.click('#bottomClear'); // the text is still there to ask about
+    await menu.getByText('Clear notes & text').click();
+    await expect.poll(() => param(page, 'Title')).toBe('');
+    await expect(page.locator('#svgTarget')).not.toContainText('Trading Fills');
+  });
+
+  test('with no text, clears the notes at once', async ({ page }) => {
+    await loadGroove(page, '/index.html?TimeSig=4/4&Div=16' + GROOVE);
+    await page.click('#bottomClear');
+    await expect.poll(() => param(page, 'S')).toBe(NO_NOTES);
+    await expect(page.locator('#clearContextMenu')).toBeHidden();
+  });
+
+  test('its menu fits its words and stays on screen, above the button', async ({ page }) => {
+    for (const [width, height] of [
+      [1366, 768],
+      [852, 393],
+      [390, 844],
+    ]) {
+      await page.setViewportSize({ width, height });
+      await loadGroove(page, '/index.html?TimeSig=4/4&Div=16' + TEXT + GROOVE);
+      await page.click('#bottomClear');
+      const menu = await page.locator('#clearContextMenu').boundingBox();
+      const button = await page.locator('#bottomClear').boundingBox();
+      const words = await page.evaluate(() => {
+        const range = document.createRange();
+        range.selectNodeContents(document.querySelector('#clearContextMenu li:last-child'));
+        return range.getBoundingClientRect().width;
+      });
+      expect(menu.width - words, `at ${width}px`).toBeLessThan(50); // its padding, no more
+      expect(menu.x).toBeGreaterThanOrEqual(0);
+      expect(menu.x + menu.width).toBeLessThanOrEqual(width);
+      expect(menu.y + menu.height).toBeLessThanOrEqual(button.y);
+    }
+  });
+
+  test('Clear notes & text clears the notes and the title, author, comment and exercise number; Undo brings them back', async ({
     page,
   }) => {
     await page.goto(
@@ -2420,7 +2483,7 @@ test.describe('Clear all', () => {
     expect(await fields()).toEqual(['Trading Fills', 'Mike', 'Test Groove', '3']);
     await expect(page.locator('#svgTarget')).toContainText('Trading Fills');
 
-    await page.evaluate(() => window.myGrooveWriter.clearAllNotes());
+    await page.evaluate(() => window.myGrooveWriter.clearNotesAndText());
     expect(await fields()).toEqual(['', '', '', '']);
     const params = new URL(page.url()).searchParams;
     for (const key of ['Title', 'Author', 'Comments', 'Exercise'])
@@ -2675,7 +2738,7 @@ test.describe('bottom action row', () => {
     await expect(dialog).toBeHidden();
   });
 
-  test('Clear all empties the grid', async ({ page }) => {
+  test('Clear empties the grid', async ({ page }) => {
     // kick notes that are on are painted the grid's "on" colour (js/constants.js)
     const kicksOn = () =>
       page.evaluate(
@@ -2685,13 +2748,13 @@ test.describe('bottom action row', () => {
           ).length
       );
     expect(await kicksOn()).toBeGreaterThan(0);
-    await page.click('#bottomClearAll');
+    await page.click('#bottomClear');
     expect(await kicksOn()).toBe(0);
   });
 
-  test('Clear all and Toms are edit-only; the rest stay in view mode', async ({ page }) => {
+  test('Clear and Toms are edit-only; the rest stay in view mode', async ({ page }) => {
     await toggleViewMode(page);
-    await expect(page.locator('#bottomClearAll')).toBeHidden();
+    await expect(page.locator('#bottomClear')).toBeHidden();
     await expect(page.locator('#bottomToms')).toBeHidden();
     await expect(page.locator('#bottomShare')).toBeVisible();
     await expect(page.locator('#bottomPrint')).toBeVisible();
@@ -3107,7 +3170,7 @@ test.describe('the starter groove, and links without notes', () => {
 
   test('clearing the starter groove is a change: it does not come back', async ({ page }) => {
     await openEditor(page);
-    await page.evaluate(() => window.myGrooveWriter.clearAllNotes());
+    await page.evaluate(() => window.myGrooveWriter.clearNotesAndText());
     await clickSideDivision(page, 12);
     await page.click('#sideDivision16');
     expect(notes(page)).toEqual(blank(16));
@@ -3320,7 +3383,7 @@ test.describe('note grid state classes', () => {
       ['to 1/8 triplets', () => run(page, () => window.myGrooveWriter.changeDivision(12))],
       ['undo', () => run(page, () => window.myGrooveWriter.undoCommand())],
       ['toms off', () => run(page, () => window.myGrooveWriter.showHideToms(true, false))],
-      ['clear all', () => run(page, () => window.myGrooveWriter.clearAllNotes())],
+      ['clear all', () => run(page, () => window.myGrooveWriter.clearNotesAndText())],
       [
         'kick permutation',
         () => run(page, () => window.myGrooveWriter.permutationPopupClick('kick_16ths')),
@@ -3761,7 +3824,7 @@ test.describe('switching subdivision remembers the notes written', () => {
     expect(notes(page)).toEqual([ORIGINAL[0], '|----O--go---O-g-|', '|------o-o--o----|']);
   });
 
-  test('undo and redo keep the memory of each step; Clear all forgets it', async ({ page }) => {
+  test('undo and redo keep the memory of each step; Clear forgets it', async ({ page }) => {
     await loadGroove(page, GROOVE16);
     await division(page, '12');
     await division(page, '16');
@@ -3773,7 +3836,7 @@ test.describe('switching subdivision remembers the notes written', () => {
     expect(notes(page)).toEqual(ORIGINAL);
 
     await division(page, '12');
-    await page.evaluate(() => window.myGrooveWriter.clearAllNotes());
+    await page.evaluate(() => window.myGrooveWriter.clearNotesAndText());
     await division(page, '16');
     const empty = '|' + '-'.repeat(16) + '|';
     expect(notes(page)).toEqual([empty, empty, empty]);
@@ -4115,7 +4178,7 @@ test.describe('subdivision sidebar: More', () => {
 });
 
 test.describe('bottom row', () => {
-  test('Toms, Stickings, Download, Print, Share, then a dimmer Clear all, evenly spaced', async ({
+  test('Toms, Stickings, Download, Print, Share, then a dimmer Clear, evenly spaced', async ({
     page,
   }) => {
     for (const [width, height] of [
@@ -4131,7 +4194,7 @@ test.describe('bottom row', () => {
           'bottomDownload',
           'bottomPrint',
           'bottomShare',
-          'bottomClearAll',
+          'bottomClear',
         ].map((id) => {
           const r = document.getElementById(id).getBoundingClientRect();
           return { left: Math.round(r.left), width: Math.round(r.width), top: Math.round(r.top) };
@@ -4145,7 +4208,7 @@ test.describe('bottom row', () => {
     }
     const colour = (id) =>
       page.evaluate((id) => getComputedStyle(document.getElementById(id)).color, id);
-    expect(await colour('bottomClearAll')).not.toBe(await colour('bottomShare'));
+    expect(await colour('bottomClear')).not.toBe(await colour('bottomShare'));
   });
 });
 
