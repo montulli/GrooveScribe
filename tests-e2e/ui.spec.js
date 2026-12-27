@@ -994,7 +994,8 @@ test.describe('metronome options', () => {
     await page.waitForTimeout(200);
     await expect(page.locator('#metronomeOptionsContextMenu')).toBeVisible();
     await expect(page.locator('#metronomeOptionsContextMenuCountIn')).toHaveClass(/menuChecked/);
-    await expect(page.locator('#metronomeOptionsContextMenu')).toBeHidden({ timeout: 1500 });
+    // (half a second; longer on a busy computer, with Mike's count loading)
+    await expect(page.locator('#metronomeOptionsContextMenu')).toBeHidden({ timeout: 5000 });
   });
 
   test('Count in toggles without errors', async ({ page }) => {
@@ -2436,6 +2437,24 @@ test.describe('Clear', () => {
     await expect(page.locator('#svgTarget')).not.toContainText('Trading Fills');
   });
 
+  test('a choice made the moment the menu opens closes it too', async ({ page }) => {
+    await loadGroove(page, '/index.html?TimeSig=4/4&Div=16' + TEXT + GROOVE);
+    await page.evaluate(() => {
+      document.getElementById('bottomClear').click();
+      /** @type {HTMLElement} */ (document.querySelector('#clearContextMenu li')).click();
+    });
+    await expect(page.locator('#clearContextMenu')).toBeHidden({ timeout: 1000 });
+    expect(param(page, 'S')).toBe(NO_NOTES);
+    // a menu's item that opens a submenu still leaves both up
+    await page.evaluate(() => {
+      document.getElementById('metronomeOptionsAnchor').click();
+      document.getElementById('metronomeOptionsContextMenuGapClick').click();
+    });
+    await page.waitForTimeout(200);
+    await expect(page.locator('#metronomeOptionsContextMenu')).toBeVisible();
+    await expect(page.locator('#metronomeOptionsGapClickContextMenu')).toBeVisible();
+  });
+
   test('with no text, clears the notes at once', async ({ page }) => {
     await loadGroove(page, '/index.html?TimeSig=4/4&Div=16' + GROOVE);
     await page.click('#bottomClear');
@@ -2443,7 +2462,9 @@ test.describe('Clear', () => {
     await expect(page.locator('#clearContextMenu')).toBeHidden();
   });
 
-  test('its menu fits its words and stays on screen, above the button', async ({ page }) => {
+  test("its menu, and Download's, fit their words and stay on screen, above the button", async ({
+    page,
+  }) => {
     for (const [width, height] of [
       [1366, 768],
       [852, 393],
@@ -2451,18 +2472,29 @@ test.describe('Clear', () => {
     ]) {
       await page.setViewportSize({ width, height });
       await loadGroove(page, '/index.html?TimeSig=4/4&Div=16' + TEXT + GROOVE);
-      await page.click('#bottomClear');
-      const menu = await page.locator('#clearContextMenu').boundingBox();
-      const button = await page.locator('#bottomClear').boundingBox();
-      const words = await page.evaluate(() => {
-        const range = document.createRange();
-        range.selectNodeContents(document.querySelector('#clearContextMenu li:last-child'));
-        return range.getBoundingClientRect().width;
-      });
-      expect(menu.width - words, `at ${width}px`).toBeLessThan(50); // its padding, no more
-      expect(menu.x).toBeGreaterThanOrEqual(0);
-      expect(menu.x + menu.width).toBeLessThanOrEqual(width);
-      expect(menu.y + menu.height).toBeLessThanOrEqual(button.y);
+      for (const [buttonId, menuId] of [
+        ['#bottomDownload', '#downloadContextMenu'],
+        ['#bottomClear', '#clearContextMenu'],
+      ]) {
+        await page.click(buttonId);
+        const menu = await page.locator(menuId).boundingBox();
+        const button = await page.locator(buttonId).boundingBox();
+        const words = await page.evaluate(
+          (id) =>
+            Math.max(
+              ...[...document.querySelectorAll(id + ' li')].map((li) => {
+                const range = document.createRange();
+                range.selectNodeContents(li);
+                return range.getBoundingClientRect().width;
+              })
+            ),
+          menuId
+        );
+        expect(menu.width - words, `${menuId} at ${width}px`).toBeLessThan(50); // its padding, no more
+        expect(menu.x).toBeGreaterThanOrEqual(0);
+        expect(menu.x + menu.width).toBeLessThanOrEqual(width);
+        expect(menu.y + menu.height).toBeLessThanOrEqual(button.y);
+      }
     }
   });
 

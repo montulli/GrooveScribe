@@ -34,7 +34,7 @@ build step). A groove is encoded in the URL, rendered to sheet music as SVG
 | Command                | Expectation                                                                                                                                                                                                                                                                                                                |
 | ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `npm test`             | Vitest unit suite — **975 pass**                                                                                                                                                                                                                                                                                           |
-| `npm run test:e2e`     | Playwright golden-master + UI flows — **377 pass**. Byte-identical SVG+MIDI snapshots; this is the real proof that a refactor changed nothing functional. Finishes in <5 min by design. The `playback.spec.js` timing tests can fail on a busy or audio-less machine (no notes heard); rerun them before blaming a change. |
+| `npm run test:e2e`     | Playwright golden-master + UI flows — **378 pass**. Byte-identical SVG+MIDI snapshots; this is the real proof that a refactor changed nothing functional. Finishes in <5 min by design. The `playback.spec.js` timing tests can fail on a busy or audio-less machine (no notes heard); rerun them before blaming a change. |
 | `npm run lint`         | ESLint — **0 errors, 23 warnings** (all SonarJS cognitive-complexity, an accepted refactor backlog; `--max-warnings` in `package.json` fails a 24th, so lower it when one goes)                                                                                                                                            |
 | `npm run typecheck`    | `tsc --noEmit` checkJs via JSDoc — **0 errors**. A new form field read by id goes in `types/globals.d.ts`                                                                                                                                                                                                                  |
 | `npm run knip`         | no unused exports/files                                                                                                                                                                                                                                                                                                    |
@@ -325,6 +325,8 @@ Entry/support: `main.js` (index.html bootstrap, wires `window.myGrooveWriter` et
   Popup menus opened from the hamburger menu / metronome Options carry the class `navMenu`.
   Dialogs are `.navModal` (open while they have the class `open`; `hamburgerMenu.js` closes them on Done / Cancel /
   backdrop): Groove Info, Auto Speed Up, Share Your Groove (`#fullURLPopup`) and the message box (`#messageModal`).
+  A popup menu closes through `document.onclick`, armed 100ms after it opens (`showContextMenu`); a choice made sooner
+  closes it through `menuJustOpened`, and closing a menu cancels that timer (it used to close the next menu opened).
   Show a notice with `showMessage(title, text)` in groove_writer.js, not `alert()` (it falls back to `alert()` on a
   page without the box, as in the unit-test fixtures).
 - **Colours live in `css/theme.css` only.** Our stylesheets contain no colour values: they use the
@@ -579,8 +581,8 @@ Entry/support: `main.js` (index.html bootstrap, wires `window.myGrooveWriter` et
   Show legend and Reverse stickings, and the Grooves library has no "Empty 16th note groove" (Templates start blank);
   Help is one menu item opening the help page, which links to About; there is no Advanced Edit, no Share button
   (the share-button library with its Facebook SDK) in the Share box, and no practice counter (Total Play Time). **Clear**
-  (Mike's design; it was Clear) opens a small menu over the button, `#clearContextMenu`, as Download does and only as
-  wide as its longer choice: Clear notes (`clearNotes`, on top as the safer one) or Clear notes & text
+  (Mike's design; it was Clear) opens a small menu over the button, `#clearContextMenu`, as Download does (both only as
+  wide as their longest choice): Clear notes (`clearNotes`, on top as the safer one) or Clear notes & text
   (`clearNotesAndText`: the title, author, comment and exercise number too; Templates keeps the author). With no text
   there is nothing to ask, so it clears at once (`gsBottomRow.clear` in main.js). Undo brings back either.
 - **Measures that don't fit side by side wrap** one under another in the note grid (`#musicalInput` is

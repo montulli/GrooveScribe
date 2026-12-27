@@ -1280,7 +1280,8 @@ html {
 #clearContextMenu {
   position: fixed;
 }
-/* the Clear menu is only as wide as its longer choice (Mike: no dead space at its right) */
+/* the bottom row's menus are only as wide as their longest choice (Mike: no dead space at the right) */
+.noteContextMenu > ul#downloadContextMenu.navMenu,
 .noteContextMenu > ul#clearContextMenu.navMenu {
   width: max-content !important; /* (nav.css's 240px is !important) */
 }

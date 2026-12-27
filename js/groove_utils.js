@@ -312,6 +312,16 @@ function GrooveUtils() {
     }
   };
 
+  // A choice closes its menu through document.onclick, which waits 100ms after the menu opens (below): a choice made
+  // sooner left the menu up. Until then this closes it, at the same point of the click (one an item stops never gets
+  // here; one that opened a submenu was not in the menu now visible).
+  var menuJustOpened = false; // a menu opened, and document.onclick isn't back yet
+  document.addEventListener('click', function (event) {
+    var menu = /** @type {HTMLElement | false} */ (root.visible_context_menu);
+    if (menuJustOpened && menu && menu.contains(/** @type {Node} */ (event.target)))
+      root.documentOnClickHanderCloseContextMenu(event);
+  });
+
   // parentMenu is optional: pass the currently visible menu to open contextMenu as a cascading
   // submenu. The parent then stays up beside it, and both close together.
   root.showContextMenu = function (contextMenu, parentMenu) {
@@ -327,6 +337,7 @@ function GrooveUtils() {
 
     contextMenu.style.display = 'block';
     root.visible_context_menu = contextMenu;
+    menuJustOpened = true;
 
     // Check for screen visibility of the bottom of the menu
     var screenHeight = document.documentElement.clientHeight;
@@ -354,8 +365,11 @@ function GrooveUtils() {
   // use a timeout to setup the onClick handler.
   // otherwise the click that opened the menu will close it
   // right away.  :(
+  var armDocumentClickTimer = null;
   function armDocumentClickToCloseContextMenu() {
-    setTimeout(function () {
+    clearTimeout(armDocumentClickTimer);
+    armDocumentClickTimer = setTimeout(function () {
+      menuJustOpened = false;
       document.onclick = root.documentOnClickHanderCloseContextMenu;
       document.body.style.cursor = 'pointer'; // make document.onclick work on iPad
     }, 100);
@@ -367,6 +381,7 @@ function GrooveUtils() {
     var parentMenu = root.visible_context_menu_parent;
     if (!parentMenu || !root.visible_context_menu) return false;
 
+    menuJustOpened = false;
     root.visible_context_menu.style.display = 'none';
     root.visible_context_menu = parentMenu;
     root.visible_context_menu_parent = false;
@@ -379,6 +394,8 @@ function GrooveUtils() {
   };
 
   root.hideContextMenu = function (contextMenu) {
+    clearTimeout(armDocumentClickTimer); // (left running, it made the click that opened the next menu close it)
+    menuJustOpened = false;
     document.onclick = null;
     document.body.style.cursor = 'auto'; // make document.onclick work on iPad
 
