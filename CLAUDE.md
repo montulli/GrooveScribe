@@ -346,7 +346,7 @@ Entry/support: `main.js` (index.html bootstrap, wires `window.myGrooveWriter` et
   the signature changes (`noteMemoryInTimeSignature`): a shorter measure loses those past its end, a longer one
   gains empty space (Mike's report: notes used to stretch or slide across the bar lines); loading a groove, Clear and Templates drop it; it is not saved in links. The bare editor (a link with
   no notes in 4/4, 1/16 notes, one measure; also the g logo) opens on a **starter groove**
-  (accented 8th hats, snare on 2 and 4, kick on 1 and 3; other links without notes open blank:
+  (8th-note hats, all normal strokes (Mike's choice; every other one used to be an accent), snare on 2 and 4, kick on 1 and 3; other links without notes open blank:
   `withBlankGrooveIfNoNotes`). The starter groove carries across subdivisions like any written groove (Mike's
   choice; it used to open other subdivisions blank until a note changed). The odd tuplets share
   one ABC writer (`snare_HH_kick_ABC_for_odd_tuplets`: one `(5:4:5` / `(7:4:7` per beat; `%%tuplets 1 0 2` hides
@@ -581,7 +581,7 @@ Entry/support: `main.js` (index.html bootstrap, wires `window.myGrooveWriter` et
   Show legend and Reverse stickings, and the Grooves library has no "Empty 16th note groove" (Templates start blank);
   Help is one menu item opening the help page, which links to About; there is no Advanced Edit, no Share button
   (the share-button library with its Facebook SDK) in the Share box, and no practice counter (Total Play Time). **Clear**
-  (Mike's design; it was Clear) opens a small menu over the button, `#clearContextMenu`, as Download does (both only as
+  (Mike's design; it cleared everything at once before) opens a small menu over the button, `#clearContextMenu`, as Download does (both only as
   wide as their longest choice): Clear notes (`clearNotes`, on top as the safer one) or Clear notes & text
   (`clearNotesAndText`: the title, author, comment and exercise number too; Templates keeps the author). With no text
   there is nothing to ask, so it clears at once (`gsBottomRow.clear` in main.js). Undo brings back either.

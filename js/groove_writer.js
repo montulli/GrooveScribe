@@ -4702,10 +4702,11 @@ function GrooveWriter() {
     }
   };
 
-  // The groove the bare editor page (and the g logo) opens on, so the notes are there to see: accented
-  // 8th-note hi-hats, a backbeat on the snare and the kick on 1 and 3, in 4/4 1/16 notes.
+  // The groove the bare editor page (and the g logo) opens on, so the notes are there to see: 8th-note
+  // hi-hats (all normal strokes, Mike's choice), an accented backbeat on the snare and the kick on 1 and 3, in 4/4 1/16
+  // notes.
   var STARTER_GROOVE = {
-    H: '|X-x-X-x-X-x-X-x-|',
+    H: '|x-x-x-x-x-x-x-x-|',
     S: '|----O-------O---|',
     K: '|o-------o-------|',
   };

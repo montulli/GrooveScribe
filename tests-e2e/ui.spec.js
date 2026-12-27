@@ -3150,7 +3150,7 @@ test.describe('the starter groove, and links without notes', () => {
     const params = new URL(page.url()).searchParams;
     return ['H', 'S', 'K'].map((voice) => params.get(voice));
   };
-  const STARTER = ['|X-x-X-x-X-x-X-x-|', '|----O-------O---|', '|o-------o-------|'];
+  const STARTER = ['|x-x-x-x-x-x-x-x-|', '|----O-------O---|', '|o-------o-------|'];
   const blank = (n) => {
     const empty = '|' + '-'.repeat(n) + '|';
     return [empty, empty, empty];
@@ -3176,9 +3176,9 @@ test.describe('the starter groove, and links without notes', () => {
   }) => {
     await openEditor(page);
     await clickSideDivision(page, 12); // the beats
-    expect(notes(page)).toEqual(['|X--X--X--X--|', '|---O-----O--|', '|o-----o-----|']);
+    expect(notes(page)).toEqual(['|x--x--x--x--|', '|---O-----O--|', '|o-----o-----|']);
     await page.click('#sideDivision8');
-    expect(notes(page)).toEqual(['|XxXxXxXx|', '|--O---O-|', '|o---o---|']);
+    expect(notes(page)).toEqual(['|xxxxxxxx|', '|--O---O-|', '|o---o---|']);
     await page.click('#sideDivision16');
     expect(notes(page)).toEqual(STARTER);
   });
@@ -3187,9 +3187,9 @@ test.describe('the starter groove, and links without notes', () => {
     await openEditor(page);
     await page.click('#snare6'); // add a snare on the "&" of 2 (a normal stroke)
     await page.click('#sideDivision8');
-    expect(notes(page)).toEqual(['|XxXxXxXx|', '|--Oo--O-|', '|o---o---|']);
+    expect(notes(page)).toEqual(['|xxxxxxxx|', '|--Oo--O-|', '|o---o---|']);
     await clickSideDivision(page, 12); // the beats
-    expect(notes(page)).toEqual(['|X--X--X--X--|', '|---O-----O--|', '|o-----o-----|']);
+    expect(notes(page)).toEqual(['|x--x--x--x--|', '|---O-----O--|', '|o-----o-----|']);
   });
 
   test('a note written on another subdivision joins the starter groove', async ({ page }) => {
@@ -3274,7 +3274,7 @@ test.describe('the g logo', () => {
     ]);
     // on the starter groove
     expect([params.get('H'), params.get('S'), params.get('K')]).toEqual([
-      '|X-x-X-x-X-x-X-x-|',
+      '|x-x-x-x-x-x-x-x-|',
       '|----O-------O---|',
       '|o-------o-------|',
     ]);
