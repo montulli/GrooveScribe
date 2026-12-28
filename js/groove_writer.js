@@ -410,9 +410,26 @@ function GrooveWriter() {
     row.classList.toggle('hasHiHatFoot', hasFoot);
   }
 
+  // hatMarksShown (on #musicalInput): a hi-hat somewhere has a mark over it (accent, open, closed), so the
+  // hi-hat rows' bars grow to hold the marks, in every measure alike
+  function syncHatMarksClass() {
+    var musicalInput = document.getElementById('musicalInput');
+    if (!musicalInput) return;
+    musicalInput.classList.toggle(
+      'hatMarksShown',
+      Array.prototype.some.call(
+        musicalInput.querySelectorAll('.hh_accent, .hh_open, .hh_close'),
+        function (el) {
+          return styleAttributeHas(el, '61, 155, 255');
+        }
+      )
+    );
+  }
+
   // tomsShown (on #musicalInput: any measure; on a row: that measure), kickRowHidden / snareRowHidden
   // (a permutation hides that row's notes), hasHiHatFoot
   function syncGridStateClasses() {
+    syncHatMarksClass();
     var musicalInput = document.getElementById('musicalInput');
     if (!musicalInput) return;
     var rows = musicalInput.querySelectorAll('.notes-row-container');
@@ -3211,6 +3228,7 @@ function GrooveWriter() {
   // this will recreate the ABC code and will then use the ABC to rerender the sheet music
   // on the page.
   function updateSheetMusic() {
+    syncHatMarksClass();
     var renderWidth = 600;
     var svgTarget = document.getElementById('svgTarget');
     if (svgTarget) {

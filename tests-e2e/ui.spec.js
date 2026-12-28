@@ -2370,49 +2370,82 @@ test.describe('the note keys', () => {
   });
 });
 
+// picks a sound for a hi-hat note from its menu
+const setHat = (page, id, mode) =>
+  page.evaluate(
+    ([id, mode]) => {
+      window.myGrooveWriter.noteRightClick({ clientX: 1, clientY: 1 }, 'hh', id);
+      window.myGrooveWriter.notePopupClick('hh', mode);
+    },
+    [id, mode]
+  );
+
 test.describe('note clicks', () => {
-  test("each row's name and notes sit in the middle of its bar (the hi-hat's 2px low, with room over its marks: Mike)", async ({
+  test("the hi-hat's bar is the others' size, and grows only while a hi-hat has a mark over it (Mike)", async ({
     page,
   }) => {
-    for (const [width, height, toms] of [
-      [1366, 768, ''],
-      [1366, 768, '&T1=|x---------------|'],
-      [852, 393, ''],
-    ]) {
-      await page.setViewportSize({ width, height });
-      await loadGroove(
-        page,
-        '/index.html?TimeSig=4/4&Div=16&Tempo=80&Measures=1&H=|X-o-+-x-x-x-x-x-|&S=|----O-------O---|&K=|o-------o-------|' +
-          toms
-      );
-      const off = await page.evaluate(() => {
-        const box = (el) => {
+    const look = () =>
+      page.evaluate(() => {
+        const box = (selector) => {
           const range = document.createRange();
-          range.selectNodeContents(el);
+          range.selectNodeContents(document.querySelector(selector));
           return range.getBoundingClientRect();
         };
         const middle = (r) => r.top + r.height / 2;
         const bar = (row) => {
-          const style = getComputedStyle(document.querySelector(row), '::before');
-          const top = document.querySelector(row).getBoundingClientRect().top + 1; // its border
-          return { top: top + parseFloat(style.top), height: parseFloat(style.height) };
+          const style = getComputedStyle(row, '::before');
+          const top = row.getBoundingClientRect().top + 1 + parseFloat(style.top); // 1px: its border
+          return { top, height: parseFloat(style.height), bottom: top + parseFloat(style.height) };
         };
-        const hats = bar('.hi-hat-container');
-        const snares = bar('.snare-container');
+        const hats = [...document.querySelectorAll('.hi-hat-container')].map(bar);
+        const grid = document.querySelector('#musicalInput').getBoundingClientRect().top;
         return {
-          hatName: middle(box(document.querySelector('.hh-label'))) - middle(hats),
-          hatNote: middle(box(document.querySelector('#hh_cross6'))) - middle(hats),
-          snareName: middle(box(document.querySelector('.snare-label'))) - middle(snares),
-          marksInside: ['#hh_accent0', '#hh_open2', '#hh_close4'].map(
-            (id) => middle(box(document.querySelector(id))) - hats.top
-          ),
+          hats: hats.map((h) => h.height),
+          snare: bar(document.querySelector('.snare-container')).height,
+          bottom: hats[0].bottom - grid,
+          name: middle(box('.hh-label')) - middle(hats[0]),
+          note: middle(box('#hh_cross6')) - middle(hats[0]),
+          noteAt: middle(box('#hh_cross6')) - grid,
+          mark: middle(box('#hh_accent0')) - hats[0].top,
         };
       });
+    const set = (id, mode) => setHat(page, id, mode);
+    const settled = () => page.waitForTimeout(300); // the bar's short stretch
+    for (const [width, height, toms] of [
+      [1366, 768, ''],
+      [1366, 768, '&T1=|x---------------|----------------|'],
+      [852, 393, ''],
+    ]) {
       const at = `${width}x${height} ${toms}`;
-      expect(Math.abs(off.hatName - 2), at).toBeLessThan(2);
-      expect(Math.abs(off.hatNote - 2), at).toBeLessThan(2.5);
-      expect(Math.abs(off.snareName), at).toBeLessThan(2);
-      for (const mark of off.marksInside) expect(mark, at).toBeGreaterThan(7);
+      await page.setViewportSize({ width, height });
+      await loadGroove(
+        page,
+        '/index.html?TimeSig=4/4&Div=16&Tempo=80&Measures=2&H=|x-x-r-x-b-x-c-x-|x-x-x-x-x-x-x-x-|' +
+          '&S=|----O-------O---|----O-------O---|&K=|o-------o-------|o-------o-------|' +
+          toms
+      );
+      await settled();
+      const plain = await look();
+      expect(plain.hats, at).toEqual([plain.snare, plain.snare]); // the same size as the others
+      expect(Math.abs(plain.name), at).toBeLessThan(2);
+      expect(Math.abs(plain.note), at).toBeLessThan(2.5);
+      for (const mark of ['accent', 'open', 'close']) {
+        await set(0, mark);
+        await settled();
+        const grown = await look();
+        expect(grown.hats[0], `${at} ${mark}`).toBeGreaterThan(plain.snare + 6);
+        expect(grown.hats[1], `${at} ${mark}`).toBe(grown.hats[0]); // every measure's, side by side
+        expect(grown.mark, `${at} ${mark}`).toBeGreaterThan(7); // room over the mark
+        expect(Math.abs(grown.bottom - plain.bottom), `${at} ${mark}`).toBeLessThan(0.5);
+        expect(Math.abs(grown.noteAt - plain.noteAt), `${at} ${mark}`).toBeLessThan(0.5); // the notes stay
+        await set(0, 'normal');
+        await settled();
+        expect((await look()).hats, `${at} ${mark} off`).toEqual(plain.hats);
+      }
+      // Undo brings the mark, and the room for it, back
+      await page.evaluate(() => window.myGrooveWriter.undoCommand());
+      await settled();
+      expect((await look()).hats[0], `${at} undo`).toBeGreaterThan(plain.snare + 6);
     }
   });
 
@@ -3499,6 +3532,11 @@ test.describe('note grid state classes', () => {
       const checks = [
         ['body', 'sidebarShown', ":has(#divisionSidebar[style*='block'])"],
         ['#musicalInput', 'tomsShown', ":has(.toms-container[style*='visible'])"],
+        [
+          '#musicalInput',
+          'hatMarksShown',
+          ":has(:is(.hh_accent, .hh_open, .hh_close)[style*='61, 155, 255'])",
+        ],
         ['.notes-row-container', 'tomsShown', ":has(.toms-container[style*='visible'])"],
         ['.notes-row-container', 'kickRowHidden', ":has(.kick-container[style*='hidden'])"],
         ['.notes-row-container', 'snareRowHidden', ":has(.snare-container[style*='hidden'])"],
@@ -3529,6 +3567,7 @@ test.describe('note grid state classes', () => {
       ['load', () => {}],
       ['toms on', () => run(page, () => window.myGrooveWriter.showHideToms(true, true))],
       ['add measure', () => run(page, () => window.myGrooveWriter.addMeasureButtonClick())],
+      ['accent in measure 2', () => setHat(page, 18, 'accent')],
       ['foot on in measure 2', () => setKick(page, 18, 'splash')],
       ['second foot in measure 2', () => setKick(page, 20, 'kick_and_splash')],
       ['one foot off', () => setKick(page, 18, 'normal')],
@@ -3550,6 +3589,8 @@ test.describe('note grid state classes', () => {
         'permutation off',
         () => run(page, () => window.myGrooveWriter.permutationPopupClick('none')),
       ],
+      ['open hi-hat', () => setHat(page, 2, 'open')],
+      ['a plain one', () => setHat(page, 2, 'normal')],
       ['view mode', () => run(page, () => window.myGrooveWriter.swapViewEditMode())],
       ['edit mode', () => run(page, () => window.myGrooveWriter.swapViewEditMode())],
     ];

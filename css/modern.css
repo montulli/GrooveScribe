@@ -956,7 +956,7 @@ html {
 }
 .hh-label {
   height: 44px;
-  padding-top: 11px;
+  padding-top: 14px;
 }
 .snare-label,
 #tom1-label,
@@ -992,7 +992,7 @@ html {
   color: var(--ml-text);
 }
 /* one bar behind the Stickings label and its letters, like the instrument rows below */
-/* (both 4px up, clear of the hi-hat's bar, which reaches 4px higher than its row) */
+/* (both 4px up, clear of the hi-hat's bar when it grows for its marks) */
 .stickings-container,
 .stickings-label {
   position: relative;
@@ -1026,7 +1026,7 @@ html {
 }
 /* The bar is drawn by each row's ::before, reaching left under the label column (.line-labels is
  * 110px wide). Rows differ in height, so each bar is placed to centre on that row's note glyphs:
- * the hi-hat crosses sit ~22px down their row, the snare / tom / kick circles ~13px down theirs. */
+ * the hi-hat crosses sit ~25px down their row, the snare / tom / kick circles ~13px down theirs. */
 .hi-hat-container::before,
 .toms-container::before,
 .snare-container::before,
@@ -1041,27 +1041,26 @@ html {
   background: var(--ml-card-inner);
   pointer-events: none;
 }
-/* the hi-hat bar reaches up over the accent marks (>) above its crosses; its bottom edge stays put */
+/* The hi-hat's bar is the size of the others until a hi-hat has a mark over it (accent, open, closed): then it
+ * grows upward to hold the marks, in every measure, and shrinks back with the last one (Mike's idea). Only the
+ * bar changes, never the notes. #musicalInput.hatMarksShown is groove_writer.js's syncHatMarksClass. */
 .hi-hat-container::before {
+  top: 7px;
+  transition:
+    top 0.15s ease-out,
+    height 0.15s ease-out;
+}
+.hatMarksShown .hi-hat-container::before {
   top: -3px;
   height: 50px;
 }
-/* the hi-hat's symbols and its label sit near the middle of that bar, as the other rows' do, and the marks
- * over them (accent, open, closed) are a little smaller to fit above; the bar has 4px more at its top, so
- * the marks have room to breathe (Mike: worth being 2px off the middle) */
-.hi-hat > .note_part:not(.hh_open, .hh_close, .hh_accent) {
-  margin-top: -5px;
+@media (prefers-reduced-motion: reduce) {
+  .hi-hat-container::before {
+    transition: none;
+  }
 }
-.hh_open,
-.hh_close {
-  top: 1px;
-  left: 10px;
-  font-size: 11px;
-}
-.hh_accent {
-  top: -2px;
-  left: 12px;
-  font-size: 17px;
+.hi-hat > .note_part {
+  margin-top: -2px;
 }
 .toms-container::before,
 .snare-container::before,
@@ -1086,25 +1085,27 @@ html {
   border-radius: 12px;
 }
 .notes-row-container.tomsShown .hi-hat-container::before {
-  top: -2px;
-  height: 43px;
+  top: 13px;
 }
-.notes-row-container.tomsShown .hi-hat > .note_part:not(.hh_open, .hh_close, .hh_accent) {
-  margin-top: -7px;
+.hatMarksShown .notes-row-container.tomsShown .hi-hat-container::before {
+  top: 3px;
+  height: 38px;
 }
+/* (the marks are smaller here, so the slimmer bar needs less room for them) */
 .notes-row-container.tomsShown .hh_open,
 .notes-row-container.tomsShown .hh_close {
-  top: 0;
+  top: 7px;
   left: 11px;
   font-size: 9px;
 }
 .notes-row-container.tomsShown .hh_accent {
-  top: -2px;
+  top: 5px;
   left: 13px;
   font-size: 14px;
 }
-.notes-row-container.tomsShown .hh-label {
-  padding-top: 8px;
+.notes-row-container.tomsShown .stickings-container,
+.notes-row-container.tomsShown .stickings-label {
+  top: 2px;
 }
 .notes-row-container.tomsShown .toms-container::before,
 .notes-row-container.tomsShown .snare-container::before,
@@ -1902,26 +1903,27 @@ div.navMenu li.grooveListHeaderLI {
     border-radius: 12px;
   }
   .hi-hat-container::before {
-    top: -2px;
-    height: 43px;
+    top: 13px;
   }
-  .hi-hat > .note_part:not(.hh_open, .hh_close, .hh_accent) {
-    margin-top: -7px;
+  .hatMarksShown .hi-hat-container::before {
+    top: 3px;
+    height: 38px;
   }
   .hh_open,
   .hh_close {
-    top: 0;
+    top: 7px;
     left: 11px;
     font-size: 9px;
   }
   .hh_accent {
-    top: -2px;
+    top: 5px;
     left: 13px;
     font-size: 14px;
   }
-  .hh-label,
-  .notes-row-container.tomsShown .hh-label {
-    padding-top: 9px;
+  .stickings-container,
+  .stickings-label {
+    top: 2px;
+    margin-top: 5px;
   }
   .toms-container::before,
   .snare-container::before,
@@ -1969,7 +1971,7 @@ div.navMenu li.grooveListHeaderLI {
     margin-bottom: 8px;
   }
   #musicalInput {
-    padding-top: 14px;
+    padding-top: 0;
     padding-bottom: 12px;
   }
   /* a measure of 1/16 notes and its round add-measure button fit across a phone held sideways (from
@@ -2043,8 +2045,8 @@ div.navMenu li.grooveListHeaderLI {
     margin-bottom: 4px;
   }
   #musicalInput {
-    padding-top: 9px;
-    padding-bottom: 7px;
+    padding-top: 0;
+    padding-bottom: 11px;
   }
 }
 /* Smaller phones held sideways, and tablets held upright (600px wide and up, an iPad mini's 744px cut the

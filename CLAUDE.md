@@ -298,7 +298,7 @@ Entry/support: `main.js` (index.html bootstrap, wires `window.myGrooveWriter` et
 - **No `:has()` over inline styles** (`:has(.x[style*=...])`): Chrome then restyles everything under the
   `:has()` element on any inline-style change inside it, and the grid changes inline styles all the time
   (each beat's highlight in playback restyled every row of every measure). State the CSS needs comes from
-  classes groove_writer.js sets from those styles: `tomsShown` (`#musicalInput` and each
+  classes groove_writer.js sets from those styles: `hatMarksShown` (`#musicalInput`), `tomsShown` (`#musicalInput` and each
   `.notes-row-container`), `kickRowHidden` / `snareRowHidden`, `hasHiHatFoot` (`syncGridStateClasses`,
   `set_kick_state`) and `sidebarShown` on `body` (`syncSidebarShownClass`). `tests/theme.test.js` rejects
   such a `:has()`; `ui.spec.js` ("note grid state classes") checks each class matches the old selector.
@@ -387,9 +387,12 @@ Entry/support: `main.js` (index.html bootstrap, wires `window.myGrooveWriter` et
   off, a double click accent, which is all it sounds: a click there waits 200ms to sound its stroke, and the second click's press drops it; `handledAsDoubleTap` takes the first click back, by `pointerType`, so a mouse on a touch
   laptop counts; the kick's, toms' and stickings' double clicks stay two clicks; touch devices' double tap still opens the menu). The
   starter groove's snares on 2 and 4 are still accents.
-- **The hi-hat row's middle** (Mike's report): its bar is taller than the others, to hold the marks over the hi-hats (accent,
-  open, closed); its symbols and name sit 2px under the bar's middle, the marks a little smaller to fit above them with room over them (Mike's trade)
-  (`modern.css`; smaller still with the toms shown and on phones, where the bars are slimmer).
+- **The hi-hat's bar grows** (Mike's idea): it is the size of the other rows' bars, its symbols and name in the middle, until a
+  hi-hat in any measure has a mark over it (accent, open, closed). Then every measure's grows upward, in 0.15s, to
+  hold the marks with room over them, and shrinks back with the last one. Only the bar changes: the notes never move.
+  `#musicalInput.hatMarksShown` (`syncHatMarksClass` in groove_writer.js, from the marks' inline colours) and
+  `modern.css`; the marks are smaller with the toms shown and on phones, whose bars are slimmer. The Stickings row
+  keeps clear of the grown bar.
 - **Muted rows** (a row label's Mute, per measure: `muteInstrument`, whose `unmute*Button` shows while its inline
   style is `display: inline-block`) end with a quiet grey speaker-off icon (`MUTE_ICON` in `viewHtml.js`, an inline SVG
   in the text colour; click to unmute), and the muted row's notes fade to 28% (`modern.css`, "Muted rows", by the class `rowMuted` that `muteInstrument` puts on the row's container).
