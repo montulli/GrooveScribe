@@ -2402,6 +2402,31 @@ test.describe('note clicks', () => {
       await expect.poll(at4).toBe('-');
     });
   }
+
+  test('a double click sounds only the accent, a click its stroke a moment later (Mike)', async ({
+    page,
+  }) => {
+    await loadGroove(page, GROOVE.replace(/H=.*/, 'H=|----------------|&S=|----------------|'));
+    await page.evaluate(() => {
+      window.__sounds = [];
+      window.MIDI.WebAudio = window.MIDI.WebAudio || {};
+      window.MIDI.WebAudio.noteOn = (channel, note) => window.__sounds.push(note);
+    });
+    const sounds = () => page.evaluate(() => window.__sounds.splice(0));
+    for (const [note, normal, accent] of [
+      ['#snare', 38, 22],
+      ['#hi-hat', 42, 108],
+    ]) {
+      await page.dblclick(note + '2');
+      await page.waitForTimeout(600);
+      expect(await sounds()).toEqual([accent]);
+      await page.click(note + '6');
+      await page.waitForTimeout(600);
+      expect(await sounds()).toEqual([normal]);
+    }
+    await page.click('#kick2'); // no accent to wait for: at once
+    expect(await sounds()).toEqual([35]);
+  });
 });
 
 test.describe('Clear', () => {

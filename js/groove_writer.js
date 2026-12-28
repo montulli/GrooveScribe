@@ -1935,7 +1935,8 @@ function GrooveWriter() {
   // tap on the same note within DOUBLE_TAP_MS takes the first one back and opens the note's menu of
   // sounds (a right-click on a computer). The grid's state is its painted styles, so the note is put back
   // by restoring the styles of its cell, and the undo step the first tap made is dropped. The first tap's
-  // sound waits DOUBLE_TAP_MS, so a double tap makes none (Mike heard the snare accent on every one).
+  // sound waits DOUBLE_TAP_MS, so a double tap makes none (Mike heard the snare accent on every one). A
+  // computer's click on a snare or hi-hat waits too, so its double click sounds only the accent (Mike).
   var DOUBLE_TAP_MS = 300;
   var class_last_note_tap = null;
 
@@ -1943,6 +1944,16 @@ function GrooveWriter() {
     return [cell].concat(Array.from(cell.querySelectorAll('*'))).map(function (el) {
       return { el: el, css: el.style.cssText };
     });
+  }
+
+  // a finger's tap; a mouse click is a mouse click even on a laptop with a touch screen
+  function isTouchTap(event) {
+    return !(event && event.pointerType === 'mouse') && root.myGrooveUtils.is_touch_device();
+  }
+
+  // the rows a computer's double click makes an accent on
+  function hasDoubleClickAccent(type) {
+    return type === 'snare' || type === 'hh';
   }
 
   // true if this click or tap is the second of a double one on the same note: the first is taken back, then a
@@ -1953,9 +1964,8 @@ function GrooveWriter() {
     class_last_note_tap = null;
     if (!last || last.type !== type || last.id !== id || Date.now() - last.time > DOUBLE_TAP_MS)
       return false;
-    // a mouse click is a mouse click even on a laptop with a touch screen
-    var touch = !(event && event.pointerType === 'mouse') && root.myGrooveUtils.is_touch_device();
-    if (!touch && type !== 'snare' && type !== 'hh') return false;
+    var touch = isTouchTap(event);
+    if (!touch && !hasDoubleClickAccent(type)) return false;
     window.clearTimeout(last.soundTimer); // the first tap's sound never plays
     class_writing_place = last.place;
     last.styles.forEach(function (saved) {
@@ -1998,16 +2008,16 @@ function GrooveWriter() {
     var cell = event && event.currentTarget;
     var stylesBefore = cell && cell.querySelectorAll ? noteCellStyles(cell) : null;
     var placeBefore = class_writing_place;
-    var touch = Boolean(stylesBefore) && root.myGrooveUtils.is_touch_device();
+    var soundWaits = Boolean(stylesBefore) && (isTouchTap(event) || hasDoubleClickAccent(type));
     var sounds = [];
-    if (touch) class_tap_sounds_held = sounds;
+    if (soundWaits) class_tap_sounds_held = sounds;
     try {
       toggleNoteFromClick(type, id);
     } finally {
       class_tap_sounds_held = null;
     }
     var soundTimer = null;
-    if (touch && sounds.length)
+    if (soundWaits && sounds.length)
       soundTimer = window.setTimeout(function () {
         sounds.forEach(play_single_note_for_note_setting);
       }, DOUBLE_TAP_MS);
