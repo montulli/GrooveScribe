@@ -27,6 +27,7 @@ import {
   constant_ABC_SN_XStick,
   constant_ABC_STICK_BOTH,
   constant_ABC_STICK_COUNT,
+  constant_ABC_STICK_KICK,
   constant_ABC_STICK_L,
   constant_ABC_STICK_OFF,
   constant_ABC_STICK_R,
@@ -58,6 +59,10 @@ function tablatureToABCNotationPerNote(drumType, tablatureChar) {
       break;
     case 'g':
       if (drumType == 'S') return constant_ABC_SN_Ghost;
+      break;
+    case 'k':
+    case 'K':
+      if (drumType == 'Stickings') return constant_ABC_STICK_KICK;
       break;
     case 'l':
     case 'L':
@@ -186,6 +191,9 @@ function abcNotationToTablaturePerNote(drumType, abcChar) {
       break;
     case constant_ABC_STICK_BOTH:
       tabChar = 'B';
+      break;
+    case constant_ABC_STICK_KICK:
+      tabChar = 'K';
       break;
     case constant_ABC_STICK_OFF:
       break; // already '-'

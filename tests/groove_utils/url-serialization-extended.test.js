@@ -237,6 +237,12 @@ describe('GrooveUtils URL serialization (extended)', () => {
       expect(gd.sticking_array).toHaveLength(16);
     });
 
+    it('keeps a K (the kick) through a link and back', () => {
+      const gd = gu.getGrooveDataFromUrlString('?TimeSig=4/4&Div=16&Stickings=|RLKkRLK-RLKKRLc-|');
+      expect(gd.sticking_array.slice(0, 5)).toEqual(['"R"x', '"L"x', '"K"x', '"K"x', '"R"x']);
+      expect(gu.getUrlStringFromGrooveData(gd)).toContain('&Stickings=|RLKKRLK-RLKKRLc-|');
+    });
+
     it('defaults to an all-rest array and showStickings false when absent', () => {
       const gd = gu.getGrooveDataFromUrlString('?TimeSig=4/4&Div=16');
       expect(gd.showStickings).toBe(false);

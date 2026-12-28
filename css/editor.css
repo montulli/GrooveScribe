@@ -377,6 +377,7 @@ body {
   color: transparent;
   cursor: pointer;
 }
+.sticking_kick,
 .sticking_count {
   position: absolute;
   top: 0px;

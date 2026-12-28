@@ -4480,3 +4480,33 @@ test.describe('fixes from the bug hunt', () => {
     expect(result).toEqual({ said: [true, false], numberPlays: true, next: true });
   });
 });
+
+test.describe('the K sticking', () => {
+  test('comes after R/L, shows on the sheet music and is kept by the link', async ({ page }) => {
+    await page.goto(
+      '/index.html?TimeSig=4/4&Div=16&Tempo=80&Measures=1&H=|----------------|&S=|oo--oo--oo--oo--|&K=|--oo--oo--oo--oo|&Stickings=|RL--------------|'
+    );
+    await page.waitForSelector('#svgTarget svg');
+    const letters = () =>
+      page.$$eval('#svgTarget svg text', (texts) =>
+        texts
+          .map((t) => t.textContent.trim())
+          .filter((t) => /^(R|L|R\/L|K|1|2)$/.test(t))
+          .join(' ')
+      );
+    // the letters cover one another in the cell: click the cell itself
+    const step = () => page.locator('#sticking4').click();
+    const seen = [];
+    for (let i = 0; i < 6; i++) {
+      await step();
+      seen.push((await letters()).replace(/^R L ?/, ''));
+    }
+    expect(seen).toEqual(['R', 'L', 'R/L', 'K', '2', '']);
+    for (let i = 0; i < 4; i++) await step();
+    expect(page.url()).toContain('Stickings=|RL--K');
+    await page.reload();
+    await page.waitForSelector('#svgTarget svg');
+    expect(await letters()).toBe('R L K');
+    await expect(page.locator('#sticking_kick4')).toHaveCSS('color', 'rgb(242, 244, 247)');
+  });
+});

@@ -197,9 +197,9 @@ describe('GrooveWriter clickable grid: noteLeftClick', () => {
     expect(gd.toms_array[3][4]).toBe(false);
   });
 
-  it('rotates sticking state off -> right -> left -> both -> count -> off on repeated clicks', () => {
+  it('rotates sticking state off -> right -> left -> both -> kick -> count -> off on repeated clicks', () => {
     gw.stickingsShowHide(true, true, true);
-    const cycle = ['"R"x', '"L"x', '"R/L"x', '"count"x', '""x'];
+    const cycle = ['"R"x', '"L"x', '"R/L"x', '"K"x', '"count"x', '""x'];
     cycle.forEach((expected) => {
       gw.noteLeftClick(ev, 'sticking', 0);
       expect(gw.grooveDataFromClickableUI().sticking_array[0]).toBe(expected);

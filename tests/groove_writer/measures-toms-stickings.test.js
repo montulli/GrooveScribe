@@ -258,7 +258,7 @@ describe('stickingsReverseRL', () => {
   });
 
   it('swaps R for L and L for R, leaving other states untouched', () => {
-    // sticking_rotate_state cycles off -> right -> left -> both -> count -> off
+    // sticking_rotate_state cycles off -> right -> left -> both -> kick -> count -> off
     // on each left-click, so one click sets "right" and two clicks set "left".
     gw.noteLeftClick(null, 'sticking', 0); // -> R
     gw.noteLeftClick(null, 'sticking', 1); // -> R

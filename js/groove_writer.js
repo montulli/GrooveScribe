@@ -53,6 +53,7 @@ import {
   constant_ABC_SN_XStick,
   constant_ABC_STICK_BOTH,
   constant_ABC_STICK_COUNT,
+  constant_ABC_STICK_KICK,
   constant_ABC_STICK_L,
   constant_ABC_STICK_OFF,
   constant_ABC_STICK_R,
@@ -83,6 +84,7 @@ import {
   constant_sticking_right_on_color_rgb,
   constant_sticking_left_on_color_rgb,
   constant_sticking_both_on_color_rgb,
+  constant_sticking_kick_on_color_rgb,
   constant_sticking_count_on_color_rgb,
   constant_DRUM_KITS,
 } from './constants.js';
@@ -651,6 +653,7 @@ function GrooveWriter() {
     document.getElementById('sticking_right' + id).style.color = constant_note_hidden_color_rgb;
     document.getElementById('sticking_left' + id).style.color = constant_note_hidden_color_rgb;
     document.getElementById('sticking_both' + id).style.color = constant_note_hidden_color_rgb;
+    document.getElementById('sticking_kick' + id).style.color = constant_note_hidden_color_rgb;
     document.getElementById('sticking_count' + id).style.color = constant_note_hidden_color_rgb;
 
     switch (new_state) {
@@ -672,6 +675,10 @@ function GrooveWriter() {
       case 'both':
         document.getElementById('sticking_both' + id).style.color =
           constant_sticking_both_on_color_rgb;
+        break;
+      case 'kick':
+        document.getElementById('sticking_kick' + id).style.color =
+          constant_sticking_kick_on_color_rgb;
         break;
       case 'count':
         var count_state = usingCustomMeasure()
@@ -704,7 +711,7 @@ function GrooveWriter() {
 
     // figure out the next state
     // we could get fancy here and default down strokes to R and upstrokes to L
-    // for now we will rotate through (Off, R, L, BOTH) in order
+    // for now we will rotate through (Off, R, L, BOTH, K, COUNT) in order
     if (sticking_state == constant_ABC_STICK_OFF) {
       new_state = 'right';
     } else if (sticking_state == constant_ABC_STICK_R) {
@@ -712,6 +719,8 @@ function GrooveWriter() {
     } else if (sticking_state == constant_ABC_STICK_L) {
       new_state = 'both';
     } else if (sticking_state == constant_ABC_STICK_BOTH) {
+      new_state = 'kick';
+    } else if (sticking_state == constant_ABC_STICK_KICK) {
       new_state = 'count';
     } else {
       new_state = 'off';
@@ -1965,7 +1974,7 @@ function GrooveWriter() {
     return true;
   }
 
-  // a plain click or tap: turn the note on or off (a sticking steps R, L, both, off)
+  // a plain click or tap: turn the note on or off (a sticking steps R, L, both, K, count, off)
   function toggleNoteFromClick(type, id) {
     var info = INSTRUMENTS[type];
     if (type == 'sticking') {
@@ -4275,6 +4284,10 @@ function GrooveWriter() {
         case 'd':
           setFunction(displayIndex, 'drag', false);
           break;
+        case 'k':
+        case 'K':
+          if (drumType == 'Stickings') setFunction(displayIndex, 'kick', false);
+          break;
         case 'l':
         case 'L':
           if (drumType == 'Stickings') setFunction(displayIndex, 'left', false);
@@ -4360,6 +4373,9 @@ function GrooveWriter() {
           break;
         case constant_ABC_STICK_BOTH:
           setFunction(displayIndex, 'both', false);
+          break;
+        case constant_ABC_STICK_KICK:
+          setFunction(displayIndex, 'kick', false);
           break;
         case constant_ABC_STICK_COUNT:
           setFunction(displayIndex, 'count', false);

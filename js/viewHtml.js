@@ -155,6 +155,11 @@ export function buildStaffContainerHTML(baseindex, indexStartForNotes, ctx) {
       '"   ' +
       noteClickAttrs('sticking', i) +
       '>R/L</div>\n\
+															<div class="sticking_kick note_part"   id="sticking_kick' +
+      i +
+      '"   ' +
+      noteClickAttrs('sticking', i) +
+      '>K</div>\n\
 															<div class="sticking_count note_part"   id="sticking_count' +
       i +
       '"   ' +
@@ -715,6 +720,7 @@ const NOTE_MENUS = {
     ['right', '<b>R</b>ight'],
     ['left', '<b>L</b>eft'],
     ['both', '<b>R/L</b>'],
+    ['kick', '<b>K</b>ick'],
     ['count', 'Count'],
   ],
   hh: [
