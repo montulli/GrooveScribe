@@ -161,6 +161,43 @@ describe('GrooveWriter clickable grid: noteLeftClick', () => {
     expect(gw.grooveDataFromClickableUI().hh_array[0]).toBe(false);
   });
 
+  it('sounds a click after 200ms, and a double click as only the accent, dropping the first at the second press (Mike)', () => {
+    vi.useFakeTimers();
+    try {
+      const cell = document.getElementById('snare1');
+      const click = {
+        target: cell,
+        currentTarget: cell,
+        pointerType: 'mouse',
+        preventDefault() {},
+        stopPropagation() {},
+      };
+      const played = globalThis.MIDI.WebAudio.noteOn;
+      const sounds = () => played.mock.calls.splice(0).map((call) => call[1]);
+      sounds();
+      gw.noteLeftClick(click, 'snare', 1);
+      vi.advanceTimersByTime(199);
+      expect(sounds()).toEqual([]);
+      vi.advanceTimersByTime(1);
+      expect(sounds()).toEqual([38]); // constant_OUR_MIDI_SNARE_NORMAL
+      vi.advanceTimersByTime(500);
+      gw.noteLeftClick(click, 'snare', 1); // off: no sound
+      vi.advanceTimersByTime(500);
+      expect(sounds()).toEqual([]);
+
+      gw.noteLeftClick(click, 'snare', 1);
+      vi.advanceTimersByTime(150);
+      cell.dispatchEvent(new Event('pointerdown')); // the second click's press ...
+      vi.advanceTimersByTime(100);
+      expect(sounds()).toEqual([]);
+      gw.noteLeftClick(click, 'snare', 1); // ... and its release, 250ms after the first
+      vi.advanceTimersByTime(500);
+      expect(sounds()).toEqual([22]); // constant_OUR_MIDI_SNARE_ACCENT
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('keeps a double click on the kick as two plain clicks (on, then off)', () => {
     const cell = document.getElementById('kick0');
     const click = {

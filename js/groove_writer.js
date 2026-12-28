@@ -1936,8 +1936,10 @@ function GrooveWriter() {
   // sounds (a right-click on a computer). The grid's state is its painted styles, so the note is put back
   // by restoring the styles of its cell, and the undo step the first tap made is dropped. The first tap's
   // sound waits DOUBLE_TAP_MS, so a double tap makes none (Mike heard the snare accent on every one). A
-  // computer's click on a snare or hi-hat waits too, so its double click sounds only the accent (Mike).
+  // computer's click on a snare or hi-hat waits too, so its double click sounds only the accent (Mike), but
+  // only CLICK_SOUND_MS: the second click's press already drops the sound, before its release makes it a click.
   var DOUBLE_TAP_MS = 300;
+  var CLICK_SOUND_MS = 200;
   var class_last_note_tap = null;
 
   function noteCellStyles(cell) {
@@ -2008,7 +2010,9 @@ function GrooveWriter() {
     var cell = event && event.currentTarget;
     var stylesBefore = cell && cell.querySelectorAll ? noteCellStyles(cell) : null;
     var placeBefore = class_writing_place;
-    var soundWaits = Boolean(stylesBefore) && (isTouchTap(event) || hasDoubleClickAccent(type));
+    var clickedAt = Date.now();
+    var touch = isTouchTap(event);
+    var soundWaits = Boolean(stylesBefore) && (touch || hasDoubleClickAccent(type));
     var sounds = [];
     if (soundWaits) class_tap_sounds_held = sounds;
     try {
@@ -2017,10 +2021,17 @@ function GrooveWriter() {
       class_tap_sounds_held = null;
     }
     var soundTimer = null;
-    if (soundWaits && sounds.length)
-      soundTimer = window.setTimeout(function () {
-        sounds.forEach(play_single_note_for_note_setting);
-      }, DOUBLE_TAP_MS);
+    if (soundWaits && sounds.length) {
+      soundTimer = window.setTimeout(
+        function () {
+          sounds.forEach(play_single_note_for_note_setting);
+        },
+        // a click's wait counts the time drawing the music took
+        touch ? DOUBLE_TAP_MS : Math.max(0, CLICK_SOUND_MS - (Date.now() - clickedAt))
+      );
+      if (!touch)
+        cell.addEventListener('pointerdown', () => window.clearTimeout(soundTimer), { once: true });
+    }
     if (stylesBefore)
       class_last_note_tap = {
         type: type,
