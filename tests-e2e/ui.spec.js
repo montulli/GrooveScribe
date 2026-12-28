@@ -2371,6 +2371,51 @@ test.describe('the note keys', () => {
 });
 
 test.describe('note clicks', () => {
+  test("each row's name and notes sit in the middle of its bar, the hi-hat's marks inside it (Mike)", async ({
+    page,
+  }) => {
+    for (const [width, height, toms] of [
+      [1366, 768, ''],
+      [1366, 768, '&T1=|x---------------|'],
+      [852, 393, ''],
+    ]) {
+      await page.setViewportSize({ width, height });
+      await loadGroove(
+        page,
+        '/index.html?TimeSig=4/4&Div=16&Tempo=80&Measures=1&H=|X-o-+-x-x-x-x-x-|&S=|----O-------O---|&K=|o-------o-------|' +
+          toms
+      );
+      const off = await page.evaluate(() => {
+        const box = (el) => {
+          const range = document.createRange();
+          range.selectNodeContents(el);
+          return range.getBoundingClientRect();
+        };
+        const middle = (r) => r.top + r.height / 2;
+        const bar = (row) => {
+          const style = getComputedStyle(document.querySelector(row), '::before');
+          const top = document.querySelector(row).getBoundingClientRect().top + 1; // its border
+          return { top: top + parseFloat(style.top), height: parseFloat(style.height) };
+        };
+        const hats = bar('.hi-hat-container');
+        const snares = bar('.snare-container');
+        return {
+          hatName: middle(box(document.querySelector('.hh-label'))) - middle(hats),
+          hatNote: middle(box(document.querySelector('#hh_cross6'))) - middle(hats),
+          snareName: middle(box(document.querySelector('.snare-label'))) - middle(snares),
+          marksInside: ['#hh_accent0', '#hh_open2', '#hh_close4'].map(
+            (id) => middle(box(document.querySelector(id))) - hats.top
+          ),
+        };
+      });
+      const at = `${width}x${height} ${toms}`;
+      expect(Math.abs(off.hatName), at).toBeLessThan(2);
+      expect(Math.abs(off.hatNote), at).toBeLessThan(2.5);
+      expect(Math.abs(off.snareName), at).toBeLessThan(2);
+      for (const mark of off.marksInside) expect(mark, at).toBeGreaterThan(3);
+    }
+  });
+
   for (const [row, note, key, accent] of [
     ['snare', '#snare4', 'S', 'O'],
     ['hi-hat', '#hi-hat4', 'H', 'X'],
