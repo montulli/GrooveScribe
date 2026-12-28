@@ -87,7 +87,7 @@ section {
   padding: 18px 22px 20px;
   background: var(--ml-card);
   border: 1px solid var(--ml-border);
-  border-radius: 22px;
+  border-radius: 28px;
 }
 h3 {
   margin: 18px 0 8px;
@@ -230,7 +230,7 @@ section[id] {
   padding: 14px 16px 8px;
   background: var(--ml-card-inner);
   border: 1px solid var(--ml-border);
-  border-radius: 16px;
+  border-radius: 18px;
 }
 .keyCard h3 {
   margin: 0 0 4px;

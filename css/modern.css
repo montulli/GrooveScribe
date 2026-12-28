@@ -351,7 +351,7 @@ html {
   margin: 0 0 3.5px;
   padding: 0 4px;
   border: 0;
-  border-radius: 14px;
+  border-radius: 12px;
   background: transparent;
   color: var(--ml-text);
   font-family: 'Montserrat', 'Lato', 'Segoe UI', Roboto, sans-serif;
@@ -770,11 +770,11 @@ html {
   margin-bottom: 20px;
   background: var(--ml-card);
   border: 1px solid var(--ml-border);
-  border-radius: 22px;
+  border-radius: 28px;
 }
 #sheetMusicDiv {
   background: var(--ml-paper);
-  border-radius: 16px;
+  border-radius: 12px;
   overflow: hidden;
 }
 /* Permutation Options (Permutations menu): a card like the note grid, titled like the dialogs,
@@ -785,7 +785,7 @@ html {
   padding: 20px 22px 12px;
   background: var(--ml-card);
   border: 1px solid var(--ml-border);
-  border-radius: 22px;
+  border-radius: 28px;
   color: var(--ml-text);
 }
 #PermutationOptionsHeaderRow {
@@ -910,7 +910,7 @@ html {
   margin-bottom: 20px;
   background: var(--ml-card);
   border: 1px solid var(--ml-border);
-  border-radius: 22px;
+  border-radius: 28px;
   color: var(--ml-text);
 }
 /* the space under the last Kick bar matches the space above the first Hi-hat bar: the kick row runs
@@ -1003,7 +1003,7 @@ html {
   bottom: 0;
   left: -110px;
   right: -8px;
-  border-radius: 14px;
+  border-radius: 12px;
   background: var(--ml-card-inner);
   pointer-events: none;
 }
@@ -1034,7 +1034,7 @@ html {
   left: -110px;
   right: -8px;
   height: 40px;
-  border-radius: 14px;
+  border-radius: 12px;
   background: var(--ml-card-inner);
   pointer-events: none;
 }
@@ -1063,7 +1063,7 @@ html {
 .notes-row-container.tomsShown .snare-container::before,
 .notes-row-container.tomsShown .kick-container::before {
   height: 28px;
-  border-radius: 10px;
+  border-radius: 12px;
 }
 .notes-row-container.tomsShown .hi-hat-container::before {
   top: 2px;
@@ -1296,12 +1296,12 @@ html {
   box-sizing: border-box;
   background: var(--ml-card);
   border: 1px solid var(--ml-border-strong);
-  border-radius: 16px;
+  border-radius: 18px;
   box-shadow: 0 16px 40px var(--ml-shadow);
 }
 .menuItem {
   border: 0;
-  border-radius: 10px;
+  border-radius: 12px;
   padding: 0 14px;
   min-height: 46px;
   line-height: 46px;
@@ -1349,7 +1349,7 @@ div.navMenu {
   background: var(--ml-card);
   color: var(--ml-text);
   border: 1px solid var(--ml-border-strong);
-  border-radius: 14px;
+  border-radius: 18px;
   box-shadow: 0 16px 40px var(--ml-shadow);
   font-family: 'Montserrat', 'Lato', 'Segoe UI', Roboto, sans-serif;
 }
@@ -1359,7 +1359,7 @@ div.navMenu li,
   min-height: 44px;
   padding: 0 14px;
   border: 0;
-  border-radius: 10px;
+  border-radius: 12px;
   line-height: 44px;
   font-size: 15px;
 }
@@ -1389,7 +1389,7 @@ div.navMenu li,
   gap: 10px;
   margin-top: 4px;
   border-top: 1px solid var(--ml-border);
-  border-radius: 0 0 10px 10px;
+  border-radius: 0 0 12px 12px;
   cursor: default;
   white-space: nowrap;
 }
@@ -1456,7 +1456,7 @@ div.navMenu li.grooveListHeaderLI {
   background: var(--ml-card);
   color: var(--ml-text);
   border: 1px solid var(--ml-border-strong);
-  border-radius: 14px;
+  border-radius: 18px;
   box-shadow: 0 16px 40px var(--ml-shadow);
   font-family: 'Montserrat', 'Lato', 'Segoe UI', Roboto, sans-serif;
 }
@@ -1465,7 +1465,7 @@ div.navMenu li.grooveListHeaderLI {
   min-height: 38px;
   padding: 0 14px;
   border: 0;
-  border-radius: 10px;
+  border-radius: 12px;
   line-height: 38px;
   font-size: 15px;
   white-space: nowrap;
@@ -1508,7 +1508,7 @@ div.navMenu li.grooveListHeaderLI {
   height: 44px;
   padding: 0 18px;
   border: 1.5px solid var(--ml-border-strong);
-  border-radius: 999px;
+  border-radius: 12px;
   background: var(--ml-card-inner);
   color: var(--ml-text);
   font-family: 'Montserrat', 'Lato', 'Segoe UI', Roboto, sans-serif;
@@ -1524,7 +1524,7 @@ div.navMenu li.grooveListHeaderLI {
   max-height: 143px;
   padding: 10px 18px;
   border: 1.5px solid var(--ml-border-strong);
-  border-radius: 22px;
+  border-radius: 12px;
   background: var(--ml-card-inner);
   color: var(--ml-text);
   font-family: 'Montserrat', 'Lato', 'Segoe UI', Roboto, sans-serif;
@@ -1801,14 +1801,17 @@ div.navMenu li.grooveListHeaderLI {
   }
   #RightHandContent > .Printable {
     padding: 8px;
-    border-radius: 16px;
+    border-radius: 18px;
   }
   #sheetMusicDiv {
-    border-radius: 10px;
+    border-radius: 12px;
   }
   #musicalInput {
     padding: 12px 8px;
-    border-radius: 16px;
+    border-radius: 18px;
+  }
+  #PermutationOptions.displayed {
+    border-radius: 18px;
   }
   #measureContainer {
     margin-bottom: -10px;
@@ -1859,7 +1862,7 @@ div.navMenu li.grooveListHeaderLI {
   .snare-container::before,
   .kick-container::before {
     height: 28px;
-    border-radius: 10px;
+    border-radius: 12px;
   }
   .hi-hat-container::before {
     top: 2px;
@@ -2861,7 +2864,7 @@ html.countScreenOpen body {
   max-width: calc(100vw - 16px);
   box-sizing: border-box;
   padding: 16px 18px 14px;
-  border-radius: 16px;
+  border-radius: 18px;
   background: var(--ml-card);
   border: 1px solid var(--ml-border-strong);
   box-shadow: 0 12px 32px var(--ml-shadow);
@@ -2933,7 +2936,7 @@ html.countScreenOpen body {
   margin: 6px -10px -6px;
   padding: 10px;
   border: 0;
-  border-radius: 10px;
+  border-radius: 12px;
   background: var(--ml-control);
   color: var(--ml-text);
   font:

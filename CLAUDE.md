@@ -573,6 +573,9 @@ Entry/support: `main.js` (index.html bootstrap, wires `window.myGrooveWriter` et
   with Doubles (RRLL) or Paradiddles (RLRR LRLL), repeating from the measure's start (`STICKING_PATTERNS`, Mike's request;
   the menu says only "Doubles" and "Paradiddles": drummers know them). The help and About pages (`info.css`)
   use the app's near-black, cards, Montserrat and blue.
+- **Corners** (Mike's pick: the sizes Apple.com uses) come in three: 28px for the big cards (the sheet music, the note grid,
+  Permutation Options, the help page's; 18px on phones), 18px for menus and dialogs, 12px for the small boxes (sidebar tiles, the
+  white page inside its card, grid rows, menu items, text boxes). Buttons are pills or circles; the g logo keeps its own.
 - **The PNG downloads** (Mike's request, to lay over his videos): Download PNG (black) and Download PNG (white), each
   all in one colour on a see-through background, the author and comment too (`sheetMusicInOneColour` in
   abcNotation.js; the exercise number's digits stay the opposite of their circle). The white file's name ends in
