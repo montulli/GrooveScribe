@@ -337,16 +337,18 @@
 			<ul id="shareExportContextMenu" class="list navMenu">
 				<li id="shareSaveButton" onclick="event.preventDefault(); myGrooveWriter.show_FullURLPopup();">Share link</li>
 				<li id="printButton" onclick="myGrooveWriter.printMusic();">Print</li>
-				<li id="downloadSVGButton" onclick="myGrooveWriter.SVGSaveAs();">Download SVG images</li>
-				<li id="downloadPNGButton" onclick="myGrooveWriter.PNGSaveAs();">Download PNG images</li>
+				<li id="downloadSVGButton" onclick="myGrooveWriter.SVGSaveAs();">Download SVG</li>
+				<li id="downloadPNGButton" onclick="myGrooveWriter.PNGSaveAs('black');">Download PNG (black)</li>
+				<li id="downloadWhitePNGButton" onclick="myGrooveWriter.PNGSaveAs('white');">Download PNG (white)</li>
 				<li id="downloadMIDIButton" onclick="myGrooveWriter.MIDISaveAs();">Download MIDI file</li>
 			</ul>
 		</div>
 		<!-- Download choices for the bottom row's Download button (same handlers as Share & Export) -->
 		<div class="noteContextMenu">
 			<ul id="downloadContextMenu" class="list navMenu">
-				<li onclick="myGrooveWriter.SVGSaveAs();">Download SVG images</li>
-				<li onclick="myGrooveWriter.PNGSaveAs();">Download PNG images</li>
+				<li onclick="myGrooveWriter.SVGSaveAs();">Download SVG</li>
+				<li onclick="myGrooveWriter.PNGSaveAs('black');">Download PNG (black)</li>
+				<li onclick="myGrooveWriter.PNGSaveAs('white');">Download PNG (white)</li>
 				<li onclick="myGrooveWriter.MIDISaveAs();">Download MIDI file</li>
 			</ul>
 		</div>

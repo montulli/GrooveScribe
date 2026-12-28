@@ -94,7 +94,7 @@ import * as _perm from './permutations.js';
 import * as _view from './viewHtml.js';
 import * as _grid from './gridState.js';
 import { notesAreAllEighths } from './midiFile.js';
-import { create_note_mapping_array_for_custom } from './abcNotation.js';
+import { create_note_mapping_array_for_custom, sheetMusicInOneColour } from './abcNotation.js';
 import {
   CUSTOM_DIVISION,
   CUSTOM_PLACES_PER_BEAT,
@@ -2549,10 +2549,10 @@ function GrooveWriter() {
   }
 
   // the downloaded file's name: the title, or "notation" without one (as the SVG and PNG downloads)
-  function downloadFileName(extension) {
+  function downloadFileName(extension, ending = '') {
     var field = /** @type {HTMLInputElement|null} */ (document.getElementById('tuneTitle'));
     var title = field ? field.value.trim() : '';
-    return (title || 'notation').replace(/[\\/:*?"<>|]/g, '') + '.' + extension;
+    return (title || 'notation').replace(/[\\/:*?"<>|]/g, '') + ending + '.' + extension;
   }
 
   root.MIDISaveAs = function () {
@@ -3294,27 +3294,30 @@ function GrooveWriter() {
   }
 
   // The sheet music as one picture, 2000px wide with 30px of room on each side (2060px in all),
-  // to download as an SVG or PNG file; the staffs are print's size.
-  function downloadImages(imageType) {
-    var svg_obj = drawSheetMusic(generate_ABC(PAPER_STAFF_WIDTH));
-    var filename = downloadFileName(imageType);
+  // to download as an SVG or PNG file; the staffs are print's size. A PNG is all in one colour (`ink`),
+  // on a see-through background, to lay over a video; the white one says so in its name.
+  function downloadImages(imageType, ink) {
+    var svg = drawSheetMusic(generate_ABC(PAPER_STAFF_WIDTH)).svg;
+    if (ink) svg = sheetMusicInOneColour(svg, ink);
+    var filename = downloadFileName(imageType, ink === 'white' ? ' (white)' : '');
 
-    Pablo(stackSVGLines(svg_obj.svg, 2000, 30)).download(imageType, filename, function (result) {
+    Pablo(stackSVGLines(svg, 2000, 30)).download(imageType, filename, function (result) {
       if (result.error) {
         showMessage(
-          'Download PNG images',
+          'Download PNG',
           'An error occurred when trying to convert the sheet music to a PNG file.'
         );
       }
     });
   }
 
-  root.PNGSaveAs = function () {
+  /** @param {'black'|'white'} [ink] the notation's colour */
+  root.PNGSaveAs = function (ink = 'black') {
     Pablo.support.image.png(function (acceptable) {
       if (acceptable) {
-        downloadImages('png');
+        downloadImages('png', ink);
       } else {
-        showMessage('Download PNG images', "Sorry, this browser can't export PNG images.");
+        showMessage('Download PNG', "Sorry, this browser can't export PNG images.");
       }
     });
   };

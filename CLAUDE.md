@@ -33,8 +33,8 @@ build step). A groove is encoded in the URL, rendered to sheet music as SVG
 
 | Command                | Expectation                                                                                                                                                                                                                                                                                                                |
 | ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `npm test`             | Vitest unit suite — **976 pass**                                                                                                                                                                                                                                                                                           |
-| `npm run test:e2e`     | Playwright golden-master + UI flows — **379 pass**. Byte-identical SVG+MIDI snapshots; this is the real proof that a refactor changed nothing functional. Finishes in <5 min by design. The `playback.spec.js` timing tests can fail on a busy or audio-less machine (no notes heard); rerun them before blaming a change. |
+| `npm test`             | Vitest unit suite — **977 pass**                                                                                                                                                                                                                                                                                           |
+| `npm run test:e2e`     | Playwright golden-master + UI flows — **380 pass**. Byte-identical SVG+MIDI snapshots; this is the real proof that a refactor changed nothing functional. Finishes in <5 min by design. The `playback.spec.js` timing tests can fail on a busy or audio-less machine (no notes heard); rerun them before blaming a change. |
 | `npm run lint`         | ESLint — **0 errors, 23 warnings** (all SonarJS cognitive-complexity, an accepted refactor backlog; `--max-warnings` in `package.json` fails a 24th, so lower it when one goes)                                                                                                                                            |
 | `npm run typecheck`    | `tsc --noEmit` checkJs via JSDoc — **0 errors**. A new form field read by id goes in `types/globals.d.ts`                                                                                                                                                                                                                  |
 | `npm run knip`         | no unused exports/files                                                                                                                                                                                                                                                                                                    |
@@ -573,6 +573,10 @@ Entry/support: `main.js` (index.html bootstrap, wires `window.myGrooveWriter` et
   with Doubles (RRLL) or Paradiddles (RLRR LRLL), repeating from the measure's start (`STICKING_PATTERNS`, Mike's request;
   the menu says only "Doubles" and "Paradiddles": drummers know them). The help and About pages (`info.css`)
   use the app's near-black, cards, Montserrat and blue.
+- **The PNG downloads** (Mike's request, to lay over his videos): Download PNG (black) and Download PNG (white), each
+  all in one colour on a see-through background, the author and comment too (`sheetMusicInOneColour` in
+  abcNotation.js; the exercise number's digits stay the opposite of their circle). The white file's name ends in
+  "(white)". The SVG keeps the page's colours. The menus say Download SVG / PNG, without "images".
 - **The bottom action row** (`#bottomActionRow`, under the note grid) is evenly spaced: Toms, Stickings, Download,
   Print, Share, then a dimmer Clear (`.bottomActionDanger`), last, so it is hard to hit by accident. Toms and
   Stickings are lit while their rows show (class `rowShown`, set in `showHideToms` / `stickingsShowHide`). Hiding

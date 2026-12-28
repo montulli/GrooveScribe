@@ -451,6 +451,37 @@ describe('GrooveWriter url-export (js/groove_writer.js)', () => {
       );
     });
 
+    it('the white PNG is all white but the exercise number, says so in its name, and leaves words alone', async () => {
+      installAbcGlobal();
+      const PabloFn = installPabloStub(true);
+      const gw = await newGrooveWriter();
+      buildGridDOM(gw, 1);
+      document.getElementById('tuneTitle').value = 'MyTune';
+      gw.myGrooveUtils.renderABCtoSVG = () => ({
+        svg:
+          '<svg color="black" viewBox="0 0 700 70"><style>.f2 {fill:#6e6e73}</style>' +
+          '<text style="fill:white">3</text><text>fill:white color="black"</text></svg>',
+        error_html: '',
+      });
+
+      gw.PNGSaveAs('white');
+
+      expect(PabloFn.lastChain.download).toHaveBeenCalledWith(
+        'png',
+        'MyTune (white).png',
+        expect.any(Function)
+      );
+      expect(PabloFn.lastArg).toContain('color="white" fill="white" viewBox');
+      expect(PabloFn.lastArg).toContain('.f2 {fill:white}');
+      expect(PabloFn.lastArg).toContain('<text style="fill:black">3</text>');
+      expect(PabloFn.lastArg).toContain('<text>fill:white color="black"</text>');
+
+      gw.PNGSaveAs('black');
+      expect(PabloFn.lastArg).toContain('color="black" fill="black" viewBox');
+      expect(PabloFn.lastArg).toContain('.f2 {fill:black}');
+      expect(PabloFn.lastArg).toContain('<text style="fill:white">3</text>');
+    });
+
     it('PNGSaveAs alerts and skips the download when the browser cannot export PNG', async () => {
       installAbcGlobal();
       const PabloFn = installPabloStub(false);

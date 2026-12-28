@@ -141,13 +141,14 @@ test.describe('hamburger menu', () => {
     expect(await visibleEntries(page, 'editContextMenu')).toEqual(['Undo Ctrl-Z', 'Redo Ctrl-Y']);
   });
 
-  test('Share & Export lists share, print and the three downloads', async ({ page }) => {
+  test('Share & Export lists share, print and the four downloads', async ({ page }) => {
     await openGroup(page, 'shareExportAnchor');
     expect(await visibleEntries(page, 'shareExportContextMenu')).toEqual([
       'Share link',
       'Print',
-      'Download SVG images',
-      'Download PNG images',
+      'Download SVG',
+      'Download PNG (black)',
+      'Download PNG (white)',
       'Download MIDI file',
     ]);
   });
@@ -2719,16 +2720,67 @@ test.describe('bottom action row', () => {
     await expect(page.locator('.stickings-container').first()).toBeHidden();
   });
 
-  test('Download opens the three download choices, and a click elsewhere closes them', async ({
+  test('Download opens the four download choices, and a click elsewhere closes them', async ({
     page,
   }) => {
     await page.click('#bottomDownload');
     const menu = page.locator('#downloadContextMenu');
     await expect(menu).toBeVisible();
-    await expect(menu.locator('li')).toHaveCount(3);
+    await expect(menu.locator('li')).toHaveText([
+      'Download SVG',
+      'Download PNG (black)',
+      'Download PNG (white)',
+      'Download MIDI file',
+    ]);
     await page.waitForTimeout(150); // the click-away handler is armed after 100ms
     await page.mouse.click(5, 300);
     await expect(menu).toBeHidden();
+  });
+
+  test('the PNGs are all black or all white, on a see-through background', async ({ page }) => {
+    await loadGroove(
+      page,
+      '/index.html?TimeSig=4/4&Div=16&Title=Overlay&Author=Sam%20Drummer&Comments=Slowly&Tempo=80&Measures=1' +
+        '&H=|x-X-r-c-x-o-x-x-|&S=|--g-O--gb-f-O-x-|&K=|o--o--o-x-o-----|&Stickings=|RLRRLRLLK-------|'
+    );
+    for (const [choice, name, ink] of [
+      ['Download PNG (black)', 'Overlay.png', 0],
+      ['Download PNG (white)', 'Overlay (white).png', 255],
+    ]) {
+      await page.click('#bottomDownload');
+      const [file] = await Promise.all([
+        page.waitForEvent('download'),
+        page.click(`#downloadContextMenu li:text-is("${choice}")`),
+      ]);
+      expect(file.suggestedFilename()).toBe(name);
+      const png = readFileSync(await file.path()).toString('base64');
+      const dots = await page.evaluate(
+        async ([png, ink]) => {
+          const picture = new Image();
+          picture.src = 'data:image/png;base64,' + png;
+          await picture.decode();
+          const canvas = document.createElement('canvas');
+          canvas.width = picture.naturalWidth;
+          canvas.height = picture.naturalHeight;
+          const pen = canvas.getContext('2d');
+          pen.drawImage(picture, 0, 0);
+          const { data } = pen.getImageData(0, 0, canvas.width, canvas.height);
+          const count = { clear: 0, inked: 0, other: 0 };
+          for (let i = 0; i < data.length; i += 4) {
+            if (data[i + 3] === 0) count.clear++;
+            else if (data[i + 3] < 255)
+              continue; // a soft edge
+            else if ([0, 1, 2].every((c) => data[i + c] === ink)) count.inked++;
+            else count.other++;
+          }
+          return { ...count, all: data.length / 4 };
+        },
+        [png, ink]
+      );
+      expect(dots.other, choice).toBe(0);
+      expect(dots.inked, choice).toBeGreaterThan(10000);
+      expect(dots.clear / dots.all, choice).toBeGreaterThan(0.8);
+    }
   });
 
   test('Share opens the share box', async ({ page }) => {
