@@ -388,7 +388,7 @@ Entry/support: `main.js` (index.html bootstrap, wires `window.myGrooveWriter` et
   laptop counts; the kick's, toms' and stickings' double clicks stay two clicks; touch devices' double tap still opens the menu). The
   starter groove's snares on 2 and 4 are still accents.
 - **The hi-hat row's middle** (Mike's report): its bar is taller than the others, to hold the marks over the hi-hats (accent,
-  open, closed); its symbols and name sit in the bar's middle, the marks a little smaller to fit above them
+  open, closed); its symbols and name sit 2px under the bar's middle, the marks a little smaller to fit above them with room over them (Mike's trade)
   (`modern.css`; smaller still with the toms shown and on phones, where the bars are slimmer).
 - **Muted rows** (a row label's Mute, per measure: `muteInstrument`, whose `unmute*Button` shows while its inline
   style is `display: inline-block`) end with a quiet grey speaker-off icon (`MUTE_ICON` in `viewHtml.js`, an inline SVG

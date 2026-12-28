@@ -992,8 +992,11 @@ html {
   color: var(--ml-text);
 }
 /* one bar behind the Stickings label and its letters, like the instrument rows below */
-.stickings-container {
+/* (both 4px up, clear of the hi-hat's bar, which reaches 4px higher than its row) */
+.stickings-container,
+.stickings-label {
   position: relative;
+  top: -4px;
 }
 .stickings-container::before {
   content: '';
@@ -1040,11 +1043,12 @@ html {
 }
 /* the hi-hat bar reaches up over the accent marks (>) above its crosses; its bottom edge stays put */
 .hi-hat-container::before {
-  top: 1px;
-  height: 46px;
+  top: -3px;
+  height: 50px;
 }
-/* the hi-hat's symbols and its label sit in the middle of that bar, as the other rows' do (Mike), and the
- * marks over them (accent, open, closed) are a little smaller to fit above */
+/* the hi-hat's symbols and its label sit near the middle of that bar, as the other rows' do, and the marks
+ * over them (accent, open, closed) are a little smaller to fit above; the bar has 4px more at its top, so
+ * the marks have room to breathe (Mike: worth being 2px off the middle) */
 .hi-hat > .note_part:not(.hh_open, .hh_close, .hh_accent) {
   margin-top: -5px;
 }
@@ -1082,8 +1086,8 @@ html {
   border-radius: 12px;
 }
 .notes-row-container.tomsShown .hi-hat-container::before {
-  top: 2px;
-  height: 39px;
+  top: -2px;
+  height: 43px;
 }
 .notes-row-container.tomsShown .hi-hat > .note_part:not(.hh_open, .hh_close, .hh_accent) {
   margin-top: -7px;
@@ -1898,8 +1902,8 @@ div.navMenu li.grooveListHeaderLI {
     border-radius: 12px;
   }
   .hi-hat-container::before {
-    top: 2px;
-    height: 39px;
+    top: -2px;
+    height: 43px;
   }
   .hi-hat > .note_part:not(.hh_open, .hh_close, .hh_accent) {
     margin-top: -7px;
@@ -1965,7 +1969,7 @@ div.navMenu li.grooveListHeaderLI {
     margin-bottom: 8px;
   }
   #musicalInput {
-    padding-top: 10px;
+    padding-top: 14px;
     padding-bottom: 12px;
   }
   /* a measure of 1/16 notes and its round add-measure button fit across a phone held sideways (from
@@ -2039,7 +2043,7 @@ div.navMenu li.grooveListHeaderLI {
     margin-bottom: 4px;
   }
   #musicalInput {
-    padding-top: 5px;
+    padding-top: 9px;
     padding-bottom: 7px;
   }
 }

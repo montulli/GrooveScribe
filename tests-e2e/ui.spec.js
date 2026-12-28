@@ -2371,7 +2371,7 @@ test.describe('the note keys', () => {
 });
 
 test.describe('note clicks', () => {
-  test("each row's name and notes sit in the middle of its bar, the hi-hat's marks inside it (Mike)", async ({
+  test("each row's name and notes sit in the middle of its bar (the hi-hat's 2px low, with room over its marks: Mike)", async ({
     page,
   }) => {
     for (const [width, height, toms] of [
@@ -2409,10 +2409,10 @@ test.describe('note clicks', () => {
         };
       });
       const at = `${width}x${height} ${toms}`;
-      expect(Math.abs(off.hatName), at).toBeLessThan(2);
-      expect(Math.abs(off.hatNote), at).toBeLessThan(2.5);
+      expect(Math.abs(off.hatName - 2), at).toBeLessThan(2);
+      expect(Math.abs(off.hatNote - 2), at).toBeLessThan(2.5);
       expect(Math.abs(off.snareName), at).toBeLessThan(2);
-      for (const mark of off.marksInside) expect(mark, at).toBeGreaterThan(3);
+      for (const mark of off.marksInside) expect(mark, at).toBeGreaterThan(7);
     }
   });
 
