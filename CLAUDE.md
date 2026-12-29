@@ -626,7 +626,7 @@ Entry/support: `main.js` (index.html bootstrap, wires `window.myGrooveWriter` et
   and scroll (`showContextMenu`), and a change of width (a phone turned) closes open menus and the beat chooser.
   The full-screen count's controls never squash (`flex: none`) and shrink in steps under 600px and 380px wide; the
   spaces from the click switch to the number, the number to the dots, and the dots to the slider are one size
-  (`--count-gap`; Mike's rule: equidistant on every layout), and the number is as tall as that leaves room for, but on computers never over 58% of the screen's height (Mike's pick)
+  (`--count-gap`; Mike's rule: equidistant on every layout), and the number is as tall as that leaves room for, but on computers and tablets never over 58% of the screen's height (Mike's pick), with everything around it sized in `--u` to keep a 2560x1440 monitor's balance of controls to number, his favourite
   (container units, `.countNumber`). Desktop Chrome's own exit X, which shows only while the pointer is at the very
   top edge, can cover the switch: Mike chose the bigger number over the room once kept for it. On touch screens the player's
   BPM and Swing boxes are 16px (an iPhone zooms into smaller text boxes). In an embedded editor a dialog fits the

@@ -4117,6 +4117,7 @@ test.describe('full-screen count', () => {
           return {
             font: number.ownerDocument.fonts.check(pen.font),
             size: parseFloat(style.fontSize),
+            button: box('#countScreenPlay').width,
             above: baseline - ink.actualBoundingBoxAscent - box('#countScreenRate').bottom,
             below: dots.top - baseline - ink.actualBoundingBoxDescent,
             underDots:
@@ -4144,8 +4145,14 @@ test.describe('full-screen count', () => {
         expect(at.offCentre).toBeLessThan(1);
         expect(at.outside).toBe(0);
         if (width > height && !phone) expect(at.size).toBeGreaterThan(height * 0.62);
-        // computers: the digits (0.711 of the font's size) fill at most 58% of the height, as Mike asked
-        if (!touch) expect((at.size * 0.711) / height).toBeLessThan(0.581);
+        // computers and tablets: the digits (0.711 of the font's size) fill at most 58% of the height, and the buttons
+        // keep a big monitor's balance to them, as Mike asked (a small laptop's stop at a size to press)
+        if (!phone) {
+          expect((at.size * 0.711) / height).toBeLessThan(0.581);
+          expect(at.button).toBeGreaterThan(44);
+          if (digit === '4' && height > 700)
+            expect(at.button / (at.size * 0.711)).toBeLessThan(0.105);
+        }
         await page.evaluate(() => document.getElementById('countScreenClose').click());
       }
       await context.close();
