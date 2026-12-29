@@ -2381,19 +2381,18 @@ html.countScreenOpen,
 html.countScreenOpen body {
   overflow: hidden;
 }
-/* on trial (countScreen.js, ?CountFullScreen=2): the count as part of the page, scrolled up into the empty band that
- * Chrome on an iPad leaves in full screen, where a fixed layer is cut off */
+/* on trial (countScreen.js, ?CountFullScreen=3): the count as part of the page, kept in one place on the screen while
+ * Chrome on an iPad goes full screen; the editor is hidden, as the page shows behind the iPad's own bars */
 html.countOnPage body {
   min-height: 3000px; /* room to scroll */
+}
+html.countOnPage body > :not(.countScreen) {
+  opacity: 0 !important; /* (visibility would leave the parts that set their own) */
 }
 html.countOnPage .countScreen {
   position: absolute;
   inset: 0 0 auto;
   height: 100vh;
-}
-html.countOnPage .countTop {
-  padding-left: 82px;
-  padding-right: 82px;
 }
 .countScreen button {
   border: none;
