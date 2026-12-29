@@ -1952,10 +1952,12 @@ test.describe('pre-release fixes (phones and tablets)', () => {
       await page.evaluate(() => document.getElementById('countScreenButton').click());
       await expect(page.locator('#countScreen')).toHaveClass(/open/);
       const inside = await page.evaluate(() =>
-        [...document.querySelectorAll('.countControls > *, .countClose')].every((el) => {
-          const box = el.getBoundingClientRect();
-          return box.left >= 0 && box.right <= window.innerWidth && box.width >= 40;
-        })
+        [...document.querySelectorAll('.countControls > :not(.tempoPad), .countClose')].every(
+          (el) => {
+            const box = el.getBoundingClientRect();
+            return box.left >= 0 && box.right <= window.innerWidth && box.width >= 40;
+          }
+        )
       );
       expect(inside).toBe(true);
     }
@@ -4406,6 +4408,101 @@ test.describe('full-screen count', () => {
     await page.mouse.click(width * 0.04, height * 0.45); // the screen's edge: nothing
     await page.waitForTimeout(300);
     expect(await playing()).toBe(false);
+  });
+
+  test('a tap on the tempo opens a number pad for a new one', async ({ page }) => {
+    await loadGroove(page, '/index.html?TimeSig=4/4&Div=16&Tempo=90&Measures=1&H=|x-x-x-x-|');
+    await page.waitForSelector('[id^="midiPlayImage"].Stopped', { timeout: 15000 });
+    await page.click('#countScreenButton');
+    const pad = page.locator('#countScreenPad');
+    const bpm = page.locator('#countScreenBpm');
+    const tempo = () => page.evaluate(() => window.myGrooveWriter.myGrooveUtils.getTempo());
+    const press = async (...keys) => {
+      for (const key of keys) await pad.locator(`[data-key="${key}"]`).click();
+    };
+    await expect(pad).toBeHidden();
+
+    // the digits show in the tempo's place, and Set takes them
+    await bpm.click();
+    await expect(pad).toBeVisible();
+    await expect(bpm).toHaveText('90');
+    await press('1', '3', '7', 'back', '5');
+    await expect(bpm).toHaveText('135');
+    expect(await tempo()).toBe(90);
+    await press('set');
+    await expect(pad).toBeHidden();
+    await expect(bpm).toHaveText('135');
+    expect(await tempo()).toBe(135);
+
+    // a tap beside the pad takes them too, and does nothing else there; a tempo is kept to 10-300
+    await bpm.click();
+    await press('4');
+    await page.mouse.click(page.viewportSize().width * 0.2, page.viewportSize().height * 0.4);
+    await expect(pad).toBeHidden();
+    expect(await tempo()).toBe(10);
+    await bpm.click();
+    await press('9', '9', '9', 'set');
+    expect(await tempo()).toBe(300);
+    await bpm.click();
+    const play = await page.locator('#countScreenPlay').boundingBox();
+    await page.mouse.click(play.x + play.width / 2, play.y + play.height / 2);
+    await expect(pad).toBeHidden();
+    expect(await tempo()).toBe(300); // nothing typed: as it was
+    expect(await page.evaluate(() => window.MIDI.Player.playing)).toBe(false);
+
+    // on a keyboard: Enter takes the digits, Esc leaves the tempo (and the count) as it was
+    await bpm.click();
+    await page.keyboard.type('725');
+    await page.keyboard.press('Backspace');
+    await expect(bpm).toHaveText('72');
+    await page.keyboard.press('Enter');
+    await expect(pad).toBeHidden();
+    expect(await tempo()).toBe(72);
+    await bpm.click();
+    await page.keyboard.type('200');
+    await page.keyboard.press('Escape');
+    await expect(pad).toBeHidden();
+    await expect(bpm).toHaveText('72');
+    await expect(page.locator('#countScreen')).toBeVisible();
+    await expect.poll(() => new URL(page.url()).searchParams.get('Tempo')).toBe('72');
+  });
+
+  test('the number pad fits every screen, over the middle of the tempo row', async ({
+    browser,
+  }) => {
+    for (const [width, height, touch] of [
+      [1440, 900, false],
+      [1180, 820, true],
+      [820, 1180, true],
+      [852, 393, true],
+      [667, 320, true],
+      [320, 568, true],
+    ]) {
+      const context = await browser.newContext({
+        viewport: { width, height },
+        hasTouch: touch,
+        isMobile: touch,
+      });
+      const page = await context.newPage();
+      await page.addInitScript(() => {
+        Element.prototype.requestFullscreen = undefined;
+      });
+      await loadGroove(page, '/index.html?TimeSig=4/4&Div=16&Tempo=90&Measures=1&H=|x-x-x-x-|');
+      await page.click('#countScreenButton');
+      await expect(page.locator('#countScreenTempo')).toBeVisible();
+      await page.evaluate(() => document.fonts.ready); // the digits' width comes with their font
+      const before = await page.locator('#countScreenTempo').boundingBox();
+      await page.click('#countScreenTempo');
+      const pad = await page.locator('#countScreenPad').boundingBox();
+      expect(pad.x).toBeGreaterThan(0);
+      expect(pad.y).toBeGreaterThan(0);
+      expect(Math.abs(pad.x + pad.width / 2 - width / 2)).toBeLessThan(1);
+      expect(pad.y + pad.height).toBeLessThan(before.y); // the tempo stays in sight
+      expect(await page.locator('#countScreenTempo').boundingBox()).toEqual(before);
+      const key = await page.locator('#countScreenPad button').first().boundingBox();
+      expect(Math.min(key.width, key.height)).toBeGreaterThan(40);
+      await context.close();
+    }
   });
 
   test('the click volume slider: above the controls, upright at the right edge on phones', async ({

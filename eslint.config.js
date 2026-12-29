@@ -111,6 +111,7 @@ export default [
       'js/drumKit.js',
       'js/countScreen.js',
       'js/countOnPage.js',
+      'js/tempoPad.js',
       'js/gridHelp.js',
       'js/playerAlign.js',
       'js/viewHtml.js',

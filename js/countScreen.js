@@ -8,6 +8,7 @@
 
 import { constant_TEMPO_MAX, constant_TEMPO_MIN } from './constants.js';
 import { createCountOnPage, isChromeOnIOS } from './countOnPage.js';
+import { createTempoPad, tempoPadHTML } from './tempoPad.js';
 
 // a pause this long starts a new tap tempo: the slowest beats are 6 seconds apart, so a little over that
 const TAP_RESET_MS = (60000 / constant_TEMPO_MIN) * 1.1;
@@ -85,12 +86,14 @@ function countScreenHTML() {
     '<input type="range" id="countScreenVolume" min="5" max="200" step="5" aria-label="Click volume">' +
     '<output id="countScreenVolumeOutput" for="countScreenVolume"></output>' +
     '</div>' +
+    '<div class="countBehindPad"></div>' + // under the tempo's number pad, for a tap beside it
     '<div class="countControls">' +
     '<button type="button" class="countPill" id="countScreenTap" title="Tap the beat to set the tempo">TAP</button>' +
     '<button type="button" class="countRound" id="countScreenSlower" title="1 BPM slower (down arrow)" aria-label="Slower">&minus;</button>' +
-    '<span class="countBpm"><b id="countScreenBpm"></b><span>BPM</span></span>' +
+    '<button type="button" class="countBpm" id="countScreenTempo" title="Type the tempo"><b id="countScreenBpm"></b><span>BPM</span></button>' +
     '<button type="button" class="countRound" id="countScreenFaster" title="1 BPM faster (up arrow)" aria-label="Faster">+</button>' +
     '<button type="button" class="countPlay" id="countScreenPlay" title="Play / stop (space)" aria-label="Play or stop"><i></i></button>' +
+    tempoPadHTML() +
     '</div>'
   );
 }
@@ -127,12 +130,13 @@ export function initCountScreen(writer) {
   var onPage = createCountOnPage(screen); // Chrome on an iPad's own way into full screen
 
   function showTempo() {
-    bpmEl.textContent = String(gu.getTempo());
+    bpmEl.textContent = tempoPad.text(); // the tempo, or the one being typed
   }
   function setTempo(tempo) {
     gu.setTempo(Math.min(constant_TEMPO_MAX, Math.max(constant_TEMPO_MIN, Math.round(tempo))));
     showTempo();
   }
+  var tempoPad = createTempoPad(screen, { getTempo: gu.getTempo, setTempo, showTempo });
   function showPlaying() {
     var playing = Boolean(playIcon) && /\bPlaying\b/.test(playIcon.className);
     playButton.classList.toggle('playing', playing);
@@ -248,6 +252,7 @@ export function initCountScreen(writer) {
   function close() {
     if (!isOpen) return;
     isOpen = false;
+    tempoPad.close();
     screen.classList.remove('open');
     document.documentElement.classList.remove('countScreenOpen');
     if (onPage.isOpen()) {
@@ -319,6 +324,11 @@ export function initCountScreen(writer) {
     'keydown',
     function (event) {
       if (!isOpen) return;
+      if (tempoPad.answerKey(event)) {
+        event.preventDefault();
+        event.stopPropagation();
+        return;
+      }
       if (event.target === volumeInput && event.key !== 'Escape') return; // the arrows move the slider
       if (event.key === 'Escape') {
         close();

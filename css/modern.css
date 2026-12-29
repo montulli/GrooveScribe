@@ -2603,6 +2603,24 @@ html.countOnPage .countScreen {
   font-size: 64px;
   text-align: center;
 }
+.countScreen .countBpm {
+  position: relative;
+  padding: 0;
+  background: none;
+  font-family: 'Roboto Mono', monospace;
+  line-height: inherit;
+  letter-spacing: inherit;
+}
+.countBpm::after {
+  content: '';
+  position: absolute;
+  inset: -8px -5px; /* a little easier to tap */
+}
+@media screen and (hover: hover) {
+  .countBpm:hover b {
+    color: var(--ml-accent-hover);
+  }
+}
 .countBpm b {
   display: block;
   font-size: 1em;
@@ -3019,6 +3037,108 @@ html.countOnPage .countScreen {
   .countPlay.playing i {
     width: 18px;
     height: 18px;
+  }
+}
+
+/* ---------- The tempo's number pad (js/tempoPad.js) ---------- */
+/* over the tempo row, in the middle; the tempo turns blue and everything else fades back while it is open */
+.tempoPad,
+.countBehindPad {
+  display: none;
+}
+.pickingTempo .countBehindPad {
+  display: block;
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+}
+.pickingTempo .tempoPad {
+  --key: max(56px, calc(72 * var(--u, 0.6px)));
+  position: absolute;
+  bottom: calc(100% + 12px);
+  left: 50%;
+  transform: translateX(-50%);
+  display: grid;
+  grid-template-columns: repeat(3, calc(1.25 * var(--key)));
+  gap: 8px;
+  padding: 14px;
+  border: 1px solid var(--ml-border-strong);
+  border-radius: 18px;
+  background: var(--ml-card);
+  box-shadow: 0 18px 60px var(--ml-shadow);
+  pointer-events: auto;
+}
+.countScreen .tempoPad button {
+  height: var(--key);
+  padding: 0;
+  border-radius: 10px;
+  background: var(--ml-control);
+  font-family: 'Roboto Mono', monospace;
+  font-size: calc(0.42 * var(--key));
+  font-weight: 600;
+}
+.countScreen .tempoPad button:active {
+  background: var(--ml-border-strong);
+}
+.countScreen .tempoPad .tempoPadBack {
+  display: grid;
+  place-items: center;
+  background: transparent;
+  color: var(--ml-text-muted);
+}
+.tempoPadBack svg {
+  width: calc(0.46 * var(--key));
+}
+.countScreen .tempoPad .tempoPadSet {
+  background: var(--ml-accent);
+  color: var(--ml-paper);
+  font-family: inherit;
+  font-size: calc(0.3 * var(--key));
+  font-weight: 700;
+}
+.countScreen .tempoPad .tempoPadSet:active {
+  background: var(--ml-accent-hover);
+}
+@media screen and (hover: hover) {
+  .countScreen .tempoPad button:not(.tempoPadSet):hover {
+    background: var(--ml-control-hover);
+  }
+  .countScreen .tempoPad .tempoPadSet:hover {
+    background: var(--ml-accent-hover);
+  }
+}
+.pickingTempo .countBpm b {
+  color: var(--ml-accent);
+}
+.pickingTempo
+  :is(.countMiddle, .countInfo, .countRate, .countVolume, .countPill, .countRound, .countPlay) {
+  opacity: 0.32;
+}
+/* the pad covers the middle of the volume row: its ends would peek out (it is beside the pad on tablets and on phones held
+ * sideways) */
+@media screen and (min-height: 501px) and (pointer: fine),
+  screen and (min-height: 501px) and (max-width: 700px) {
+  .pickingTempo .countVolume {
+    opacity: 0;
+  }
+}
+/* a tap on the faded buttons is a tap beside the pad */
+.pickingTempo .countControls {
+  pointer-events: none;
+}
+.pickingTempo .countBpm {
+  pointer-events: auto;
+}
+@media screen and (pointer: coarse) {
+  .pickingTempo .tempoPad {
+    --key: 62px;
+  }
+}
+@media screen and (max-height: 500px) {
+  .pickingTempo .tempoPad {
+    --key: clamp(34px, calc((100vh - 150px) / 4), 46px);
+    --key: clamp(34px, calc((100dvh - 150px) / 4), 46px);
+    bottom: calc(100% + 8px);
   }
 }
 
