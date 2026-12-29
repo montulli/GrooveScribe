@@ -764,15 +764,17 @@ html {
   padding: 24px 24px 40px;
 }
 
-/* sheet music: a white rounded sheet inside a dark card */
+/* sheet music: a white rounded sheet inside a dark card, in the thin frame of the cards on Mike's
+   Dashboard (mikeslessons.com) */
 #RightHandContent > .Printable {
-  padding: 16px;
+  padding: 8px;
   margin-bottom: 20px;
   background: var(--ml-card);
   border: 1px solid var(--ml-border);
   border-radius: 18px;
 }
 #sheetMusicDiv {
+  padding: 8px 0;
   background: var(--ml-paper);
   border-radius: 10px;
   overflow: hidden;
@@ -1837,9 +1839,6 @@ div.navMenu li.grooveListHeaderLI {
   #RightHandContent {
     padding: 12px 10px 24px;
   }
-  #RightHandContent > .Printable {
-    padding: 8px;
-  }
   #musicalInput {
     padding: 12px 8px;
   }
@@ -1960,6 +1959,9 @@ div.navMenu li.grooveListHeaderLI {
   #RightHandContent > .Printable {
     padding: 6px;
     margin-bottom: 8px;
+  }
+  #sheetMusicDiv {
+    padding: 0;
   }
   #musicalInput {
     padding-top: 0;
@@ -2351,6 +2353,9 @@ div.navMenu li.grooveListHeaderLI {
     margin: 0;
     background: transparent;
     border: 0;
+  }
+  #sheetMusicDiv {
+    padding: 0;
   }
 }
 
