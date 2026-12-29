@@ -46,6 +46,10 @@ jobs:
           npx cap add android
           npx cap sync android
 
+      # The generated project comes with Capacitor's icon; put GrooveScribe's over it.
+      - name: Set the app icon
+        run: cp -R mobile/android/res/. android/app/src/main/res/
+
       - name: Build debug APK
         run: |
           cd android
