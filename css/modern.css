@@ -2392,44 +2392,19 @@ html.countScreenOpen body {
   display: grid;
   grid-template-columns: 1fr auto 1fr;
   align-items: center;
-  padding: 24px 32px 0;
+  padding: 36px 32px 0; /* as much as under the controls */
 }
+/* the X is taller than the click switch: it takes no room of its own, so the row ends where the switch does and
+ * the space over the number is measured from there */
 .countTop .countClose {
   justify-self: end;
+  margin: -12px 0;
 }
-/* In full screen, Chrome and Edge show their own round "exit full screen" X at the top centre
- * when the pointer goes near the top, over the click switch: so there the whole top row sits lower (computers:
- * phones and tablets show no such X). */
-@media screen and (min-height: 501px) and (min-width: 601px) and (hover: hover) and (pointer: fine) {
-  .countScreen:fullscreen .countTop {
-    padding-top: 92px; /* the time signature, switch and close button all sit lower, in one row */
-    padding-left: 82px; /* and the time signature and X 50px further in */
-    padding-right: 82px;
-  }
-  /* the number gives back the room the lower switch takes */
-  .countScreen:fullscreen .countBeat {
-    font-size: min(calc(66vh - 64px), 74vw);
-  }
-  .countScreen:fullscreen .countBeat.twoDigits {
-    font-size: min(calc(66vh - 64px), 46vw);
-  }
-}
-/* tablets: the top row stays at the top, and the number fills the height between it and the controls (310px: the
- * rows, the dots and the gaps; 0.85: its line height). An iPad's own full-screen X is at the top left, so the time
- * signature keeps clear of it. */
-@media screen and (min-height: 501px) and (min-width: 601px) and (pointer: coarse) {
+/* in full screen the time signature and the X sit further in, clear of an iPad's own full-screen X (top left) */
+@media screen and (min-height: 501px) and (min-width: 601px) {
   .countScreen:fullscreen .countTop {
     padding-left: 82px;
     padding-right: 82px;
-  }
-  .countScreen:fullscreen .countMiddle {
-    padding-bottom: 18px; /* the dots stand clear of the volume slider */
-  }
-  .countScreen:fullscreen .countBeat {
-    font-size: min(calc((100vh - 310px) / 0.85), 74vw);
-  }
-  .countScreen:fullscreen .countBeat.twoDigits {
-    font-size: min(calc((100vh - 310px) / 0.85), 46vw);
   }
 }
 /* the controls stay on top of (and clickable over) a big number on a short screen */
@@ -2472,25 +2447,40 @@ html.countScreenOpen body {
   letter-spacing: 2px;
   text-transform: uppercase;
 }
+/* one space (--count-gap) from the click switch to the number, from the number to the dots, and from the dots to
+ * what is under them. The number is as tall as that leaves room for; where the screen's width stops it first (held
+ * upright), it stays midway between the switch and the dots. */
 .countMiddle {
+  --count-gap: clamp(12px, 4vh, 40px);
   flex: 1;
   min-height: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: 3vh;
+  padding-bottom: calc(var(--count-gap) - 7px); /* the slider's line is 7px down in its row */
 }
+.countNumber {
+  flex: 1;
+  align-self: stretch;
+  min-height: 0;
+  display: grid;
+  place-items: center;
+  container-type: size;
+}
+/* the line is as tall as the digits themselves (0.711em), and they are moved to fill it, so the spaces are true */
 .countBeat {
+  position: relative;
+  top: -0.032em;
   font-family: 'Roboto Mono', monospace;
   font-weight: 700;
-  font-size: min(66vh, 74vw);
-  line-height: 0.85;
+  font-size: 50vh; /* for a browser without container units */
+  font-size: min(calc((100cqh - 2 * var(--count-gap)) / 0.711), 110cqw);
+  line-height: 0.711;
   color: var(--ml-text);
   font-variant-numeric: tabular-nums;
 }
 .countBeat.twoDigits {
-  font-size: min(66vh, 46vw);
+  font-size: min(calc((100cqh - 2 * var(--count-gap)) / 0.711), 68cqw);
 }
 .countBeat.pulse {
   animation: countPulse 0.18s ease-out;
@@ -2503,13 +2493,17 @@ html.countScreenOpen body {
     transform: scale(1);
   }
 }
+/* --beats: set by countScreen.js. A long bar's dots get smaller, so they all stay on a narrow screen. */
 .countDots {
+  --beats: 4;
+  --dot-size: 26px;
+  --dot: min(var(--dot-size), calc(92vw / (var(--beats) * 2.08)));
   display: flex;
-  gap: 28px;
+  gap: calc(var(--dot) * 1.08);
 }
 .countDots i {
-  width: 26px;
-  height: 26px;
+  width: var(--dot);
+  height: var(--dot);
   border-radius: 50%;
   background: var(--ml-control);
 }
@@ -2520,15 +2514,17 @@ html.countScreenOpen body {
   background: var(--ml-go-hover);
   box-shadow: 0 0 20px var(--ml-go-glow);
 }
+/* the tempo is in the middle of the screen, under the number; TAP is wider than play, so the outer columns share
+ * what is left. Each keeps its size: none squashes (the - and + went oval, the BPM box two digits wide). */
 .countControls {
-  display: flex;
+  display: grid;
+  grid-template-columns: 1fr auto auto auto 1fr;
   align-items: center;
-  justify-content: center;
   gap: 24px;
   padding: 0 24px 36px;
 }
-.countControls > * {
-  flex: none; /* each keeps its size: none squashes (the - and + went oval, the BPM box two digits wide) */
+.countPill {
+  justify-self: end;
 }
 .countRound {
   width: 76px;
@@ -2598,6 +2594,7 @@ html.countScreenOpen body {
   font-size: 16px;
   font-weight: 600;
   letter-spacing: 3px;
+  margin-right: -3px; /* the space after the M, so the letters are centred under the tempo */
 }
 .countPlay {
   width: 76px;
@@ -2655,11 +2652,15 @@ html.countScreenOpen body {
   .countBpm span {
     font-size: 12px;
     letter-spacing: 2px;
+    margin-right: -2px;
+  }
+  .countTop {
+    padding-top: 28px;
   }
 }
 @media screen and (max-width: 380px) {
   .countTop {
-    padding: 16px 10px 0;
+    padding: 24px 10px 0;
     column-gap: 6px;
   }
   .countTop .countClose {
@@ -2689,15 +2690,21 @@ html.countScreenOpen body {
 .countVolume {
   position: relative;
   z-index: 1;
-  display: flex;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr; /* the slider itself in the middle, not the slider and its words */
   align-items: center;
-  justify-content: center;
   gap: 12px;
   padding: 0 24px 22px;
   color: var(--ml-text-muted);
   font-size: 13px;
   font-weight: 600;
   letter-spacing: 2px;
+}
+.countVolumeName {
+  display: inline-flex;
+  align-items: center;
+  justify-self: end;
+  gap: 12px;
 }
 .countVolume i {
   color: var(--ml-text);
@@ -2744,12 +2751,30 @@ html.countScreenOpen body {
   color: var(--ml-text);
   font-family: 'Roboto Mono', monospace;
 }
+/* phones held upright: a shorter slider, still in the middle */
+@media screen and (max-width: 600px) {
+  .countVolume input[type='range'] {
+    width: 38vw;
+  }
+  .countGap {
+    display: none; /* it wrapped into four lines beside the click switch */
+  }
+}
+@media screen and (max-width: 380px) {
+  .countVolumeLabel {
+    display: none;
+  }
+}
 /* phones held sideways and other short screens */
 @media screen and (max-height: 500px) {
+  .countMiddle {
+    padding-bottom: var(--count-gap);
+  }
   .countVolume {
     position: absolute;
     top: 52%;
     right: 26px;
+    display: flex;
     flex-direction: column;
     gap: 8px;
     padding: 0;
@@ -2765,12 +2790,12 @@ html.countScreenOpen body {
     transform: rotate(-90deg);
   }
   .countTop {
-    padding: 12px 20px 0;
+    padding: 14px 20px 0;
   }
   .countInfo {
     font-size: 13px;
   }
-  .countClose {
+  .countTop .countClose {
     width: 40px;
     height: 40px;
   }
@@ -2778,21 +2803,8 @@ html.countScreenOpen body {
     width: 18px;
     height: 18px;
   }
-  .countBeat {
-    font-size: min(60vh, 74vw);
-  }
-  .countBeat.twoDigits {
-    font-size: min(60vh, 46vw);
-  }
-  .countMiddle {
-    gap: 2vh;
-  }
   .countDots {
-    gap: 18px;
-  }
-  .countDots i {
-    width: 16px;
-    height: 16px;
+    --dot-size: 16px;
   }
   .countControls {
     gap: 14px;

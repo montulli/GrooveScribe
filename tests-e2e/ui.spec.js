@@ -4052,49 +4052,102 @@ test.describe('switching subdivision remembers the notes written', () => {
 });
 
 test.describe('full-screen count', () => {
-  test('a tablet gives the number the height between the top row and the controls', async ({
-    browser,
-  }) => {
-    for (const [width, height] of [
-      [1180, 820],
-      [1133, 744],
-      [1366, 1024],
-      [820, 1180],
-    ]) {
+  // the click switch, the number, the dots: the same space between them on every screen (the digits themselves are
+  // measured, not their boxes), everything in the middle and on the screen, for a short bar and a long one
+  for (const [device, width, height, touch] of [
+    ['a desktop', 1920, 1080, false],
+    ['a laptop', 1366, 768, false],
+    ['a small laptop', 1280, 640, false],
+    ['an iPad held sideways', 1180, 820, true],
+    ['an iPad held upright', 820, 1180, true],
+    ['a phone held sideways', 852, 393, true],
+    ['a small phone held sideways', 667, 375, true],
+    ['a phone held upright', 393, 852, true],
+    ['a small phone held upright', 320, 568, true],
+  ]) {
+    test(`is evenly spaced and centred on ${device}`, async ({ browser }) => {
+      const phone = Math.min(width, height) < 500;
       const context = await browser.newContext({
         viewport: { width, height },
-        hasTouch: true,
-        isMobile: true,
+        hasTouch: touch,
+        isMobile: touch,
       });
       const page = await context.newPage();
-      await loadGroove(page, '/index.html?TimeSig=12/8&Div=16&Tempo=90&Measures=1&H=|x-x-x-x-|');
-      await page.click('#countScreenButton');
-      await page.waitForFunction(() => document.fullscreenElement);
-      for (const beat of ['3', '12']) {
-        const at = await page.evaluate((text) => {
+      if (phone) {
+        await page.addInitScript(() => {
+          Element.prototype.requestFullscreen = undefined; // an iPhone has none
+        });
+      }
+      for (const [signature, digit] of [
+        ['4/4', '4'],
+        ['12/8', '11'],
+      ]) {
+        await loadGroove(
+          page,
+          `/index.html?TimeSig=${signature}&Div=16&Tempo=108&Measures=1&H=|x-x-x-x-|`
+        );
+        await page.evaluate(() => {
+          window.myGrooveWriter.myGrooveUtils.setMetronomeGapClick(true);
+          document.getElementById('countScreenButton').click();
+        });
+        await expect(page.locator('#countScreenInfo')).toContainText('gap click');
+        expect((await page.locator('#countScreenInfo').boundingBox()).height).toBeLessThan(30);
+        if (!phone) await page.waitForFunction(() => document.fullscreenElement);
+        const at = await page.evaluate(async (text) => {
           const number = document.getElementById('countScreenBeat');
           number.textContent = text;
-          number.classList.toggle('twoDigits', text.length > 1);
-          const r = (el) => el.getBoundingClientRect();
-          return {
-            top: r(document.getElementById('countScreenClose')),
-            number: r(number),
-            dots: r(document.getElementById('countScreenDots')),
-            volume: r(document.getElementById('countScreenVolume')),
-            size: parseFloat(getComputedStyle(number).fontSize),
+          await document.fonts.ready;
+          const style = getComputedStyle(number);
+          const pen = document.createElement('canvas').getContext('2d');
+          pen.font = `700 ${style.fontSize} ${style.fontFamily}`;
+          const ink = pen.measureText(text);
+          const mark = document.createElement('span'); // an empty inline block sits on the baseline
+          mark.style.cssText = 'display:inline-block;width:0;height:0';
+          number.append(mark); // (it can move the number, so the baseline is counted from the number's own top)
+          const fromTop = mark.getBoundingClientRect().bottom - number.getBoundingClientRect().top;
+          mark.remove();
+          const baseline = number.getBoundingClientRect().top + fromTop;
+          const box = (query) => document.querySelector(query).getBoundingClientRect();
+          const offCentre = (query) => {
+            const { left, right } = box(query);
+            return Math.abs((left + right) / 2 - window.innerWidth / 2);
           };
-        }, beat);
-        expect(at.top.top).toBeLessThan(40);
-        expect(at.number.top).toBeGreaterThanOrEqual(at.top.bottom);
-        expect(at.dots.top).toBeGreaterThanOrEqual(at.number.bottom);
-        expect(at.volume.top).toBeGreaterThan(at.dots.bottom + 16);
-        expect(at.number.left).toBeGreaterThanOrEqual(0);
-        expect(at.number.right).toBeLessThanOrEqual(width);
-        if (width > height && beat === '3') expect(at.size).toBeGreaterThan(height * 0.66);
+          const dots = box('#countScreenDots');
+          return {
+            font: number.ownerDocument.fonts.check(pen.font),
+            size: parseFloat(style.fontSize),
+            above: baseline - ink.actualBoundingBoxAscent - box('#countScreenRate').bottom,
+            below: dots.top - baseline - ink.actualBoundingBoxDescent,
+            underDots:
+              box(window.innerHeight > 500 ? '#countScreenVolume' : '.countControls').top -
+              dots.bottom,
+            offCentre: Math.max(
+              ...[
+                '#countScreenRate',
+                '#countScreenBeat',
+                '#countScreenDots',
+                '#countScreenBpm',
+              ].map(offCentre),
+              window.innerHeight > 500 ? offCentre('#countScreenVolume') : 0
+            ),
+            outside: [...document.querySelectorAll('#countScreen button, #countScreen i, output')]
+              .map((el) => el.getBoundingClientRect())
+              .filter((r) => r.width && (r.left < 0 || r.right > window.innerWidth)).length,
+          };
+        }, digit);
+        // (the real font comes from the web, which the tests block: a stand-in's digits sit a little differently)
+        const slack = 3 + at.size * 0.06;
+        expect(Math.abs(at.above - at.below)).toBeLessThan(slack);
+        expect(at.above).toBeGreaterThan(4);
+        expect(at.underDots).toBeGreaterThan(11);
+        expect(at.offCentre).toBeLessThan(1);
+        expect(at.outside).toBe(0);
+        if (width > height && !phone) expect(at.size).toBeGreaterThan(height * 0.62);
+        await page.evaluate(() => document.getElementById('countScreenClose').click());
       }
       await context.close();
-    }
-  });
+    });
+  }
 
   test('opens with the metronome on, counts the beats, sets the tempo, and closes', async ({
     page,

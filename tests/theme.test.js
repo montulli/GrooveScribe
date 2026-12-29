@@ -44,9 +44,11 @@ describe('colours live in css/theme.css', () => {
       );
     });
 
-    it(`${file} only uses variables that theme.css defines`, () => {
+    it(`${file} only uses variables that theme.css defines, or its own sizes`, () => {
       const used = new Set([...read(file).matchAll(/var\((--[\w-]+)/g)].map((m) => m[1]));
-      const undefinedVars = [...used].filter((name) => !defined.has(name));
+      // sizes a stylesheet works out for itself (e.g. --count-gap); its colours are checked above
+      const own = new Set([...read(file).matchAll(/^[ \t]+(--[\w-]+):/gm)].map((m) => m[1]));
+      const undefinedVars = [...used].filter((name) => !defined.has(name) && !own.has(name));
       expect(undefinedVars).toEqual([]);
     });
   }
