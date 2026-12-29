@@ -2770,6 +2770,8 @@ html.countOnPage .countScreen {
   .countVolume input[type='range'] {
     width: 38vw;
   }
+}
+@media screen and (max-width: 700px) {
   .countGap {
     display: none; /* it wrapped into four lines beside the click switch */
   }
@@ -2857,6 +2859,75 @@ html.countOnPage .countScreen {
     content: '';
     position: absolute;
     inset: -10px 0;
+  }
+}
+/* tablets: the click switch, the tempo and the click's volume in one row along the bottom (Mike's pick), so the number
+ * has the room from the top of the screen; the time signature and the X stay in the top corners */
+@media screen and (min-height: 501px) and (min-width: 701px) and (pointer: coarse) {
+  .countScreen.open {
+    display: grid;
+    grid-template: minmax(0, 1fr) auto / minmax(0, 1fr) auto minmax(0, 1fr);
+  }
+  .countTop {
+    display: contents;
+  }
+  .countMiddle {
+    grid-area: 1 / 1 / 2 / 4;
+    padding-bottom: var(--count-gap);
+  }
+  .countInfo,
+  .countTop .countClose {
+    z-index: 1;
+    align-self: start;
+    margin: calc(36 * var(--u)) 32px 0;
+  }
+  .countInfo {
+    grid-area: 1 / 1 / 2 / 3;
+    justify-self: start;
+    line-height: max(40px, calc(52 * var(--u))); /* level with the X */
+  }
+  .countTop .countClose {
+    grid-area: 1 / 3;
+  }
+  .countScreen:fullscreen .countInfo {
+    margin-left: 82px;
+  }
+  .countScreen:fullscreen .countClose {
+    margin-right: 82px;
+  }
+  .countRate,
+  .countVolume {
+    align-self: center;
+    margin-bottom: calc(36 * var(--u)); /* the tempo row's own, under it */
+  }
+  .countRate {
+    grid-area: 2 / 1;
+    justify-self: start;
+    margin-left: 24px;
+  }
+  .countControls {
+    grid-area: 2 / 2;
+    padding-left: 0;
+    padding-right: 0;
+  }
+  .countVolume {
+    grid-area: 2 / 3;
+    justify-self: end;
+    display: flex;
+    gap: 10px;
+    padding: 0;
+    margin-right: 24px;
+  }
+  .countVolumeLabel {
+    display: none;
+  }
+  .countVolume input[type='range'] {
+    width: clamp(80px, 13vw, 170px);
+  }
+}
+@media screen and (min-height: 501px) and (min-width: 701px) and (max-width: 900px) and (pointer: coarse) {
+  .countVolume output {
+    display: none; /* no room beside the tempo held upright */
   }
 }
 /* phones held sideways and other short screens */

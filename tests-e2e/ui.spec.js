@@ -4051,6 +4051,22 @@ test.describe('switching subdivision remembers the notes written', () => {
   });
 });
 
+// the click switch, the tempo and the volume: left to right without touching, their middles level
+function expectSideBySide([rate, controls, volume]) {
+  expect(rate.right).toBeLessThan(controls.left);
+  expect(controls.right).toBeLessThan(volume.left);
+  expect(Math.abs(rate.middle - controls.middle)).toBeLessThan(1.5);
+  expect(Math.abs(volume.middle - controls.middle)).toBeLessThan(1.5);
+}
+
+// computers and tablets: the digits (0.711 of the font's size) fill at most 58% of the height, and the buttons keep a
+// big monitor's balance to them, as Mike asked (a small laptop's stop at a size to press)
+function expectBigMonitorBalance(at, height, digit) {
+  expect((at.size * 0.711) / height).toBeLessThan(0.581);
+  expect(at.button).toBeGreaterThan(44);
+  if (digit === '4' && height > 700) expect(at.button / (at.size * 0.711)).toBeLessThan(0.105);
+}
+
 test.describe('full-screen count', () => {
   // the click switch, the number, the dots: the same space between them on every screen (the digits themselves are
   // measured, not their boxes), everything in the middle and on the screen, for a short bar and a long one
@@ -4061,6 +4077,7 @@ test.describe('full-screen count', () => {
     ['a small laptop', 1280, 640, false],
     ['an iPad held sideways', 1180, 820, true],
     ['an iPad held upright', 820, 1180, true],
+    ['a small iPad held upright', 744, 1133, true],
     ['a phone held sideways', 852, 393, true],
     ['a small phone held sideways', 667, 375, true],
     ['a phone held upright', 393, 852, true],
@@ -4068,6 +4085,7 @@ test.describe('full-screen count', () => {
   ]) {
     test(`is evenly spaced and centred on ${device}`, async ({ browser }) => {
       const phone = Math.min(width, height) < 500;
+      const oneRow = touch && !phone; // tablets: the click switch, the tempo and the volume side by side
       const context = await browser.newContext({
         viewport: { width, height },
         hasTouch: touch,
@@ -4092,51 +4110,70 @@ test.describe('full-screen count', () => {
           document.getElementById('countScreenButton').click();
         });
         await expect(page.locator('#countScreenInfo')).toContainText('gap click');
-        expect((await page.locator('#countScreenInfo').boundingBox()).height).toBeLessThan(30);
+        // on one line (a tablet's is as tall as the X beside it, 40 to 52px)
+        expect((await page.locator('#countScreenInfo').boundingBox()).height).toBeLessThan(
+          oneRow ? 53 : 30
+        );
         if (!phone) await page.waitForFunction(() => document.fullscreenElement);
-        const at = await page.evaluate(async (text) => {
-          const number = document.getElementById('countScreenBeat');
-          number.textContent = text;
-          await document.fonts.ready;
-          const style = getComputedStyle(number);
-          const pen = document.createElement('canvas').getContext('2d');
-          pen.font = `700 ${style.fontSize} ${style.fontFamily}`;
-          const ink = pen.measureText(text);
-          const mark = document.createElement('span'); // an empty inline block sits on the baseline
-          mark.style.cssText = 'display:inline-block;width:0;height:0';
-          number.append(mark); // (it can move the number, so the baseline is counted from the number's own top)
-          const fromTop = mark.getBoundingClientRect().bottom - number.getBoundingClientRect().top;
-          mark.remove();
-          const baseline = number.getBoundingClientRect().top + fromTop;
-          const box = (query) => document.querySelector(query).getBoundingClientRect();
-          const offCentre = (query) => {
-            const { left, right } = box(query);
-            return Math.abs((left + right) / 2 - window.innerWidth / 2);
-          };
-          const dots = box('#countScreenDots');
-          return {
-            font: number.ownerDocument.fonts.check(pen.font),
-            size: parseFloat(style.fontSize),
-            button: box('#countScreenPlay').width,
-            above: baseline - ink.actualBoundingBoxAscent - box('#countScreenRate').bottom,
-            below: dots.top - baseline - ink.actualBoundingBoxDescent,
-            underDots:
-              box(window.innerHeight > 500 ? '#countScreenVolume' : '.countControls').top -
-              dots.bottom,
-            offCentre: Math.max(
-              ...[
-                '#countScreenRate',
-                '#countScreenBeat',
-                '#countScreenDots',
-                '#countScreenBpm',
-              ].map(offCentre),
-              window.innerHeight > 500 ? offCentre('#countScreenVolume') : 0
-            ),
-            outside: [...document.querySelectorAll('#countScreen button, #countScreen i, output')]
-              .map((el) => el.getBoundingClientRect())
-              .filter((r) => r.width && (r.left < 0 || r.right > window.innerWidth)).length,
-          };
-        }, digit);
+        const at = await page.evaluate(
+          async ([text, oneRow]) => {
+            const number = document.getElementById('countScreenBeat');
+            number.textContent = text;
+            await document.fonts.ready;
+            const style = getComputedStyle(number);
+            const pen = document.createElement('canvas').getContext('2d');
+            pen.font = `700 ${style.fontSize} ${style.fontFamily}`;
+            const ink = pen.measureText(text);
+            const mark = document.createElement('span'); // an empty inline block sits on the baseline
+            mark.style.cssText = 'display:inline-block;width:0;height:0';
+            number.append(mark); // (it can move the number, so the baseline is counted from the number's own top)
+            const fromTop =
+              mark.getBoundingClientRect().bottom - number.getBoundingClientRect().top;
+            mark.remove();
+            const baseline = number.getBoundingClientRect().top + fromTop;
+            const box = (query) => document.querySelector(query).getBoundingClientRect();
+            const offCentre = (query) => {
+              const { left, right } = box(query);
+              return Math.abs((left + right) / 2 - window.innerWidth / 2);
+            };
+            const dots = box('#countScreenDots');
+            return {
+              font: number.ownerDocument.fonts.check(pen.font),
+              size: parseFloat(style.fontSize),
+              button: box('#countScreenPlay').width,
+              above:
+                baseline -
+                ink.actualBoundingBoxAscent -
+                (oneRow ? 0 : box('#countScreenRate').bottom),
+              sameRow: ['.countRate', '.countControls', '.countVolume'].map((query) => {
+                const { left, right, top, bottom } = box(query);
+                const under =
+                  query === '.countControls'
+                    ? parseFloat(getComputedStyle(document.querySelector(query)).paddingBottom)
+                    : 0;
+                return { left, right, middle: (top + bottom - under) / 2 };
+              }),
+              below: dots.top - baseline - ink.actualBoundingBoxDescent,
+              underDots:
+                box(window.innerHeight > 500 && !oneRow ? '#countScreenVolume' : '.countControls')
+                  .top - dots.bottom,
+              offCentre: Math.max(
+                ...[
+                  ...(oneRow ? [] : ['#countScreenRate']),
+                  '#countScreenBeat',
+                  '#countScreenDots',
+                  '#countScreenBpm',
+                ].map(offCentre),
+                window.innerHeight > 500 && !oneRow ? offCentre('#countScreenVolume') : 0
+              ),
+              outside: [...document.querySelectorAll('#countScreen button, #countScreen i, output')]
+                .map((el) => el.getBoundingClientRect())
+                .filter((r) => r.width && (r.left < 0 || r.right > window.innerWidth)).length,
+            };
+          },
+          [digit, oneRow]
+        );
+        if (oneRow) expectSideBySide(at.sameRow);
         // (the real font comes from the web, which the tests block: a stand-in's digits sit a little differently)
         const slack = 3 + at.size * 0.06;
         expect(Math.abs(at.above - at.below)).toBeLessThan(slack);
@@ -4145,14 +4182,7 @@ test.describe('full-screen count', () => {
         expect(at.offCentre).toBeLessThan(1);
         expect(at.outside).toBe(0);
         if (width > height && !phone) expect(at.size).toBeGreaterThan(height * 0.62);
-        // computers and tablets: the digits (0.711 of the font's size) fill at most 58% of the height, and the buttons
-        // keep a big monitor's balance to them, as Mike asked (a small laptop's stop at a size to press)
-        if (!phone) {
-          expect((at.size * 0.711) / height).toBeLessThan(0.581);
-          expect(at.button).toBeGreaterThan(44);
-          if (digit === '4' && height > 700)
-            expect(at.button / (at.size * 0.711)).toBeLessThan(0.105);
-        }
+        if (!phone) expectBigMonitorBalance(at, height, digit);
         await page.evaluate(() => document.getElementById('countScreenClose').click());
       }
       await context.close();
