@@ -2452,6 +2452,7 @@ html.countScreenOpen body {
  * upright), it stays midway between the switch and the dots. */
 .countMiddle {
   --count-gap: clamp(12px, 4vh, 40px);
+  --count-most: 100vh;
   flex: 1;
   min-height: 0;
   display: flex;
@@ -2474,13 +2475,19 @@ html.countScreenOpen body {
   font-family: 'Roboto Mono', monospace;
   font-weight: 700;
   font-size: 50vh; /* for a browser without container units */
-  font-size: min(calc((100cqh - 2 * var(--count-gap)) / 0.711), 110cqw);
+  font-size: min(calc((100cqh - 2 * var(--count-gap)) / 0.711), 110cqw, var(--count-most));
   line-height: 0.711;
   color: var(--ml-text);
   font-variant-numeric: tabular-nums;
 }
 .countBeat.twoDigits {
-  font-size: min(calc((100cqh - 2 * var(--count-gap)) / 0.711), 68cqw);
+  font-size: min(calc((100cqh - 2 * var(--count-gap)) / 0.711), 68cqw, var(--count-most));
+}
+/* computers: the digits are never taller than 58% of the screen (Mike's pick): on a big monitor they filled 74% */
+@media screen and (hover: hover) and (pointer: fine) {
+  .countMiddle {
+    --count-most: calc(58vh / 0.711);
+  }
 }
 .countBeat.pulse {
   animation: countPulse 0.18s ease-out;

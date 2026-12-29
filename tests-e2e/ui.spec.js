@@ -4055,6 +4055,7 @@ test.describe('full-screen count', () => {
   // the click switch, the number, the dots: the same space between them on every screen (the digits themselves are
   // measured, not their boxes), everything in the middle and on the screen, for a short bar and a long one
   for (const [device, width, height, touch] of [
+    ['a big monitor', 2560, 1440, false],
     ['a desktop', 1920, 1080, false],
     ['a laptop', 1366, 768, false],
     ['a small laptop', 1280, 640, false],
@@ -4143,6 +4144,8 @@ test.describe('full-screen count', () => {
         expect(at.offCentre).toBeLessThan(1);
         expect(at.outside).toBe(0);
         if (width > height && !phone) expect(at.size).toBeGreaterThan(height * 0.62);
+        // computers: the digits (0.711 of the font's size) fill at most 58% of the height, as Mike asked
+        if (!touch) expect((at.size * 0.711) / height).toBeLessThan(0.581);
         await page.evaluate(() => document.getElementById('countScreenClose').click());
       }
       await context.close();
