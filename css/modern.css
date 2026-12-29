@@ -2381,9 +2381,9 @@ html.countScreenOpen,
 html.countScreenOpen body {
   overflow: hidden;
 }
-/* on trial (countScreen.js, ?CountFullScreen=3): the count as part of the page, kept in one place on the screen while
- * Chrome on an iPad goes full screen; the editor is hidden, as the page shows behind the iPad's own bars */
-html.countOnPage body {
+/* Chrome on an iPad (countOnPage.js): the count is a part of the page, kept in one place on the screen as the browser's
+ * bars go; the editor is hidden, as the page shows behind the iPad's own bars */
+html.countPageTall body {
   min-height: 3000px; /* room to scroll */
 }
 html.countOnPage body > :not(.countScreen) {

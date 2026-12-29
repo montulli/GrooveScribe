@@ -110,6 +110,7 @@ export default [
       'js/embedFrame.js',
       'js/drumKit.js',
       'js/countScreen.js',
+      'js/countOnPage.js',
       'js/gridHelp.js',
       'js/playerAlign.js',
       'js/viewHtml.js',

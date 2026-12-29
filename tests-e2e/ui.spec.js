@@ -4205,44 +4205,135 @@ test.describe('full-screen count', () => {
     });
   }
 
-  // Chrome there puts its hidden toolbar's room back a few seconds into full screen, shrinking the count
-  test('fills the page without the full-screen mode in Chrome on an iPad', async ({ browser }) => {
-    for (const [userAgent, usesFullScreen] of [
-      [
-        'Mozilla/5.0 (iPad; CPU OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/143.0.7499.92 Mobile/15E148 Safari/604.1',
-        false,
-      ],
-      [
-        'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Safari/605.1.15',
-        true,
-      ],
-    ]) {
+  // Chrome there puts its hidden bars' room back a few seconds into full screen (js/countOnPage.js). What an iPad does is
+  // played here: the page's height, 820px less the bars, and the page left too high when full screen ends.
+  test.describe('Chrome on an iPad', () => {
+    const CHROME =
+      'Mozilla/5.0 (iPad; CPU OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/143.0.7499.92 Mobile/15E148 Safari/604.1';
+    // four measures: a page long enough to slide
+    const GROOVE =
+      '/index.html?TimeSig=4/4&Div=16&Tempo=90&Measures=4&H=|x-x-x-x-|x-x-x-x-|x-x-x-x-|x-x-x-x-|';
+
+    async function openOnIPad(browser, { userAgent = CHROME, width = 1180, mode = true } = {}) {
       const context = await browser.newContext({
         userAgent,
-        viewport: { width: 1180, height: 683 },
+        viewport: { width, height: 683 }, // under Chrome's bars, 137px with the iPad's own
         hasTouch: true,
+        isMobile: true,
       });
       const page = await context.newPage();
-      await page.addInitScript(() => {
-        window.askedForFullScreen = 0;
-        Element.prototype.requestFullscreen = () => {
-          window.askedForFullScreen++;
+      await page.addInitScript((hasMode) => {
+        const fixed = (object, name, get) => Object.defineProperty(object, name, { get });
+        fixed(window.screen, 'width', () => 820); // its upright size, however it is held
+        fixed(window.screen, 'height', () => 1180);
+        let full = null;
+        window.fullScreenAsks = [];
+        fixed(document, 'fullscreenElement', () => full);
+        const tell = () => document.dispatchEvent(new Event('fullscreenchange'));
+        Element.prototype.requestFullscreen = hasMode
+          ? function () {
+              window.fullScreenAsks.push(this.id || this.tagName);
+              full = this;
+              setTimeout(tell);
+              return Promise.resolve();
+            }
+          : undefined;
+        const slip = () => window.scrollTo(0, 105); // the bars come back, and the page is not moved down
+        const leave = () => {
+          full = null;
+          tell();
+          slip();
+          setTimeout(slip, 700);
+        };
+        document.exitFullscreen = () => {
+          setTimeout(leave, 200);
           return Promise.resolve();
         };
-      });
-      await loadGroove(page, '/index.html?TimeSig=4/4&Div=16&Tempo=90&Measures=1&H=|x-x-x-x-|');
+      }, mode);
+      await loadGroove(page, GROOVE);
       await page.click('#countScreenButton');
-      expect(await page.locator('#countScreen').boundingBox()).toEqual({
-        x: 0,
-        y: 0,
-        width: 1180,
-        height: 683,
-      });
-      expect(await page.evaluate(() => window.askedForFullScreen)).toBe(usesFullScreen ? 1 : 0);
-      await page.click('#countScreenClose');
-      await expect(page.locator('#countScreen')).toBeHidden();
-      await context.close();
+      return { context, page };
     }
+
+    // where things are on the page, and the number's size
+    const measure = (page) =>
+      page.evaluate(() => {
+        const top = (query) => document.querySelector(query).getBoundingClientRect().top;
+        return {
+          close: top('#countScreenClose'),
+          dots: top('#countScreenDots'),
+          play: top('#countScreenPlay'),
+          size: parseFloat(getComputedStyle(document.getElementById('countScreenBeat')).fontSize),
+        };
+      });
+
+    test('the count keeps its place and size as the bars go', async ({ browser }) => {
+      const { context, page } = await openOnIPad(browser);
+      expect(await page.evaluate(() => window.fullScreenAsks)).toEqual(['HTML']);
+      await expect(page.locator('#countScreenInfo')).toHaveText('4/4');
+      const onScreen = async (pageTop) => {
+        const at = await measure(page);
+        return [at.close + pageTop, at.dots + pageTop, at.play + pageTop, at.size].map(Math.round);
+      };
+      await page.waitForTimeout(300);
+      const first = await onScreen(137); // the page is still under the bars
+      // full screen, the iPad's own bars over (32px) and under it; then the band, 137px
+      for (const [height, pageTop] of [
+        [755, 32],
+        [683, 137],
+      ]) {
+        await page.setViewportSize({ width: 1180, height });
+        await page.waitForTimeout(300);
+        const now = await onScreen(pageTop);
+        first.forEach((value, i) => expect(Math.abs(now[i] - value)).toBeLessThanOrEqual(1));
+        await expect(page.locator('#countScreenInfo')).toHaveText('4/4');
+      }
+      await context.close();
+    });
+
+    test('closing it puts the editor back where it was', async ({ browser }) => {
+      const { context, page } = await openOnIPad(browser);
+      expect(
+        await page.evaluate(() => document.getElementById('GrooveWriter').offsetHeight)
+      ).toBeGreaterThan(683 + 105);
+      await page.waitForTimeout(300);
+      await page.evaluate(() => document.getElementById('countScreenClose').click());
+      await expect(page.locator('#countScreen')).toBeHidden();
+      await page.waitForTimeout(1200); // past both slides
+      await expect.poll(() => page.evaluate(() => document.documentElement.className)).toBe('');
+      expect(await page.evaluate(() => window.scrollY)).toBeLessThan(2);
+      expect((await page.locator('#TopNav').boundingBox()).y).toBeGreaterThan(-2);
+      expect(await page.locator('#countScreen').getAttribute('style')).toBeFalsy();
+      // and again, closed by the browser's own X
+      await page.click('#countScreenButton');
+      await expect(page.locator('#countScreen')).toBeVisible();
+      await page.waitForTimeout(300);
+      await page.evaluate(() => document.exitFullscreen());
+      await expect(page.locator('#countScreen')).toBeHidden();
+      await page.waitForTimeout(1200); // past both slides
+      await expect.poll(() => page.evaluate(() => document.documentElement.className)).toBe('');
+      expect(await page.evaluate(() => window.scrollY)).toBeLessThan(2);
+      await context.close();
+    });
+
+    test('the count fills the page where there is no such full screen', async ({ browser }) => {
+      for (const [options, asks] of [
+        [{ mode: false }, []],
+        [{ width: 780 }, []], // beside another app
+        [{ userAgent: CHROME.replace(/CriOS\S+/, 'Version/18.5') }, ['countScreen']], // Safari
+      ]) {
+        const { context, page } = await openOnIPad(browser, options);
+        await page.waitForTimeout(300);
+        expect(await page.evaluate(() => window.fullScreenAsks)).toEqual(asks);
+        expect(await page.locator('#countScreen').boundingBox()).toEqual({
+          x: 0,
+          y: 0,
+          width: options.width || 1180,
+          height: 683,
+        });
+        await context.close();
+      }
+    });
   });
 
   test('opens with the metronome on, counts the beats, sets the tempo, and closes', async ({

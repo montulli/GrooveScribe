@@ -4124,7 +4124,8 @@ function GrooveWriter() {
 
     if (root.myGrooveUtils.is_touch_device()) {
       setTimeout(function () {
-        window.scrollTo(0, 1);
+        // (not under the full-screen count, which holds the page still: countOnPage.js)
+        if (!document.documentElement.classList.contains('countScreenOpen')) window.scrollTo(0, 1);
       }, 1000);
     }
 
