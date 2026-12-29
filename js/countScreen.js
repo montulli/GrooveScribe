@@ -50,24 +50,13 @@ function fullScreenModeIsBroken(userAgent) {
   return /\bCriOS\//.test(userAgent);
 }
 
-// On trial (a link with ?CountFullScreen=1, for Mike's iPad): full screen in that Chrome too, the count reaching up over
-// the empty band. If the iPad draws there, this becomes the way it works and the test link goes; if not, this goes.
-// (read as this file loads: the editor soon writes its own link over the address)
-const tryingFullScreen = /[?&]CountFullScreen=1\b/.test(window.location.search);
+// On trial (a link with ?CountFullScreen=2, for Mike's iPad): full screen in that Chrome too. The iPad cuts a fixed layer
+// off at the empty band's edge (tried first), but shows a scrolled page's own content behind its bars: so the whole page
+// goes full screen, and the count is a part of it, scrolled up into the band. If that works it becomes the way it is done
+// and the test link goes; if not, this goes. (Read as this file loads: the editor soon writes its own link instead.)
+const tryingFullScreen = /[?&]CountFullScreen=2\b/.test(window.location.search);
 const BAND_AT_LEAST = 90; // the status bar and the home bar (66px together) are no band
-
-/**
- * The height of the band: what the page has lost of the screen, once it is more than the iPad's own bars.
- * @param {{width: number, height: number}} screenSize an iPad gives its upright size, however it is held
- * @param {number} pageWidth
- * @param {number} pageHeight
- * @returns {number}
- */
-function emptyBand(screenSize, pageWidth, pageHeight) {
-  var sides = [screenSize.width, screenSize.height];
-  var tall = pageWidth > pageHeight ? Math.min(...sides) : Math.max(...sides);
-  return tall - pageHeight >= BAND_AT_LEAST ? tall - pageHeight : 0;
-}
+const TRIAL_SCROLL = 600;
 
 function countScreenHTML() {
   return (
@@ -128,7 +117,8 @@ export function initCountScreen(writer) {
   var currentBeat = 0;
   var tapTimes = [];
   var wakeLock = null;
-  var bandTimer = 0;
+  var placeTimer = 0;
+  var scrollBefore = 0;
   var middleEl = /** @type {HTMLElement} */ (screen.querySelector('.countMiddle'));
 
   function showTempo() {
@@ -206,17 +196,35 @@ export function initCountScreen(writer) {
     }
   };
 
-  function coverBand() {
-    var band = document.fullscreenElement
-      ? emptyBand(window.screen, window.innerWidth, window.innerHeight)
-      : 0;
-    screen.style.setProperty('--count-band', band + 'px');
-    // 58% of the whole screen from the start, so the number keeps its size when the band comes
-    var sides = [window.screen.width, window.screen.height];
+  // the trial: keeps the count over the whole screen, the empty band included, and the number one size throughout
+  function placeOnPage() {
+    var sides = [window.screen.width, window.screen.height]; // an iPad gives its upright size, however it is held
     var tall = window.innerWidth > window.innerHeight ? Math.min(...sides) : Math.max(...sides);
+    var lost = document.fullscreenElement ? tall - window.innerHeight : 0;
+    var band = lost >= BAND_AT_LEAST ? lost : 0;
+    if (Math.abs(window.scrollY - TRIAL_SCROLL) > 1) window.scrollTo(0, TRIAL_SCROLL);
+    screen.style.height = window.innerHeight + band + 'px';
+    var off = -band - screen.getBoundingClientRect().top;
+    if (Math.abs(off) > 0.5) screen.style.top = (parseFloat(screen.style.top) || 0) + off + 'px';
     middleEl.style.setProperty('--count-most', (0.58 * tall) / 0.711 + 'px');
-    // the sizes, for the trial only: what the page has of the screen, and the band
-    infoEl.textContent = window.innerHeight + ' / ' + band;
+    infoEl.textContent = window.innerHeight + ' / ' + band; // the page's height and the band's, for the trial only
+  }
+  function startOnPage() {
+    scrollBefore = window.scrollY;
+    document.documentElement.classList.add('countOnPage');
+    if (document.documentElement.requestFullscreen) {
+      document.documentElement.requestFullscreen().catch(function () {});
+    }
+    placeOnPage();
+    placeTimer = window.setInterval(placeOnPage, 250);
+  }
+  function stopOnPage() {
+    clearInterval(placeTimer);
+    document.documentElement.classList.remove('countOnPage');
+    screen.style.removeProperty('height');
+    screen.style.removeProperty('top');
+    middleEl.style.removeProperty('--count-most');
+    window.scrollTo(0, scrollBefore);
   }
 
   function requestWakeLock() {
@@ -254,26 +262,29 @@ export function initCountScreen(writer) {
     tapTimes = [];
     screen.classList.add('open');
     document.documentElement.classList.add('countScreenOpen');
-    if (
+    if (tryingFullScreen) {
+      startOnPage();
+    } else if (
       screen.requestFullscreen &&
       !document.fullscreenElement &&
-      (tryingFullScreen || !fullScreenModeIsBroken(navigator.userAgent))
+      !fullScreenModeIsBroken(navigator.userAgent)
     ) {
       screen.requestFullscreen().catch(function () {});
     }
-    if (tryingFullScreen) bandTimer = window.setInterval(coverBand, 250);
     requestWakeLock();
   }
 
   function close() {
     if (!isOpen) return;
     isOpen = false;
-    clearInterval(bandTimer);
-    screen.style.removeProperty('--count-band');
-    middleEl.style.removeProperty('--count-most');
     screen.classList.remove('open');
     document.documentElement.classList.remove('countScreenOpen');
-    if (document.fullscreenElement === screen && document.exitFullscreen) {
+    if (tryingFullScreen) stopOnPage();
+    if (
+      (document.fullscreenElement === screen || tryingFullScreen) &&
+      document.fullscreenElement &&
+      document.exitFullscreen
+    ) {
       document.exitFullscreen().catch(function () {});
     }
     if (turnedMetronomeOn) writer.setMetronomeFrequency(0); // it was off before the count opened

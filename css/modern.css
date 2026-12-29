@@ -2381,6 +2381,20 @@ html.countScreenOpen,
 html.countScreenOpen body {
   overflow: hidden;
 }
+/* on trial (countScreen.js, ?CountFullScreen=2): the count as part of the page, scrolled up into the empty band that
+ * Chrome on an iPad leaves in full screen, where a fixed layer is cut off */
+html.countOnPage body {
+  min-height: 3000px; /* room to scroll */
+}
+html.countOnPage .countScreen {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 100vh;
+}
+html.countOnPage .countTop {
+  padding-left: 82px;
+  padding-right: 82px;
+}
 .countScreen button {
   border: none;
   font-family: inherit;
@@ -2401,13 +2415,6 @@ html.countScreenOpen body {
   margin: -12px 0;
 }
 /* in full screen the time signature and the X sit further in, clear of an iPad's own full-screen X (top left) */
-/* the empty band Chrome on an iPad can leave over the count (countScreen.js): the count reaches up over it */
-.countScreen {
-  --count-band: 0px;
-}
-.countTop {
-  margin-top: calc(-1 * var(--count-band));
-}
 @media screen and (min-height: 501px) and (min-width: 601px) {
   .countScreen:fullscreen .countTop {
     padding-left: 82px;
