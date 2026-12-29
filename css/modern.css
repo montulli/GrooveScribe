@@ -2401,6 +2401,13 @@ html.countScreenOpen body {
   margin: -12px 0;
 }
 /* in full screen the time signature and the X sit further in, clear of an iPad's own full-screen X (top left) */
+/* the empty band Chrome on an iPad can leave over the count (countScreen.js): the count reaches up over it */
+.countScreen {
+  --count-band: 0px;
+}
+.countTop {
+  margin-top: calc(-1 * var(--count-band));
+}
 @media screen and (min-height: 501px) and (min-width: 601px) {
   .countScreen:fullscreen .countTop {
     padding-left: 82px;

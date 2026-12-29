@@ -50,6 +50,25 @@ function fullScreenModeIsBroken(userAgent) {
   return /\bCriOS\//.test(userAgent);
 }
 
+// On trial (a link with ?CountFullScreen=1, for Mike's iPad): full screen in that Chrome too, the count reaching up over
+// the empty band. If the iPad draws there, this becomes the way it works and the test link goes; if not, this goes.
+// (read as this file loads: the editor soon writes its own link over the address)
+const tryingFullScreen = /[?&]CountFullScreen=1\b/.test(window.location.search);
+const BAND_AT_LEAST = 90; // the status bar and the home bar (66px together) are no band
+
+/**
+ * The height of the band: what the page has lost of the screen, once it is more than the iPad's own bars.
+ * @param {{width: number, height: number}} screenSize an iPad gives its upright size, however it is held
+ * @param {number} pageWidth
+ * @param {number} pageHeight
+ * @returns {number}
+ */
+function emptyBand(screenSize, pageWidth, pageHeight) {
+  var sides = [screenSize.width, screenSize.height];
+  var tall = pageWidth > pageHeight ? Math.min(...sides) : Math.max(...sides);
+  return tall - pageHeight >= BAND_AT_LEAST ? tall - pageHeight : 0;
+}
+
 function countScreenHTML() {
   return (
     '<div class="countTop">' +
@@ -109,6 +128,8 @@ export function initCountScreen(writer) {
   var currentBeat = 0;
   var tapTimes = [];
   var wakeLock = null;
+  var bandTimer = 0;
+  var middleEl = /** @type {HTMLElement} */ (screen.querySelector('.countMiddle'));
 
   function showTempo() {
     bpmEl.textContent = String(gu.getTempo());
@@ -185,6 +206,19 @@ export function initCountScreen(writer) {
     }
   };
 
+  function coverBand() {
+    var band = document.fullscreenElement
+      ? emptyBand(window.screen, window.innerWidth, window.innerHeight)
+      : 0;
+    screen.style.setProperty('--count-band', band + 'px');
+    // 58% of the whole screen from the start, so the number keeps its size when the band comes
+    var sides = [window.screen.width, window.screen.height];
+    var tall = window.innerWidth > window.innerHeight ? Math.min(...sides) : Math.max(...sides);
+    middleEl.style.setProperty('--count-most', (0.58 * tall) / 0.711 + 'px');
+    // the sizes, for the trial only: what the page has of the screen, and the band
+    infoEl.textContent = window.innerHeight + ' / ' + band;
+  }
+
   function requestWakeLock() {
     var nav = /** @type {any} */ (navigator);
     if (!nav.wakeLock) return;
@@ -223,16 +257,20 @@ export function initCountScreen(writer) {
     if (
       screen.requestFullscreen &&
       !document.fullscreenElement &&
-      !fullScreenModeIsBroken(navigator.userAgent)
+      (tryingFullScreen || !fullScreenModeIsBroken(navigator.userAgent))
     ) {
       screen.requestFullscreen().catch(function () {});
     }
+    if (tryingFullScreen) bandTimer = window.setInterval(coverBand, 250);
     requestWakeLock();
   }
 
   function close() {
     if (!isOpen) return;
     isOpen = false;
+    clearInterval(bandTimer);
+    screen.style.removeProperty('--count-band');
+    middleEl.style.removeProperty('--count-most');
     screen.classList.remove('open');
     document.documentElement.classList.remove('countScreenOpen');
     if (document.fullscreenElement === screen && document.exitFullscreen) {
