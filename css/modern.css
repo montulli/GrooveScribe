@@ -2398,9 +2398,9 @@ html.countScreenOpen body {
   justify-self: end;
 }
 /* In full screen, Chrome and Edge show their own round "exit full screen" X at the top centre
- * when the pointer goes near the top, over the click switch: so there the whole top row sits lower (computers
- * and tablets: phones show no such X, and their narrow row has no room to spare). */
-@media screen and (min-height: 501px) and (min-width: 601px) {
+ * when the pointer goes near the top, over the click switch: so there the whole top row sits lower (computers:
+ * phones and tablets show no such X). */
+@media screen and (min-height: 501px) and (min-width: 601px) and (hover: hover) and (pointer: fine) {
   .countScreen:fullscreen .countTop {
     padding-top: 92px; /* the time signature, switch and close button all sit lower, in one row */
     padding-left: 82px; /* and the time signature and X 50px further in */
@@ -2412,6 +2412,24 @@ html.countScreenOpen body {
   }
   .countScreen:fullscreen .countBeat.twoDigits {
     font-size: min(calc(66vh - 64px), 46vw);
+  }
+}
+/* tablets: the top row stays at the top, and the number fills the height between it and the controls (310px: the
+ * rows, the dots and the gaps; 0.85: its line height). An iPad's own full-screen X is at the top left, so the time
+ * signature keeps clear of it. */
+@media screen and (min-height: 501px) and (min-width: 601px) and (pointer: coarse) {
+  .countScreen:fullscreen .countTop {
+    padding-left: 82px;
+    padding-right: 82px;
+  }
+  .countScreen:fullscreen .countMiddle {
+    padding-bottom: 18px; /* the dots stand clear of the volume slider */
+  }
+  .countScreen:fullscreen .countBeat {
+    font-size: min(calc((100vh - 310px) / 0.85), 74vw);
+  }
+  .countScreen:fullscreen .countBeat.twoDigits {
+    font-size: min(calc((100vh - 310px) / 0.85), 46vw);
   }
 }
 /* the controls stay on top of (and clickable over) a big number on a short screen */

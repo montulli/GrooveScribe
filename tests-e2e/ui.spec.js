@@ -4052,6 +4052,50 @@ test.describe('switching subdivision remembers the notes written', () => {
 });
 
 test.describe('full-screen count', () => {
+  test('a tablet gives the number the height between the top row and the controls', async ({
+    browser,
+  }) => {
+    for (const [width, height] of [
+      [1180, 820],
+      [1133, 744],
+      [1366, 1024],
+      [820, 1180],
+    ]) {
+      const context = await browser.newContext({
+        viewport: { width, height },
+        hasTouch: true,
+        isMobile: true,
+      });
+      const page = await context.newPage();
+      await loadGroove(page, '/index.html?TimeSig=12/8&Div=16&Tempo=90&Measures=1&H=|x-x-x-x-|');
+      await page.click('#countScreenButton');
+      await page.waitForFunction(() => document.fullscreenElement);
+      for (const beat of ['3', '12']) {
+        const at = await page.evaluate((text) => {
+          const number = document.getElementById('countScreenBeat');
+          number.textContent = text;
+          number.classList.toggle('twoDigits', text.length > 1);
+          const r = (el) => el.getBoundingClientRect();
+          return {
+            top: r(document.getElementById('countScreenClose')),
+            number: r(number),
+            dots: r(document.getElementById('countScreenDots')),
+            volume: r(document.getElementById('countScreenVolume')),
+            size: parseFloat(getComputedStyle(number).fontSize),
+          };
+        }, beat);
+        expect(at.top.top).toBeLessThan(40);
+        expect(at.number.top).toBeGreaterThanOrEqual(at.top.bottom);
+        expect(at.dots.top).toBeGreaterThanOrEqual(at.number.bottom);
+        expect(at.volume.top).toBeGreaterThan(at.dots.bottom + 16);
+        expect(at.number.left).toBeGreaterThanOrEqual(0);
+        expect(at.number.right).toBeLessThanOrEqual(width);
+        if (width > height && beat === '3') expect(at.size).toBeGreaterThan(height * 0.66);
+      }
+      await context.close();
+    }
+  });
+
   test('opens with the metronome on, counts the beats, sets the tempo, and closes', async ({
     page,
   }) => {
