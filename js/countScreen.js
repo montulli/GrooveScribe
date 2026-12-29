@@ -13,6 +13,7 @@ import { createCountOnPage, isChromeOnIOS } from './countOnPage.js';
 const TAP_RESET_MS = (60000 / constant_TEMPO_MIN) * 1.1;
 const TAP_NEW_TEMPO = 1.8; // and so does a tap this many times later, or sooner, than the taps before it were apart
 const TAPS_AVERAGED = 4; // the last few taps set the tempo
+const OPENING_MS = 400; // the second tap of a double tap on the button that opens the count is not for the count
 
 /**
  * The beat (1, 2, ...) being played, from the place within one pass of the groove.
@@ -74,6 +75,7 @@ function countScreenHTML() {
     '<button type="button" class="countRound countClose" id="countScreenClose" title="Close (Esc)" aria-label="Close the full-screen count"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M7 7 17 17M17 7 7 17"/></svg></button>' +
     '</div>' +
     '<div class="countMiddle">' +
+    '<div class="countTap" id="countScreenTapToPlay"></div>' + // a tap in the middle starts and stops
     '<div class="countNumber"><div class="countBeat" id="countScreenBeat">1</div></div>' +
     '<div class="countDots" id="countScreenDots"></div>' +
     '</div>' +
@@ -116,6 +118,7 @@ export function initCountScreen(writer) {
   var playIcon = document.getElementById('midiPlayImage' + gu.grooveUtilsUniqueIndex);
 
   var isOpen = false;
+  var openedAt = 0;
   var turnedMetronomeOn = false;
   var beatsPerBar = 4;
   var currentBeat = 0;
@@ -216,6 +219,7 @@ export function initCountScreen(writer) {
   function open() {
     if (isOpen) return;
     isOpen = true;
+    openedAt = performance.now();
     var state = writer.countScreenState();
     beatsPerBar = state.beatsPerBar;
     turnedMetronomeOn = false;
@@ -292,6 +296,10 @@ export function initCountScreen(writer) {
   });
   playButton.addEventListener('click', function () {
     gu.startOrStopMIDI_playback();
+  });
+  // a tap in the middle of the screen, on the number or beside it, does the same: easy to hit from behind the kit
+  document.getElementById('countScreenTapToPlay').addEventListener('click', function () {
+    if (performance.now() - openedAt > OPENING_MS) gu.startOrStopMIDI_playback();
   });
   // the player's own play icon says whether it is playing
   if (playIcon) {

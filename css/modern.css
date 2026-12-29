@@ -2427,7 +2427,15 @@ html.countOnPage .countScreen {
   z-index: 1;
 }
 .countMiddle {
+  position: relative;
   pointer-events: none;
+}
+/* the middle of the screen starts and stops the groove; not its edges, where a phone's volume slider is */
+.countTap {
+  position: absolute;
+  inset: 0 10%;
+  pointer-events: auto;
+  cursor: pointer;
 }
 /* the click: 1/4, 1/8, 1/16 */
 .countRate {
@@ -2631,11 +2639,11 @@ html.countOnPage .countScreen {
   border-bottom: 15px solid transparent;
 }
 .countPlay.playing i {
-  width: 22px;
-  height: 22px;
+  width: 26px;
+  height: 26px;
   margin: 0;
   border: none;
-  border-radius: 5px;
+  border-radius: 2px; /* a plain square, so it reads as stop (it was so round it looked like a dot) */
   background: var(--ml-paper);
 }
 /* phones held upright: the row (about 590px wide at full size) shrinks to fit, its gaps and buttons smaller */
@@ -2655,6 +2663,10 @@ html.countOnPage .countScreen {
     border-left-width: 17px;
     border-top-width: 11px;
     border-bottom-width: 11px;
+  }
+  .countPlay.playing i {
+    width: 18px;
+    height: 18px;
   }
   .countPill {
     padding: 13px 15px;
@@ -2838,8 +2850,8 @@ html.countOnPage .countScreen {
     border-bottom-width: calc(15 * var(--u));
   }
   .countPlay.playing i {
-    width: calc(22 * var(--u));
-    height: calc(22 * var(--u));
+    width: calc(26 * var(--u));
+    height: calc(26 * var(--u));
   }
   .countPill {
     padding: calc(18 * var(--u)) calc(26 * var(--u));
@@ -3005,8 +3017,8 @@ html.countOnPage .countScreen {
     border-bottom-width: 11px;
   }
   .countPlay.playing i {
-    width: 16px;
-    height: 16px;
+    width: 18px;
+    height: 18px;
   }
 }
 

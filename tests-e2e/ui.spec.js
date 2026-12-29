@@ -4381,6 +4381,33 @@ test.describe('full-screen count', () => {
     expect(await page.evaluate(() => window.myGrooveWriter.class_metronome_frequency)).toBe(0);
   });
 
+  test('a tap in the middle starts and stops, and the stop icon is a square', async ({ page }) => {
+    await loadGroove(page, '/index.html?TimeSig=4/4&Div=16&Tempo=90&Measures=1&H=|x-x-x-x-|');
+    await page.waitForSelector('[id^="midiPlayImage"].Stopped', { timeout: 15000 });
+    const playing = () => page.evaluate(() => window.MIDI.Player.playing);
+    const { width, height } = page.viewportSize();
+    // the second click of a double click on the button that opens it is not for the count
+    await page.evaluate(() => {
+      document.getElementById('countScreenButton').click();
+      document.getElementById('countScreenTapToPlay').click();
+    });
+    await page.waitForTimeout(500);
+    expect(await playing()).toBe(false);
+    await page.mouse.click(width * 0.5, height * 0.45); // on the number
+    await expect.poll(playing).toBe(true);
+    const icon = page.locator('#countScreenPlay.playing i');
+    const { width: across, height: down } = await icon.boundingBox();
+    expect(Math.abs(across - down)).toBeLessThan(0.5);
+    expect(
+      await icon.evaluate((el) => parseFloat(getComputedStyle(el).borderTopLeftRadius))
+    ).toBeLessThan(across * 0.15);
+    await page.mouse.click(width * 0.75, height * 0.45); // beside it
+    await expect.poll(playing).toBe(false);
+    await page.mouse.click(width * 0.04, height * 0.45); // the screen's edge: nothing
+    await page.waitForTimeout(300);
+    expect(await playing()).toBe(false);
+  });
+
   test('the click volume slider: above the controls, upright at the right edge on phones', async ({
     page,
   }) => {
