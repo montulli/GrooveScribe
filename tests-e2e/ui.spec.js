@@ -518,6 +518,34 @@ test.describe('the staffs on screen and on paper', () => {
     }
   });
 
+  test('stickings leave the notes where they are without them (Mike)', async ({ page }) => {
+    const EIGHT = '-'.repeat(8);
+    const groove =
+      '/index.html?TimeSig=4/4&Div=32&Tempo=80&Measures=1&H=|' +
+      EIGHT.repeat(4) +
+      '|&S=|oooooooo' +
+      'o-------' +
+      'oooooooooooooooo|';
+    // how many steps of a 1/32 note the quarter note in the middle takes (it was eight with stickings, three without)
+    const quarterIn = async (url) => {
+      await page.goto(url);
+      await page.waitForSelector('#svgTarget svg');
+      return page.evaluate(() => {
+        const at = [...document.querySelectorAll('#svgTarget svg g use')]
+          .filter((use) => /^#[hH]d$/.test(use.getAttribute('xlink:href')))
+          .map((use) => Number(use.getAttribute('x')))
+          .sort((a, b) => a - b);
+        const places = at.filter((x, i) => !i || x - at[i - 1] > 5);
+        return (places[9] - places[8]) / (places[1] - places[0]);
+      });
+    };
+    const without = await quarterIn(groove);
+    const withThem = await quarterIn(groove + '&Stickings=|RLRLRLRLR-------RLRLRLRLRLRLRLRL|');
+    expect(without).toBeGreaterThan(2.5);
+    expect(withThem).toBeGreaterThan(2.5);
+    expect(withThem).toBeLessThan(3.7);
+  });
+
   test('in the editor the notes sit midway between the time signature and the end of the staff, evenly spaced (Mike)', async ({
     page,
   }) => {

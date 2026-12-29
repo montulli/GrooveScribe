@@ -3,7 +3,11 @@
 // triplet / sticking-count helpers that remain in GrooveUtils; the internal
 // helpers below are pure. GrooveUtils delegates its ABC methods here.
 
-import { constant_NUMBER_OF_TOMS, constant_ABC_STICK_COUNT } from './constants.js';
+import {
+  constant_NUMBER_OF_TOMS,
+  constant_ABC_STICK_COUNT,
+  constant_ABC_STICK_OFF,
+} from './constants.js';
 import { cleanTextLine } from './grooveData.js';
 import {
   isTripletDivisionFromNotesPerMeasure,
@@ -1358,7 +1362,11 @@ export function create_ABC_from_snare_HH_kick_arrays(
 ) {
   // the stickings are rewritten below: work on a copy, as at 1/32, quintuplets and septuplets the array is the
   // groove's own (the embed player's link to the editor lost its counts)
-  sticking_array = sticking_array.slice();
+  // A spot without a sticking is left out: written as a blank one it had a place of its own on the staff, and a quarter note
+  // among 1/32 notes had the room of eight of them, not the three it has without stickings (Mike).
+  sticking_array = Array.from(sticking_array, (sticking) =>
+    sticking === constant_ABC_STICK_OFF ? false : sticking
+  );
 
   // convert sticking count symbol to the actual count
   // do this right before ABC output so it can't every get encoded into something that gets saved.
