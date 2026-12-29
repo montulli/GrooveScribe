@@ -7,6 +7,7 @@
 import { createGrooveData, cleanExerciseNumber, decodeLinkText } from './grooveData.js';
 import {
   constant_DEFAULT_TEMPO,
+  constant_TEMPO_MIN,
   constant_MAX_MEASURES,
   constant_DRUM_KITS,
   constant_DEFAULT_DRUM_KIT,
@@ -238,7 +239,11 @@ export function getGrooveDataFromUrlString(encodedURLData, config = {}) {
     getQueryVariableFromString('tempo', constant_DEFAULT_TEMPO, encodedURLData),
     10
   );
-  if (isNaN(myGrooveData.tempo) || myGrooveData.tempo < 20 || myGrooveData.tempo > 400)
+  if (
+    isNaN(myGrooveData.tempo) ||
+    myGrooveData.tempo < constant_TEMPO_MIN ||
+    myGrooveData.tempo > 400
+  )
     myGrooveData.tempo = constant_DEFAULT_TEMPO;
 
   myGrooveData.swingPercent = parseInt(getQueryVariableFromString('swing', 0, encodedURLData), 10);

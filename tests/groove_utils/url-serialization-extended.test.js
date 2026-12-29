@@ -186,8 +186,8 @@ describe('GrooveUtils URL serialization (extended)', () => {
 
   describe('Tempo parsing and clamping', () => {
     it.each([
-      [10, 80], // below 20 -> falls back to default 80
-      [20, 20], // boundary: valid
+      [9, 80], // below 10 -> falls back to default 80
+      [10, 10], // boundary: valid
       [80, 80],
       [400, 400], // boundary: valid
       [500, 80], // above 400 -> falls back to default 80

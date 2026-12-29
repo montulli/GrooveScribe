@@ -74,9 +74,9 @@ describe('GrooveUtils tempo & swing controls', () => {
     // Same unreachable-clamp story as getTempo: `if (newTempo < 19 &&
     // newTempo > 281) return;` never triggers, so setTempo never rejects a
     // value on those grounds.
-    it('keeps the tempo to the slider range, 30 to 300, so what shows is what plays', () => {
+    it('keeps the tempo to the slider range, 10 to 300, so what shows is what plays', () => {
       gu.setTempo(5);
-      expect(gu.getTempo()).toBe(30);
+      expect(gu.getTempo()).toBe(10);
 
       gu.setTempo(500);
       expect(gu.getTempo()).toBe(300);
@@ -152,7 +152,7 @@ describe('GrooveUtils tempo & swing controls', () => {
       expect(callbackValue).toBe(133);
     });
 
-    it('a typed tempo is kept to 30-300, and no number puts the tempo back', () => {
+    it('a typed tempo is kept to 10-300, and no number puts the tempo back', () => {
       gu.setTempo(95);
       gu.tempoUpdateFromTextField({ target: { value: ' 500 ' } });
       expect(gu.getTempo()).toBe(300);

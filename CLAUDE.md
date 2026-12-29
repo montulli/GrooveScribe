@@ -33,7 +33,7 @@ build step). A groove is encoded in the URL, rendered to sheet music as SVG
 
 | Command                | Expectation                                                                                                                                                                                                                                                                                                                |
 | ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `npm test`             | Vitest unit suite — **978 pass**                                                                                                                                                                                                                                                                                           |
+| `npm test`             | Vitest unit suite — **982 pass**                                                                                                                                                                                                                                                                                           |
 | `npm run test:e2e`     | Playwright golden-master + UI flows — **394 pass**. Byte-identical SVG+MIDI snapshots; this is the real proof that a refactor changed nothing functional. Finishes in <5 min by design. The `playback.spec.js` timing tests can fail on a busy or audio-less machine (no notes heard); rerun them before blaming a change. |
 | `npm run lint`         | ESLint — **0 errors, 23 warnings** (all SonarJS cognitive-complexity, an accepted refactor backlog; `--max-warnings` in `package.json` fails a 24th, so lower it when one goes)                                                                                                                                            |
 | `npm run typecheck`    | `tsc --noEmit` checkJs via JSDoc — **0 errors**. A new form field read by id goes in `types/globals.d.ts`                                                                                                                                                                                                                  |
@@ -493,7 +493,7 @@ Entry/support: `main.js` (index.html bootstrap, wires `window.myGrooveWriter` et
   row is one undo step (`class_top_is_settings_change`, `withoutSettings`: a slider drag, Auto Speed Up's climb, the
   full-screen count turning the click on and off), and one that ends where it began is none. Swing is saved in the
   link like the tempo (`swingChangeCallback`, debounced), typed swing goes in 5s as the slider does, and the tempo
-  is kept to the slider's 30-300 (`playableTempo`; no number keeps the tempo). Swing is on or off by the
+  is kept to the slider's 10-300 (`playableTempo`; Mike's request, for learning a groove one note at a time; it was 30; no number keeps the tempo). Swing is on or off by the
   subdivision (`doesDivisionSupportSwing(timeDivision)`), not the notes a measure. A permutation works on one
   measure: no add-measure button while one is on (`#musicalInput.permutationOn`), and a groove of more put in during
   one keeps its first measure. `ui.spec.js` ("pre-release fixes"), `url-serialization-extended.test.js`.

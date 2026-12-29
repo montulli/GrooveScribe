@@ -30,6 +30,8 @@
 // Shared constants (moved to their own module in Step 2).
 import {
   constant_DEFAULT_TEMPO,
+  constant_TEMPO_MAX,
+  constant_TEMPO_MIN,
   constant_OUR_MIDI_METRONOME_1,
   constant_OUR_MIDI_METRONOME_NORMAL,
   constant_OUR_MIDI_VOICE_1,
@@ -1703,13 +1705,11 @@ function GrooveUtils() {
     return tempo;
   };
 
-  // a tempo the player can play: a whole number from 30 to 300 (the slider's range); NaN for no number
-  var TEMPO_MIN = 30;
-  var TEMPO_MAX = 300;
+  // a tempo the player can play: a whole number from 10 to 300 (the slider's range); NaN for no number
   function playableTempo(value) {
     var tempo = parseInt(String(value).trim(), 10);
     if (isNaN(tempo)) return NaN;
-    return Math.max(TEMPO_MIN, Math.min(TEMPO_MAX, tempo));
+    return Math.max(constant_TEMPO_MIN, Math.min(constant_TEMPO_MAX, tempo));
   }
 
   // we need code to make the range slider colors update properly
@@ -1779,7 +1779,7 @@ function GrooveUtils() {
     if (root.tempoChangeCallback) root.tempoChangeCallback(tempo);
   };
 
-  // a tempo typed in the box: kept to 30-300 and shown as it will play; no number puts the tempo back
+  // a tempo typed in the box: kept to 10-300 and shown as it will play; no number puts the tempo back
   root.tempoUpdateFromTextField = function (event) {
     var newTempo = playableTempo(event.target.value);
     if (isNaN(newTempo)) {
@@ -2102,7 +2102,11 @@ function GrooveUtils() {
       '				<input type="text" for="tempo" class="tempoTextField" pattern="\\d+" id="tempoTextField' +
       root.grooveUtilsUniqueIndex +
       '" value="80"></input>' +
-      '				<input type=range min=30 max=300 value=90 class="tempoInput' +
+      '				<input type=range min=' +
+      constant_TEMPO_MIN +
+      ' max=' +
+      constant_TEMPO_MAX +
+      ' value=90 class="tempoInput' +
       (root.is_touch_device() ? ' touch' : '') +
       '" id="tempoInput' +
       root.grooveUtilsUniqueIndex +

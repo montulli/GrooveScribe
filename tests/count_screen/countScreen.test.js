@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { beatAtPercent, tapTempo } from '../../js/countScreen.js';
+import { beatAtPercent, addTap, tapTempo } from '../../js/countScreen.js';
 
 describe('beatAtPercent', () => {
   it('counts the beats of one bar', () => {
@@ -37,6 +37,26 @@ describe('tapTempo', () => {
   });
   it('keeps to the BPM slider range', () => {
     expect(tapTempo([0, 100])).toBe(300);
-    expect(tapTempo([0, 5000])).toBe(30);
+    expect(tapTempo([0, 5000])).toBe(12);
+    expect(tapTempo([0, 6500])).toBe(10);
+  });
+});
+
+describe('addTap', () => {
+  const tap = (...times) => times.reduce(addTap, []);
+  it('keeps taps as slow as 10 BPM', () => {
+    expect(tap(0, 6000, 12000, 18000)).toEqual([0, 6000, 12000, 18000]);
+    expect(tapTempo(tap(0, 6000, 12000))).toBe(10);
+    expect(tap(0, 7000)).toEqual([7000]); // slower than any tempo: a new start
+  });
+  it('allows for a hand that is not quite even', () => {
+    expect(tap(0, 480, 1010, 1490)).toHaveLength(4);
+  });
+  it('starts a new tempo after a pause, without the old taps in it', () => {
+    expect(tap(0, 500, 1000, 4000)).toEqual([4000]);
+    expect(tapTempo(tap(0, 500, 1000, 4000, 5000, 6000))).toBe(60);
+  });
+  it('goes over to a much faster tempo at once', () => {
+    expect(tapTempo(tap(0, 6000, 12000, 12500))).toBe(120);
   });
 });

@@ -1693,7 +1693,7 @@ test.describe('pre-release fixes (undo and links)', () => {
     await expect(page.locator('[id^="swingOutput"]')).toHaveText('5%');
   });
 
-  test('the tempo box keeps to 30-300 and ignores a box left empty', async ({ page }) => {
+  test('the tempo box keeps to 10-300 and ignores a box left empty', async ({ page }) => {
     await page.goto(BLANK);
     await page.waitForSelector('#hi-hat0');
     const box = page.locator('[id^="tempoTextField"]');
@@ -1706,6 +1706,22 @@ test.describe('pre-release fixes (undo and links)', () => {
     await page.click('#svgTarget');
     await expect(box).toHaveValue('300');
     await expect.poll(() => new URL(page.url()).searchParams.get('Tempo')).toBe('300');
+    // the slowest, one note at a time: kept in the link, and back after a reload
+    await box.fill('4');
+    await box.press('Enter');
+    await page.click('#svgTarget');
+    await expect(box).toHaveValue('10');
+    await expect.poll(() => new URL(page.url()).searchParams.get('Tempo')).toBe('10');
+    await page.reload();
+    await page.waitForSelector('#hi-hat0');
+    await expect(box).toHaveValue('10');
+    await expect(page.locator('input[id^="tempoInput"]')).toHaveValue('10');
+    await page.click('#countScreenButton');
+    await expect(page.locator('#countScreenBpm')).toHaveText('10');
+    await page.click('#countScreenSlower');
+    await expect(page.locator('#countScreenBpm')).toHaveText('10');
+    await page.click('#countScreenFaster');
+    await expect(page.locator('#countScreenBpm')).toHaveText('11');
   });
 
   test('swing follows the subdivision, in any time signature', async ({ page }) => {

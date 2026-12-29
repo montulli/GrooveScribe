@@ -6,9 +6,11 @@
 // permutation sections, Gap Click passes and the output latency the highlights already allow for.
 // Markup is built here; styling is in modern.css ("Full-screen count").
 
-const TEMPO_MIN = 30; // the BPM slider's range
-const TEMPO_MAX = 300;
-const TAP_RESET_MS = 2000; // a pause this long starts a new tap tempo
+import { constant_TEMPO_MAX, constant_TEMPO_MIN } from './constants.js';
+
+// a pause this long starts a new tap tempo: the slowest beats are 6 seconds apart, so a little over that
+const TAP_RESET_MS = (60000 / constant_TEMPO_MIN) * 1.1;
+const TAP_NEW_TEMPO = 1.8; // and so does a tap this many times later, or sooner, than the taps before it were apart
 const TAPS_AVERAGED = 4; // the last few taps set the tempo
 
 /**
@@ -26,6 +28,26 @@ export function beatAtPercent(percent, barsInPass, beatsPerBar) {
 }
 
 /**
+ * The taps that count, with a new one. After a long pause they start again; so they do when the new tap is far later than
+ * the ones before it were apart (a pause, then a new tempo), or far sooner (a faster tempo, from the last tap on).
+ * @param {number[]} tapTimes times of the taps in ms, oldest first
+ * @param {number} now
+ * @returns {number[]}
+ */
+export function addTap(tapTimes, now) {
+  if (!tapTimes.length) return [now];
+  var last = tapTimes[tapTimes.length - 1];
+  var gap = now - last;
+  if (gap > TAP_RESET_MS) return [now];
+  if (tapTimes.length > 1) {
+    var before = last - tapTimes[tapTimes.length - 2];
+    if (gap > before * TAP_NEW_TEMPO) return [now];
+    if (gap * TAP_NEW_TEMPO < before) return [last, now];
+  }
+  return tapTimes.concat(now);
+}
+
+/**
  * The tempo the taps give: the average of the last few gaps between them, kept to the
  * BPM slider's range. 0 until there are two taps.
  * @param {number[]} tapTimes times of the taps in ms, oldest first
@@ -36,7 +58,7 @@ export function tapTempo(tapTimes) {
   if (taps.length < 2) return 0;
   var average = (taps[taps.length - 1] - taps[0]) / (taps.length - 1);
   if (average <= 0 || Number.isNaN(average)) return 0;
-  return Math.min(TEMPO_MAX, Math.max(TEMPO_MIN, Math.round(60000 / average)));
+  return Math.min(constant_TEMPO_MAX, Math.max(constant_TEMPO_MIN, Math.round(60000 / average)));
 }
 
 /**
@@ -127,7 +149,7 @@ export function initCountScreen(writer) {
     bpmEl.textContent = String(gu.getTempo());
   }
   function setTempo(tempo) {
-    gu.setTempo(Math.min(TEMPO_MAX, Math.max(TEMPO_MIN, Math.round(tempo))));
+    gu.setTempo(Math.min(constant_TEMPO_MAX, Math.max(constant_TEMPO_MIN, Math.round(tempo))));
     showTempo();
   }
   function showPlaying() {
@@ -335,8 +357,7 @@ export function initCountScreen(writer) {
   });
   document.getElementById('countScreenTap').addEventListener('click', function () {
     var now = performance.now();
-    if (tapTimes.length && now - tapTimes[tapTimes.length - 1] > TAP_RESET_MS) tapTimes = [];
-    tapTimes.push(now);
+    tapTimes = addTap(tapTimes, now);
     var tempo = tapTempo(tapTimes);
     if (tempo) setTempo(tempo);
   });
