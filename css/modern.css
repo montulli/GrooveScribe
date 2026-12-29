@@ -2452,6 +2452,7 @@ html.countScreenOpen body {
  * upright), it stays midway between the switch and the dots. */
 .countMiddle {
   --count-gap: clamp(12px, 4vh, 40px);
+  --count-most: 100vh;
   flex: 1;
   min-height: 0;
   display: flex;
@@ -2474,13 +2475,13 @@ html.countScreenOpen body {
   font-family: 'Roboto Mono', monospace;
   font-weight: 700;
   font-size: 50vh; /* for a browser without container units */
-  font-size: min(calc((100cqh - 2 * var(--count-gap)) / 0.711), 110cqw);
+  font-size: min(calc((100cqh - 2 * var(--count-gap)) / 0.711), 110cqw, var(--count-most));
   line-height: 0.711;
   color: var(--ml-text);
   font-variant-numeric: tabular-nums;
 }
 .countBeat.twoDigits {
-  font-size: min(calc((100cqh - 2 * var(--count-gap)) / 0.711), 68cqw);
+  font-size: min(calc((100cqh - 2 * var(--count-gap)) / 0.711), 68cqw, var(--count-most));
 }
 .countBeat.pulse {
   animation: countPulse 0.18s ease-out;
@@ -2763,6 +2764,86 @@ html.countScreenOpen body {
 @media screen and (max-width: 380px) {
   .countVolumeLabel {
     display: none;
+  }
+}
+/* computers and tablets: Mike's favourite balance of the controls to the number is a big monitor's (2560 x 1440), so
+ * everything around the number is sized in --u, a pixel there and less on a smaller screen (by its height, or its width
+ * held upright), with a floor for what must be read or pressed. The digits are never over 58% of the height. */
+@media screen and (min-height: 501px) and (min-width: 601px) {
+  .countScreen {
+    --u: clamp(0.6px, min(calc(100vh / 1440), calc(100vw / 1065)), 1px);
+  }
+  .countMiddle {
+    --count-most: calc(58vh / 0.711);
+  }
+  .countTop {
+    padding-top: calc(36 * var(--u));
+  }
+  .countScreen .countRate button {
+    position: relative;
+    padding: calc(8 * var(--u)) calc(16 * var(--u));
+    font-size: max(12px, calc(15 * var(--u)));
+  }
+  .countInfo {
+    font-size: max(13px, calc(18 * var(--u)));
+  }
+  .countTop .countClose {
+    position: relative;
+    width: max(40px, calc(52 * var(--u)));
+    height: max(40px, calc(52 * var(--u)));
+  }
+  .countClose svg {
+    width: max(18px, calc(24 * var(--u)));
+    height: max(18px, calc(24 * var(--u)));
+  }
+  .countDots {
+    --dot-size: calc(26 * var(--u));
+  }
+  .countVolume {
+    padding-bottom: calc(22 * var(--u));
+    font-size: max(11px, calc(13 * var(--u)));
+  }
+  .countVolume input[type='range'] {
+    width: calc(260 * var(--u));
+  }
+  .countControls {
+    gap: calc(24 * var(--u));
+    padding-bottom: calc(36 * var(--u));
+  }
+  .countRound,
+  .countPlay {
+    width: calc(76 * var(--u));
+    height: calc(76 * var(--u));
+    font-size: calc(40 * var(--u));
+  }
+  .countPlay i {
+    margin-left: calc(6 * var(--u));
+    border-left-width: calc(24 * var(--u));
+    border-top-width: calc(15 * var(--u));
+    border-bottom-width: calc(15 * var(--u));
+  }
+  .countPlay.playing i {
+    width: calc(22 * var(--u));
+    height: calc(22 * var(--u));
+  }
+  .countPill {
+    padding: calc(18 * var(--u)) calc(26 * var(--u));
+    font-size: max(13px, calc(20 * var(--u)));
+  }
+  .countBpm {
+    font-size: calc(64 * var(--u));
+  }
+  .countBpm span {
+    font-size: max(11px, calc(16 * var(--u)));
+  }
+}
+/* tablets: the click switch and the X can be tapped a little outside their smaller edges */
+@media screen and (min-height: 501px) and (min-width: 601px) and (pointer: coarse) {
+  .countScreen .countRate button::after,
+  .countTop .countClose::after {
+    content: '';
+    position: absolute;
+    inset: -10px 0;
   }
 }
 /* phones held sideways and other short screens */
