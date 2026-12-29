@@ -77,7 +77,7 @@ Available commands:
 
 Configuration lives in `eslint.config.js`, `.prettierrc.json` / `.prettierignore`,
 `tsconfig.json`, and `knip.json`. Vendored third-party libraries (abc2svg, pablo,
-jsmidgen, share-button, MIDI.js) and the hand-authored HTML are excluded from
+jsmidgen, MIDI.js) and the hand-authored HTML are excluded from
 these tools. See [tests/README.md](tests/README.md) for how the test harness
 loads the classic global-scoped source.
 

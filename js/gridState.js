@@ -35,6 +35,7 @@ import {
   constant_ABC_SN_XStick,
   constant_ABC_STICK_BOTH,
   constant_ABC_STICK_COUNT,
+  constant_ABC_STICK_KICK,
   constant_ABC_STICK_L,
   constant_ABC_STICK_OFF,
   constant_ABC_STICK_R,
@@ -44,6 +45,7 @@ import {
   constant_snare_accent_on_color_rgb,
   constant_sticking_both_on_color_rgb,
   constant_sticking_count_on_color_rgb,
+  constant_sticking_kick_on_color_rgb,
   constant_sticking_left_on_color_rgb,
   constant_sticking_right_on_color_rgb,
 } from './constants.js';
@@ -262,6 +264,7 @@ export function get_sticking_state(id, returnType) {
   var right_ele = document.getElementById('sticking_right' + id);
   var left_ele = document.getElementById('sticking_left' + id);
   var both_ele = document.getElementById('sticking_both' + id);
+  var kick_ele = document.getElementById('sticking_kick' + id);
   var count_ele = document.getElementById('sticking_count' + id);
 
   if (both_ele.style.color == constant_sticking_both_on_color_rgb) {
@@ -274,6 +277,9 @@ export function get_sticking_state(id, returnType) {
   } else if (left_ele.style.color == constant_sticking_left_on_color_rgb) {
     if (returnType == 'ABC') return constant_ABC_STICK_L;
     else if (returnType == 'URL') return 'L';
+  } else if (kick_ele.style.color == constant_sticking_kick_on_color_rgb) {
+    if (returnType == 'ABC') return constant_ABC_STICK_KICK;
+    else if (returnType == 'URL') return 'K';
   } else if (count_ele.style.color == constant_sticking_count_on_color_rgb) {
     if (returnType == 'ABC') return constant_ABC_STICK_COUNT;
     else if (returnType == 'URL') return 'c';

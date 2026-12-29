@@ -568,7 +568,7 @@ describe('GrooveUtils.loadFullScreenGrooveScribe', () => {
 });
 
 // ---------------------------------------------------------------------------
-// Optional: real abc2svg render path (renderABCtoSVG, line ~2154).
+// Real abc2svg render path (renderABCtoSVG, line ~2154).
 //
 // abc2svg-1.js is a single self-contained global `function Abc(user){...}`
 // declaration (no CommonJS/ESM exports), same shape as jsmidgen.js. We can
@@ -588,9 +588,9 @@ describe('GrooveUtils.renderABCtoSVG (real abc2svg-1.js)', () => {
       const factory = new Function(
         `${src}\n;return (typeof Abc !== 'undefined') ? Abc : undefined;`
       );
-      AbcCtor = factory() || null;
+      AbcCtor = factory();
     }
-    if (AbcCtor) globalThis.Abc = AbcCtor;
+    globalThis.Abc = AbcCtor;
   });
 
   afterEach(() => {
@@ -598,11 +598,7 @@ describe('GrooveUtils.renderABCtoSVG (real abc2svg-1.js)', () => {
   });
 
   it('renders a small tune to an SVG string with no errors', async () => {
-    if (!AbcCtor) {
-      // Environment couldn't provide the Abc global; skip gracefully rather
-      // than force a false pass.
-      return;
-    }
+    expect(AbcCtor, 'abc2svg-1.js did not load').toBeTypeOf('function');
     const gu = await newGrooveUtils();
 
     const result = gu.renderABCtoSVG('X:1\nT:Test\nM:4/4\nL:1/4\nK:C\nC D E F|\n');

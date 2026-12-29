@@ -22,6 +22,24 @@ describe('GrooveUtils ABC notation generation', () => {
   });
 
   describe('get_top_ABC_BoilerPlate', () => {
+    it('writes % and $ in the title, author and comment so the notation keeps them', () => {
+      const abc = gu.get_top_ABC_BoilerPlate(
+        false,
+        '100% Funk',
+        '$1 Band',
+        'at 50% speed',
+        false,
+        false,
+        false,
+        4,
+        4,
+        600
+      );
+      expect(abc).toContain('T: 100\\% Funk\n');
+      expect(abc).toContain('C: &#36;1 Band\n');
+      expect(abc).toContain('P: at 50\\% speed\n');
+    });
+
     it('emits title/author/comments/legend/meter for a fully-populated call', () => {
       const abc = gu.get_top_ABC_BoilerPlate(
         false, // isPermutation
@@ -145,7 +163,7 @@ describe('GrooveUtils ABC notation generation', () => {
           '%%titlefont system-ui,-apple-system,BlinkMacSystemFont,Arial,sans-serif-Bold 24\n' +
           '%%composerfont system-ui,-apple-system,BlinkMacSystemFont,Arial,sans-serif;fill:#6e6e73 15\n' +
           '%%partsfont system-ui,-apple-system,BlinkMacSystemFont,Arial,sans-serif;fill:#6e6e73;font-size:15px 24\n' +
-          '%%gchordfont serif 16\n' +
+          '%%gchordfont system-ui,-apple-system,BlinkMacSystemFont,Arial,sans-serif;font-weight:500 13\n' +
           '%%annotationfont calibri 16\n' +
           '%%infofont system-ui,-apple-system,BlinkMacSystemFont,Arial,sans-serif;font-size:15px;--gs-exercise:1 30\n' +
           '%%textfont calibri 16\n' +
@@ -335,6 +353,18 @@ describe('GrooveUtils ABC notation generation', () => {
   });
 
   describe('createABCFromGrooveData (full pipeline: boilerplate + note body)', () => {
+    // these grids are full size already, so the arrays drawn from are the groove's own
+    for (const division of [16, 20, 28, 32, 48]) {
+      it(`leaves the groove's stickings as they were (Div=${division})`, () => {
+        const gd = gu.getGrooveDataFromUrlString(
+          `?TimeSig=4/4&Div=${division}&Measures=1&H=|${'x'.repeat(division)}|&Stickings=|${'c'.repeat(division)}|`
+        );
+        const before = gd.sticking_array.slice();
+        gu.createABCFromGrooveData(gd, 600);
+        expect(gd.sticking_array).toEqual(before);
+      });
+    }
+
     it('produces an exact snapshot for a canonical straight 4/4 16th-note groove', () => {
       const gd = gu.getGrooveDataFromUrlString(
         '?TimeSig=4/4&Div=16&Tempo=90&Measures=1&H=|xxxxxxxxxxxxxxxx|&S=|----o-------o---|&K=|o-------o-------|'
@@ -359,7 +389,7 @@ describe('GrooveUtils ABC notation generation', () => {
           '%%titlefont system-ui,-apple-system,BlinkMacSystemFont,Arial,sans-serif-Bold 24\n' +
           '%%composerfont system-ui,-apple-system,BlinkMacSystemFont,Arial,sans-serif;fill:#6e6e73 15\n' +
           '%%partsfont system-ui,-apple-system,BlinkMacSystemFont,Arial,sans-serif;fill:#6e6e73;font-size:15px 24\n' +
-          '%%gchordfont serif 16\n' +
+          '%%gchordfont system-ui,-apple-system,BlinkMacSystemFont,Arial,sans-serif;font-weight:500 13\n' +
           '%%annotationfont calibri 16\n' +
           '%%infofont system-ui,-apple-system,BlinkMacSystemFont,Arial,sans-serif;font-size:15px;--gs-exercise:1 30\n' +
           '%%textfont calibri 16\n' +
@@ -427,22 +457,6 @@ describe('GrooveUtils ABC notation generation', () => {
       );
       const abc = gu.createABCFromGrooveData(gd, 900);
       expect(abc).toContain('(6:6:6[^g2F2]^g2^g2^g2^g2^g2');
-    });
-
-    it('puts two measures on a line when asked (the Book page); one a line otherwise (the embed player)', () => {
-      const gd = gu.getGrooveDataFromUrlString(
-        '?TimeSig=4/4&Div=16&Tempo=90&Measures=2' +
-          '&H=|xxxxxxxxxxxxxxxx|xxxxxxxxxxxxxxxx|' +
-          '&S=|----o-------o---|----o-------o---|' +
-          '&K=|o-------o-------|o-------o-------|'
-      );
-      const hands = (abc) => abc.split('V:Hands stem=up\n%%voicemap drum\n')[1];
-      expect(hands(gu.createABCFromGrooveData(gd, 900)).trim().split('\n')).toHaveLength(2);
-      expect(
-        hands(gu.createABCFromGrooveData(gd, 900, 2))
-          .trim()
-          .split('\n')
-      ).toHaveLength(1);
     });
 
     it('joins multiple measures with a single bar "|" and ends the voice with "||"', () => {

@@ -38,6 +38,24 @@ describe('GrooveUtils URL serialization (extended)', () => {
   });
 
   describe('TimeSig parsing', () => {
+    it('reads a / another app wrote as %2F', () => {
+      for (const slash of ['%2F', '%2f']) {
+        const gd = gu.getGrooveDataFromUrlString(`?TimeSig=3${slash}4&Div=16&Measures=1`);
+        expect([gd.numBeats, gd.noteValue]).toEqual([3, 4]);
+      }
+    });
+
+    it('takes a name without a value as if it were not there', () => {
+      const gd = gu.getGrooveDataFromUrlString('?TimeSig&Div&Tempo&Title&Measures=1');
+      expect([gd.numBeats, gd.noteValue, gd.timeDivision, gd.tempo, gd.title]).toEqual([
+        4,
+        4,
+        16,
+        80,
+        '',
+      ]);
+    });
+
     it.each([
       ['4/4', 4, 4, 16],
       ['3/4', 3, 4, 12],
@@ -51,21 +69,13 @@ describe('GrooveUtils URL serialization (extended)', () => {
       expect(gd.notesPerMeasure).toBe(npm);
     });
 
-    it('defaults to 4/4 when TimeSig is entirely malformed (no slash)', () => {
-      const gd = gu.getGrooveDataFromUrlString('?TimeSig=weird&Div=16');
-      expect(gd.numBeats).toBe(4);
-      expect(gd.noteValue).toBe(4);
-    });
-
-    it('defaults each half independently when out of the valid range', () => {
+    it.each([
+      ['is entirely malformed (no slash)', '?TimeSig=weird&Div=16'],
       // top > 32 is invalid -> falls back to 4; bottom must be 2/4/8/16, 3 is invalid -> falls back to 4
-      const gd = gu.getGrooveDataFromUrlString('?TimeSig=99/3&Div=16');
-      expect(gd.numBeats).toBe(4);
-      expect(gd.noteValue).toBe(4);
-    });
-
-    it('defaults to 4/4 entirely when TimeSig is absent', () => {
-      const gd = gu.getGrooveDataFromUrlString('?Div=16');
+      ['has each half out of the valid range', '?TimeSig=99/3&Div=16'],
+      ['is absent', '?Div=16'],
+    ])('defaults to 4/4 when TimeSig %s', (_case, url) => {
+      const gd = gu.getGrooveDataFromUrlString(url);
       expect(gd.numBeats).toBe(4);
       expect(gd.noteValue).toBe(4);
     });
@@ -100,12 +110,15 @@ describe('GrooveUtils URL serialization (extended)', () => {
     // which in turn makes noteArraysFromURLData build a zero-length array
     // (a `for (i=0; i<NaN; i++)` loop never executes). This documents the
     // current (buggy but real) behavior.
-    it('propagates NaN when Div is non-numeric (no fallback default)', () => {
-      const gd = gu.getGrooveDataFromUrlString('?TimeSig=4/4&Div=abc&H=|xxxxxxxxxxxxxxxx|');
-      expect(gd.timeDivision).toBeNaN();
-      expect(gd.notesPerMeasure).toBeNaN();
-      expect(gd.hh_array).toEqual([]);
-    });
+    it.each(['abc', '0', '512', '7'])(
+      'reads Div=%s (not a subdivision GrooveScribe has) as 1/16 notes',
+      (div) => {
+        const gd = gu.getGrooveDataFromUrlString(`?TimeSig=4/4&Div=${div}&H=|xxxxxxxxxxxxxxxx|`);
+        expect(gd.timeDivision).toBe(16);
+        expect(gd.notesPerMeasure).toBe(16);
+        expect(gd.hh_array).toHaveLength(16);
+      }
+    );
   });
 
   describe('Measures (numberOfMeasures) parsing and clamping', () => {
@@ -133,10 +146,10 @@ describe('GrooveUtils URL serialization (extended)', () => {
       }
     });
 
-    it('clamps values above constant_MAX_MEASURES (10) down to 10', () => {
+    it('clamps values above constant_MAX_MEASURES (16, the longest template) down to 16', () => {
       const gd = gu.getGrooveDataFromUrlString('?TimeSig=4/4&Div=16&Measures=999');
-      expect(gd.numberOfMeasures).toBe(10);
-      expect(gd.hh_array).toHaveLength(160);
+      expect(gd.numberOfMeasures).toBe(16);
+      expect(gd.hh_array).toHaveLength(256);
     });
 
     it('defaults to 1 measure when the param is absent', () => {
@@ -222,6 +235,12 @@ describe('GrooveUtils URL serialization (extended)', () => {
       expect(gd.sticking_array[0]).toBe('"R"x');
       expect(gd.sticking_array[1]).toBe('"L"x');
       expect(gd.sticking_array).toHaveLength(16);
+    });
+
+    it('keeps a K (the kick) through a link and back', () => {
+      const gd = gu.getGrooveDataFromUrlString('?TimeSig=4/4&Div=16&Stickings=|RLKkRLK-RLKKRLc-|');
+      expect(gd.sticking_array.slice(0, 5)).toEqual(['"R"x', '"L"x', '"K"x', '"K"x', '"R"x']);
+      expect(gu.getUrlStringFromGrooveData(gd)).toContain('&Stickings=|RLKKRLK-RLKKRLc-|');
     });
 
     it('defaults to an all-rest array and showStickings false when absent', () => {
@@ -555,5 +574,76 @@ describe('GrooveUtils URL serialization (extended)', () => {
       expect(out).toContain('S=|----O-------O---|');
       expect(out).toContain('K=|o-------o-------|');
     });
+  });
+});
+
+// Pre-release audit: links a person can't make in the editor, or one cut short, still open safely
+describe('links that are odd, cut short or made to cause harm', () => {
+  let gu;
+  beforeEach(async () => {
+    gu = await newGrooveUtils();
+  });
+
+  it('keeps the title, author and comment to one line (a line break could add to the notation)', () => {
+    const gd = gu.getGrooveDataFromUrlString(
+      '?TimeSig=4/4&Div=16&Title=x%0A%25%25beginjs%0Awindow.gsHacked%3D1%0A%25%25endjs&Author=a%0D%0Ab&Comments=c%0Ad'
+    );
+    expect(gd.title).toBe('x %%beginjs window.gsHacked=1 %%endjs');
+    expect(gd.author).toBe('a b');
+    expect(gd.comments).toBe('c d');
+    const abc = gu.createABCFromGrooveData(gd, 600);
+    expect(abc).not.toMatch(/^%%beginjs/m);
+    // (each % is escaped, so the notation shows it rather than starting a comment)
+    expect(abc).toContain('T: x \\%\\%beginjs window.gsHacked=1 \\%\\%endjs\n');
+  });
+
+  it('keeps a + in the title (%2B) and reads a bare + as a space (older links)', () => {
+    const gd = gu.getGrooveDataFromUrlString(
+      '?TimeSig=4/4&Div=16&Title=Funk%20%2B%20Shuffle%201%2B2&Author=Mike+J'
+    );
+    expect(gd.title).toBe('Funk + Shuffle 1+2');
+    expect(gd.author).toBe('Mike J');
+    // and it comes back the same from the link GrooveScribe writes
+    const again = gu.getGrooveDataFromUrlString(gu.getUrlStringFromGrooveData(gd, ''));
+    expect(again.title).toBe('Funk + Shuffle 1+2');
+  });
+
+  it('opens a link cut short in the middle of a %-escape instead of stopping', () => {
+    const gd = gu.getGrooveDataFromUrlString(
+      '?TimeSig=4/4&Div=16&Title=Groove%2&Comments=%E2%8&H=|x-x-x-x-x-x-x-x-|%7&Beats=%4'
+    );
+    expect(gd.title).toBe('Groove%2');
+    expect(gd.comments).toBe('%E2%8');
+    expect(gd.hh_array).toHaveLength(16);
+  });
+
+  it('reads a time signature top that is not a number as 4', () => {
+    const gd = gu.getGrooveDataFromUrlString('?TimeSig=abc/4&Div=16');
+    expect(gd.numBeats).toBe(4);
+    expect(gd.notesPerMeasure).toBe(16);
+  });
+});
+
+// Links made by the GrooveScribe that was live on mikeslessons.com before this one (students' bookmarks, lesson pages):
+// they must open the same groove, note for note, for good.
+describe("links from the old GrooveScribe (Mike's own example)", () => {
+  const OLD_LINK =
+    '?TimeSig=4/4&Div=16&Tempo=100&Measures=4' +
+    '&H=|----------------|----------------|----------------|----------------|' +
+    '&S=|OoooOoooOoooOooo|oooooooooooooooo|OoooOoooOoooOooo|OoooOoooOoooOooo|' +
+    '&K=|x---x---x---x---|x---x---x---x---|x---x---x---x---|x---x---x---x---|' +
+    '&Stickings=|RLRLRLRLRLRLRLRL|RRLLRRLLRRLLRRLL|RLRRLRLLRLRRLRLL|RLRRLRLLRLRRLRLL|';
+
+  it.each([
+    ['as it was copied', OLD_LINK],
+    [
+      'as mail and chat apps rewrite it',
+      OLD_LINK.replace(/\|/g, '%7C').replace('TimeSig=4/4', 'TimeSig=4%2F4'),
+    ],
+  ])('opens the same groove %s', async (_how, link) => {
+    const gu = await newGrooveUtils();
+    const written = gu.getUrlStringFromGrooveData(gu.getGrooveDataFromUrlString(link));
+    // (without the editor, links are written for view mode)
+    expect(written.slice(written.indexOf('?')).replace('Mode=view&', '')).toBe(OLD_LINK);
   });
 });

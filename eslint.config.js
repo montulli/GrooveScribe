@@ -18,9 +18,11 @@ import prettier from 'eslint-config-prettier';
 // Severity policy: the core ESLint "recommended" rules are correctness/hygiene
 // and stay as errors (and are fixed). The SonarJS rules are code *smells* whose
 // only real fix is refactoring (cognitive complexity, nested conditionals,
-// duplicated branches, TODO tags, …); forcing those now would mean behavioral
+// duplicated branches, …); forcing those now would mean behavioral
 // changes, so they are downgraded to warnings — a visible backlog for the
-// planned refactor rather than a blocking gate.
+// planned refactor rather than a blocking gate. The only ones left are
+// cognitive-complexity; `npm run lint` caps their number (--max-warnings in
+// package.json), so a new warning fails. Lower the cap when one is fixed.
 
 // SonarJS recommended, with every enabled rule dropped from error -> warn.
 const sonarjsAsWarnings = {
@@ -54,7 +56,6 @@ export default [
       'js/pablo.min.js',
       'js/jsmidgen.js',
       'js/unmute.js',
-      'js/share-button.min.js',
       'js/*.min.js',
     ],
   },
@@ -77,8 +78,6 @@ export default [
         Midi: 'readonly',
         MIDI: 'readonly',
         Abc: 'readonly',
-        Share: 'readonly',
-        ShareButton: 'readonly',
         Pablo: 'readonly',
         unmute: 'readonly',
       },
@@ -102,7 +101,10 @@ export default [
       'js/grooveData.js',
       'js/permutations.js',
       'js/hamburgerMenu.js',
-      'js/bookPage.js',
+      'js/mikesCount.js',
+      'js/staffLayout.js',
+      'js/shortcutSheet.js',
+      'js/customMeasure.js',
       'js/screenOrientation.js',
       'js/sidebarNav.js',
       'js/embedFrame.js',
@@ -161,6 +163,13 @@ export default [
       // the rule cannot see through them.
       'sonarjs/assertions-in-tests': 'off',
     },
+  },
+
+  // The browser tests wait on purpose: they let the music play for a while and check its timing, or
+  // check that nothing happened (no stray note, no tip), and there is no event to wait for.
+  {
+    files: ['tests-e2e/**/*.js'],
+    rules: { 'sonarjs/no-fixed-wait-in-tests': 'off' },
   },
 
   // Node scripts (ES modules run by Node): build helpers and Claude Code hooks.

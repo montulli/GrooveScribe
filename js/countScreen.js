@@ -51,13 +51,12 @@ function countScreenHTML() {
     '<button type="button" class="countRound countClose" id="countScreenClose" title="Close (Esc)" aria-label="Close the full-screen count"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M7 7 17 17M17 7 7 17"/></svg></button>' +
     '</div>' +
     '<div class="countMiddle">' +
-    '<div class="countBeat" id="countScreenBeat">1</div>' +
+    '<div class="countNumber"><div class="countBeat" id="countScreenBeat">1</div></div>' +
     '<div class="countDots" id="countScreenDots"></div>' +
     '</div>' +
     // the click's volume, apart from the drums (the metronome Options' Click volume slider follows it)
     '<div class="countVolume" title="Click volume, apart from the drums">' +
-    '<i class="fa fa-volume-up" aria-hidden="true"></i>' +
-    '<span class="countVolumeLabel">CLICK</span>' +
+    '<span class="countVolumeName"><i class="fa fa-volume-up" aria-hidden="true"></i><span class="countVolumeLabel">CLICK</span></span>' +
     '<input type="range" id="countScreenVolume" min="5" max="200" step="5" aria-label="Click volume">' +
     '<output id="countScreenVolumeOutput" for="countScreenVolume"></output>' +
     '</div>' +
@@ -115,6 +114,7 @@ export function initCountScreen(writer) {
     var html = '';
     for (var i = 1; i <= beatsPerBar; i++) html += '<i data-beat="' + i + '"></i>';
     dotsEl.innerHTML = html;
+    dotsEl.style.setProperty('--beats', String(beatsPerBar));
   }
   function showBeat(beat) {
     currentBeat = beat;
@@ -149,10 +149,13 @@ export function initCountScreen(writer) {
   }
   function showInfo() {
     var state = writer.countScreenState();
-    var text = state.beatsPerBar + '/' + state.noteValue;
-    if (gu.getMetronomeGapClick && gu.getMetronomeGapClick())
-      text += ' \u00b7 gap click ' + gu.getMetronomeGapClickPattern().replace('+', ' + ');
-    infoEl.textContent = text;
+    infoEl.textContent = state.beatsPerBar + '/' + state.noteValue;
+    if (gu.getMetronomeGapClick && gu.getMetronomeGapClick()) {
+      var gap = document.createElement('span'); // its own element: a phone held upright has no room for it
+      gap.className = 'countGap';
+      gap.textContent = ' \u00b7 gap click ' + gu.getMetronomeGapClickPattern().replace('+', ' + ');
+      infoEl.appendChild(gap);
+    }
   }
 
   // a note the player has just played (after the output latency, as the highlights are)
@@ -177,6 +180,10 @@ export function initCountScreen(writer) {
     nav.wakeLock.request('screen').then(
       function (lock) {
         wakeLock = lock;
+        // the browser lets go of it when the page is hidden (another app, the lock screen): ask again on return
+        lock.addEventListener('release', function () {
+          if (wakeLock === lock) wakeLock = null;
+        });
       },
       function () {}
     );

@@ -14,6 +14,16 @@ function line(body) {
   return `<svg viewBox="0 0 100 100"><g transform="scale(0.75)">${body}</g></svg>`;
 }
 
+// GrooveUtils drawing with the real abc2svg (one global function), as tests/groove_writer/url-export.test.js loads it
+async function drawnFor(query, width) {
+  const gu = await newGrooveUtils();
+  const here = path.dirname(fileURLToPath(import.meta.url));
+  const src = fs.readFileSync(path.resolve(here, '../../js/abc2svg-1.js'), 'utf8');
+  globalThis.Abc = new Function(`${src}\n;return Abc;`)();
+  return gu.renderABCtoSVG(gu.createABCFromGrooveData(gu.getGrooveDataFromUrlString(query), width))
+    .svg;
+}
+
 const beamTops = (svg) =>
   [...svg.matchAll(/class="fill" d="m[\d.]+ ([\d.]+)\n/g)].map((m) => Number(m[1]));
 
@@ -64,20 +74,140 @@ describe('even beam heights', () => {
   });
 
   it('is used for every drawing of the sheet music', async () => {
-    const gu = await newGrooveUtils();
-    // the real abc2svg (one global function), as tests/groove_writer/url-export.test.js loads it
-    const here = path.dirname(fileURLToPath(import.meta.url));
-    const src = fs.readFileSync(path.resolve(here, '../../js/abc2svg-1.js'), 'utf8');
-    globalThis.Abc = new Function(`${src}\n;return Abc;`)();
-    const abc = gu.createABCFromGrooveData(
-      gu.getGrooveDataFromUrlString(
-        '?TimeSig=4/4&Div=16&Measures=1&H=|r-r-r-r-r-r-c-r-|&S=|----O-------O---|&K=|o-------o-------|'
-      ),
+    const svg = await drawnFor(
+      '?TimeSig=4/4&Div=16&Measures=1&H=|r-r-r-r-r-r-c-r-|&S=|----O-------O---|&K=|o-------o-------|',
       1000
     );
     // the crash on beat 4 lifts that beat's beam; the other three beats' beams rise to it
-    const tops = beamTops(gu.renderABCtoSVG(abc).svg);
+    const tops = beamTops(svg);
     expect(tops).toHaveLength(4);
     expect(new Set(tops).size).toBe(1);
+  });
+});
+
+// Mike's rule: music without a hi-hat has its beams as high as music with one
+describe('beams without a hi-hat', () => {
+  it.each([8, 12, 16, 20, 24, 28, 32])('sit where a hi-hat puts them: Div=%i', async (div) => {
+    const row = (first, rest) => '|' + first + rest.repeat(div - 1) + '|';
+    // over the staff's top line
+    const height = async (hihat, snare, kick) => {
+      const svg = await drawnFor(
+        `?TimeSig=4/4&Div=${div}&Measures=1&H=${hihat}&S=${snare}&K=${kick}`,
+        1000
+      );
+      const staff = Number(svg.match(/m0\.00 ([\d.]+)\s*\nh/)[1]) - 24;
+      return staff - Math.min(...beamTops(svg));
+    };
+    const none = row('-', '-');
+    const withHiHat = await height(row('x', '-'), row('-', 'o'), none);
+    expect(await height(none, row('o', 'o'), none)).toBeCloseTo(withHiHat, 1);
+    expect(await height(none, none, row('o', 'o'))).toBeCloseTo(withHiHat, 1);
+    expect(await height(row('x', 'x'), row('o', 'o'), none)).toBeCloseTo(withHiHat, 1);
+  });
+});
+
+// Mike's buzz stroke: three slanted lines across the stem, on beamed notes as on a note by itself
+describe('buzz strokes', () => {
+  const flatBar = /l10\.00 0\.00v/;
+  const lines = (svg) =>
+    [
+      ...svg.matchAll(
+        /d="m([\d.]+) ([\d.]+)\s+l9 -3v3l-9 3zm0 5\.4l9 -3v3l-9 3zm0 5\.4l9 -3v3l-9 3z"/g
+      ),
+    ].map((m) => [Number(m[1]), Number(m[2])]);
+  const empty = (places) => '|' + '-'.repeat(places) + '|';
+
+  it.each([
+    ['1/16 notes', 16, 'obobbbbbb-b--bb-', 10],
+    ['1/8 triplets', 12, 'bbbb-bobobbb', 9],
+    ['1/32 notes, a whole beat of them too', 32, 'bbbbbbbbobobobobb-b-b-b-b---b---', 18],
+  ])('are three slanted lines in %s', async (what, div, snare, count) => {
+    const svg = await drawnFor(
+      `?TimeSig=4/4&Div=${div}&Measures=1&H=${empty(div)}&S=|${snare}|&K=${empty(div)}`,
+      1000
+    );
+    expect(svg).not.toMatch(flatBar);
+    expect(lines(svg)).toHaveLength(count);
+    // every stem goes up from its note (eight buzzed 1/32 notes in a beat had theirs turned over)
+    expect(svg).not.toMatch(/class="stroke" d="m[\d.]+ [\d.]+v[\d.]+"/);
+  });
+
+  it('fit between the beams and the note, touching neither', async () => {
+    const svg = await drawnFor(
+      `?TimeSig=4/4&Div=16&Measures=1&H=${empty(16)}&S=|b-b-bbbb--------|&K=${empty(16)}`,
+      1000
+    );
+    const head = Number(svg.match(/y="([\d.]+)" xlink:href="#hd"/)[1]);
+    const lowestBeam = Math.max(...beamTops(svg).filter((y) => y < head - 23)) + 3.2;
+    expect(lines(svg)).toHaveLength(6);
+    // (a note head reaches 3 above its middle)
+    for (const [, y] of lines(svg)) expect(y + 13.8).toBeLessThan(head - 3);
+    // the four 1/16 notes, under two beams
+    for (const [, y] of lines(svg).slice(2)) expect(y - 3).toBeGreaterThan(lowestBeam);
+  });
+
+  it('raises a short beam to the right of its stem with its group', () => {
+    const svg = line(
+      beam('50.00', '25.84', '40.00') +
+        beam('150.00', '31.84', '40.00') +
+        '<path class="fill" d="m156.34 36.84\nl-6.00 0.00v3.20l6.00 0.00"/>'
+    );
+    expect(evenBeamHeights(svg)).toContain('m156.34 30.84');
+  });
+});
+
+// A drawing hides what passes its top edge, and abc2svg sizes it before the marks move up: a line whose raised marks
+// would be cut is shown from higher up, at the same size (so nothing around it moves).
+describe('marks raised past the top of their line', () => {
+  // two beams, the second raised by 4, with a mark over it
+  const raised = (top, mark) =>
+    line(beam('50.00', `${top}.00`, '40.00') + beam('150.00', `${top + 4}.00`, '40.00') + mark);
+  const windowOf = (svg) => svg.match(/viewBox="([^"]*)"/)[1];
+
+  it.each([
+    // [the mark, how it is written, where its line is shown from once it has moved up]
+    ['an accent', '<use x="146.50" y="7.50" xlink:href="#accent"/>', -2],
+    ["a closed hi-hat's +", '<use x="146.50" y="7.50" xlink:href="#dplus"/>', -3],
+    ["an open hi-hat's circle", '<use x="146.50" y="7.50" xlink:href="#opend"/>', -3],
+    ['a sticking', '<text class="f2_1" x="146.50" y="7.50">R</text>', -8],
+    [
+      'a tuplet number, drawn inside a moved group',
+      '<g transform="translate(0,61.20)">\n<text style="font:italic 12px serif"\n\tx="170.00" y="-53.70" text-anchor="middle">3</text>\n</g>',
+      -5,
+    ],
+  ])('%s', (what, mark, from) => {
+    const out = evenBeamHeights(raised(8, mark));
+    expect(beamTops(out)).toEqual([8, 8]);
+    expect(out).not.toContain(mark); // it moved up
+    expect(windowOf(out)).toBe(`0 ${from} 100 100`);
+  });
+
+  it('leaves a line with room for them as it is', () => {
+    const accent = '<use x="146.50" y="17.50" xlink:href="#accent"/>';
+    const out = evenBeamHeights(raised(18, accent));
+    expect(out).not.toContain(accent);
+    expect(windowOf(out)).toBe('0 0 100 100');
+  });
+
+  it('shows every accent whole in real sheet music, at the size abc2svg gave each line', async () => {
+    const rows = (row) => '|' + Array(4).fill(row).join('|') + '|';
+    const svg = await drawnFor(
+      `?TimeSig=4/4&Div=16&Measures=4&H=${rows('x-x-x-x-x-x-x-x-')}&S=${rows('----O-------O---')}&K=${rows('o--o----o-------')}`,
+      600
+    );
+    const lines = svg.match(/<svg[\s\S]*?<\/svg>/g);
+    expect(lines.map(windowOf)).toEqual([
+      '0 0 450 74',
+      '0 -2 450 58',
+      '0 -2 450 58',
+      '0 -2 450 58',
+    ]);
+    lines.forEach((one) => {
+      const top = Number(windowOf(one).split(' ')[1]);
+      const accents = [...one.matchAll(/ y="([-\d.]+)" xlink:href="#accent"/g)];
+      expect(accents).toHaveLength(2);
+      // an accent is 4.6 units tall, and the music is drawn at 0.75 of its size
+      accents.forEach(([, y]) => expect((y - 4.6) * 0.75).toBeGreaterThan(top));
+    });
   });
 });

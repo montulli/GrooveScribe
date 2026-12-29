@@ -4,6 +4,8 @@
 // amount every few minutes while the groove loops (as in the editor).
 // The metronome icon itself stays the on/off switch; it turns back on at the note value picked here.
 
+import { getClickSound, setClickSound } from './mikesCount.js';
+
 var FREQUENCIES = [
   { frequency: 4, label: '1/4' },
   { frequency: 8, label: '1/8' },
@@ -40,6 +42,7 @@ function menuHTML(idx) {
     '<div class="metronomeOptionsItem" role="menuitemcheckbox" data-gap-click="1">Gap Click</div>' +
     '<div class="metronomeOptionsItem" role="menuitemcheckbox" data-speed-up="1">Auto Speed Up</div>' +
     '</div>' +
+    '<div class="metronomeOptionsItem" role="menuitemcheckbox" data-mikes-count="1">Mike\'s Count</div>' +
     '<div class="metronomeVolumeRow"><label for="playerVolume' +
     idx +
     '">Volume</label>' +
@@ -143,6 +146,10 @@ export function addMetronomeOptionsMenu(myGrooveUtils, GrooveData) {
     speedUpItem.classList.toggle('checked', speedUpOn);
     speedUpItem.setAttribute('aria-checked', String(speedUpOn));
     menu.classList.toggle('speedUpOn', speedUpOn);
+    var mikesCountOn = getClickSound() === 'voice';
+    var mikesCountItem = menu.querySelector('[data-mikes-count]');
+    mikesCountItem.classList.toggle('checked', mikesCountOn);
+    mikesCountItem.setAttribute('aria-checked', String(mikesCountOn));
     var gapClickOn = myGrooveUtils.getMetronomeGapClick();
     var gapClickItem = menu.querySelector('[data-gap-click]');
     gapClickItem.classList.toggle('checked', gapClickOn);
@@ -200,7 +207,7 @@ export function addMetronomeOptionsMenu(myGrooveUtils, GrooveData) {
 
   menu.addEventListener('click', function (event) {
     var item = /** @type {HTMLElement} */ (event.target).closest(
-      '[data-frequency], [data-gap-click], [data-speed-up]'
+      '[data-frequency], [data-gap-click], [data-speed-up], [data-mikes-count]'
     );
     if (!item) return;
     if (item.hasAttribute('data-frequency')) {
@@ -212,6 +219,12 @@ export function addMetronomeOptionsMenu(myGrooveUtils, GrooveData) {
       myGrooveUtils.midiNoteHasChanged();
       refresh();
       closeMenu();
+    } else if (item.hasAttribute('data-mikes-count')) {
+      // Mike's voice on the beats in place of the click (kept on this device, as in the editor)
+      setClickSound(getClickSound() === 'voice' ? 'click' : 'voice').then(function () {
+        myGrooveUtils.midiNoteHasChanged();
+      });
+      refresh();
     } else if (item.hasAttribute('data-gap-click')) {
       // a bar of click, then a bar without; turning it on also turns the metronome on
       var gapClickOn = !myGrooveUtils.getMetronomeGapClick();

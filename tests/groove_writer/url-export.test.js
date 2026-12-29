@@ -22,24 +22,21 @@ function installAbcGlobal() {
 }
 
 // Builds the popup fixture used by fillInFullURLInFullURLPopup / show_.. /
-// close_.. / shortenerCheckboxChanged / embedCodeCheckboxChanged, matching the
-// ids in index.html (the "Share Your Groove" dialog): #fullURLPopup, #shortenerCheckbox,
-// #embedCodeCheckbox, #fullURLPopupTextField. The dialog is open while it has the .open class.
+// close_.. / embedCodeCheckboxChanged, matching the ids in index.html (the "Share Your Groove"
+// dialog): #fullURLPopup, #embedCodeCheckbox, #fullURLPopupTextField. The dialog is open while it
+// has the .open class. (Its short-link option went: Firebase Dynamic Links, shut down in 2025.)
 function buildURLPopupDOM() {
   const div = document.createElement('div');
   div.innerHTML = `
     <div id="fullURLPopup" class="navModal">
-      <input type="checkbox" id="shortenerCheckbox">
       <input type="checkbox" id="embedCodeCheckbox">
       <input type="text" id="fullURLPopupTextField">
     </div>`;
   document.body.appendChild(div);
 }
 
-// A fake `XMLHttpRequest` that records open()/send() calls and lets tests
-// manually drive `onload`, so we can exercise shortenerCheckboxChanged /
-// embedCodeCheckboxChanged's URL-shortening branch without making a real
-// network call to the (real, third-party) firebasedynamiclinks endpoint.
+// A fake `XMLHttpRequest` that records open()/send() calls, so a test can check that the Share box
+// makes no network call (it used to post every link to a link-shortening service).
 function installFakeXHR() {
   const instances = [];
   class FakeXHR {
@@ -105,19 +102,17 @@ describe('GrooveWriter url-export (js/groove_writer.js)', () => {
   });
 
   describe('fillInFullURLInFullURLPopup / show_FullURLPopup / close_FullURLPopup', () => {
-    it('fills the URL text field, shows the popup, and unchecks the short/embed checkboxes', async () => {
+    it('fills the URL text field, shows the popup, and unchecks the embed checkbox', async () => {
       const gw = await newGrooveWriter();
       buildGridDOM(gw, 1);
       buildURLPopupDOM();
-      // Pre-check both boxes to prove fillInFullURLInFullURLPopup resets them.
-      document.getElementById('shortenerCheckbox').checked = true;
+      // Pre-check the box to prove fillInFullURLInFullURLPopup resets it.
       document.getElementById('embedCodeCheckbox').checked = true;
 
       gw.fillInFullURLInFullURLPopup();
 
       expect(document.getElementById('fullURLPopup').classList.contains('open')).toBe(true);
       expect(document.getElementById('fullURLPopupTextField').value).toContain('TimeSig=4/4');
-      expect(document.getElementById('shortenerCheckbox').checked).toBe(false);
       expect(document.getElementById('embedCodeCheckbox').checked).toBe(false);
     });
 
@@ -150,18 +145,15 @@ describe('GrooveWriter url-export (js/groove_writer.js)', () => {
       expect(() => gw.close_FullURLPopup()).not.toThrow();
     });
 
-    it('show_FullURLPopup throws because it constructs `new ShareButton(...)`, a vendored global (js/share-button.min.js) never loaded by this module-based test harness', async () => {
-      // show_FullURLPopup is a classic-script function that assumes
-      // share-button.min.js has already run as a <script> tag (as it does in
-      // index.html) to define the global `ShareButton`. Our test harness only
-      // loads groove_writer.js/groove_utils.js through the ES-module
-      // transform, so `ShareButton` is undefined here -- this is a test
-      // environment gap, not a groove_writer.js bug.
+    it('show_FullURLPopup opens the box with the full link (no Share button library to build)', async () => {
       const gw = await newGrooveWriter();
       buildGridDOM(gw, 1);
       buildURLPopupDOM();
 
-      expect(() => gw.show_FullURLPopup()).toThrow(/ShareButton is not defined/);
+      gw.show_FullURLPopup();
+
+      expect(document.getElementById('fullURLPopup').classList.contains('open')).toBe(true);
+      expect(document.getElementById('fullURLPopupTextField').value).toContain('TimeSig=4/4');
     });
   });
 
@@ -203,69 +195,7 @@ describe('GrooveWriter url-export (js/groove_writer.js)', () => {
     });
   });
 
-  describe('shortenerCheckboxChanged / embedCodeCheckboxChanged', () => {
-    it('shortenerCheckboxChanged, when unchecked, fills the plain full URL synchronously (no network call)', async () => {
-      const instances = installFakeXHR();
-      const gw = await newGrooveWriter();
-      buildGridDOM(gw, 1);
-      buildURLPopupDOM();
-      document.getElementById('shortenerCheckbox').checked = false;
-
-      gw.shortenerCheckboxChanged();
-
-      expect(instances).toHaveLength(0);
-      expect(document.getElementById('fullURLPopupTextField').value).toContain('TimeSig=4/4');
-      expect(document.getElementById('fullURLPopup').classList.contains('open')).toBe(true);
-    });
-
-    it('shortenerCheckboxChanged, when checked, POSTs to the firebasedynamiclinks shortener with the full URL', async () => {
-      const instances = installFakeXHR();
-      const gw = await newGrooveWriter();
-      buildGridDOM(gw, 1);
-      buildURLPopupDOM();
-      document.getElementById('shortenerCheckbox').checked = true;
-
-      gw.shortenerCheckboxChanged();
-
-      expect(instances).toHaveLength(1);
-      expect(instances[0].method).toBe('POST');
-      expect(instances[0].url).toContain('firebasedynamiclinks.googleapis.com/v1/shortLinks');
-      const body = JSON.parse(instances[0].sentBody);
-      expect(body.dynamicLinkInfo.link).toContain('TimeSig=4/4');
-    });
-
-    it('shortenerCheckboxChanged fills the field and re-checks the box when the shortener XHR succeeds', async () => {
-      const instances = installFakeXHR();
-      const gw = await newGrooveWriter();
-      buildGridDOM(gw, 1);
-      buildURLPopupDOM();
-      document.getElementById('shortenerCheckbox').checked = true;
-
-      gw.shortenerCheckboxChanged();
-      Object.defineProperty(instances[0], 'status', { value: 200, configurable: true });
-      instances[0].responseText = JSON.stringify({ shortLink: 'https://gscribe.com/share/xyz' });
-      instances[0].onload();
-
-      expect(document.getElementById('fullURLPopupTextField').value).toBe(
-        'https://gscribe.com/share/xyz'
-      );
-      expect(document.getElementById('shortenerCheckbox').checked).toBe(true);
-    });
-
-    it('shortenerCheckboxChanged unchecks the box when the shortener XHR fails', async () => {
-      const instances = installFakeXHR();
-      const gw = await newGrooveWriter();
-      buildGridDOM(gw, 1);
-      buildURLPopupDOM();
-      document.getElementById('shortenerCheckbox').checked = true;
-
-      gw.shortenerCheckboxChanged();
-      Object.defineProperty(instances[0], 'status', { value: 500, configurable: true });
-      instances[0].onload();
-
-      expect(document.getElementById('shortenerCheckbox').checked).toBe(false);
-    });
-
+  describe('embedCodeCheckboxChanged', () => {
     it('embedCodeCheckboxChanged, when checked, fills an <iframe> embed snippet synchronously (no network call)', async () => {
       const instances = installFakeXHR();
       const gw = await newGrooveWriter();
@@ -280,20 +210,23 @@ describe('GrooveWriter url-export (js/groove_writer.js)', () => {
       expect(value).toMatch(/^<iframe width="100%" height="240" src="/);
       // "display" destination swaps index.html for GrooveEmbed.html.
       expect(value).toContain('GrooveEmbed.html?');
-      expect(document.getElementById('shortenerCheckbox').checked).toBe(false);
     });
 
-    it('embedCodeCheckboxChanged, when unchecked, falls back to the shortener XHR path', async () => {
+    it('embedCodeCheckboxChanged, when unchecked, puts the plain link back (no network call)', async () => {
       const instances = installFakeXHR();
       const gw = await newGrooveWriter();
       buildGridDOM(gw, 1);
       buildURLPopupDOM();
+      document.getElementById('embedCodeCheckbox').checked = true;
+      gw.embedCodeCheckboxChanged(); // the embed code first
       document.getElementById('embedCodeCheckbox').checked = false;
 
       gw.embedCodeCheckboxChanged();
 
-      expect(instances).toHaveLength(1);
-      expect(instances[0].url).toContain('firebasedynamiclinks.googleapis.com/v1/shortLinks');
+      expect(instances).toHaveLength(0);
+      const value = document.getElementById('fullURLPopupTextField').value;
+      expect(value).toContain('TimeSig=4/4');
+      expect(value).not.toContain('<iframe');
     });
   });
 
@@ -375,12 +308,28 @@ describe('GrooveWriter url-export (js/groove_writer.js)', () => {
     // requires the vendored jsmidgen `Midi` global, installed here the same
     // way tests/helpers/legacyLoader.js's installMidiGlobal() does for
     // groove_utils tests.
-    it('does not throw building the MIDI data: URL and assigning document.location', async () => {
+    it('saves the MIDI data: URL through a link named after the title ("notation" without one)', async () => {
       await installMidiGlobal();
       const gw = await newGrooveWriter();
       buildGridDOM(gw, 1);
+      const clicked = [];
+      const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function () {
+        clicked.push({ href: this.href, download: this.download });
+      });
 
       expect(() => gw.MIDISaveAs()).not.toThrow();
+      let title = document.getElementById('tuneTitle');
+      if (!title) {
+        title = document.createElement('input');
+        title.id = 'tuneTitle';
+        document.body.appendChild(title);
+      }
+      title.value = 'Bossa: Nova';
+      gw.MIDISaveAs();
+      click.mockRestore();
+
+      expect(clicked.map((c) => c.download)).toEqual(['notation.mid', 'Bossa Nova.mid']);
+      expect(clicked[0].href).toMatch(/^data:audio\/midi;base64,/);
     });
   });
 
@@ -502,6 +451,37 @@ describe('GrooveWriter url-export (js/groove_writer.js)', () => {
       );
     });
 
+    it('the white PNG is all white but the exercise number, says so in its name, and leaves words alone', async () => {
+      installAbcGlobal();
+      const PabloFn = installPabloStub(true);
+      const gw = await newGrooveWriter();
+      buildGridDOM(gw, 1);
+      document.getElementById('tuneTitle').value = 'MyTune';
+      gw.myGrooveUtils.renderABCtoSVG = () => ({
+        svg:
+          '<svg color="black" viewBox="0 0 700 70"><style>.f2 {fill:#6e6e73}</style>' +
+          '<text style="fill:white">3</text><text>fill:white color="black"</text></svg>',
+        error_html: '',
+      });
+
+      gw.PNGSaveAs('white');
+
+      expect(PabloFn.lastChain.download).toHaveBeenCalledWith(
+        'png',
+        'MyTune (white).png',
+        expect.any(Function)
+      );
+      expect(PabloFn.lastArg).toContain('color="white" fill="white" viewBox');
+      expect(PabloFn.lastArg).toContain('.f2 {fill:white}');
+      expect(PabloFn.lastArg).toContain('<text style="fill:black">3</text>');
+      expect(PabloFn.lastArg).toContain('<text>fill:white color="black"</text>');
+
+      gw.PNGSaveAs('black');
+      expect(PabloFn.lastArg).toContain('color="black" fill="black" viewBox');
+      expect(PabloFn.lastArg).toContain('.f2 {fill:black}');
+      expect(PabloFn.lastArg).toContain('<text style="fill:white">3</text>');
+    });
+
     it('PNGSaveAs alerts and skips the download when the browser cannot export PNG', async () => {
       installAbcGlobal();
       const PabloFn = installPabloStub(false);
@@ -535,10 +515,7 @@ describe('GrooveWriter url-export (js/groove_writer.js)', () => {
       const gw = await newGrooveWriter();
       buildGridDOM(gw, 1);
       gw.browserInfo = { browser: 'Chrome', platform: 'windows' };
-      const svgTarget = document.createElement('div');
-      svgTarget.id = 'svgTarget';
-      svgTarget.innerHTML = '<svg>MYSVG</svg>';
-      document.body.appendChild(svgTarget);
+      gw.myGrooveUtils.renderABCtoSVG = () => ({ svg: '<svg>MYSVG</svg>', error_html: '' });
       const fakeWin = { document: { body: {} }, print: vi.fn() };
       const openSpy = vi.spyOn(window, 'open').mockImplementation(() => fakeWin);
 
@@ -547,8 +524,8 @@ describe('GrooveWriter url-export (js/groove_writer.js)', () => {
       expect(openSpy).toHaveBeenCalledWith('', 'Groove Scribe Print');
       expect(fakeWin.document.body.innerHTML).toContain('<title>Groove Scribe</title>');
       expect(fakeWin.document.body.innerHTML).toContain('<svg>MYSVG</svg>');
-      // the music, drawn wider than a page, is scaled down to fit it
-      expect(fakeWin.document.body.innerHTML).toContain('svg { max-width: 100%; height: auto; }');
+      // the staffs are 6.5in wide, whatever the screen's size
+      expect(fakeWin.document.body.innerHTML).toContain('max-width: 6.5in');
       expect(fakeWin.print).toHaveBeenCalledTimes(1);
     });
 
