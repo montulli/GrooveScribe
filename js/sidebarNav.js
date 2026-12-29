@@ -26,7 +26,7 @@ function syncTimeSignature() {
   if (label && value) value.innerHTML = label.innerHTML;
 }
 
-// "More" shows the less common subdivisions (triplets, quints, septs, 1/32, Mix); 1/8 and 1/16 are
+// "More" shows the less common subdivisions (quints, septs, 1/32, Custom; Mix only while in use); 1/8 and 1/16 are
 // always there, and so is the selected one. Whether "More" was left open is remembered on this device.
 const MORE_OPEN_KEY = 'gsSideMoreOpen';
 
@@ -68,7 +68,8 @@ export function initSidebarNav() {
   sidebar.addEventListener('click', (e) => {
     const button = e.target.closest('.sideDivision');
     if (!button || button.classList.contains('disabled')) return;
-    window.myGrooveWriter.changeDivision(parseInt(button.dataset.division, 10));
+    const division = button.dataset.division; // a number, or 'custom' (a custom measure)
+    window.myGrooveWriter.changeDivision(division === 'custom' ? 'custom' : parseInt(division, 10));
   });
 
   const observer = new MutationObserver(() => {

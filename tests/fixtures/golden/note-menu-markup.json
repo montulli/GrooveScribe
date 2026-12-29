@@ -22,6 +22,11 @@
   },
   {
    "id": null,
+   "onclick": "myGrooveWriter.notePopupClick(\"sticking\",\"kick\");",
+   "text": "Kick"
+  },
+  {
+   "id": null,
    "onclick": "myGrooveWriter.notePopupClick(\"sticking\",\"count\");",
    "text": "Count"
   }

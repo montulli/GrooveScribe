@@ -74,12 +74,15 @@ describe('GrooveUtils tempo & swing controls', () => {
     // Same unreachable-clamp story as getTempo: `if (newTempo < 19 &&
     // newTempo > 281) return;` never triggers, so setTempo never rejects a
     // value on those grounds.
-    it('does not reject values below 19 or above 281', () => {
+    it('keeps the tempo to the slider range, 30 to 300, so what shows is what plays', () => {
       gu.setTempo(5);
-      expect(gu.getTempo()).toBe(5);
+      expect(gu.getTempo()).toBe(30);
 
       gu.setTempo(500);
-      expect(gu.getTempo()).toBe(500);
+      expect(gu.getTempo()).toBe(300);
+
+      gu.setTempo('abc'); // not a number: the tempo stays
+      expect(gu.getTempo()).toBe(300);
     });
   });
 
@@ -146,8 +149,23 @@ describe('GrooveUtils tempo & swing controls', () => {
       expect(document.getElementById('tempoTextField' + gu.grooveUtilsUniqueIndex).value).toBe(
         '133'
       );
-      // the value is forwarded as-is (string), not coerced to a number.
-      expect(callbackValue).toBe('133');
+      expect(callbackValue).toBe(133);
+    });
+
+    it('a typed tempo is kept to 30-300, and no number puts the tempo back', () => {
+      gu.setTempo(95);
+      gu.tempoUpdateFromTextField({ target: { value: ' 500 ' } });
+      expect(gu.getTempo()).toBe(300);
+      expect(document.getElementById('tempoTextField' + gu.grooveUtilsUniqueIndex).value).toBe(
+        '300'
+      );
+      for (const typed of ['', 'abc']) {
+        gu.tempoUpdateFromTextField({ target: { value: typed } });
+        expect(gu.getTempo()).toBe(300);
+        expect(document.getElementById('tempoTextField' + gu.grooveUtilsUniqueIndex).value).toBe(
+          '300'
+        );
+      }
     });
 
     it('tempoUpdateFromSlider forwards the slider value straight to tempoUpdate', () => {
@@ -350,7 +368,7 @@ describe('GrooveUtils MIDI player HTML & base locations', () => {
     });
   });
 
-  describe('getGrooveUtilsBaseLocation / getMidiSoundFontLocation / getMidiImageLocation', () => {
+  describe('getGrooveUtilsBaseLocation / getMidiSoundFontLocation', () => {
     // groove_utils.js self-locates via import.meta.url (the module-safe
     // replacement for document.currentScript.src) and goes up two directories
     // from js/groove_utils.js to the app root. Under the test loader that URL is
@@ -368,10 +386,6 @@ describe('GrooveUtils MIDI player HTML & base locations', () => {
 
     it('getMidiSoundFontLocation appends "soundfont/" to the base location', () => {
       expect(gu.getMidiSoundFontLocation()).toBe(gu.getGrooveUtilsBaseLocation() + 'soundfont/');
-    });
-
-    it('getMidiImageLocation appends "images/" to the base location', () => {
-      expect(gu.getMidiImageLocation()).toBe(gu.getGrooveUtilsBaseLocation() + 'images/');
     });
   });
 });

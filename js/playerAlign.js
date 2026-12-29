@@ -51,19 +51,22 @@ export function initPlayerAlign() {
     evenOutClickRow();
   }
 
-  // the metronome and the gear stay where they are; the pill and the full-screen button between them are
-  // spaced so all three gaps are equal (Mike's design)
+  // the metronome and the last round button (the full-screen button, after the gear: Mike's order) stay where
+  // they are; the pill and the round button between them are spaced so all three gaps are equal (Mike's design)
   function evenOutClickRow() {
     var full = document.getElementById('countScreenButton');
     var gear = document.getElementById('metronomeOptionsAnchor');
     if (!full || !gear || !box(gear).width) return;
-    var span = box(gear).left - box(icon).right - box(off).width - box(full).width;
+    var gearFirst = Boolean(gear.compareDocumentPosition(full) & Node.DOCUMENT_POSITION_FOLLOWING);
+    var middle = gearFirst ? gear : full;
+    var last = gearFirst ? full : gear;
+    var span = box(last).left - box(icon).right - box(off).width - box(middle).width;
     var even = span / 3;
     var rowGap = parseFloat(getComputedStyle(clickGroup).columnGap) || 0;
     var shift = box(icon).right + even - box(off).left;
     icon.style.marginRight = (parseFloat(getComputedStyle(icon).marginRight) || 0) + shift + 'px';
-    full.style.marginLeft = even - rowGap + 'px';
-    gear.style.marginLeft = even - rowGap + 'px';
+    middle.style.marginLeft = even - rowGap + 'px';
+    last.style.marginLeft = even - rowGap + 'px';
   }
 
   function align() {

@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach, vi, afterAll } from 'vitest';
 import {
   newGrooveWriter,
   buildGridDOM,
@@ -60,6 +60,9 @@ beforeEach(async () => {
   gw.updateCurrentURL = vi.fn();
   gw.displayNewSVG = vi.fn();
 });
+
+// an opened note menu waits 100ms before a click closes it (groove_utils.js): let that pass before the page goes
+afterAll(() => new Promise((done) => setTimeout(done, 150)));
 
 describe('GrooveWriter clickable grid: grooveDataFromClickableUI', () => {
   it('returns all-false arrays sized notesPerMeasure * numberOfMeasures on an empty grid', () => {
@@ -142,7 +145,7 @@ describe('GrooveWriter clickable grid: noteLeftClick', () => {
     expect(gw.grooveDataFromClickableUI().snare_array[1]).toBe(false); // a later single click turns it off
   });
 
-  it('keeps a double click on the hi-hat as two plain clicks (on, then off)', () => {
+  it('makes a hi-hat note an accent on a double click, as the snare (Mike)', () => {
     const cell = document.getElementById('hi-hat0');
     const click = {
       target: cell,
@@ -153,7 +156,60 @@ describe('GrooveWriter clickable grid: noteLeftClick', () => {
     };
     gw.noteLeftClick(click, 'hh', 0);
     gw.noteLeftClick(click, 'hh', 0);
+    expect(gw.grooveDataFromClickableUI().hh_array[0]).toBe('!accent!^g'); // constant_ABC_HH_Accent
+    gw.noteLeftClick(click, 'hh', 0);
     expect(gw.grooveDataFromClickableUI().hh_array[0]).toBe(false);
+  });
+
+  it('sounds a click after 200ms, and a double click as only the accent, dropping the first at the second press (Mike)', () => {
+    vi.useFakeTimers();
+    try {
+      const cell = document.getElementById('snare1');
+      const click = {
+        target: cell,
+        currentTarget: cell,
+        pointerType: 'mouse',
+        preventDefault() {},
+        stopPropagation() {},
+      };
+      const played = globalThis.MIDI.WebAudio.noteOn;
+      const sounds = () => played.mock.calls.splice(0).map((call) => call[1]);
+      sounds();
+      gw.noteLeftClick(click, 'snare', 1);
+      vi.advanceTimersByTime(199);
+      expect(sounds()).toEqual([]);
+      vi.advanceTimersByTime(1);
+      expect(sounds()).toEqual([38]); // constant_OUR_MIDI_SNARE_NORMAL
+      vi.advanceTimersByTime(500);
+      gw.noteLeftClick(click, 'snare', 1); // off: no sound
+      vi.advanceTimersByTime(500);
+      expect(sounds()).toEqual([]);
+
+      gw.noteLeftClick(click, 'snare', 1);
+      vi.advanceTimersByTime(150);
+      cell.dispatchEvent(new Event('pointerdown')); // the second click's press ...
+      vi.advanceTimersByTime(100);
+      expect(sounds()).toEqual([]);
+      gw.noteLeftClick(click, 'snare', 1); // ... and its release, 250ms after the first
+      vi.advanceTimersByTime(500);
+      expect(sounds()).toEqual([22]); // constant_OUR_MIDI_SNARE_ACCENT
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('keeps a double click on the kick as two plain clicks (on, then off)', () => {
+    const cell = document.getElementById('kick0');
+    const click = {
+      target: cell,
+      currentTarget: cell,
+      pointerType: 'mouse',
+      preventDefault() {},
+      stopPropagation() {},
+    };
+    gw.noteLeftClick(click, 'kick', 0);
+    gw.noteLeftClick(click, 'kick', 0);
+    expect(gw.grooveDataFromClickableUI().kick_array[0]).toBe(false);
   });
 
   it('toggles a kick note on (normal) then back off', () => {
@@ -178,22 +234,13 @@ describe('GrooveWriter clickable grid: noteLeftClick', () => {
     expect(gd.toms_array[3][4]).toBe(false);
   });
 
-  it('rotates sticking state off -> right -> left -> both -> count -> off on repeated clicks', () => {
+  it('rotates sticking state off -> right -> left -> both -> kick -> count -> off on repeated clicks', () => {
     gw.stickingsShowHide(true, true, true);
-    const cycle = ['"R"x', '"L"x', '"R/L"x', '"count"x', '""x'];
+    const cycle = ['"R"x', '"L"x', '"R/L"x', '"K"x', '"count"x', '""x'];
     cycle.forEach((expected) => {
       gw.noteLeftClick(ev, 'sticking', 0);
       expect(gw.grooveDataFromClickableUI().sticking_array[0]).toBe(expected);
     });
-  });
-
-  it('routes to noteRightClick instead when advanced-edit mode is on', () => {
-    gw.toggleAdvancedEdit(); // turns class_advancedEditIsOn on
-    gw.noteLeftClick(ev, 'hh', 0);
-    // A plain left click never reaches set_hh_state in advanced-edit mode, so
-    // the note stays off; instead the hh context menu should have opened.
-    expect(gw.grooveDataFromClickableUI().hh_array[0]).toBe(false);
-    expect(document.getElementById('hhContextMenu').style.display).toBe('block');
   });
 });
 
@@ -362,7 +409,7 @@ describe('GrooveWriter clickable grid: muteInstrument', () => {
   });
 });
 
-describe('GrooveWriter clickable grid: clearAllNotes', () => {
+describe('GrooveWriter clickable grid: clearNotesAndText', () => {
   it('turns every instrument off, including stickings and toms, across the whole grid', () => {
     const ev = { target: {}, preventDefault() {}, stopPropagation() {} };
     gw.showHideToms(true, true, true);
@@ -380,7 +427,7 @@ describe('GrooveWriter clickable grid: clearAllNotes', () => {
     expect(gd.hh_array[0]).not.toBe(false);
     expect(gd.sticking_array[0]).not.toBe('""x');
 
-    gw.clearAllNotes();
+    gw.clearNotesAndText();
 
     gd = gw.grooveDataFromClickableUI();
     expect(gd.hh_array.every((v) => v === false)).toBe(true);

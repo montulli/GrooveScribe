@@ -27,6 +27,7 @@ import {
   constant_ABC_SN_XStick,
   constant_ABC_STICK_BOTH,
   constant_ABC_STICK_COUNT,
+  constant_ABC_STICK_KICK,
   constant_ABC_STICK_L,
   constant_ABC_STICK_OFF,
   constant_ABC_STICK_R,
@@ -58,6 +59,10 @@ function tablatureToABCNotationPerNote(drumType, tablatureChar) {
       break;
     case 'g':
       if (drumType == 'S') return constant_ABC_SN_Ghost;
+      break;
+    case 'k':
+    case 'K':
+      if (drumType == 'Stickings') return constant_ABC_STICK_KICK;
       break;
     case 'l':
     case 'L':
@@ -187,6 +192,9 @@ function abcNotationToTablaturePerNote(drumType, abcChar) {
     case constant_ABC_STICK_BOTH:
       tabChar = 'B';
       break;
+    case constant_ABC_STICK_KICK:
+      tabChar = 'K';
+      break;
     case constant_ABC_STICK_OFF:
       break; // already '-'
     case constant_ABC_STICK_COUNT:
@@ -266,8 +274,12 @@ function abcNotationToTablaturePerNote(drumType, abcChar) {
 export function noteArraysFromURLData(drumType, noteString, notesPerMeasure, numberOfMeasures) {
   var retArray = [];
 
-  // decode the %7C url encoding types
-  noteString = decodeURIComponent(noteString);
+  // decode the %7C url encoding types (a broken escape, from a link cut short, is left as it is)
+  try {
+    noteString = decodeURIComponent(noteString);
+  } catch {
+    // keep the string as it is
+  }
 
   var retArraySize = notesPerMeasure * numberOfMeasures;
 
@@ -568,7 +580,7 @@ export function convert_sticking_counts_to_actual_counts(
       // convert the COUNT into an actual letter or number
       // convert the index into what it would have been if the array was "notes_per_measure" sized
       var adjusted_index = Math.floor(
-        i / (actual_notes_per_measure_in_this_array / notes_per_measure_in_time_division)
+        Number(i) / (actual_notes_per_measure_in_this_array / notes_per_measure_in_time_division)
       );
       var new_count = figure_out_sticking_count_for_index(
         adjusted_index,

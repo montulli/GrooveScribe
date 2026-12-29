@@ -3,7 +3,8 @@
 // triplet / sticking-count helpers that remain in GrooveUtils; the internal
 // helpers below are pure. GrooveUtils delegates its ABC methods here.
 
-import { constant_NUMBER_OF_TOMS } from './constants.js';
+import { constant_NUMBER_OF_TOMS, constant_ABC_STICK_COUNT } from './constants.js';
+import { cleanTextLine } from './grooveData.js';
 import {
   isTripletDivisionFromNotesPerMeasure,
   oddTupletSizeFromNotesPerMeasure,
@@ -14,6 +15,12 @@ import {
   create_note_mapping_array_for_highlighting,
   convert_sticking_counts_to_actual_counts,
 } from './noteArrays.js';
+import {
+  CUSTOM_PLACES_PER_BEAT,
+  customCount,
+  customStepsPerBeat,
+  spreadCustomMeasure,
+} from './customMeasure.js';
 
 function moveAccentsOrOtherModifiersOutsideOfGroup(abcNoteStrings, modifier_to_look_for) {
   var found_modifier = false;
@@ -257,7 +264,7 @@ function snare_HH_kick_ABC_for_triplets(
         0 == count_active_notes_in_arrays(all_drum_array_of_array, i + 7, 5)
       ) {
         // think of the 1/8 notes as two groups of 3 notes
-        for (var eighth_index = i; eighth_index <= i + 6; eighth_index += 6) {
+        for (let eighth_index = i; eighth_index <= i + 6; eighth_index += 6) {
           // code duplicated from below
           // clear any invalid stickings since they will mess up the formatting greatly
           for (let si = eighth_index + 1; si < eighth_index + 6; si++) sticking_array[si] = false;
@@ -309,7 +316,7 @@ function snare_HH_kick_ABC_for_triplets(
         0 == count_active_notes_in_arrays(all_drum_array_of_array, i + 10, 2)
       ) {
         // think of the 1/8 notes as two groups of 3 notes
-        for (eighth_index = i; eighth_index <= i + 9; eighth_index += 3) {
+        for (let eighth_index = i; eighth_index <= i + 9; eighth_index += 3) {
           // code duplicated from below
           // clear any invalid stickings since they will mess up the formatting greatly
           for (let si = eighth_index + 1; si < eighth_index + 3; si++) sticking_array[si] = false;
@@ -572,6 +579,169 @@ function snare_HH_kick_ABC_for_odd_tuplets(
   );
 }
 
+// A custom measure (customMeasure.js): every beat its own subdivision. The arrays hold each beat on eight
+// places (the 32nd-note grid), of which it uses the first n. As with quintuplets, every beat in every voice is
+// written exactly one quarter note long, so the voices stay aligned, and as simply as it can be: an empty
+// beat is a quarter note rest, and a beat whose only note is on the beat is a quarter note.
+// - 1/4, 1/8, 1/16 and 1/32 beats are spread onto the beat's eight 1/32 places and written as a regular
+//   measure writes them (each note lasting to the next, leading rests joined): 8th-note hi-hats in a 1/16
+//   beat are 8th notes.
+// - triplet, quintuplet and septuplet beats are one tuplet with a note or rest in each place: "(3:2:3"
+//   (three 1/8 notes in the time of two), "(5:4:5", "(6:4:6" and "(7:4:7" (1/16 notes in the time of four).
+//   A 1/16 triplet beat that only uses 1/8 triplet places is written as 1/8 triplets, and one with notes
+//   only on the 1 and the & as two 1/8 notes.
+var CUSTOM_TUPLETS = { 3: '(3:2:3', 5: '(5:4:5', 6: '(6:4:6', 7: '(7:4:7' };
+
+// one beat of one voice. arrays: the voice's note arrays, cut to this beat's eight places
+function customBeatABC(arrays, n, rest, quarterRest) {
+  if (count_active_notes_in_arrays(arrays, 0, n) === 0) return quarterRest;
+  if (count_active_notes_in_arrays(arrays, 1, n - 1) === 0) return getABCforNote(arrays, 0, 1, 8);
+  var places = null; // the places to write, for a 1/16 triplet beat written more simply
+  if (n === 6) {
+    if (
+      count_active_notes_in_arrays(arrays, 1, 1) +
+        count_active_notes_in_arrays(arrays, 3, 1) +
+        count_active_notes_in_arrays(arrays, 5, 1) ===
+      0
+    )
+      places = [0, 2, 4]; // 1/8 triplets
+    else if (
+      count_active_notes_in_arrays(arrays, 1, 2) + count_active_notes_in_arrays(arrays, 4, 2) ===
+      0
+    )
+      places = [0, 3]; // two 1/8 notes
+  }
+  if (places) {
+    arrays = arrays.map(function (notes) {
+      return places.map(function (k) {
+        return notes[k] === undefined ? false : notes[k];
+      });
+    });
+    n = places.length;
+  }
+  if (!CUSTOM_TUPLETS[n]) {
+    // 1/4, 1/8, 1/16, 1/32: on the beat's eight 1/32 places, as a regular measure
+    var spread = arrays.map(function (notes) {
+      var onThirtySeconds = [false, false, false, false, false, false, false, false];
+      for (var k = 0; k < n; k++) {
+        if (notes[k] !== undefined) onThirtySeconds[(k * 8) / n] = notes[k];
+      }
+      return onThirtySeconds;
+    });
+    var straight = getABCforRest(spread, 0, 8, 1, rest === 'x');
+    for (var i = 0; i < 8; i++) straight += getABCforNote(spread, i, 8 - i, 1);
+    return straight;
+  }
+  var unit = n === 3 ? 4 : 2; // 1/8 or 1/16 notes (L:1/32)
+  var tuplet = CUSTOM_TUPLETS[n];
+  for (var place = 0; place < n; place++) {
+    var note = getABCforNote(arrays, place, 1, unit);
+    tuplet += note !== '' ? note : rest + unit;
+  }
+  return tuplet;
+}
+
+function snare_HH_kick_ABC_for_custom(
+  sticking_array,
+  HH_array,
+  snare_array,
+  kick_array,
+  toms_array,
+  post_voice_abc,
+  num_notes,
+  notes_per_measure,
+  kick_stems_up,
+  numberOfMeasuresPerLine,
+  customBeats
+) {
+  // the stickings voice keeps the tuplets, to stay in time with the hands, but does not draw them
+  var stickings_voice_string = 'V:Stickings\n%%tuplets 1 0 2\n';
+  var hh_snare_voice_string = 'V:Hands stem=up\n%%voicemap drum\n%%tuplets 0 0 0\n';
+  var kick_voice_string = 'V:Feet stem=down\n%%voicemap drum\n%%tuplets 0 0 0\n';
+  var all_drum_array_of_array = kick_stems_up
+    ? [snare_array, HH_array, kick_array]
+    : [snare_array, HH_array]; // exclude the kick
+  if (toms_array) all_drum_array_of_array = all_drum_array_of_array.concat(toms_array);
+
+  function cut(arrays, start) {
+    return arrays.map(function (notes) {
+      return notes.slice(start, start + CUSTOM_PLACES_PER_BEAT);
+    });
+  }
+
+  var numMeasures = Math.round(num_notes / notes_per_measure);
+  for (var measure = 0; measure < numMeasures; measure++) {
+    var pattern = customBeats[Math.min(measure, customBeats.length - 1)];
+    for (var beat = 0; beat < pattern.length; beat++) {
+      var start = measure * notes_per_measure + beat * CUSTOM_PLACES_PER_BEAT;
+      var n = pattern[beat];
+      stickings_voice_string += customBeatABC(cut([sticking_array], start), n, 'x', 'x8') + ' ';
+      hh_snare_voice_string +=
+        customBeatABC(cut(all_drum_array_of_array, start), n, 'z', 'z8') + ' ';
+      if (!kick_stems_up)
+        kick_voice_string += customBeatABC(cut([kick_array], start), n, 'x', 'x8') + ' ';
+    }
+    // a bar line every measure, and a line break every numberOfMeasuresPerLine measures
+    stickings_voice_string += '|';
+    hh_snare_voice_string += '|';
+    kick_voice_string += '|';
+    if (measure < numMeasures - 1 && (measure + 1) % numberOfMeasuresPerLine === 0) {
+      stickings_voice_string += '\n';
+      hh_snare_voice_string += '\n';
+      kick_voice_string += '\n';
+    }
+  }
+
+  if (kick_stems_up)
+    return stickings_voice_string + post_voice_abc + hh_snare_voice_string + post_voice_abc;
+  return (
+    stickings_voice_string +
+    post_voice_abc +
+    hh_snare_voice_string +
+    post_voice_abc +
+    kick_voice_string +
+    post_voice_abc
+  );
+}
+
+/**
+ * The playing highlight's map for custom measures: one entry per even step in time (customStepsPerBeat
+ * steps a beat, the same in every measure, so progress through the groove finds its step), true where a
+ * note is written.
+ * @param {Array<Array<any>>} arrays the hi-hat, snare and kick arrays (and the toms)
+ * @param {number} notes_per_measure
+ * @param {number} numMeasures
+ * @param {number[][]} customBeats one pattern per measure
+ * @param {number} [stepsPerBeat] the steps a beat (the editor maps a measure at a time, so it gives the
+ *   whole groove's); customStepsPerBeat(customBeats) when not given
+ * @returns {boolean[]}
+ */
+export function create_note_mapping_array_for_custom(
+  arrays,
+  notes_per_measure,
+  numMeasures,
+  customBeats,
+  stepsPerBeat
+) {
+  var steps = stepsPerBeat || customStepsPerBeat(customBeats);
+  var mapping = [];
+  for (var measure = 0; measure < numMeasures; measure++) {
+    var pattern = customBeats[Math.min(measure, customBeats.length - 1)];
+    var start = measure * notes_per_measure;
+    var spread = arrays.map(function (notes) {
+      return spreadCustomMeasure(notes.slice(start, start + notes_per_measure), pattern, steps);
+    });
+    for (var step = 0; step < pattern.length * steps; step++) {
+      mapping.push(
+        spread.some(function (notes) {
+          return notes[step] !== false;
+        })
+      );
+    }
+  }
+  return mapping;
+}
+
 function snare_HH_kick_ABC_for_quads(
   sticking_array,
   HH_array,
@@ -709,6 +879,29 @@ function snare_HH_kick_ABC_for_quads(
 // a list works, and so does a fill after a ";" (the grey of the author and the comment).
 const HEADER_FONT = 'system-ui,-apple-system,BlinkMacSystemFont,Arial,sans-serif';
 const HEADER_GREY = '#6e6e73';
+
+/**
+ * The sheet music all in one colour, for a PNG laid over a video (its background is see-through as
+ * it is): the notes, and the author and comment, which are grey on the page. The exercise number's
+ * digits stay the opposite of their circle. (The words have no colour of their own, so the drawing
+ * gets one, `fill`.) Only tags and style sheets are changed, never words.
+ * @param {string} svgText abc2svg's output
+ * @param {'black'|'white'} ink
+ * @returns {string}
+ */
+export function sheetMusicInOneColour(svgText, ink) {
+  const paper = ink === 'white' ? 'black' : 'white';
+  return svgText.replace(/<style[^<]*|<[^<>]*>/g, (part) =>
+    part
+      .replace(/fill:white/g, 'fill:' + paper)
+      .replace(/color="black"/g, `color="${ink}" fill="${ink}"`)
+      .replaceAll('fill:' + HEADER_GREY, 'fill:' + ink)
+  );
+}
+// The sticking letters (R, L, R/L and the counts, written as chord symbols over the stickings voice): the title's
+// font at medium weight (Mike's pick, option A one weight down from semibold; they were the browser's serif, Times).
+// The weight rides after the name, as the grey does, so the SVG's CSS gets "font:16px <font>;font-weight:500".
+const STICKING_FONT = HEADER_FONT + ';font-weight:500';
 const HEADER_TITLE_SIZE = 24;
 // the author and the comment: the title's size over the golden ratio (24 / 1.618 = 15)
 const HEADER_AUTHOR_SIZE = 15;
@@ -722,7 +915,8 @@ const EXERCISE_RADIUS = 13; // the circle round the number (a pill for three dig
  * Raises every beam on a line of music to the height of its tallest one (Mike's rule), so the
  * beams line up across the bar: abc2svg places each beat's beam by its own highest note. Each
  * lower beam group moves up, its stems grow to meet it, and the marks over it (accents, open
- * hi-hats, tuplet numbers) move up with it. Only flat beams over stems going up are touched.
+ * hi-hats, tuplet numbers) move up with it. Only flat beams over stems going up are touched. A line
+ * whose marks then reach past the top edge of its drawing is shown from that much higher up.
  * @param {string} svg abc2svg's output (one <svg> per line of music)
  * @returns {string}
  */
@@ -730,18 +924,126 @@ export function evenBeamHeights(svg) {
   return svg.replace(/<svg[\s\S]*?<\/svg>/g, evenBeamsOnOneLine);
 }
 
+// (a short beam to the right of its stem is drawn from its right end: its width is negative)
 var BEAM_PATH =
-  /<path class="fill" d="m([\d.]+) ([\d.]+)\nl([\d.]+) 0\.00v([\d.]+)l-[\d.]+ 0\.00"/g;
+  /<path class="fill" d="m([\d.]+) ([\d.]+)\nl(-?[\d.]+) 0\.00v([\d.]+)l-?[\d.]+ 0\.00"/g;
 var STEM_UP_PATH = /<path class="stroke" d="m([\d.]+) ([\d.]+)v-([\d.]+)"/g;
 // marks, and the groups that move them (abc2svg draws tuplet numbers inside a translated group)
 var MARK_OR_GROUP = /<g\b[^>]*>|<\/g>|<(use|text)(\s[^>]*?)x="([-\d.]+)" y="([-\d.]+)"/g;
 var TRANSLATE = /^<g transform="translate\(([-\d.]+),([-\d.]+)\)">$/;
+// how far each mark reaches above its own y, and a hair more: an accent, a closed hi-hat's +, an open one's circle
+var MARK_HEIGHTS = { accent: 5, dplus: 7, opend: 6.5 };
+var DRAWING_SCALE = 0.75; // abc2svg draws its music at this scale
+
+function markHeight(attrs, after) {
+  var glyph = after.match(/^ xlink:href="#(\w+)"/);
+  if (glyph) return MARK_HEIGHTS[glyph[1]] || 5;
+  return attrs.includes('12px') ? 9 : 13; // a tuplet's number, or a letter (a sticking)
+}
+
+// abc2svg sizes a line's drawing before its marks move up, and a drawing hides whatever is outside it, wherever it is
+// shown: on screen, in print, in a download. The first line has room to spare; a later one is shown from a little higher
+// up, over its highest mark. Its size stays, so nothing around it moves or starts to scroll: what it gives up is blank,
+// under the staff, where every line has more to spare than its marks ever need.
+function showFrom(line, top) {
+  return line.replace('viewBox="0 0 ', 'viewBox="0 ' + Math.floor(top * DRAWING_SCALE) + ' ');
+}
+
+// A buzz stroke is three slanted lines across the stem. abc2svg draws them so on a note by itself, but as flat bars,
+// 10 wide, on beamed ones, counted down from the beam as if they were beams (so one could drift from the others).
+var BUZZ_BAR = /<path class="fill" d="m([\d.]+) [\d.]+\nl10\.00 0\.00v[\d.]+l-10\.00 0\.00"\/>\n?/g;
+var NOTE_HEAD = /<use x="([\d.]+)" y="([\d.]+)" xlink:href="#/g;
+var BUZZ_OVER_HEAD = 22.2; // from a note head up to the top line's left end, as on a note by itself
+var BUZZ_UNDER_BEAM = 5.5; // from the beams down to it, at the least (the line rises 3 of that)
+
+/**
+ * Takes the flat bars out of a line of music.
+ * @param {string} line
+ * @returns {{line: string, stems: number[]}} the line without them, and where across the buzzed stems are
+ */
+function takeOutBuzzBars(line) {
+  var stems = [];
+  line.replace(STEM_UP_PATH, function (all, x) {
+    stems.push(+x);
+    return all;
+  });
+  var buzzed = [];
+  var without = line.replace(BUZZ_BAR, function (all, x) {
+    var stem = stems.find(function (at) {
+      return Math.abs(at - +x - 5) < 0.02;
+    });
+    if (stem === undefined) return all; // a short beam
+    if (!buzzed.includes(stem)) buzzed.push(stem);
+    return '';
+  });
+  return { line: without, stems: buzzed };
+}
+
+/**
+ * Draws the three slanted lines on each of those stems, over its top note and under its beams.
+ * @param {string} line
+ * @param {number[]} buzzed
+ */
+function drawBuzzLines(line, buzzed) {
+  if (!buzzed.length) return line;
+  var beams = Array.from(line.matchAll(BEAM_PATH), function (b) {
+    return {
+      x: +b[1] + Math.min(+b[3], 0),
+      end: +b[1] + Math.max(+b[3], 0),
+      bottom: +b[2] + +b[4],
+    };
+  });
+  var heads = Array.from(line.matchAll(NOTE_HEAD), function (h) {
+    return { x: +h[1], y: +h[2] };
+  });
+  return line.replace(STEM_UP_PATH, function (all, x, y, len) {
+    if (!buzzed.includes(+x)) return all;
+    var top = +y - +len;
+    var beamsEnd = Math.max.apply(
+      null,
+      beams
+        .filter(function (b) {
+          return +x >= b.x - 1 && +x <= b.end + 1 && b.bottom < +y && b.bottom < top + 25;
+        })
+        .map(function (b) {
+          return b.bottom;
+        })
+        .concat(top)
+    );
+    var head = Math.min.apply(
+      null,
+      heads
+        .filter(function (h) {
+          return +x - h.x > 2 && +x - h.x < 5 && h.y > beamsEnd && h.y <= +y + 4;
+        })
+        .map(function (h) {
+          return h.y;
+        })
+        .concat(+y)
+    );
+    var at = Math.max(head - BUZZ_OVER_HEAD, beamsEnd + BUZZ_UNDER_BEAM);
+    return (
+      '<path class="fill" d="m' +
+      (+x - 4.5).toFixed(2) +
+      ' ' +
+      at.toFixed(2) +
+      '\nl9 -3v3l-9 3zm0 5.4l9 -3v3l-9 3zm0 5.4l9 -3v3l-9 3z"/>\n' +
+      all
+    );
+  });
+}
 
 /** @param {string} line one <svg> of abc2svg's output */
 function evenBeamsOnOneLine(line) {
+  var buzz = takeOutBuzzBars(line);
+  return drawBuzzLines(raiseBeams(buzz.line), buzz.stems);
+}
+
+/** @param {string} line */
+function raiseBeams(line) {
   var beams = [];
   line.replace(BEAM_PATH, function (all, x, y, w) {
-    beams.push({ x: +x, y: +y, end: +x + +w });
+    beams.push({ x: +x + Math.min(+w, 0), y: +y, end: +x + Math.max(+w, 0) });
     return all;
   });
   if (beams.length < 2) return line;
@@ -784,9 +1086,10 @@ function evenBeamsOnOneLine(line) {
     return n.toFixed(2);
   };
   var moved = []; // the translations of the <g>s the scan is inside
-  return line
-    .replace(BEAM_PATH, function (all, x, y) {
-      var g = groupAt(+x + 0.5, +y);
+  var top = 0; // the highest a moved mark reaches: above the drawing's top edge when it is under 0
+  var even = line
+    .replace(BEAM_PATH, function (all, x, y, w) {
+      var g = groupAt(+x + Math.min(+w, 0) + 0.5, +y);
       var d = shift(g);
       return d > 0.005 ? all.replace('m' + x + ' ' + y, 'm' + x + ' ' + fmt(+y - d)) : all;
     })
@@ -794,7 +1097,7 @@ function evenBeamsOnOneLine(line) {
       var d = shift(groupAt(+x, +y - +len - 1));
       return d > 0.005 ? all.replace('v-' + len, 'v-' + fmt(+len + d)) : all;
     })
-    .replace(MARK_OR_GROUP, function (all, tag, attrs, x, y) {
+    .replace(MARK_OR_GROUP, function (all, tag, attrs, x, y, offset, whole) {
       if (!tag) {
         var by = all.match(TRANSLATE);
         if (all === '</g>') moved.pop();
@@ -808,8 +1111,12 @@ function evenBeamsOnOneLine(line) {
         [0, 0]
       );
       var d = shift(markGroupAt(+x + at[0], +y + at[1]));
-      return d > 0.005 ? '<' + tag + attrs + 'x="' + x + '" y="' + fmt(+y - d) + '"' : all;
+      if (d <= 0.005) return all;
+      var height = markHeight(attrs, whole.slice(offset + all.length));
+      top = Math.min(top, +y + at[1] - d - height);
+      return '<' + tag + attrs + 'x="' + x + '" y="' + fmt(+y - d) + '"';
     });
+  return top < 0 ? showFrom(even, top) : even;
 }
 
 /**
@@ -855,6 +1162,17 @@ export function drawExerciseNumber(svg) {
   });
 }
 
+// A title, author or comment as the notation takes it: a % starts a comment there ("100% Funk" was drawn as
+// "100"), and a $ with a digit changes the font ("$1" lost both), so they are written another way.
+function escapeTextLine(text) {
+  return (
+    text
+      // any backslashes already before a % give way to the one written here; others are kept
+      .replace(/\\+%?|%/g, (found) => (found.endsWith('%') ? '\\%' : found))
+      .replace(/\$/g, '&#36;')
+  );
+}
+
 export function get_top_ABC_BoilerPlate(
   gu,
   isPermutation,
@@ -869,16 +1187,21 @@ export function get_top_ABC_BoilerPlate(
   renderWidth,
   exerciseNumber = ''
 ) {
+  // one line each: a line break would start a line of its own in the notation (see cleanTextLine)
+  tuneTitle = cleanTextLine(tuneTitle);
+  tuneAuthor = cleanTextLine(tuneAuthor);
+  tuneComments = cleanTextLine(tuneComments);
+
   // boiler plate
   var fullABC = '%abc\n%%fullsvg _' + gu.grooveUtilsUniqueIndex + '\nX:6\n';
 
   fullABC += 'M:' + timeSigTop + '/' + timeSigBottom + '\n';
 
   // always add a Title even if it's blank
-  fullABC += 'T: ' + tuneTitle + '\n';
+  fullABC += 'T: ' + escapeTextLine(tuneTitle) + '\n';
 
   if (tuneAuthor !== '') {
-    fullABC += 'C: ' + tuneAuthor + '\n';
+    fullABC += 'C: ' + escapeTextLine(tuneAuthor) + '\n';
     fullABC += '%%musicspace 20px\n'; // add some more space
   }
 
@@ -947,7 +1270,9 @@ export function get_top_ABC_BoilerPlate(
     'px ' +
     titleSize +
     '\n' +
-    '%%gchordfont serif 16\n' +
+    '%%gchordfont ' +
+    STICKING_FONT +
+    ' 13\n' + // (Mike's pick: 16 was a little imposing)
     '%%annotationfont calibri 16\n' +
     // the exercise number: its row spaced for the circle drawn round it (drawExerciseNumber), the
     // number itself at 15; the custom property marks its text for drawExerciseNumber to find
@@ -983,7 +1308,7 @@ export function get_top_ABC_BoilerPlate(
 
   // print comments below the legend if there is one, otherwise in the header section
   if (tuneComments !== '') {
-    fullABC += 'P: ' + tuneComments + '\n';
+    fullABC += 'P: ' + escapeTextLine(tuneComments) + '\n';
     fullABC += '%%musicspace 20px\n'; // add some more space
   }
 
@@ -1029,16 +1354,31 @@ export function create_ABC_from_snare_HH_kick_arrays(
   kick_stems_up,
   timeSigTop,
   timeSigBottom,
-  measuresPerLine
+  customBeats
 ) {
+  // the stickings are rewritten below: work on a copy, as at 1/32, quintuplets and septuplets the array is the
+  // groove's own (the embed player's link to the editor lost its counts)
+  sticking_array = sticking_array.slice();
+
   // convert sticking count symbol to the actual count
   // do this right before ABC output so it can't every get encoded into something that gets saved.
-  convert_sticking_counts_to_actual_counts(
-    sticking_array,
-    time_division,
-    timeSigTop,
-    timeSigBottom
-  );
+  if (customBeats) {
+    // a custom measure counts each beat in its own subdivision
+    for (var c = 0; c < sticking_array.length; c++) {
+      if (sticking_array[c] == constant_ABC_STICK_COUNT) {
+        var countPattern =
+          customBeats[Math.min(Math.floor(c / notes_per_measure), customBeats.length - 1)];
+        sticking_array[c] = '"' + customCount(c % notes_per_measure, countPattern) + '"x';
+      }
+    }
+  } else {
+    convert_sticking_counts_to_actual_counts(
+      sticking_array,
+      time_division,
+      timeSigTop,
+      timeSigBottom
+    );
+  }
 
   var numberOfMeasuresPerLine = 2; // Default
 
@@ -1048,8 +1388,22 @@ export function create_ABC_from_snare_HH_kick_arrays(
     // subdivision; this still sets the embed player's lines, which pass whole-measure 32nd grids: one a line)
     numberOfMeasuresPerLine = 1;
   }
-  // a caller may ask for its own (the Book page: two a line, as in the editor)
-  if (measuresPerLine) numberOfMeasuresPerLine = measuresPerLine;
+
+  if (customBeats) {
+    return snare_HH_kick_ABC_for_custom(
+      sticking_array,
+      HH_array,
+      snare_array,
+      kick_array,
+      toms_array,
+      post_voice_abc,
+      num_notes,
+      notes_per_measure,
+      kick_stems_up,
+      numberOfMeasuresPerLine,
+      customBeats
+    );
+  }
 
   var tupletSize = oddTupletSizeFromNotesPerMeasure(notes_per_measure, timeSigTop, timeSigBottom);
   if (tupletSize) {
@@ -1111,7 +1465,7 @@ export function create_ABC_from_snare_HH_kick_arrays(
  * @param {number} renderWidth  Target render width in pixels.
  * @returns {string}
  */
-export function createABCFromGrooveData(gu, myGrooveData, renderWidth, measuresPerLine) {
+export function createABCFromGrooveData(gu, myGrooveData, renderWidth) {
   var FullNoteStickingArray = scaleNoteArrayToFullSize(
     myGrooveData.sticking_array,
     myGrooveData.numberOfMeasures,
@@ -1195,16 +1549,25 @@ export function createABCFromGrooveData(gu, myGrooveData, renderWidth, measuresP
     myGrooveData.kickStemsUp,
     myGrooveData.numBeats,
     myGrooveData.noteValue,
-    measuresPerLine
+    myGrooveData.customBeats
   );
 
-  gu.note_mapping_array = create_note_mapping_array_for_highlighting(
-    FullNoteHHArray,
-    FullNoteSnareArray,
-    FullNoteKickArray,
-    FullNoteTomsArray,
-    FullNoteHHArray.length
-  );
+  if (myGrooveData.customBeats) {
+    gu.note_mapping_array = create_note_mapping_array_for_custom(
+      [FullNoteHHArray, FullNoteSnareArray, FullNoteKickArray].concat(FullNoteTomsArray),
+      FullNoteHHArray.length / myGrooveData.numberOfMeasures,
+      myGrooveData.numberOfMeasures,
+      myGrooveData.customBeats
+    );
+  } else {
+    gu.note_mapping_array = create_note_mapping_array_for_highlighting(
+      FullNoteHHArray,
+      FullNoteSnareArray,
+      FullNoteKickArray,
+      FullNoteTomsArray,
+      FullNoteHHArray.length
+    );
+  }
 
   // console.log(fullABC);
   return fullABC;

@@ -118,13 +118,6 @@
 #permutationAnchor.buttonSelected {
   color: var(--gray-93);
 }
-/* Advanced Edit is on: a green check on the right instead of a highlighted row */
-#advancedEditAnchor.buttonSelected:after {
-  float: right;
-  font-family: FontAwesome;
-  content: '\f00c';
-  color: var(--ml-accent); /* blue: on */
-}
 
 /* ---- dialogs (.navModal): Groove Setup, Auto Speed Up ---- */
 .navModal {
@@ -210,12 +203,20 @@
   white-space: normal;
 }
 
-/* cascading items: caret on the right, pointing at the side the submenu opens */
+/* cascading items: caret on the right, pointing at the side the submenu opens: the main menu's open to its
+ * left; the gear menu's open where there is room, which groove_writer.js puts in data-opens (to the right on most
+ * screens, below on a phone held upright; Mike: the arrow shows the way it opens) */
 .menuCascade:after {
   float: right;
   font-family: FontAwesome;
   content: '\f0d9';
   color: var(--gray-60);
+}
+.menuCascade[data-opens='right']:after {
+  content: '\f0da';
+}
+.menuCascade[data-opens='below']:after {
+  content: '\f0d7';
 }
 /* keep the time signature (sup/sub) from stretching its row taller than the others */
 #timeSigLabel sup,
@@ -464,10 +465,6 @@ div.navMenu li {
 .ClickToHide .stateHideLabel {
   display: inline;
 }
-/* the Advanced Edit slot is replaced on touch devices; elsewhere it must not leave an empty row */
-li#advancedEditSlot {
-  display: none;
-}
 
 /* separator between the text fields and the time signature in the Groove Setup dialog */
 .navModalDivider {
@@ -480,6 +477,12 @@ li#advancedEditSlot {
 /* keyboard shortcut hints mean nothing on a phone */
 @media screen and (max-width: 520px) {
   .menuHint {
+    display: none;
+  }
+}
+/* keyboard shortcuts (Ctrl-Z, Ctrl-Y) mean nothing on a touch screen */
+@media (pointer: coarse) {
+  .menuKeyHint {
     display: none;
   }
 }

@@ -12,12 +12,13 @@ import { GrooveUtils } from './groove_utils.js';
 import { grooves } from './grooves.js';
 import { buildNoteMenusHTML } from './viewHtml.js';
 import { initHamburgerMenu } from './hamburgerMenu.js';
-import { initBookPage } from './bookPage.js';
 import { initScreenOrientation } from './screenOrientation.js';
 import { initSidebarNav } from './sidebarNav.js';
 import { initEmbedFrame } from './embedFrame.js';
 import { initCountScreen } from './countScreen.js';
 import { initGridHelp } from './gridHelp.js';
+import { initShortcutSheet } from './shortcutSheet.js';
+import { getBrowserInfo } from './browserInfo.js';
 import { initPlayerAlign } from './playerAlign.js';
 
 // Inline HTML handlers (onclick="myGrooveWriter.…") and other consumers still
@@ -65,13 +66,6 @@ if (!utils.grooveDBAuthoring) {
       '<span class="menuLabel" id="view-edit-switch">Edit mode</span></span>'
   );
 }
-if (utils.is_touch_device()) {
-  replaceSlot(
-    'advancedEditSlot',
-    '<li class="edit-block" id="advancedEditAnchor" ' +
-      'onclick="event.preventDefault(); myGrooveWriter.toggleAdvancedEdit()">Advanced Edit</li>'
-  );
-}
 
 // Dynamic content regions previously built with document.write.
 fillContainer('noteMenusSlot', buildNoteMenusHTML());
@@ -96,32 +90,50 @@ initScreenOrientation();
 initSidebarNav();
 initEmbedFrame();
 
-// Bottom action row: its Download button opens a small menu of the three download formats just above
-// the button (the hamburger's menus open beside their menu item instead). Shown through GrooveUtils'
-// context-menu machinery, so click-away closing works like every other menu.
+// Bottom action row: its Download and Clear buttons open a small menu just above the button (the hamburger's
+// menus open beside their menu item instead). Shown through GrooveUtils' context-menu machinery, so click-away
+// closing works like every other menu.
+function openMenuAbove(event, menuId, buttonId) {
+  if (event) event.stopPropagation();
+  const menu = document.getElementById(menuId);
+  const button = document.getElementById(buttonId);
+  if (!menu || !button) return;
+  if (utils.visible_context_menu === menu) {
+    utils.hideContextMenu(menu);
+    return;
+  }
+  utils.showContextMenu(menu);
+  const rect = button.getBoundingClientRect();
+  menu.style.left =
+    Math.max(8, Math.min(rect.left, window.innerWidth - menu.offsetWidth - 8)) + 'px';
+  menu.style.top = Math.max(8, rect.top - menu.offsetHeight - 8) + 'px';
+}
 window.gsBottomRow = {
   openDownloadMenu(event) {
-    if (event) event.stopPropagation();
-    const menu = document.getElementById('downloadContextMenu');
-    const button = document.getElementById('bottomDownload');
-    if (!menu || !button) return;
-    if (utils.visible_context_menu === menu) {
-      utils.hideContextMenu(menu);
-      return;
-    }
-    utils.showContextMenu(menu);
-    const rect = button.getBoundingClientRect();
-    menu.style.left =
-      Math.max(8, Math.min(rect.left, window.innerWidth - menu.offsetWidth - 8)) + 'px';
-    menu.style.top = Math.max(8, rect.top - menu.offsetHeight - 8) + 'px';
+    openMenuAbove(event, 'downloadContextMenu', 'bottomDownload');
+  },
+  // Clear asks whether the text goes too; with no text there is nothing to ask, so it clears at once
+  clear(event) {
+    if (myGrooveWriter.hasText()) openMenuAbove(event, 'clearContextMenu', 'bottomClear');
+    else myGrooveWriter.clearNotes();
   },
 };
 
+// each start-up step on its own, so one that fails (a link something can't read) leaves the rest working
+function startUpStep(name, step) {
+  try {
+    step();
+  } catch (error) {
+    console.error('GrooveScribe start-up: ' + name, error);
+  }
+}
+
 window.addEventListener('load', function () {
-  myGrooveWriter.runsOnPageLoad();
-  initCountScreen(myGrooveWriter); // after the player is built
-  myGrooveWriter.showPlayerVolume(); // the gear menu's Volume, as kept from last time
-  initBookPage(myGrooveWriter); // the Book page strip, if a page is in progress
-  initGridHelp(myGrooveWriter);
-  initPlayerAlign(); // after the player is built
+  startUpStep('editor', () => myGrooveWriter.runsOnPageLoad());
+  startUpStep('count screen', () => initCountScreen(myGrooveWriter)); // after the player is built
+  startUpStep('volume', () => myGrooveWriter.showPlayerVolume()); // the gear menu's Volume, as kept from last time
+  startUpStep('click sound', () => myGrooveWriter.showClickSound()); // and Mike's count, ticked if chosen here
+  startUpStep('grid help', () => initGridHelp(myGrooveWriter));
+  startUpStep('shortcut sheet', () => initShortcutSheet(getBrowserInfo().platform));
+  startUpStep('player alignment', () => initPlayerAlign()); // after the player is built
 });

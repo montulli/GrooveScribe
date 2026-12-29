@@ -106,7 +106,8 @@ describe('groove_utils rendering & environment branches', () => {
   describe('setupHotKeys', () => {
     it('wires and dispatches the document key handlers', () => {
       // midiInitialized touches the play-image element and then calls
-      // setupHotKeys(), which installs document.onkeydown.
+      // setupHotKeys(), which adds this player to the page's one keydown listener
+      // (it works the player last played or clicked on: the only one here).
       const img = document.createElement('div');
       img.id = 'midiPlayImage' + gu.grooveUtilsUniqueIndex;
       document.body.appendChild(img);
@@ -118,15 +119,21 @@ describe('groove_utils rendering & environment branches', () => {
       gu.stopMIDI_playback = vi.fn();
 
       expect(() => gu.midiEventCallbacks.midiInitialized(gu)).not.toThrow();
-      expect(typeof document.onkeydown).toBe('function');
 
       // Fire each recognized key: ctrl, spacebar in the document body
       // (plays), spacebar inside a text input (ignored), and the media keys.
-      document.onkeydown({ which: 17 });
-      document.onkeydown({ which: 32, target: { type: '', tagName: 'BODY' } });
-      document.onkeydown({ which: 32, target: { type: 'text', tagName: 'INPUT' } });
-      document.onkeydown({ which: 179 });
-      document.onkeydown({ which: 178 });
+      const key = (which, target = document.body) => {
+        const e = new KeyboardEvent('keydown', { bubbles: true, cancelable: true });
+        Object.defineProperty(e, 'which', { value: which });
+        target.dispatchEvent(e);
+      };
+      const input = document.createElement('input');
+      document.body.appendChild(input);
+      key(17);
+      key(32);
+      key(32, input);
+      key(179);
+      key(178);
 
       expect(gu.startOrStopMIDI_playback).toHaveBeenCalledTimes(1); // spacebar in body only
       expect(gu.startOrPauseMIDI_playback).toHaveBeenCalledTimes(1); // key 179
