@@ -4159,6 +4159,46 @@ test.describe('full-screen count', () => {
     });
   }
 
+  // Chrome there puts its hidden toolbar's room back a few seconds into full screen, shrinking the count
+  test('fills the page without the full-screen mode in Chrome on an iPad', async ({ browser }) => {
+    for (const [userAgent, usesFullScreen] of [
+      [
+        'Mozilla/5.0 (iPad; CPU OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/143.0.7499.92 Mobile/15E148 Safari/604.1',
+        false,
+      ],
+      [
+        'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Safari/605.1.15',
+        true,
+      ],
+    ]) {
+      const context = await browser.newContext({
+        userAgent,
+        viewport: { width: 1180, height: 683 },
+        hasTouch: true,
+      });
+      const page = await context.newPage();
+      await page.addInitScript(() => {
+        window.askedForFullScreen = 0;
+        Element.prototype.requestFullscreen = () => {
+          window.askedForFullScreen++;
+          return Promise.resolve();
+        };
+      });
+      await loadGroove(page, '/index.html?TimeSig=4/4&Div=16&Tempo=90&Measures=1&H=|x-x-x-x-|');
+      await page.click('#countScreenButton');
+      expect(await page.locator('#countScreen').boundingBox()).toEqual({
+        x: 0,
+        y: 0,
+        width: 1180,
+        height: 683,
+      });
+      expect(await page.evaluate(() => window.askedForFullScreen)).toBe(usesFullScreen ? 1 : 0);
+      await page.click('#countScreenClose');
+      await expect(page.locator('#countScreen')).toBeHidden();
+      await context.close();
+    }
+  });
+
   test('opens with the metronome on, counts the beats, sets the tempo, and closes', async ({
     page,
   }) => {

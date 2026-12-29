@@ -39,6 +39,17 @@ export function tapTempo(tapTimes) {
   return Math.min(TEMPO_MAX, Math.max(TEMPO_MIN, Math.round(60000 / average)));
 }
 
+/**
+ * Chrome on an iPad breaks the browser's full-screen mode: a few seconds in, it puts its toolbar's room back though the
+ * toolbar is hidden, so the count shrank under an empty band (Mike's report). There the count fills the page instead, as
+ * on an iPhone, which has no such mode.
+ * @param {string} userAgent
+ * @returns {boolean}
+ */
+function fullScreenModeIsBroken(userAgent) {
+  return /\bCriOS\//.test(userAgent);
+}
+
 function countScreenHTML() {
   return (
     '<div class="countTop">' +
@@ -209,7 +220,11 @@ export function initCountScreen(writer) {
     tapTimes = [];
     screen.classList.add('open');
     document.documentElement.classList.add('countScreenOpen');
-    if (screen.requestFullscreen && !document.fullscreenElement) {
+    if (
+      screen.requestFullscreen &&
+      !document.fullscreenElement &&
+      !fullScreenModeIsBroken(navigator.userAgent)
+    ) {
       screen.requestFullscreen().catch(function () {});
     }
     requestWakeLock();
