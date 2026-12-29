@@ -19,7 +19,8 @@ It has two independent jobs:
 | `ios`     | `macos-14`      | an **unsigned** simulator `.app` (proves it compiles) |
 
 Each job: `npm ci` → `npm run build:www` (assemble the web bundle) →
-`npx cap add <platform>` → `npx cap sync` → native build → upload artifact.
+`npx cap add <platform>` → `npx cap sync` → (Android) copy in the app icon →
+native build → upload artifact.
 
 **To run it:** GitHub → **Actions** tab → **Mobile build (Capacitor)** →
 **Run workflow**. (It also runs automatically when you push a `v*` tag.) It is
@@ -64,7 +65,9 @@ You don't need this — CI does it all — but if you have the toolchains:
 npm ci
 npm run build:www
 # Android (needs Android Studio / SDK + JDK 17):
-npx cap add android && npx cap sync android && npx cap open android
+npx cap add android && npx cap sync android
+cp -R mobile/android/res/. android/app/src/main/res/   # the app icon
+npx cap open android
 # iOS (needs a Mac with Xcode + CocoaPods):
 npx cap add ios && npx cap sync ios && npx cap open ios
 ```
@@ -87,6 +90,18 @@ Nothing needs changing in the generated Android / iOS projects: Android's defaul
 handles rotation without restarting (so playback continues), and the default iOS template allows every
 orientation, which the plugin then locks and unlocks at runtime.
 
+## Android app icon
+
+`npx cap add android` generates a project with Capacitor's default icon, so the build copies
+[`mobile/android/res/`](mobile/android/res/) over it. It is drawn from `images/gscribe-icon.svg`:
+
+- **Android 8 and newer:** an adaptive icon, the g on black. The phone cuts it to its own shape (circle,
+  rounded square, ...), which would cut through the green frame, so the frame is left out. Android 13's
+  themed icons use the same g in one colour.
+- **Android 7 and older:** PNGs of the whole icon, green frame included.
+
+If the icon changes, update these files too.
+
 ## Known follow-ups (verify/fix on first on-device run)
 
 Because the app was not written for a WebView, a few things should be checked
@@ -99,5 +114,5 @@ once you can run it on a device/emulator — none block the build:
 2. **Download buttons.** The SVG/PNG/MIDI "download" actions use browser
    downloads, which don't work in a WebView. Re-wire them to
    `@capacitor/filesystem` + `@capacitor/share`.
-3. **App icon & splash screen.** Not set yet (default Capacitor icon). Generate
-   them from a source image with `@capacitor/assets`.
+3. **iOS app icon, and the splash screens.** Not set yet (Capacitor's defaults). The
+   Android icon is done (see above).
