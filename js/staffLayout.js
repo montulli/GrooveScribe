@@ -1,6 +1,6 @@
 // The staffs of the editor's sheet music, of print and of the downloads (Mike's picks, from his Page Builder): the notes sit
 // midway between the time signature (the clef, on the lines after the first) and the closing bar line, as much room before
-// the first as after the last, and the staff's lines are hair-thin. The embed player doesn't use it: lesson pages keep
+// the first as after the last (more after a long one: roomOfItsOwn), and the staff's lines are hair-thin. The embed player doesn't use it: lesson pages keep
 // their layout. Pure: text in, text out.
 //
 // abc2svg can't be asked for that room, so the music is drawn again at other widths, each line taken from the drawing that
@@ -32,10 +32,97 @@ const TITLE_BLOCK = [
 const HEAD_OR_REST = /<use x="([\d.]+)" y="[^"]*" xlink:href="#(?:[hH]d|\w+head|r\d+)"/g;
 const EACH_DRAWING = /<svg[\s\S]*?<\/svg>/g;
 
-// where the first and the last note (or rest) of a line are, across; null for an empty staff
+const QUARTER = 8; // in the ABC's own lengths (L:1/32)
+const SAME_PLACE = 5; // heads closer than this are of one chord
+const ABC_TOKEN = /\([\d:]+|\[|\]\d*|[a-gA-Gxz]\d*/g; // a tuplet's start, a chord's start and end, a note or a rest
+
+// one voice of a line of music: the notes and rests drawn, as [when each starts, its length], and how long the line is
+function eventsOf(text) {
+  const drawn = [];
+  let time = 0;
+  let inTuplet = 0; // notes of it still to come
+  let tupletBy = 1;
+  let chord = -1; // the length of the one being read; -1 outside a chord
+  const add = (length, isDrawn) => {
+    const played = length * (inTuplet-- > 0 ? tupletBy : 1);
+    if (isDrawn) drawn.push([time, played]);
+    time += played;
+  };
+  const music = text
+    .replace(/"[^"]*"/g, '') // stickings
+    .replace(/![^!]*!/g, '') // accents and other marks
+    .replace(/\{[^{}]*\}/g, '') // grace notes
+    .replace(/[,']/g, ''); // octave marks, between a note and its length (^d,4)
+  for (const [token] of music.matchAll(ABC_TOKEN)) {
+    const kind = token[0];
+    const length = Number(token.slice(1)) || 1;
+    if (kind === '(') {
+      const [count, inTimeOf = count, notes = count] = token.slice(1).split(':').map(Number);
+      inTuplet = notes;
+      tupletBy = inTimeOf / count;
+    } else if (kind === '[') {
+      chord = 0;
+    } else if (kind === ']') {
+      add(chord * length, true); // (a chord's length is on its notes, [c4F4], or after it, [cF]4)
+      chord = -1;
+    } else if (chord >= 0) {
+      chord = chord || length;
+    } else {
+      add(length, kind !== 'x'); // (an x is an unseen rest)
+    }
+  }
+  return { drawn, time };
+}
+
+/**
+ * How much longer than an even note the last one of each line of music is spaced: a quarter note after 1/32 notes takes 1.8
+ * of their steps more. 0 for even notes, and for one only a little longer that is under a quarter note (a groove of
+ * 1/16 notes that ends on an 1/8 note). By abc2svg's own rule: twice as long, the square root of 2 as wide.
+ * @param {string} abc
+ * @returns {number[]}
+ */
+export function roomOfItsOwn(abc) {
+  /** @type {{drawn: number[][], time: number}[][]} */
+  const lines = [];
+  const voices = {}; // each one's lines so far, and the one being read (a line goes on after a \)
+  let voice = null;
+  for (const row of abc.split('\n')) {
+    const named = /^V:(\w+)/.exec(row);
+    if (named) {
+      voice = voices[named[1]] = voices[named[1]] || { count: 0, text: '' };
+    } else if (voice && row.trim() && !/^(%|[A-Za-z]:|\s*<)/.test(row)) {
+      voice.text += row.replace(/\\\s*$/, ' ');
+      if (!/\\\s*$/.test(row)) {
+        if (!lines[voice.count]) lines.push([]);
+        lines[voice.count].push(eventsOf(voice.text));
+        voice.count++;
+        voice.text = '';
+      }
+    }
+  }
+  return lines.map((all) => {
+    const drawn = all.flatMap((one) => one.drawn);
+    if (!drawn.length) return 0;
+    const end = Math.max(...all.map((one) => one.time));
+    const last = end - Math.max(...drawn.map(([start]) => start));
+    const shortest = Math.min(...drawn.map(([, length]) => length));
+    const deserves = last >= QUARTER || last >= 4 * shortest;
+    return deserves ? Math.max(0, Math.min(Math.sqrt(last / shortest), 3) - 1) : 0;
+  });
+}
+
+// where the first and the last note (or rest) of a line are, across, and the smallest step between two; null for an empty staff
 function notesSpan(drawing) {
   const places = Array.from(drawing.matchAll(HEAD_OR_REST), (found) => Number(found[1]));
-  return places.length ? { first: Math.min(...places), last: Math.max(...places) } : null;
+  if (!places.length) return null;
+  places.sort((a, b) => a - b);
+  const steps = places.slice(1).map((place, i) => place - places[i]);
+  const step = Math.min(...steps.filter((width) => width > SAME_PLACE)); // the closest two
+  return {
+    first: places[0],
+    last: places[places.length - 1],
+    step: Number.isFinite(step) ? step : 0,
+  };
 }
 
 // how wide a drawing's staff is
@@ -135,11 +222,14 @@ function moveToStart(drawing) {
 export function centredStaffs(abc, render) {
   const pageWidth = /^%%pagewidth ([\d.]+)px$/m;
   const asDrawn = render(abc);
+  /** @type {string[]} */
   const lines = asDrawn.match(EACH_DRAWING) || [];
   const wide = Math.max(0, ...lines.map(staffWidth));
   if (!wide || !pageWidth.test(abc)) return asDrawn;
   const hasLegend = lines.some((line) => line.includes('>Hi-Hat<'));
-  const firstLine = lines.findIndex((line) => staffWidth(line) > 0);
+  const staffs = lines.filter((line) => staffWidth(line) > 0);
+  const firstLine = lines.indexOf(staffs[0]);
+  const rooms = roomOfItsOwn(abc);
 
   // every drawing made so far serves every line: lines alike need the same width
   const drawings = [{ width: wide, lines }];
@@ -158,7 +248,12 @@ export function centredStaffs(abc, render) {
     const span = notesSpan(line);
     if (isLegend || !span || Math.abs(staffWidth(line) - wide) > 1) return line;
     const move = moveToStart(line);
-    const lastNote = wide - BAR_LINES - ROOM - HALF_HEAD;
+    // a long last note has room of its own, in steps of the notes as they will be
+    const own = rooms.length === staffs.length ? rooms[staffs.indexOf(line)] : 0;
+    const steps = span.last > span.first ? (own * span.step) / (span.last - span.first) : 0;
+    const farthest = wide - BAR_LINES - ROOM - HALF_HEAD;
+    const start = span.first + move;
+    const lastNote = start + (farthest - start) / (1 + steps);
     const wanted = lastNote - move;
     let best = { line, off: Math.abs(span.last - wanted) };
     const look = ({ lines: drawn }) => {
@@ -181,8 +276,9 @@ export function centredStaffs(abc, render) {
       }
     }
     const ended = withStaffEnd(best.line, line);
-    // (music too busy to be drawn any closer starts sooner, rather than run past the end)
-    return withNotesMoved(ended, Math.min(move, lastNote - notesSpan(ended).last));
+    // (music too busy to be drawn any closer starts sooner, rather than run past the end; a long last note's own room goes
+    // first)
+    return withNotesMoved(ended, Math.min(move, farthest - notesSpan(ended).last));
   });
   let next = 0;
   return asDrawn.replace(EACH_DRAWING, () => centred[next++]);

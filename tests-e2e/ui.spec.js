@@ -492,6 +492,32 @@ test.describe('the staffs on screen and on paper', () => {
       });
     }, target);
 
+  test('a quarter note after 1/32 notes has room before the bar line, on screen and on paper (Mike)', async ({
+    page,
+  }) => {
+    await page.goto(
+      '/index.html?TimeSig=4/4&Div=32&Tempo=80&Kit=rock&Measures=1&H=|--------------------------------|' +
+        '&S=|Oooooo--O--------ooooo--O-------|&K=|------oo----o--o------oo--------|&T1=|---------o----------------------|' +
+        '&T4=|----------oo-oo-o---------------|&Stickings=|RLRLRLKKRLRLKRLKRLRLRLKKR-------|'
+    );
+    await page.waitForSelector('#svgTarget svg');
+    await page.evaluate(() => window.dispatchEvent(new Event('beforeprint')));
+    for (const target of ['#svgTarget', '#printTarget']) {
+      const [after, step] = await page.evaluate((selector) => {
+        const svg = document.querySelector(selector + ' svg');
+        const heads = [...svg.querySelectorAll('g use')]
+          .filter((use) => /^#[hH]d$/.test(use.getAttribute('xlink:href')))
+          .map((use) => Number(use.getAttribute('x')))
+          .sort((a, b) => a - b);
+        const moved = /<g transform="translate\(([-\d.]+),0\)">/.exec(svg.outerHTML);
+        const staff = /h([\d.]+)m-/.exec(svg.outerHTML);
+        return [staff[1] - heads[24] - moved[1], heads[1] - heads[0]];
+      }, target);
+      expect(after / step, target).toBeGreaterThan(2.4);
+      expect(after / step, target).toBeLessThan(4);
+    }
+  });
+
   test('in the editor the notes sit midway between the time signature and the end of the staff, evenly spaced (Mike)', async ({
     page,
   }) => {

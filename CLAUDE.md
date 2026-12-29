@@ -33,8 +33,8 @@ build step). A groove is encoded in the URL, rendered to sheet music as SVG
 
 | Command                | Expectation                                                                                                                                                                                                                                                                                                                |
 | ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `npm test`             | Vitest unit suite — **985 pass**                                                                                                                                                                                                                                                                                           |
-| `npm run test:e2e`     | Playwright golden-master + UI flows — **399 pass**. Byte-identical SVG+MIDI snapshots; this is the real proof that a refactor changed nothing functional. Finishes in <5 min by design. The `playback.spec.js` timing tests can fail on a busy or audio-less machine (no notes heard); rerun them before blaming a change. |
+| `npm test`             | Vitest unit suite — **992 pass**                                                                                                                                                                                                                                                                                           |
+| `npm run test:e2e`     | Playwright golden-master + UI flows — **400 pass**. Byte-identical SVG+MIDI snapshots; this is the real proof that a refactor changed nothing functional. Finishes in <5 min by design. The `playback.spec.js` timing tests can fail on a busy or audio-less machine (no notes heard); rerun them before blaming a change. |
 | `npm run lint`         | ESLint — **0 errors, 23 warnings** (all SonarJS cognitive-complexity, an accepted refactor backlog; `--max-warnings` in `package.json` fails a 24th, so lower it when one goes)                                                                                                                                            |
 | `npm run typecheck`    | `tsc --noEmit` checkJs via JSDoc — **0 errors**. A new form field read by id goes in `types/globals.d.ts`                                                                                                                                                                                                                  |
 | `npm run knip`         | no unused exports/files                                                                                                                                                                                                                                                                                                    |
@@ -413,7 +413,10 @@ Entry/support: `main.js` (index.html bootstrap, wires `window.myGrooveWriter` et
   the last, and the staff's lines are a hair thinner. abc2svg can't be asked for that, so the music is drawn a few times at
   other page widths (lines alike share a drawing), the notes moved to their start and each staff ended where it was; the
   title block, legend and a permutation's short last line stay put. (An earlier try, commit c77dccc, had as much room after
-  the last note as from the staff's left edge to the first: Mike found it left too much empty space at the right.) In the
+  the last note as from the staff's left edge to the first: Mike found it left too much empty space at the right.) A last note longer than the
+  others (a quarter note after 1/32 notes) has room of its own before the bar line (Mike's report; `roomOfItsOwn`: abc2svg's
+  spacing, the square root of how many times longer it is, less where the line is too busy). Even notes, and 1/16 notes
+  that end on an 1/8 note, stay centred. In the
   editor the staffs keep their size; **print and the PNG / SVG downloads** have Mike's (`PAPER_STAFF_WIDTH`, 512 units:
   6.5in wide and 0.305in tall on a letter page, 1in side margins), drawn on their own: `#printTarget` is filled as the
   page is about to print (`beforeprint`) and emptied after. The embed player only got the smaller stickings (the bigger
