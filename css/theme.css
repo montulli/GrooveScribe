@@ -59,7 +59,6 @@
   --gs-green: #24bb8a; /* the logo's green: the same as --brand-green-light */
   --green-light: #5ccca7;
   --gs-red: #dd4444;
-  --red-dark: #990000;
   --cream: #f7f1cf;
 
   /* translucent overlays */
@@ -136,8 +135,9 @@
   --player-menu-hover: var(--ml-control-hover);
   --player-menu-check: var(--blue-cyan);
   --player-menu-shadow: var(--ml-shadow);
-  --note-highlight: var(--red-dark);
-  --note-highlight-opacity: 0.25;
+  /* the note being played: blue everywhere (Mike's pick) */
+  --note-highlight: var(--highlight-color);
+  --note-highlight-opacity: 0.2;
 
   /* the modern look (modern.css), layered over the editor, player and menus */
   --ml-bg: var(--ink-05);
@@ -190,9 +190,4 @@
   --player-thumb: var(--gs-green);
   --player-thumb-border: var(--white);
   --player-thumb-active: var(--green-light);
-}
-/* ...and so is the sheet-music highlight inside the editor */
-#GrooveWriter {
-  --note-highlight: var(--highlight-color);
-  --note-highlight-opacity: 0.2;
 }

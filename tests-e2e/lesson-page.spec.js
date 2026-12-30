@@ -36,6 +36,13 @@ test.describe('a lesson page', () => {
     expect(looks).toEqual({ box: 'rgba(0, 0, 0, 0)', label: '0px', bar: 'rgb(84, 175, 255)' });
   });
 
+  test("the note being played is lit in the editor's blue", async ({ page }) => {
+    await openLesson(page);
+    await page.locator('#lesson .midiPlayImage').click();
+    const lit = page.locator('#lesson .abcr.highlighted').first();
+    await expect(lit).toHaveCSS('fill', 'rgb(36, 132, 192)');
+  });
+
   test('a groove written into the page by a script is drawn where the script is', async ({
     page,
   }) => {
