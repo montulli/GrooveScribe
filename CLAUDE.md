@@ -33,7 +33,7 @@ build step). A groove is encoded in the URL, rendered to sheet music as SVG
 
 | Command                | Expectation                                                                                                                                                                                                                                                                                                                |
 | ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `npm test`             | Vitest unit suite — **996 pass**                                                                                                                                                                                                                                                                                           |
+| `npm test`             | Vitest unit suite — **999 pass**                                                                                                                                                                                                                                                                                           |
 | `npm run test:e2e`     | Playwright golden-master + UI flows — **421 pass**. Byte-identical SVG+MIDI snapshots; this is the real proof that a refactor changed nothing functional. Finishes in <5 min by design. The `playback.spec.js` timing tests can fail on a busy or audio-less machine (no notes heard); rerun them before blaming a change. |
 | `npm run lint`         | ESLint — **0 errors, 23 warnings** (all SonarJS cognitive-complexity, an accepted refactor backlog; `--max-warnings` in `package.json` fails a 24th, so lower it when one goes)                                                                                                                                            |
 | `npm run typecheck`    | `tsc --noEmit` checkJs via JSDoc — **0 errors**. A new form field read by id goes in `types/globals.d.ts`                                                                                                                                                                                                                  |
@@ -498,7 +498,10 @@ Entry/support: `main.js` (index.html bootstrap, wires `window.myGrooveWriter` et
   the embed page. If one fails, fix the app: never change the 2021 reader or drop a link. The one known difference: a
   time signature whose / an app wrote as `%2F` was read as 4/4 in 2021, and is now read as made. For the launch, the site must answer at the
   old addresses, `/groove/`, `/gscribe/` and `/groove/GrooveEmbed.html` (or redirect them with everything after the `?`
-  kept), and `/groove/js/groove_display.js` too: the lessons load the player from it (see GrooveDisplay above). One thing
+  kept), and `/groove/js/groove_display.js` too: the lessons load the player from it (see GrooveDisplay above). **Publish
+  the new version in a folder of its own, not over the old one**: that site's scripts are kept by browsers for 4 hours, the
+  two versions share file names, and a mix of them draws nothing (tried on a copy of the site, Dec 30, 2026; so was every
+  published lesson, all fine). It must be on the same address as the site, which reads the editor's link from its frame. One thing
   of the old site doesn't carry over: the old example pages, which moved to `html_examples_and_tests/`.
 - **Links are read defensively** (the pre-release audit): the title, author and comment are one line each
   (`cleanTextLine` / `decodeLinkText` in grooveData.js: abc2svg runs a `%%beginjs` block in the notation as code, so
@@ -550,6 +553,9 @@ Entry/support: `main.js` (index.html bootstrap, wires `window.myGrooveWriter` et
   each beat's beam by that beat's highest note, so `evenBeamHeights` (abcNotation.js, called by
   `GrooveUtils.renderABCtoSVG`: screen, print, downloads and the embed player) raises the lower beam groups, grows
   their stems to meet them and moves the marks over them (accents, tuplet numbers, which sit in a translated `<g>`).
+  The stickings are level already, over the tallest thing under any of them: they never move with one beat (that left
+  "R L" over raised 1/8 notes 3px higher than their neighbours), only all together, as far as a raised accent under one
+  needs (`stickingsShift`).
   Each line of music lines up on its own tallest beam. Each line is also a drawing (`<svg>`) of its own, already sized
   by abc2svg, that hides whatever passes its edges: the first has room to spare over its marks, the later ones don't
   (their accents were cut, everywhere). A line whose raised marks would pass its top edge is shown from a little higher

@@ -169,7 +169,6 @@ describe('marks raised past the top of their line', () => {
     ['an accent', '<use x="146.50" y="7.50" xlink:href="#accent"/>', -2],
     ["a closed hi-hat's +", '<use x="146.50" y="7.50" xlink:href="#dplus"/>', -3],
     ["an open hi-hat's circle", '<use x="146.50" y="7.50" xlink:href="#opend"/>', -3],
-    ['a sticking', '<text class="f2_1" x="146.50" y="7.50">R</text>', -8],
     [
       'a tuplet number, drawn inside a moved group',
       '<g transform="translate(0,61.20)">\n<text style="font:italic 12px serif"\n\tx="170.00" y="-53.70" text-anchor="middle">3</text>\n</g>',
@@ -180,6 +179,53 @@ describe('marks raised past the top of their line', () => {
     expect(beamTops(out)).toEqual([8, 8]);
     expect(out).not.toContain(mark); // it moved up
     expect(windowOf(out)).toBe(`0 ${from} 100 100`);
+  });
+
+  // abc2svg has a line's stickings all at one height, over everything else on it
+  describe('stickings stay level', () => {
+    const letter = (x, y) => `<text class="f2_1" x="${x}" y="${y}">R</text>`;
+    const heights = (svg) =>
+      [...svg.matchAll(/<text class="f2_1" x="[\d.]+" y="([-\d.]+)"/g)].map((m) => +m[1]);
+
+    it('where they are, over raised beams', () => {
+      const svg = raised(18, letter('46.50', '10.00') + letter('146.50', '10.00'));
+      expect(heights(evenBeamHeights(svg))).toEqual([10, 10]);
+    });
+
+    it('going up together, as far as a raised accent needs', () => {
+      const accent = '<use x="146.50" y="15.50" xlink:href="#accent"/>'; // reaches 10.5, and 6.5 once raised
+      const single = letter('240.00', '6.00'); // over a note with no beam
+      const svg = raised(18, letter('46.50', '6.00') + accent + letter('146.50', '6.00') + single);
+      expect(heights(evenBeamHeights(svg))).toEqual([2, 2, 2]);
+    });
+
+    it('counting only the marks under one of them', () => {
+      // the tallest beam's own accent reaches 8.5, with no sticking over it
+      const high = '<use x="80.00" y="13.50" xlink:href="#accent"/>';
+      const accent = '<use x="146.50" y="15.50" xlink:href="#accent"/>'; // 10.5, then 6.5
+      const svg = raised(18, letter('46.50', '6.00') + high + accent + letter('146.50', '6.00'));
+      expect(heights(evenBeamHeights(svg))).toEqual([2, 2]);
+    });
+
+    it('in real sheet music, in every subdivision', async () => {
+      for (const [div, snare] of [
+        [16, 'ooooo-o-ooooO-o-'],
+        [16, 'O-o-oooog---oo--'],
+        [32, 'oooooooo--o-o---o---O---ooooO-o-'],
+        [12, 'ooo-O-oooO-o'],
+      ]) {
+        const hands = snare.replace(/[^-]/g, 'R');
+        const svg = await drawnFor(
+          `?TimeSig=4/4&Div=${div}&Measures=1&H=|${'-'.repeat(div)}|&S=|${snare}|&K=|${'-'.repeat(div)}|&Stickings=|${hands}|`,
+          1000
+        );
+        const ys = [
+          ...svg.matchAll(/<text class="f\d+_\d+" x="[\d.]+" y="([-\d.]+)"[^>]*>R<\/text>/g),
+        ].map((m) => m[1]);
+        expect(ys.length, snare).toBe(hands.replace(/-/g, '').length);
+        expect(new Set(ys).size, `${snare}: ${ys}`).toBe(1);
+      }
+    });
   });
 
   it('leaves a line with room for them as it is', () => {

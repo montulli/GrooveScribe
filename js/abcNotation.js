@@ -919,7 +919,8 @@ const EXERCISE_RADIUS = 13; // the circle round the number (a pill for three dig
  * Raises every beam on a line of music to the height of its tallest one (Mike's rule), so the
  * beams line up across the bar: abc2svg places each beat's beam by its own highest note. Each
  * lower beam group moves up, its stems grow to meet it, and the marks over it (accents, open
- * hi-hats, tuplet numbers) move up with it. Only flat beams over stems going up are touched. A line
+ * hi-hats, tuplet numbers) move up with it. The stickings are level already: they stay so, moving up
+ * together only as far as a raised mark needs. Only flat beams over stems going up are touched. A line
  * whose marks then reach past the top edge of its drawing is shown from that much higher up.
  * @param {string} svg abc2svg's output (one <svg> per line of music)
  * @returns {string}
@@ -1043,6 +1044,64 @@ function evenBeamsOnOneLine(line) {
   return drawBuzzLines(raiseBeams(buzz.line), buzz.stems);
 }
 
+// a letter, as a sticking is (a tuplet's number is 12px)
+function isLetter(tag, attrs) {
+  return tag === 'text' && !attrs.includes('12px');
+}
+function fontOf(attrs) {
+  return (attrs.match(/class="([^"]*)"/) || [])[1];
+}
+
+var UNDER_A_LETTER = 12; // a mark this close to a sticking, across, is under it
+
+/**
+ * How far up a line's stickings go: abc2svg has them all at one height, over the highest beam or mark that is under one
+ * of them, so as far as the raised ones come to reach over that.
+ * @param {string} line
+ * @param {(tag: string, all: string) => number[] | null} scan
+ * @param {(x: number, y: number) => {top: number, up: number} | null} beamsUnder what is under a place over the staff:
+ *   the beams' height, and how far they are raised; null where there are none
+ * @returns {{up: number, font: string | undefined}}
+ */
+function stickingsShift(line, scan, beamsUnder) {
+  var letters = [];
+  var marks = [];
+  line.replace(MARK_OR_GROUP, function (all, tag, attrs, x, y, offset, whole) {
+    var at = scan(tag, all);
+    if (!at) return all;
+    var place = { x: +x + at[0], y: +y + at[1] };
+    var beams = beamsUnder(place.x, place.y);
+    if (isLetter(tag, attrs)) letters.push({ ...place, font: fontOf(attrs), beams });
+    else if (beams) {
+      var reach = place.y - markHeight(attrs, whole.slice(offset + all.length));
+      marks.push({ x: place.x, reach, up: beams.up });
+    }
+    return all;
+  });
+  // the stickings' font: the letters nearest over the beams (a title is further up)
+  var lowest = letters
+    .filter(function (letter) {
+      return letter.beams;
+    })
+    .sort(function (a, b) {
+      return b.y - a.y;
+    })[0];
+  if (!lowest) return { up: 0, font: undefined };
+  var before = Infinity;
+  var after = Infinity;
+  letters.forEach(function (letter) {
+    if (letter.font !== lowest.font || !letter.beams) return;
+    before = Math.min(before, letter.beams.top);
+    after = Math.min(after, letter.beams.top - letter.beams.up);
+    marks.forEach(function (mark) {
+      if (Math.abs(mark.x - letter.x) > UNDER_A_LETTER) return;
+      before = Math.min(before, mark.reach);
+      after = Math.min(after, mark.reach - mark.up);
+    });
+  });
+  return { up: before - after, font: lowest.font };
+}
+
 /** @param {string} line */
 function raiseBeams(line) {
   var beams = [];
@@ -1090,6 +1149,27 @@ function raiseBeams(line) {
     return n.toFixed(2);
   };
   var moved = []; // the translations of the <g>s the scan is inside
+  // where the scan is: abc2svg draws some marks inside a moved group
+  var scan = function (tag, all) {
+    if (tag) {
+      return moved.reduce(
+        function (sum, m) {
+          return [sum[0] + m[0], sum[1] + m[1]];
+        },
+        [0, 0]
+      );
+    }
+    var by = all.match(TRANSLATE);
+    if (all === '</g>') moved.pop();
+    else moved.push(by ? [+by[1], +by[2]] : [0, 0]);
+    return null;
+  };
+  var stickings = stickingsShift(line, scan, function (x, y) {
+    var g = groups.find(function (beams) {
+      return x >= beams.x - 8 && x <= beams.end + 4 && y < beams.top;
+    });
+    return g ? { top: g.top, up: shift(g) } : null;
+  });
   var top = 0; // the highest a moved mark reaches: above the drawing's top edge when it is under 0
   var even = line
     .replace(BEAM_PATH, function (all, x, y, w) {
@@ -1102,19 +1182,11 @@ function raiseBeams(line) {
       return d > 0.005 ? all.replace('v-' + len, 'v-' + fmt(+len + d)) : all;
     })
     .replace(MARK_OR_GROUP, function (all, tag, attrs, x, y, offset, whole) {
-      if (!tag) {
-        var by = all.match(TRANSLATE);
-        if (all === '</g>') moved.pop();
-        else moved.push(by ? [+by[1], +by[2]] : [0, 0]);
-        return all;
-      }
-      var at = moved.reduce(
-        function (sum, m) {
-          return [sum[0] + m[0], sum[1] + m[1]];
-        },
-        [0, 0]
-      );
-      var d = shift(markGroupAt(+x + at[0], +y + at[1]));
+      var at = scan(tag, all);
+      if (!at) return all;
+      var d = isLetter(tag, attrs)
+        ? fontOf(attrs) === stickings.font && stickings.up
+        : shift(markGroupAt(+x + at[0], +y + at[1]));
       if (d <= 0.005) return all;
       var height = markHeight(attrs, whole.slice(offset + all.length));
       top = Math.min(top, +y + at[1] - d - height);
