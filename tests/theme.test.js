@@ -11,9 +11,14 @@ const read = (path) => readFileSync(join(root, path), 'utf8');
 const stripComments = (css) => css.replace(/\/\*[\s\S]*?\*\//g, '');
 
 // The stylesheets we maintain. (Not: the vendored Font Awesome CSS.)
-const STYLESHEETS = ['editor.css', 'player.css', 'nav.css', 'info.css', 'modern.css'].map(
-  (name) => `css/${name}`
-);
+const STYLESHEETS = [
+  'editor.css',
+  'player.css',
+  'nav.css',
+  'info.css',
+  'modern.css',
+  'count.css',
+].map((name) => `css/${name}`);
 
 const COLOUR_NAMES =
   'white|black|red|blue|green|yellow|orange|gray|grey|purple|pink|brown|cyan|magenta|silver|navy|teal';
@@ -32,7 +37,7 @@ describe('colours live in css/theme.css', () => {
 
   it('defines a good number of variables', () => {
     expect(defined.size).toBeGreaterThan(40);
-    expect(defined.has('--blue')).toBe(true);
+    expect(defined.has('--gs-blue')).toBe(true);
   });
 
   for (const file of STYLESHEETS) {
@@ -80,7 +85,7 @@ describe('every page that loads our stylesheets also loads the theme', () => {
       .filter((f) => f.endsWith('.html'))
       .map((f) => `html_examples_and_tests/${f}`),
   ];
-  const OURS = /css\/(editor|player|nav|info|modern)\.css/;
+  const OURS = /css\/(editor|player|nav|info|modern|count)\.css/;
 
   for (const page of pages) {
     const html = read(page);
@@ -90,8 +95,8 @@ describe('every page that loads our stylesheets also loads the theme', () => {
     });
   }
 
-  it('the embed pages get it from groove_display.js, before the stylesheet that needs it', () => {
-    const js = read('js/groove_display.js');
+  it('the embed pages get it from embedPlayer.js, before the stylesheet that needs it', () => {
+    const js = read('js/embedPlayer.js');
     const theme = js.indexOf("css/theme.css'");
     const display = js.indexOf("css/player.css'");
     expect(theme).toBeGreaterThan(-1);
@@ -105,7 +110,7 @@ describe('no unused stylesheets', () => {
     'index.html',
     'gscribe_about.html',
     'gscribe_help.html',
-    'js/groove_display.js',
+    'js/embedPlayer.js',
     'js/main.js',
     ...readdirSync(join(root, 'html_examples_and_tests'))
       .filter((f) => f.endsWith('.html'))

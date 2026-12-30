@@ -1,10 +1,10 @@
-// The full-screen count (editor): the beat being played as one giant number, a dot per beat
+// The full-screen count (the editor's, and a lesson page's players'): the beat being played as one giant number, a dot per beat
 // under it, and the tempo controls (TAP, -, BPM, +, play / stop) along the bottom. It plays
 // the groove with the click, as the editor does: opening it turns the metronome on at 1/4
 // notes if it was off (and closing it turns it back off). The beat comes from the player's
 // note events (GrooveWriter.countScreenNotePlaying), so it follows the time signature,
 // permutation sections, Gap Click passes and the output latency the highlights already allow for.
-// Markup is built here; styling is in modern.css ("Full-screen count").
+// A page has one, for whichever of its players opens it. Markup is built here; styling is in count.css.
 
 import { constant_TEMPO_MAX, constant_TEMPO_MIN } from './constants.js';
 import { createCountOnPage, isChromeOnIOS } from './countOnPage.js';
@@ -14,6 +14,7 @@ import { createTempoPad, tempoPadHTML } from './tempoPad.js';
 const TAP_RESET_MS = (60000 / constant_TEMPO_MIN) * 1.1;
 const TAP_NEW_TEMPO = 1.8; // and so does a tap this many times later, or sooner, than the taps before it were apart
 const TAPS_AVERAGED = 4; // the last few taps set the tempo
+const PAGE_BACK_MS = 1000; // leaving full screen gives the window its size back within this
 const OPENING_MS = 400; // the second tap of a double tap on the button that opens the count is not for the count
 
 /**
@@ -99,12 +100,37 @@ function countScreenHTML() {
 }
 
 /**
- * Builds the full-screen count and wires it to the editor. Call once, after the editor's
- * player has been built.
+ * A player the count can play: the editor (GrooveWriter), or one on a lesson page (embedCountScreen.js).
+ * @typedef {object} CountPlayer
+ * @property {any} myGrooveUtils
+ * @property {number} class_metronome_frequency the click: 0 (off), 4, 8 or 16
+ * @property {(frequency: number) => void} setMetronomeFrequency
+ * @property {(percent: any) => void} setMetronomeVolume
+ * @property {() => {beatsPerBar: number, noteValue: number, barsInPass: number}} countScreenState
+ */
+
+/**
+ * Builds the editor's full-screen count. Call once, after the editor's player has been built.
  * @param {any} writer the GrooveWriter
  */
 export function initCountScreen(writer) {
-  var gu = writer.myGrooveUtils;
+  var count = createCountScreen();
+  writer.openCountScreen = function () {
+    count.open(writer);
+  };
+  writer.closeCountScreen = count.close;
+  writer.countScreenNotePlaying = function (noteType, percent) {
+    count.notePlaying(writer, noteType, percent);
+  };
+}
+
+/**
+ * Builds the full-screen count, to be opened for a player.
+ */
+export function createCountScreen() {
+  /** @type {CountPlayer} */
+  var writer = null; // the player it was last opened for
+  var gu = null; // and its GrooveUtils
   var screen = document.createElement('div');
   screen.id = 'countScreen';
   screen.className = 'countScreen';
@@ -118,10 +144,11 @@ export function initCountScreen(writer) {
   var bpmEl = document.getElementById('countScreenBpm');
   var infoEl = document.getElementById('countScreenInfo');
   var playButton = document.getElementById('countScreenPlay');
-  var playIcon = document.getElementById('midiPlayImage' + gu.grooveUtilsUniqueIndex);
+  var playIcon = null; // the player's own, which says whether it is playing
 
   var isOpen = false;
   var openedAt = 0;
+  var scrollBefore = 0; // the page's place, which it goes back to
   var turnedMetronomeOn = false;
   var beatsPerBar = 4;
   var currentBeat = 0;
@@ -136,11 +163,18 @@ export function initCountScreen(writer) {
     gu.setTempo(Math.min(constant_TEMPO_MAX, Math.max(constant_TEMPO_MIN, Math.round(tempo))));
     showTempo();
   }
-  var tempoPad = createTempoPad(screen, { getTempo: gu.getTempo, setTempo, showTempo });
+  var tempoPad = createTempoPad(screen, {
+    getTempo: function () {
+      return gu.getTempo();
+    },
+    setTempo,
+    showTempo,
+  });
   function showPlaying() {
     var playing = Boolean(playIcon) && /\bPlaying\b/.test(playIcon.className);
     playButton.classList.toggle('playing', playing);
   }
+  var playIconObserver = new MutationObserver(showPlaying);
   function buildDots() {
     var html = '';
     for (var i = 1; i <= beatsPerBar; i++) html += '<i data-beat="' + i + '"></i>';
@@ -190,8 +224,8 @@ export function initCountScreen(writer) {
   }
 
   // a note the player has just played (after the output latency, as the highlights are)
-  writer.countScreenNotePlaying = function (noteType, percent) {
-    if (!isOpen) return;
+  function notePlaying(player, noteType, percent) {
+    if (!isOpen || player !== writer) return;
     if (noteType === 'clear' || percent < 0) {
       showBeat(0);
       return;
@@ -203,7 +237,7 @@ export function initCountScreen(writer) {
       showBeat(beat);
       showTempo(); // Auto Speed Up can change it
     }
-  };
+  }
 
   function requestWakeLock() {
     var nav = /** @type {any} */ (navigator);
@@ -220,10 +254,18 @@ export function initCountScreen(writer) {
     );
   }
 
-  function open() {
+  /** @param {CountPlayer} player */
+  function open(player) {
     if (isOpen) return;
     isOpen = true;
+    writer = player;
+    gu = player.myGrooveUtils;
+    playIcon = document.getElementById('midiPlayImage' + gu.grooveUtilsUniqueIndex);
+    if (playIcon) {
+      playIconObserver.observe(playIcon, { attributes: true, attributeFilter: ['class'] });
+    }
     openedAt = performance.now();
+    scrollBefore = window.scrollY;
     var state = writer.countScreenState();
     beatsPerBar = state.beatsPerBar;
     turnedMetronomeOn = false;
@@ -249,16 +291,29 @@ export function initCountScreen(writer) {
     requestWakeLock();
   }
 
+  function putPageBack() {
+    if (window.scrollY !== scrollBefore) window.scrollTo(0, scrollBefore);
+  }
+
   function close() {
     if (!isOpen) return;
     isOpen = false;
+    playIconObserver.disconnect();
     tempoPad.close();
     screen.classList.remove('open');
     document.documentElement.classList.remove('countScreenOpen');
     if (onPage.isOpen()) {
       onPage.close();
-    } else if (document.fullscreenElement === screen && document.exitFullscreen) {
-      document.exitFullscreen().catch(function () {});
+    } else {
+      // now, and once the window has its own size back: near its end, a page slides up as the window grows
+      putPageBack();
+      window.addEventListener('resize', putPageBack);
+      setTimeout(function () {
+        window.removeEventListener('resize', putPageBack);
+      }, PAGE_BACK_MS);
+      if (document.fullscreenElement === screen && document.exitFullscreen) {
+        document.exitFullscreen().catch(function () {});
+      }
     }
     if (turnedMetronomeOn) writer.setMetronomeFrequency(0); // it was off before the count opened
     turnedMetronomeOn = false;
@@ -267,9 +322,6 @@ export function initCountScreen(writer) {
       wakeLock = null;
     }
   }
-
-  writer.openCountScreen = open;
-  writer.closeCountScreen = close;
 
   document.getElementById('countScreenClose').addEventListener('click', close);
   // the click: 1/4, 1/8 or 1/16 notes (the top bar's 1/4 / 1/8 / 1/16 buttons follow it)
@@ -306,13 +358,6 @@ export function initCountScreen(writer) {
   document.getElementById('countScreenTapToPlay').addEventListener('click', function () {
     if (performance.now() - openedAt > OPENING_MS) gu.startOrStopMIDI_playback();
   });
-  // the player's own play icon says whether it is playing
-  if (playIcon) {
-    new MutationObserver(showPlaying).observe(playIcon, {
-      attributes: true,
-      attributeFilter: ['class'],
-    });
-  }
   // leaving full screen (Esc there, or the browser's own control) closes the count too
   document.addEventListener('fullscreenchange', function () {
     if (isOpen && !document.fullscreenElement) close();
@@ -344,4 +389,6 @@ export function initCountScreen(writer) {
     },
     true
   );
+
+  return { open, close, notePlaying };
 }

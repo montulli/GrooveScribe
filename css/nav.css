@@ -105,7 +105,7 @@
 }
 .menuValue {
   float: right;
-  color: var(--green);
+  color: var(--gs-green);
 }
 #timeSigLabel {
   font-size: 16px;
@@ -193,7 +193,7 @@
   margin-top: 4px;
   font-size: 16px;
   color: var(--white);
-  background: var(--blue);
+  background: var(--gs-blue);
   border: 0;
   border-radius: 6px;
   cursor: pointer;
@@ -423,7 +423,7 @@ div.navMenu li {
 /* the selected metronome interval (Off / 4th / 8th / 16th) is green; the Options button keeps its
  * own white "active" look */
 #metronomeContainer .metronomeButton.buttonSelected {
-  color: var(--green);
+  color: var(--gs-green);
 }
 
 /* Cancel / Done side by side */

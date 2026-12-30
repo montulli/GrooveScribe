@@ -4741,7 +4741,9 @@ function GrooveWriter() {
     document.getElementById('embedCodeCheckbox').checked = true; // this will be true if isn't already
 
     var embedText =
-      '<iframe width="100%" height="240" src="' + fullURL + '" frameborder="0" ></iframe>	';
+      '<iframe width="100%" height="240" src="' +
+      fullURL +
+      '" frameborder="0" allow="fullscreen" ></iframe>	';
 
     var textField = /** @type {HTMLInputElement} */ (
       document.getElementById(cssIdOfTextFieldToFill)

@@ -1,6 +1,6 @@
 /* The MIDI player (play / tempo / swing / time) and the sheet-music display. Used by the editor
  * (index.html, where the player is the bar under the top bar, #midiPlayer) and by the embed pages
- * (groove_display.js). Colours come from the --player-* variables in theme.css: light for embeds,
+ * (embedPlayer.js). Colours come from the --player-* variables in theme.css: light for embeds,
  * dark inside #midiPlayer. The "editor" section at the end holds the few size and layout differences. */
 
 /* ---- sheet music ---- */
@@ -179,7 +179,8 @@ button {
   margin-left: 1px;
   cursor: pointer;
 }
-.playerControl.small .midiMetronomeOptions {
+.playerControl.small .midiMetronomeOptions,
+.playerControl.small .midiCountScreen {
   display: none;
 }
 .midiMetronomeOptions svg {
@@ -190,6 +191,21 @@ button {
 }
 .midiMetronomeOptions.selected svg {
   color: var(--ml-accent);
+}
+/* the full-screen count (js/embedCountScreen.js), in the bar's corner as a video player has it (Mike's pick) */
+.midiCountScreen {
+  flex: none;
+  align-self: center;
+  width: 30px;
+  height: 40px;
+  cursor: pointer;
+}
+.midiCountScreen svg {
+  display: block;
+  width: 26px;
+  height: 40px;
+  margin: 0 auto;
+  color: var(--player-icon);
 }
 .metronomeOptionsMenu {
   display: none;
@@ -503,7 +519,7 @@ input[type='range']:active::-webkit-slider-thumb {
   vertical-align: top;
 }
 #midiPlayer .midiPlayImage::before {
-  color: var(--red);
+  color: var(--gs-red);
   content: '\f05e';
 }
 #midiPlayer .midiPlayImage.Stopped::before,
@@ -594,7 +610,7 @@ input[type='range']:active::-webkit-slider-thumb {
 /* ---- the embed player (GrooveDisplay pages): the editor's look, compact ----
  * The editor's player bar style (Montserrat, its green play button, small spaced-out BPM / SWING
  * labels, blue sliders) in a shorter bar, with BPM and Swing side by side on one row. The bar is as wide as
- * the music (js/groove_display.js), so its layout follows its own width: narrower than 760px BPM and Swing
+ * the music (js/embedPlayer.js), so its layout follows its own width: narrower than 760px BPM and Swing
  * stack again; under 540px the labels and the time are left out and the controls sit closer, so the
  * sliders keep their room. */
 .GrooveDisplay .nonPrintable > div {
@@ -602,6 +618,7 @@ input[type='range']:active::-webkit-slider-thumb {
 }
 .GrooveDisplay .playerControl.large {
   box-sizing: border-box;
+  line-height: normal; /* not the lesson page's */
   padding: 0;
   background: var(--ml-bg);
   border: 1px solid var(--ml-border);
@@ -694,7 +711,21 @@ input[type='range']:active::-webkit-slider-thumb {
   min-width: 0;
   margin: 0;
 }
-.GrooveDisplay .tempoTextField,
+/* a lesson page has styles of its own for every text box and label (mikeslessons.com even has some for this one, from the
+   player before this): .tempoRow makes these win */
+.GrooveDisplay .metronomeOptionsMenu label {
+  margin-bottom: 0;
+  padding: 0;
+  color: inherit;
+  font-size: inherit;
+}
+.GrooveDisplay .tempoRow .tempoTextField {
+  box-sizing: content-box;
+  border-radius: 0;
+  box-shadow: none;
+  line-height: normal;
+}
+.GrooveDisplay .tempoRow .tempoTextField,
 .GrooveDisplay .swingOutput {
   flex: none;
   order: 3;
@@ -733,16 +764,52 @@ input[type='range']:active::-webkit-slider-thumb {
   .GrooveDisplay .swingRow {
     gap: 8px;
   }
-  .GrooveDisplay .tempoTextField,
+  .GrooveDisplay .tempoRow .tempoTextField,
   .GrooveDisplay .swingOutput {
     width: 34px;
     font-size: 14px;
   }
 }
+/* a phone held upright: the icons sit close together, so the sliders keep some room */
+@container (max-width: 379px) {
+  .GrooveDisplay .playerControlsRow.large {
+    gap: 2px;
+    padding: 0 6px;
+  }
+  .GrooveDisplay .midiPlayImage {
+    margin-right: 4px;
+  }
+  .GrooveDisplay .midiMetronomeOptions,
+  .GrooveDisplay .midiReverseStickings,
+  .GrooveDisplay .midiGSLogo,
+  .GrooveDisplay .midiCountScreen {
+    width: 28px;
+    margin-left: 0;
+    margin-right: 0;
+  }
+  .GrooveDisplay .tempoAndProgress.large {
+    margin-left: 4px;
+  }
+  .GrooveDisplay .tempoRow,
+  .GrooveDisplay .swingRow {
+    gap: 5px;
+  }
+  .GrooveDisplay .tempoRow .tempoTextField,
+  .GrooveDisplay .swingOutput {
+    width: 30px;
+  }
+}
+/* narrower still, a slider would be no longer than its own knob: the numbers alone, to tap and type */
+@container (max-width: 279px) {
+  .GrooveDisplay .tempoInput,
+  .GrooveDisplay .swingInput {
+    display: none;
+  }
+}
 /* on a touch screen 16px: an iPhone zooms the page into a box with smaller text when it is tapped (and stays
    zoomed) */
 @media (pointer: coarse) {
-  .GrooveDisplay .tempoTextField,
+  .GrooveDisplay .tempoRow .tempoTextField,
   .GrooveDisplay .swingOutput {
     font-size: 16px;
   }
@@ -757,6 +824,12 @@ input[type='range']:active::-webkit-slider-thumb {
 .GrooveDisplay .svgTarget {
   max-height: calc(100vh - 96px);
   overflow-y: auto;
+}
+/* drawn on the lesson page itself, no frame: all of the music shows, and prints */
+.GrooveDisplay.inPage .svgTarget,
+.GrooveDisplay.inPage .svgTarget svg {
+  max-height: none;
+  overflow: visible;
 }
 
 @media print {

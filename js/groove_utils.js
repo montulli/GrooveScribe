@@ -132,7 +132,7 @@ var playersWaitingForMidi = []; // the page's other players, set up while the so
 var global_current_midi_start_time = 0; // 0 until something has played, then the Date it started
 
 // GrooveUtils class.   The only one in this file.
-// Consumed cross-file as a global by groove_display.js and groove_writer.js
+// Consumed cross-file by embedPlayer.js and groove_writer.js
 // (each declares it via its own `/* global GrooveUtils */` comment), so it
 // looks unused from this file's perspective alone.
 
@@ -166,7 +166,19 @@ export function isTypingIn(target) {
   return target.type != 'range' && (tag == 'INPUT' || tag == 'TEXTAREA');
 }
 
+// a lesson page can change lessons without loading a new page: the players of the lesson before are let go
+function forgetRemovedPlayers() {
+  hotKeyPlayers = hotKeyPlayers.filter(function (player) {
+    return !player.hotKeyArea || player.hotKeyArea.isConnected;
+  });
+  if (activeHotKeyPlayer && hotKeyPlayers.indexOf(activeHotKeyPlayer) < 0) {
+    hotKeyPlayerChosen = false;
+    activeHotKeyPlayer = firstHotKeyPlayer() || null;
+  }
+}
+
 function onHotKey(e) {
+  forgetRemovedPlayers();
   var player = activeHotKeyPlayer;
   if (!player) return;
   if (e.which == 32 && !isTypingIn(e.target)) {
@@ -800,6 +812,7 @@ function GrooveUtils() {
   // the space bar (and a keyboard's play / stop keys) work this player while it is the one last played or clicked
   // on; the page's first player until then (lesson pages can have several: Mike's request)
   function setupHotKeys() {
+    forgetRemovedPlayers();
     if (hotKeyPlayers.indexOf(root) < 0) hotKeyPlayers.push(root);
     if (!hotKeyPlayerChosen) activeHotKeyPlayer = firstHotKeyPlayer();
     if (hotKeysInstalled) return;
@@ -2128,7 +2141,7 @@ function GrooveUtils() {
 
     if (expandable)
       newHTML +=
-        '       <span title="Expand full screen in GrooveScribe" class="midiGSLogo" id="midiGSLogo' +
+        '       <span title="Open in GrooveScribe" class="midiGSLogo" id="midiGSLogo' +
         root.grooveUtilsUniqueIndex +
         '">' +
         addInLineGScribeLogoLoneGSVG() +

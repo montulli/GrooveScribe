@@ -1,8 +1,8 @@
 import { vi } from 'vitest';
 
-// Loads a fresh copy of js/groove_display.js for a test.
+// Loads a fresh copy of js/embedPlayer.js for a test.
 //
-// groove_display.js is a module-scope singleton (`GrooveDisplay`) whose IIFE
+// embedPlayer.js is a module-scope singleton (`GrooveDisplay`) whose IIFE
 // runs load-time code: getLocalScriptRoot() derives its root from
 // import.meta.url (its own module location), and ~13 loadjscssfile() calls
 // append <script>/<link> tags. To get clean, deterministic module state (fresh
@@ -13,6 +13,6 @@ export async function loadGrooveDisplay() {
   document.body.innerHTML = '';
 
   vi.resetModules();
-  const mod = await import('../../js/groove_display.js');
+  const mod = await import('../../js/embedPlayer.js');
   return mod.GrooveDisplay;
 }

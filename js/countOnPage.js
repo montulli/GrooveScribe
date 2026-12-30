@@ -4,7 +4,7 @@
 // is exactly what the bars took before. So the count keeps the place on the screen it opened in, and only the bars go: the
 // whole page goes full screen, and the count is a part of the page, as only the page can be moved about there.
 // On the way out Chrome puts its bars back without moving the page down, so the page is put back until that has settled.
-// Found out on Mike's iPad (no other browser does this): check any change there. Styling in modern.css.
+// Found out on Mike's iPad (no other browser does this): check any change there. Styling in count.css.
 
 const BAND_AT_LEAST = 90; // the iPad's own bars (status and home, 66px together) are no band
 const PAGE_SCROLL = 600; // where the page is held in full screen: away from its top, where the browser moves it itself

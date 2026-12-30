@@ -18,6 +18,7 @@
     "js/groove_utils.js",
     "js/groove_writer.js",
     "js/groove_display.js",
+    "js/embedPlayer.js",
     "js/grooves.js"
   ],
   "exclude": ["node_modules"]

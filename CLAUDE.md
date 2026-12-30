@@ -22,7 +22,7 @@ build step). A groove is encoded in the URL, rendered to sheet music as SVG
 - **AWS Amplify** (where Mike's final build will live): `amplify.yml` runs `npm run build` and publishes `dist/`; no
   `npm ci` (the build uses only Node's own modules). Addresses written into the code still name the old homes and need
   the new domain when it is known: `index.html`'s Open Graph image (montulli.github.io), the embed player's link to
-  the editor (`groove_display.js`, https://www.mikeslessons.com/gscribe/) and the Share box's "full GrooveScribe" link
+  the editor (`embedPlayer.js`, https://www.mikeslessons.com/gscribe/) and the Share box's "full GrooveScribe" link
   (`urlSerialization.js`, www.mikeslessons.com/gscribe). The Share box's short-link option, which used Firebase Dynamic
   Links (shut down by Google in 2025), was removed: it could only ever untick itself.
 - **Windows:** setup is in `WINDOWS_SETUP.md`. The E2E snapshots are Linux-only
@@ -33,8 +33,8 @@ build step). A groove is encoded in the URL, rendered to sheet music as SVG
 
 | Command                | Expectation                                                                                                                                                                                                                                                                                                                |
 | ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `npm test`             | Vitest unit suite — **992 pass**                                                                                                                                                                                                                                                                                           |
-| `npm run test:e2e`     | Playwright golden-master + UI flows — **401 pass**. Byte-identical SVG+MIDI snapshots; this is the real proof that a refactor changed nothing functional. Finishes in <5 min by design. The `playback.spec.js` timing tests can fail on a busy or audio-less machine (no notes heard); rerun them before blaming a change. |
+| `npm test`             | Vitest unit suite — **996 pass**                                                                                                                                                                                                                                                                                           |
+| `npm run test:e2e`     | Playwright golden-master + UI flows — **416 pass**. Byte-identical SVG+MIDI snapshots; this is the real proof that a refactor changed nothing functional. Finishes in <5 min by design. The `playback.spec.js` timing tests can fail on a busy or audio-less machine (no notes heard); rerun them before blaming a change. |
 | `npm run lint`         | ESLint — **0 errors, 23 warnings** (all SonarJS cognitive-complexity, an accepted refactor backlog; `--max-warnings` in `package.json` fails a 24th, so lower it when one goes)                                                                                                                                            |
 | `npm run typecheck`    | `tsc --noEmit` checkJs via JSDoc — **0 errors**. A new form field read by id goes in `types/globals.d.ts`                                                                                                                                                                                                                  |
 | `npm run knip`         | no unused exports/files                                                                                                                                                                                                                                                                                                    |
@@ -132,8 +132,18 @@ URL query string  ──parse──►  grooveData  ──►  ABC notation ─�
 - **GrooveWriter** (`js/groove_writer.js`) — the interactive **editor** controller:
   the clickable note grid, menus/popups, undo/redo, permutation practice modes,
   hotkeys. Instantiated in `js/main.js` for `index.html`.
-- **GrooveDisplay** (`js/groove_display.js`) — read-only **embed** renderer
-  (used by the `GrooveEmbed*.html` / `grooveDBTest*.html` pages).
+- **GrooveDisplay** (`js/embedPlayer.js`) — read-only **embed** renderer
+  (used by the `GrooveEmbed*.html` / `grooveDBTest*.html` pages, and by every lesson on mikeslessons.com).
+  `js/groove_display.js`, the address pages have loaded it from since 2015, is now a small **plain script** (never add
+  an import or export): those lessons load it with a plain `<script>` tag and call
+  `GrooveDisplay.AddGrooveDisplayToElementId(...)` at once, drawing into the lesson page itself, with no frame. It has
+  the old functions from the start, brings in the module and draws once its libraries are loaded
+  (`librariesLoaded`). Our own pages import `embedPlayer.js`. An element of the page's own gets the classes
+  `GrooveDisplay inPage` (the compact look, with all of the music showing and no scrolling space). The page has styles
+  of its own for every button, label and text box: `count.css`'s rules all start from `#countScreen`, and `player.css`
+  resets what reached in; our palette's blue, green and red are `--gs-*`, as that site has `--blue` and the rest too.
+  It changes lessons without loading a page, so the space bar lets go of players that are gone
+  (`forgetRemovedPlayers`). `tests-e2e/lesson-page.html` is such a page (`lesson-page.spec.js`).
 
 ### Module map (`js/`, ours — everything else in `js/` is vendored, don't lint/edit)
 
@@ -188,7 +198,8 @@ Pure / low-coupling core (extracted from the two big files, imported back):
   `beatAtPercent(percent, barsInPass, beatsPerBar)` (`GrooveWriter.countScreenState` gives the bars in one pass, as
   `hilight_note` counts them); `tapTempo` averages the last taps. Uses the Fullscreen API and a screen wake lock where
   the browser has them, but goes its own way in Chrome on an iPad (`js/countOnPage.js`): that Chrome puts its hidden bars' room back seconds into full screen, an empty band in which nothing can be drawn, so the whole page goes full screen, the count a part of it, in the place on the screen it opened in; and on closing it leaves the page about 105px too high, so the page is put back for 2.5s. Found out on Mike's own iPad (nothing here can show it: have him check any change). Beside another app, and on iPhones, the count just fills the page. On tablets (`pointer: coarse`, over 700px wide) the click switch, the tempo and the click's volume share one row along the bottom (Mike's pick), the time signature and the X in the top corners, so the number has the height. Styling in
-  `modern.css` ("Full-screen count").
+  `count.css`. A page has one (`createCountScreen`), opened for whichever player asks (`CountPlayer`; the editor's is the
+  GrooveWriter: `initCountScreen`).
 - `customMeasure.js` — the **custom measure** (Mike's design, option A; it took Mixed Division's place): every
   beat its own subdivision, 1 to 8 notes a beat (1/4, 1/8, 1/8 trip, 1/16, quints, 1/16 trip, septs, 1/32). Each
   beat is stored on the 32nd-note grid (Div=32, eight places a beat) using its first n, so measures keep one length
@@ -242,15 +253,21 @@ Pure / low-coupling core (extracted from the two big files, imported back):
   on first use and swaps the sounds in place (the `reloadInstrument` patch below); `applyDrumKit` runs once
   MIDI.js is ready. The kit is `grooveData.drumKit`, in links as `&Kit=jazz|rock|pad` (left out for standard; an old `&Kit=pad2`, from when the pad had two sides, plays the Pad kit).
   UI: the top bar's DRUM KIT buttons and the hamburger menu's Drum kit item (`GrooveWriter.setDrumKit`). The embed
-  player plays its link's kit too (`groove_display.js`: on load and whenever that player starts, since several embeds
+  player plays its link's kit too (`embedPlayer.js`: on load and whenever that player starts, since several embeds
   on one page share the one set of sounds). See `soundfont/kits/README.md`.
+- `embedCountScreen.js` — the full-screen count on lesson pages (Mike's idea, "a major win for the students"): a button in
+  the corner of the embed player's bar, after the g logo (his pick: where a video's is; four thin corners), opens the
+  same count with that player's groove, and closing it gives the page back, still playing. In a frame there is a button
+  only if the page allows full screen (`<iframe allow="fullscreen">`, which the Share box's embed code now has), and
+  never in Chrome on an iPad there. Under 380px wide the bar's icons sit closer; under 280px the sliders go and the
+  numbers stay.
 - `embedMetronomeOptions.js` — the embed player's metronome Options button (added by GrooveDisplay; the embed player
   is always the full one, no expand/collapse button, and its metronome starts on at 1/4 notes unless the link has
   `&MetronomeFreq=`, where `0` starts it off): a menu to pick the click's note value (1/4, 1/8, 1/16; picking one turns the metronome on, and the
   metronome icon's on/off then uses it via `GrooveUtils.metronomeFrequencyWhenOn`), Gap Click (see "Gap Click" below) and Auto Speed Up (+BPM every N
   minutes while looping, through the `loopWillReload` / `notePlaying` callbacks; pure math in `autoSpeedUpIncrease`).
   The embed player has the editor's look in a compact 52px bar (`player.css`, ".GrooveDisplay"): Montserrat (loaded by
-  `groove_display.js`), exactly as wide as the drawn music (`matchPlayerToMusic` measures the staff after each render
+  `embedPlayer.js`), exactly as wide as the drawn music (`matchPlayerToMusic` measures the staff after each render
   and resize; never under 330px), its layout following its own width by container queries (BPM and Swing on one row
   from 760px, stacked below; under 540px no labels or time, closer controls), a "swap" icon (two arrows) for reverse
   stickings, and the music capped at `100vh - 96px` tall so the whole player shows in the Share box's 240px embed
@@ -320,9 +337,10 @@ Entry/support: `main.js` (index.html bootstrap, wires `window.myGrooveWriter` et
   editor _and_ the embed pages), `editor.css` (the editor page: frame, note grid, popups, share box, print),
   `nav.css` (top bar, hamburger menu, dialogs, popup menus), `info.css` (About / Help), plus the tiny
   `grooveDB_authoring.css` / `groove_debug.css`, and `modern.css` (the MikesLessons.com look: restyles the
-  editor's top bar, player bar, cards, note grid, menus and dialogs; colours from its `--ml-*` roles in theme.css).
-  Load order in `index.html`: theme, editor, player, nav, modern.
-  Embeds load theme + player (via `groove_display.js`). `tests/theme.test.js` fails on an unused stylesheet.
+  editor's top bar, player bar, cards, note grid, menus and dialogs; colours from its `--ml-*` roles in theme.css), and
+  `count.css` (the full-screen count, in the editor and on lesson pages).
+  Load order in `index.html`: theme, editor, player, nav, modern, count.
+  Embeds load theme + player + count (via `embedPlayer.js`). `tests/theme.test.js` fails on an unused stylesheet.
   Popup menus opened from the hamburger menu / metronome Options carry the class `navMenu`.
   Dialogs are `.navModal` (open while they have the class `open`; `hamburgerMenu.js` closes them on Done / Cancel /
   backdrop): Groove Info, Auto Speed Up, Share Your Groove (`#fullURLPopup`) and the message box (`#messageModal`).
@@ -332,7 +350,7 @@ Entry/support: `main.js` (index.html bootstrap, wires `window.myGrooveWriter` et
   page without the box, as in the unit-test fixtures).
 - **Colours live in `css/theme.css` only.** Our stylesheets contain no colour values: they use the
   variables defined there (a palette, plus role names such as `--page-bg`). Restyle by editing that file.
-  Any page that loads our CSS must also link `css/theme.css` (embed pages get it from `groove_display.js`).
+  Any page that loads our CSS must also link `css/theme.css` (embed pages get it from `embedPlayer.js`).
   `tests/theme.test.js` enforces both. Colours painted by JavaScript (the note grid, logo SVG) are not CSS.
 - **Full-size grids (straight / triplet / quintuplet / septuplet).** Notes are stored on one of four full-size
   grids, scaled from the subdivision shown: 32 per 4/4 measure for straight divisions (4, 8, 16, 32), 48 for
@@ -479,9 +497,8 @@ Entry/support: `main.js` (index.html bootstrap, wires `window.myGrooveWriter` et
   the embed page. If one fails, fix the app: never change the 2021 reader or drop a link. The one known difference: a
   time signature whose / an app wrote as `%2F` was read as 4/4 in 2021, and is now read as made. For the launch, the site must answer at the
   old addresses, `/groove/`, `/gscribe/` and `/groove/GrooveEmbed.html` (or redirect them with everything after the `?`
-  kept). Two things of the old site don't carry over: a page that loads `js/groove_display.js` with a plain `<script>`
-  tag (it needs `type="module"` now; an `<iframe>` of `GrooveEmbed.html` is fine), and the old example pages, which
-  moved to `html_examples_and_tests/`.
+  kept), and `/groove/js/groove_display.js` too: the lessons load the player from it (see GrooveDisplay above). One thing
+  of the old site doesn't carry over: the old example pages, which moved to `html_examples_and_tests/`.
 - **Links are read defensively** (the pre-release audit): the title, author and comment are one line each
   (`cleanTextLine` / `decodeLinkText` in grooveData.js: abc2svg runs a `%%beginjs` block in the notation as code, so
   a line break in a link could have run code on the page), a `+` is a space and `%2B` a plus, a broken `%` escape

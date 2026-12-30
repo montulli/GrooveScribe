@@ -1,7 +1,7 @@
 // The full-screen count's number pad (Mike's pick): a tap on the tempo opens it, over the tempo row. The new tempo shows
 // in the tempo's own place as it is typed, here or on a keyboard; Set, Enter or a tap anywhere else takes it, and Esc
 // leaves the tempo as it was. (Not the device's own keyboard: that would cover the tempo, at the bottom of the screen.)
-// Styling is in modern.css ("The tempo's number pad").
+// Styling is in count.css ("The tempo's number pad").
 
 const MOST_DIGITS = 3;
 const BACK = 'back';

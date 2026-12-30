@@ -1,0 +1,44 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>A lesson page made as mikeslessons.com makes its own (tests-e2e/lesson-page.spec.js)</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <!-- the player's address since 2015, in a plain script tag -->
+    <script src="../js/groove_display.js"></script>
+    <!-- the page's own styles for every button, label and text box, and a bar that stays at the top -->
+    <style>
+      :root { --blue: rgb(84, 175, 255); }
+      html,
+      body {
+        height: 100%;
+      }
+      body { margin: 0; font: 16px/1.15 Montserrat, serif; }
+      header { position: sticky; top: 0; z-index: 10001; height: 60px; background: var(--blue); }
+      label { display: inline-block; margin-bottom: 0.5em; padding-left: 0.2em; font-size: 0.8em; color: gray; }
+      input[type='text'] { background: white; border: 1px solid gray; padding: 0.75em; border-radius: 10px; width: 100%; box-sizing: border-box; }
+      input[type='text'].tempoTextField { padding: 0; border: none; width: 30px; background: #f0f0f0; color: #999; }
+      button[type='button'] { border-radius: 999px; display: inline-block; border: 0; transition: all 0.3s; }
+    </style>
+  </head>
+  <body>
+    <header>Lessons</header>
+    <main id="lesson"></main>
+    <script type="module">
+      // the page asks for a groove as soon as the lesson's own markup is there, and changes lessons without loading a page
+      const GROOVES = {
+        one: ['?TimeSig=4/4&Div=16&Tempo=120&Measures=1&H=|x-x-x-x-x-x-x-x-|&S=|----O-------O---|&K=|o-------o-------|&Stickings=|R-L-R-L-R-L-R-L-|'],
+        two: [
+          '?TimeSig=4/4&Div=8&Tempo=120&Measures=1&H=|xxxxxxxx|&S=|--O---O-|&K=|o---o---|',
+          '?TimeSig=3/4&Div=8&Tempo=120&Measures=2&H=|xxxxxx|xxxxxx|&S=|--O-O-|--O-O-|&K=|o-----|o-----|',
+        ],
+        long: ['?TimeSig=4/4&Div=8&Tempo=120&Measures=6&H=' + '|xxxxxxxx'.repeat(6) + '|&S=' + '|--O---O-'.repeat(6) + '|&K=' + '|o---o---'.repeat(6) + '|'],
+      };
+      window.showLesson = function (name) {
+        document.getElementById('lesson').innerHTML = GROOVES[name].map((groove, i) => `<div style="padding:16px"><div id="notation-${name}-${i + 1}"></div></div>`).join('');
+        GROOVES[name].forEach((groove, i) => window.GrooveDisplay.AddGrooveDisplayToElementId(`notation-${name}-${i + 1}`, groove, true, false, true));
+      };
+      window.showLesson(new URLSearchParams(location.search).get('lesson') || 'one');
+    </script>
+  </body>
+</html>

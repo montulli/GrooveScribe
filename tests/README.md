@@ -16,7 +16,7 @@ npm run coverage    # run once and print a coverage report (coverage/)
 ## How the code is loaded
 
 All Groove Scribe source files (`groove_utils.js`, `groove_writer.js`,
-`grooves.js`, `groove_display.js`) are now real ES modules with native
+`grooves.js`, `embedPlayer.js`) are now real ES modules with native
 `import`/`export`, so tests import them directly — no build-time export shim.
 The app is bootstrapped by `js/main.js` (index.html) and inline
 `<script type="module">` blocks (embed pages), which import the modules and
@@ -39,7 +39,7 @@ tests/
 │   ├── legacyLoader.js            # loads unmodified js/ sources for testing
 │   ├── legacyLoader.test.js       # smoke tests for the loader + environment
 │   ├── mockGrooveUtils.js         # spy stand-in for the GrooveUtils global
-│   └── loadDisplay.js             # fresh-module loader for groove_display.js
+│   └── loadDisplay.js             # fresh-module loader for embedPlayer.js
 ├── browserInfo.test.js           # is_mobile_phone (phone vs tablet vs desktop)
 ├── hamburgerMenu.test.js         # Groove Setup dialog: staged choices, Done / Cancel, backdrop rule
 ├── groove_utils/                  # tests for js/groove_utils.js (the core engine)
@@ -66,7 +66,7 @@ tests/
 │   └── note-engine-and-permutations.test.js # loadNewGroove sweep, permutations, playback highlight
 ├── fixtures/
 │   └── coverage-grooves.js        # groove library (URL scheme) exercising every articulation
-├── groove_display/                # tests for js/groove_display.js (embed layer)
+├── groove_display/                # tests for js/embedPlayer.js (embed layer)
 │   ├── loading.test.js            # script/css injection + script-root resolution
 │   ├── groovedb-format.test.js    # GrooveDB tab -> rendered groove + player
 │   └── add-display.test.js        # AddGrooveDisplayToElementId / ...ToPage
@@ -77,9 +77,9 @@ tests/
 Test files mirror the source module they cover and live outside `js/` so they
 are never part of the deployed/minified app.
 
-### Testing orchestration layers (`groove_display.js`)
+### Testing orchestration layers (`embedPlayer.js`)
 
-`groove_display.js` is thin wiring over `GrooveUtils`, the MIDI player, and
+`embedPlayer.js` is thin wiring over `GrooveUtils`, the MIDI player, and
 abc2svg. Its own logic is _which_ GrooveUtils methods it calls, with what
 arguments, and what HTML it emits -- not the rendering itself. It `import`s
 `GrooveUtils` as an ES module, so those suites replace it with a spy constructor
@@ -89,7 +89,7 @@ globalThis.__mockGrooveUtilsCtor; } }))` — the getter lets `beforeEach`
 per test. This keeps the audio/SVG stack out of these tests; `GrooveUtils` has
 its own black-box suite under `groove_utils/`.
 
-`groove_display.js` self-injects its runtime dependencies at load time and
+`embedPlayer.js` self-injects its runtime dependencies at load time and
 self-locates via `import.meta.url`. `helpers/loadDisplay.js` calls
 `vi.resetModules()` and re-imports it per test for clean, deterministic state.
 The embed pages (`GrooveEmbed`, `GrooveMultiDisplay`, `grooveDBTest`) are

@@ -1,6 +1,12 @@
 {
   "$schema": "https://unpkg.com/knip@5/schema.json",
-  "entry": ["index.html", "tests/**/*.test.js", "tests-e2e/**/*.spec.js", "*.config.js"],
+  "entry": [
+    "index.html",
+    "js/groove_display.js",
+    "tests/**/*.test.js",
+    "tests-e2e/**/*.spec.js",
+    "*.config.js"
+  ],
   "project": ["js/**/*.js", "tests/**/*.js", "tests-e2e/**/*.js"],
   "ignore": ["js/abc2svg-1.js", "js/pablo.min.js", "js/jsmidgen.js", "js/unmute.js", "js/*.min.js"],
   "ignoreDependencies": [

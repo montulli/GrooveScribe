@@ -1,7 +1,7 @@
 import { test, expect } from './fixtures.js';
 import { pressPlay } from './helpers.js';
 
-// Verifies the embed pages (which load groove_display.js as an ES module and
+// Verifies the embed pages (which load embedPlayer.js as an ES module and
 // self-inject the MIDI/abc2svg libraries) actually render in a browser. These
 // pages have no unit coverage, so this guards the increment-2 conversion.
 

@@ -2,7 +2,7 @@
  *
  * Every stylesheet (editor.css, player.css, nav.css, info.css) takes its colours from the variables below; none of them
  * contains a colour value of its own. Load this file before them (index.html, the About and Help pages,
- * the GrooveDB page, and groove_display.js for the embed pages do). tests/theme.test.js checks both.
+ * the GrooveDB page, and embedPlayer.js for the embed pages do). tests/theme.test.js checks both.
  *
  * To restyle the app:
  *   - change the values in "1. Palette" to re-colour everything that uses them, or
@@ -43,7 +43,7 @@
   --white-blue: #eeeeff;
 
   /* blues */
-  --blue: #2484c0; /* the accent colour */
+  --gs-blue: #2484c0; /* the accent colour */
   --blue-sky: #66c0fe;
   --blue-cyan: #1aa3d6;
   --blue-dark: #28597a;
@@ -56,9 +56,9 @@
   --teal-darker: #1c2b33;
 
   /* greens, reds, warm tints */
-  --green: #24bb8a; /* the logo's green: the same as --brand-green-light */
+  --gs-green: #24bb8a; /* the logo's green: the same as --brand-green-light */
   --green-light: #5ccca7;
-  --red: #dd4444;
+  --gs-red: #dd4444;
   --red-dark: #990000;
   --cream: #f7f1cf;
 
@@ -97,8 +97,8 @@
   /* the editor (editor.css) */
   --header-bg-start-color: var(--teal-mid);
   --header-bg-end-color: var(--teal-darker);
-  --highlight-color: var(--blue);
-  --highlight-color-on-white: var(--blue);
+  --highlight-color: var(--gs-blue);
+  --highlight-color-on-white: var(--gs-blue);
   --muted-text-color: var(--gray-76);
 
   /* the MIDI player and the sheet-music highlight (player.css): dark, in the editor's colours (the
@@ -125,7 +125,7 @@
   --player-thumb-active: var(--ml-accent-hover);
   /* the "g" logo in the expanded embed player: the editor's white g and green dot */
   --player-logo-g: var(--white);
-  --player-logo-dot: var(--green);
+  --player-logo-dot: var(--gs-green);
   /* the reverse-stickings button: lit while the stickings are reversed */
   --player-reverse-on: var(--brand-green);
   /* the metronome Options button and its menu; ticks match the lit metronome */
@@ -185,9 +185,9 @@
   --player-slider-bg: var(--gray-53);
   --player-track: var(--gray-27);
   --player-track-focus: var(--gray-40);
-  --player-track-before: var(--blue);
+  --player-track-before: var(--gs-blue);
   --player-track-after: var(--gray-71);
-  --player-thumb: var(--green);
+  --player-thumb: var(--gs-green);
   --player-thumb-border: var(--white);
   --player-thumb-active: var(--green-light);
 }

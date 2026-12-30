@@ -39,7 +39,8 @@ URL query string  ──parse──►  grooveData  ──►  ABC notation ─�
   - `GrooveEmbed.html` — production single-groove embed target (share/embed URLs point here).
   - Example/test embed pages live in `html_examples_and_tests/` (see below).
 - JavaScript
-  - `groove_display.js` — embeds a read-only groove display into an HTML page.
+  - `embedPlayer.js` — embeds a read-only groove display into an HTML page.
+  - `groove_display.js` — a plain script that loads it, for pages that use a plain `<script>` tag.
   - `groove_utils.js` — see below.
 
 ## Groove Utils and the extracted core modules
