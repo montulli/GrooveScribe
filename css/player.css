@@ -612,7 +612,7 @@ input[type='range']:active::-webkit-slider-thumb {
  * labels, blue sliders) in a shorter bar, with BPM and Swing side by side on one row. The bar is as wide as
  * the music (js/embedPlayer.js), so its layout follows its own width: narrower than 760px BPM and Swing
  * stack again; under 540px the labels and the time are left out and the controls sit closer, so the
- * sliders keep their room. */
+ * sliders keep their room; and under 430px (a phone held upright) they are two boxes to type in. */
 .GrooveDisplay .nonPrintable > div {
   container-type: inline-size;
 }
@@ -770,8 +770,73 @@ input[type='range']:active::-webkit-slider-thumb {
     font-size: 14px;
   }
 }
-/* a phone held upright: the icons sit close together, so the sliders keep some room */
-@container (max-width: 379px) {
+/* a phone held upright: a slider would be hardly longer than its own knob, so BPM and Swing are two boxes instead, to tap
+   and type in (Mike's pick), each the whole height of the bar's icons. The g logo makes room for them. */
+@container (max-width: 430px) {
+  .GrooveDisplay .tempoInput,
+  .GrooveDisplay .swingInput,
+  .GrooveDisplay .midiGSLogo {
+    display: none;
+  }
+  .GrooveDisplay .tempoAndProgress.large {
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    margin: 0 2px;
+  }
+  .GrooveDisplay .tempoRow,
+  .GrooveDisplay .swingRow {
+    position: relative;
+    flex: 1 1 0;
+    max-width: 72px;
+    height: 40px;
+    border-radius: 10px;
+    background: var(--ml-control);
+  }
+  .GrooveDisplay .tempoRow .tempoTextField,
+  .GrooveDisplay .swingRow .swingOutput {
+    display: block;
+    box-sizing: border-box;
+    width: 100%;
+    height: 40px;
+    margin: 0;
+    padding: 4px 0 16px;
+    border-radius: 10px;
+    outline: none;
+    line-height: 20px;
+    text-align: center;
+  }
+  .GrooveDisplay .tempoLabel,
+  .GrooveDisplay .swingLabel {
+    display: block;
+    position: absolute;
+    bottom: 5px;
+    left: 0;
+    width: 100%;
+    font-size: 8.5px;
+    line-height: 10px;
+    letter-spacing: 0.6px;
+    text-align: center;
+    pointer-events: none; /* a tap on the word is a tap on its number */
+  }
+  .GrooveDisplay .tempoRow:focus-within,
+  .GrooveDisplay .swingRow:focus-within {
+    background: var(--ml-bg);
+    box-shadow: inset 0 0 0 2px var(--ml-accent);
+  }
+  .GrooveDisplay .tempoRow .tempoTextField:focus,
+  .GrooveDisplay .swingRow .swingOutput:focus {
+    color: var(--ml-accent);
+    box-shadow: none; /* the box has the ring */
+    outline: none;
+  }
+  .GrooveDisplay .swingRow .swingOutput[contenteditable='false'] {
+    color: var(--ml-text-dim); /* N/A: this groove can't swing */
+  }
+}
+/* in a lesson's card there is less room: the icons sit closer together */
+@container (max-width: 330px) {
   .GrooveDisplay .playerControlsRow.large {
     gap: 2px;
     padding: 0 6px;
@@ -781,29 +846,32 @@ input[type='range']:active::-webkit-slider-thumb {
   }
   .GrooveDisplay .midiMetronomeOptions,
   .GrooveDisplay .midiReverseStickings,
-  .GrooveDisplay .midiGSLogo,
   .GrooveDisplay .midiCountScreen {
     width: 28px;
     margin-left: 0;
     margin-right: 0;
   }
-  .GrooveDisplay .tempoAndProgress.large {
-    margin-left: 4px;
-  }
-  .GrooveDisplay .tempoRow,
-  .GrooveDisplay .swingRow {
-    gap: 5px;
-  }
-  .GrooveDisplay .tempoRow .tempoTextField,
-  .GrooveDisplay .swingOutput {
-    width: 30px;
-  }
 }
-/* narrower still, a slider would be no longer than its own knob: the numbers alone, to tap and type */
-@container (max-width: 279px) {
-  .GrooveDisplay .tempoInput,
-  .GrooveDisplay .swingInput {
-    display: none;
+/* the smallest phones (320px) */
+@container (max-width: 250px) {
+  .GrooveDisplay .midiMetronomeOptions,
+  .GrooveDisplay .midiReverseStickings,
+  .GrooveDisplay .midiCountScreen {
+    width: 24px;
+  }
+  .GrooveDisplay .midiMetronomeOptions svg,
+  .GrooveDisplay .midiReverseStickings svg,
+  .GrooveDisplay .midiCountScreen svg {
+    width: 22px;
+  }
+  .GrooveDisplay .tempoAndProgress.large {
+    gap: 3px;
+    margin: 0;
+  }
+  .GrooveDisplay .tempoLabel,
+  .GrooveDisplay .swingLabel {
+    font-size: 7.5px;
+    letter-spacing: 0.2px;
   }
 }
 /* on a touch screen 16px: an iPhone zooms the page into a box with smaller text when it is tapped (and stays

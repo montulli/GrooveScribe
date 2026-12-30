@@ -83,34 +83,102 @@ test.describe('a lesson page', () => {
     await expect(page.locator('#notation-two-1 .midiPlayImage')).toHaveClass(/Playing/);
   });
 
-  for (const width of [320, 360, 390, 852]) {
+  for (const width of [320, 360, 390, 430, 852]) {
     test(`the bar's controls have room at ${width}px`, async ({ page }) => {
       await page.setViewportSize({ width, height: 393 });
       await openLesson(page);
-      const boxes = await page.evaluate(() =>
-        [
-          '.midiPlayImage',
-          '.midiMetronomeMenu',
-          '.midiMetronomeOptions',
-          '.midiReverseStickings',
-          '.tempoAndProgress',
-          '.midiGSLogo',
-          '.midiCountScreen',
-          '.tempoTextField',
-        ].map((part) => {
-          const box = document.querySelector(`#lesson ${part}`).getBoundingClientRect();
-          return { part, left: box.left, right: box.right };
-        })
-      );
-      const number = boxes.pop();
-      boxes.forEach((box, i) => {
-        if (i) expect(box.left, box.part).toBeGreaterThanOrEqual(boxes[i - 1].right - 0.5);
+      const { bar, controls, clipped } = await page.evaluate(() => {
+        const box = (element) => {
+          const { left, right } = element.getBoundingClientRect();
+          return { part: element.className, left, right };
+        };
+        const all = document.querySelectorAll(
+          '#lesson .playerControlsRow > *, #lesson .tempoAndProgress > *'
+        );
+        const number = document.querySelector('.tempoTextField');
+        number.value = '128';
+        return {
+          bar: box(document.querySelector('#lesson .playerControl')),
+          controls: [...all]
+            .filter((e) => e.offsetWidth && !e.classList.contains('tempoAndProgress'))
+            .map(box)
+            .sort((x, y) => x.left - y.left),
+          clipped: number.scrollWidth - number.clientWidth,
+        };
       });
-      expect(number.right).toBeLessThanOrEqual(boxes[5].left + 0.5); // the BPM's number, before the logo
-      const bar = await page.locator('#lesson .playerControl').boundingBox();
-      expect(boxes[6].right).toBeLessThanOrEqual(bar.x + bar.width); // the full-screen button, in the corner
+      expect(clipped).toBeLessThanOrEqual(0);
+      // (on a wider bar Swing is under BPM, not beside it)
+      const beside = controls.filter(({ part }) => width < 500 || !/swingRow/.test(part));
+      beside.forEach((control, i) => {
+        if (i) expect(control.left, control.part).toBeGreaterThanOrEqual(beside[i - 1].right - 0.5);
+      });
+      expect(beside.at(-1).part).toMatch(/midiCountScreen/); // the full-screen button, in the corner
+      expect(beside.at(-1).right).toBeLessThanOrEqual(bar.right);
     });
   }
+
+  test.describe('on a phone held upright', () => {
+    test.use({ viewport: { width: 393, height: 660 }, hasTouch: true });
+    const tempo = (page) => page.locator('.tempoTextField');
+    const swing = (page) => page.locator('.swingOutput');
+    // the bottom of a box, where its word is
+    const tapWord = async (page, box) => {
+      const { x, y, width, height } = await page.locator(box).boundingBox();
+      await page.touchscreen.tap(x + width / 2, y + height - 7);
+    };
+
+    test('BPM and Swing are two boxes to type in: no sliders, no logo', async ({ page }) => {
+      await openLesson(page);
+      for (const gone of ['.tempoInput', '.swingInput', '.midiGSLogo'])
+        await expect(page.locator(gone)).toBeHidden();
+      await expect(page.locator('.tempoLabel')).toBeVisible();
+      await expect(page.locator('.swingLabel')).toBeVisible();
+      await expect(tempo(page)).toHaveAttribute('inputmode', 'numeric'); // the phone's number keyboard
+      await expect(swing(page)).toHaveAttribute('inputmode', 'numeric');
+      // each number over the middle of its word
+      const off = await page.evaluate(() =>
+        ['.tempoRow', '.swingRow'].map((row) => {
+          const box = document.querySelector(row).getBoundingClientRect();
+          const number = document.querySelector(`${row} .tempoTextField, ${row} .swingOutput`);
+          const its = number.getBoundingClientRect();
+          return Math.max(Math.abs(box.left - its.left), Math.abs(box.top - its.top));
+        })
+      );
+      expect(Math.max(...off)).toBeLessThan(1);
+    });
+
+    test('a tap and a number set the tempo', async ({ page }) => {
+      await openLesson(page);
+      await tapWord(page, '.tempoRow');
+      await expect(tempo(page)).toBeFocused();
+      await page.keyboard.type('64'); // takes the old tempo's place
+      await page.keyboard.press('Enter');
+      await expect(tempo(page)).toHaveValue('64');
+      await expect(tempo(page)).not.toBeFocused(); // the keyboard goes
+      await expect(page.locator('.tempoInput')).toHaveValue('64'); // what the groove plays at
+
+      await tempo(page).tap();
+      await page.keyboard.type('999');
+      await page.locator('.midiPlayImage').tap(); // Play straight after: the tempo first, kept playable
+      await expect(tempo(page)).toHaveValue('300');
+      await expect(page.locator('.midiPlayImage')).toHaveClass(/Playing/);
+      await page.locator('.midiPlayImage').tap();
+
+      await tempo(page).tap();
+      await page.keyboard.press('Backspace');
+      await page.keyboard.press('Enter'); // nothing typed: the tempo stays
+      await expect(tempo(page)).toHaveValue('300');
+    });
+
+    test('a tap and a number set the swing', async ({ page }) => {
+      await openLesson(page);
+      await tapWord(page, '.swingRow');
+      await page.keyboard.type('25');
+      await page.keyboard.press('Enter');
+      await expect(swing(page)).toHaveText('25%');
+      await expect(page.locator('.swingInput')).toHaveValue('25');
+    });
+  });
 });
 
 test.describe("a lesson's full-screen count", () => {

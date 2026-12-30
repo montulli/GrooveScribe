@@ -34,7 +34,7 @@ build step). A groove is encoded in the URL, rendered to sheet music as SVG
 | Command                | Expectation                                                                                                                                                                                                                                                                                                                |
 | ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `npm test`             | Vitest unit suite — **996 pass**                                                                                                                                                                                                                                                                                           |
-| `npm run test:e2e`     | Playwright golden-master + UI flows — **417 pass**. Byte-identical SVG+MIDI snapshots; this is the real proof that a refactor changed nothing functional. Finishes in <5 min by design. The `playback.spec.js` timing tests can fail on a busy or audio-less machine (no notes heard); rerun them before blaming a change. |
+| `npm run test:e2e`     | Playwright golden-master + UI flows — **421 pass**. Byte-identical SVG+MIDI snapshots; this is the real proof that a refactor changed nothing functional. Finishes in <5 min by design. The `playback.spec.js` timing tests can fail on a busy or audio-less machine (no notes heard); rerun them before blaming a change. |
 | `npm run lint`         | ESLint — **0 errors, 23 warnings** (all SonarJS cognitive-complexity, an accepted refactor backlog; `--max-warnings` in `package.json` fails a 24th, so lower it when one goes)                                                                                                                                            |
 | `npm run typecheck`    | `tsc --noEmit` checkJs via JSDoc — **0 errors**. A new form field read by id goes in `types/globals.d.ts`                                                                                                                                                                                                                  |
 | `npm run knip`         | no unused exports/files                                                                                                                                                                                                                                                                                                    |
@@ -259,8 +259,7 @@ Pure / low-coupling core (extracted from the two big files, imported back):
   the corner of the embed player's bar, after the g logo (his pick: where a video's is; four thin corners), opens the
   same count with that player's groove, and closing it gives the page back, still playing. In a frame there is a button
   only if the page allows full screen (`<iframe allow="fullscreen">`, which the Share box's embed code now has), and
-  never in Chrome on an iPad there. Under 380px wide the bar's icons sit closer; under 280px the sliders go and the
-  numbers stay.
+  never in Chrome on an iPad there.
 - `embedMetronomeOptions.js` — the embed player's metronome Options button (added by GrooveDisplay; the embed player
   is always the full one, no expand/collapse button, and its metronome starts on at 1/4 notes unless the link has
   `&MetronomeFreq=`, where `0` starts it off): a menu to pick the click's note value (1/4, 1/8, 1/16; picking one turns the metronome on, and the
@@ -269,7 +268,9 @@ Pure / low-coupling core (extracted from the two big files, imported back):
   The embed player has the editor's look in a compact 52px bar (`player.css`, ".GrooveDisplay"): Montserrat (loaded by
   `embedPlayer.js`), exactly as wide as the drawn music (`matchPlayerToMusic` measures the staff after each render
   and resize; never under 330px), its layout following its own width by container queries (BPM and Swing on one row
-  from 760px, stacked below; under 540px no labels or time, closer controls), a "swap" icon (two arrows) for reverse
+  from 760px, stacked below; under 540px no labels or time, closer controls; at 430px or less, a phone held upright, no sliders and
+  no g logo: BPM and Swing are two labelled boxes to tap and type in, Mike's pick, a tap selecting the old number:
+  `makeTempoTypeOver`), a "swap" icon (two arrows) for reverse
   stickings, and the music capped at `100vh - 96px` tall so the whole player shows in the Share box's 240px embed
   frame at any width (`embed.spec.js`, "the compact player"): each line of music is capped, and a groove of more
   lines (one measure a line) scrolls in that space, the line being played scrolled into it

@@ -383,7 +383,7 @@ test.describe('the compact player', () => {
   for (const [width, height, oneRow, timeShown] of [
     [1600, 240, false, true],
     [900, 240, false, true],
-    [390, 240, false, false],
+    [470, 240, false, false], // (a phone held upright has no sliders: lesson-page.spec.js)
     [1400, 900, true, true],
   ]) {
     test(`at ${width} x ${height} the bar spans the music, sliders ${oneRow ? 'on one row' : 'stacked'}`, async ({

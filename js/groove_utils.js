@@ -2112,7 +2112,7 @@ function GrooveUtils() {
       '">' +
       '			<div class="tempoRow">' +
       '				<span class="tempoLabel">BPM</span>' +
-      '				<input type="text" for="tempo" class="tempoTextField" pattern="\\d+" id="tempoTextField' +
+      '				<input type="text" for="tempo" class="tempoTextField" pattern="\\d+" inputmode="numeric" id="tempoTextField' +
       root.grooveUtilsUniqueIndex +
       '" value="80"></input>' +
       '				<input type=range min=' +

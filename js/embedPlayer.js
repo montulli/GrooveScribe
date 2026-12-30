@@ -382,6 +382,7 @@ if (typeof GrooveDisplay === 'undefined') {
         addMetronomeOptionsMenu(myGrooveUtils, GrooveData);
         addReverseStickingsButton(myGrooveUtils, GrooveData, layoutFunction);
         addCountScreenButton(myGrooveUtils, GrooveData);
+        makeTempoTypeOver(myGrooveUtils);
         keepPlayerMatchedToMusic(svgTargetId, midiPlayerTargetId);
       }
     };
@@ -425,6 +426,26 @@ if (typeof GrooveDisplay === 'undefined') {
       if (document.fonts && document.fonts.ready) document.fonts.ready.then(match);
       if (typeof ResizeObserver === 'function')
         new ResizeObserver(match).observe(document.getElementById(svgTargetId));
+    }
+
+    // A tap on the tempo selects it, so what is typed takes its place, as the swing amount does; Enter is done (it
+    // closes a phone's keyboard, too). On phones held upright this is how the tempo is set (css/player.css).
+    function makeTempoTypeOver(myGrooveUtils) {
+      var field = /** @type {HTMLInputElement} */ (
+        document.getElementById(`tempoTextField${myGrooveUtils.grooveUtilsUniqueIndex}`)
+      );
+      if (!field) return;
+      var justTapped = false; // a second tap puts the cursor in the number, as usual
+      field.addEventListener('focus', function () {
+        justTapped = true;
+      });
+      field.addEventListener('click', function () {
+        if (justTapped) field.setSelectionRange(0, field.value.length);
+        justTapped = false;
+      });
+      field.addEventListener('keydown', function (event) {
+        if (event.key === 'Enter') field.blur();
+      });
     }
 
     // The player's reverse-stickings button, for a groove with R/L stickings: each click swaps
