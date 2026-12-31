@@ -200,13 +200,16 @@ html {
   border-left: 1px solid var(--ml-border-strong);
 }
 #clickPill .metronomeButton.buttonSelected::before,
-#clickPill .buttonSelected + .metronomeButton::before {
-  display: none;
+#clickPill .buttonSelected + .metronomeButton::before,
+#clickPill .buttonSelected + [hidden] + .metronomeButton::before,
+#metronomeContainer #clickPill .metronomeButton[hidden] {
+  display: none; /* (Trip is hidden but in triplets: 1/8 and 1/16 are then neighbours) */
 }
-/* 1/4, 1/8 and 1/16 share one width: the widest, "1/16" (1.8em), plus slim side padding (12px). The drum
+/* 1/4, 1/8, Trip and 1/16 share one width: the widest, "1/16" (1.8em), plus slim side padding (12px). The drum
  * kits (Pop, Jazz, Rock, Pad) share theirs: "Rock" (2.6em) plus 16px a side. */
 #metronome4ths,
 #metronome8ths,
+#metronomeTriplets,
 #metronome16ths {
   width: calc(1.8em + 24px);
   padding-left: 0 !important;
@@ -1785,6 +1788,7 @@ div.navMenu li.grooveListHeaderLI {
   }
   #metronome4ths,
   #metronome8ths,
+  #metronomeTriplets,
   #metronome16ths {
     width: calc(1.8em + 16px);
   }
@@ -2154,6 +2158,7 @@ div.navMenu li.grooveListHeaderLI {
   }
   #metronome4ths,
   #metronome8ths,
+  #metronomeTriplets,
   #metronome16ths {
     width: calc(1.8em + 14px);
   }
@@ -2289,6 +2294,7 @@ div.navMenu li.grooveListHeaderLI {
   }
   #metronome4ths,
   #metronome8ths,
+  #metronomeTriplets,
   #metronome16ths {
     width: calc(1.8em + 12px);
   }
@@ -2324,6 +2330,7 @@ div.navMenu li.grooveListHeaderLI {
   }
   #metronome4ths,
   #metronome8ths,
+  #metronomeTriplets,
   #metronome16ths {
     width: calc(1.8em + 8px);
   }

@@ -45,6 +45,7 @@ import {
   constant_OUR_MIDI_METRONOME_1,
   constant_OUR_MIDI_METRONOME_NORMAL,
   constant_OUR_MIDI_METRONOME_SILENT,
+  constant_TRIPLET_CLICK,
   constant_OUR_MIDI_VOICE_1,
   constant_OUR_MIDI_VOICE_COUNT,
   constant_OUR_MIDI_SNARE_ACCENT,
@@ -349,6 +350,12 @@ export function MIDI_from_HH_Snare_Kick_Arrays(
             // click every 16th note
             metronome_note = constant_OUR_MIDI_METRONOME_NORMAL; // standard metronome click
             metronome_velocity = 25; // not as loud as the normal click
+          }
+        } else if (!metronome_note && metronome_frequency == constant_TRIPLET_CLICK && isTriplets) {
+          // 8th note triplets requested ("Trip")
+          if (metronome_specific_index % (quarterNoteFrequency / 3) === 0) {
+            metronome_note = constant_OUR_MIDI_METRONOME_NORMAL;
+            metronome_velocity = 25; // quieter, as the 16ths are, so the beat stands out of its three
           }
         }
       }

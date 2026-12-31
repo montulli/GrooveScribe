@@ -2,6 +2,8 @@
 // with no DOM/GrooveUtils dependency — they only call each other. GrooveUtils
 // delegates its matching methods here.
 
+import { constant_TRIPLET_CLICK } from './constants.js';
+
 export function parseTimeSigString(timeSigString) {
   // (some apps write a link's / as %2F)
   var split_arr = timeSigString.replace(/%2F/i, '/').split('/');
@@ -29,6 +31,12 @@ export function calc_notes_per_measure(division, time_sig_top, time_sig_bottom) 
 export function isTripletDivision(division) {
   // we only support 12 & 24 & 48  1/8th, 1/16, & 1/32 note triplets
   return division % 12 === 0;
+}
+
+// The click a groove plays: the one on 1/8-note triplets ("Trip") is for triplet grooves only, and any other has the
+// 1/8 click in its place (a new subdivision chosen while it is on, or a link made by hand).
+export function metronomeFrequencyInDivision(frequency, division) {
+  return frequency === constant_TRIPLET_CLICK && !isTripletDivision(division) ? 8 : frequency;
 }
 
 export function isTripletDivisionFromNotesPerMeasure(notesPerMeasure, timeSigTop, timeSigBottom) {

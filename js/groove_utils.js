@@ -1324,7 +1324,7 @@ function GrooveUtils() {
   /*
    * midi_output_type:  "general_MIDI" or "Custom"
    * num_notes: number of notes in the arrays  (currently expecting 32 notes per measure)
-   * metronome_frequency: 0, 4, 8, 16   None, quarter notes, 8th notes, 16ths
+   * metronome_frequency: 0, 4, 8, 16   None, quarter notes, 8th notes, 16ths (12: 8th note triplets, in triplet grooves)
    * num_notes_for_swing: how many notes are we using.   Since we need to know where the upstrokes are we need to know
    *                      what the proper division is.   It can change when we are doing permutations, otherwise it is what is the
    *                      class_notes_per_measure

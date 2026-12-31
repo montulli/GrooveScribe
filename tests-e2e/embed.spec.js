@@ -303,6 +303,22 @@ test.describe('metronome options menu', () => {
     await expect(page.locator('[data-frequency="8"]')).toHaveClass(/checked/);
   });
 
+  test('a triplet groove has the click on triplets (Trip) too, and any other has not', async ({
+    page,
+  }) => {
+    await openExpanded(page); // (1/16 notes)
+    await options(page).click();
+    await expect(page.locator('.metronomeFrequency')).toHaveText(['1/4', '1/8', '1/16']);
+    await openExpanded(
+      page,
+      '?TimeSig=4/4&Div=12&Tempo=90&Measures=1&H=|xxxxxxxxxxxx|&S=|---O-----O--|&MetronomeFreq=12'
+    );
+    await expect(metronome(page)).toHaveClass(/selected/);
+    await options(page).click();
+    await expect(page.locator('.metronomeFrequency')).toHaveText(['1/4', '1/8', 'Trip', '1/16']);
+    await expect(page.locator('.metronomeFrequency.checked')).toHaveText('Trip');
+  });
+
   test('a click outside closes the menu', async ({ page }) => {
     await openExpanded(page);
     await options(page).click();

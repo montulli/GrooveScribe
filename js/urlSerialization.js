@@ -12,7 +12,11 @@ import {
   constant_DRUM_KITS,
   constant_DEFAULT_DRUM_KIT,
 } from './constants.js';
-import { parseTimeSigString, calc_notes_per_measure } from './musicMath.js';
+import {
+  parseTimeSigString,
+  calc_notes_per_measure,
+  metronomeFrequencyInDivision,
+} from './musicMath.js';
 import { parseCustomBeats, customBeatsUrlValue, CUSTOM_DIVISION } from './customMeasure.js';
 import {
   noteArraysFromURLData,
@@ -116,9 +120,9 @@ export function getGrooveDataFromUrlString(encodedURLData, config = {}) {
     myGrooveData.noteValue
   );
 
-  myGrooveData.metronomeFrequency = parseInt(
-    getQueryVariableFromString('MetronomeFreq', '0', encodedURLData),
-    10
+  myGrooveData.metronomeFrequency = metronomeFrequencyInDivision(
+    parseInt(getQueryVariableFromString('MetronomeFreq', '0', encodedURLData), 10),
+    myGrooveData.timeDivision
   );
 
   myGrooveData.numberOfMeasures = parseInt(

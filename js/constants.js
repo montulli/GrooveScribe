@@ -48,6 +48,7 @@ export const constant_ABC_OFF = false;
 export const constant_OUR_MIDI_VELOCITY_NORMAL = 85;
 export const constant_OUR_MIDI_VELOCITY_ACCENT = 120;
 export const constant_OUR_MIDI_VELOCITY_GHOST = 50;
+export const constant_TRIPLET_CLICK = 12; // the metronome frequency of the click on 1/8-note triplets ("Trip")
 export const constant_OUR_MIDI_METRONOME_1 = 76;
 export const constant_OUR_MIDI_METRONOME_NORMAL = 77;
 // Gap Click's silent bars: a metronome note no drum kit has a sound for (the kits cover 21-108), so the

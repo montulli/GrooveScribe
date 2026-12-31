@@ -794,6 +794,111 @@ test.describe('top bar', () => {
   });
 });
 
+test.describe('the click on triplets (Trip)', () => {
+  const TRIPLETS =
+    '/index.html?TimeSig=4/4&Div=12&Tempo=90&Measures=1&H=|x-xx-xx-xx-x|&S=|---O-----O--|&K=|o-----o-----|';
+  const click = (page) =>
+    page.evaluate(() => ({
+      choices: [...document.querySelectorAll('#clickPill .metronomeButton')]
+        .filter((e) => e.offsetWidth)
+        .map((e) => e.textContent),
+      lit: document.querySelector('#clickPill .buttonSelected')?.textContent,
+      link: (location.search.match(/MetronomeFreq=(\d+)/) || [])[1],
+    }));
+
+  test('is there in a triplet subdivision only, and gives way to 1/8 in another', async ({
+    page,
+  }) => {
+    await loadGroove(page, TRIPLETS);
+    const four = ['1/4', '1/8', 'Trip', '1/16'];
+    const three = ['1/4', '1/8', '1/16'];
+    expect(await click(page)).toEqual({ choices: four, lit: undefined, link: undefined });
+    await page.click('#metronomeTriplets');
+    expect(await click(page)).toEqual({ choices: four, lit: 'Trip', link: '12' });
+
+    await page.click('#sideDivision16');
+    expect(await click(page)).toEqual({ choices: three, lit: '1/8', link: '8' });
+    // one step back is the triplets with their click
+    await page.evaluate(() => window.myGrooveWriter.undoCommand());
+    expect(await click(page)).toEqual({ choices: four, lit: 'Trip', link: '12' });
+
+    await page.click('#metronomeTriplets'); // the lit one again: no click
+    expect((await click(page)).lit).toBeUndefined();
+  });
+
+  test('is in the full-screen count too, in a triplet groove', async ({ page }) => {
+    await loadGroove(page, TRIPLETS);
+    await page.click('#countScreenButton');
+    await page.click('#countScreenRate button[data-rate="12"]');
+    await expect(page.locator('#countScreenRate button.selected')).toHaveText('Trip');
+    await page.click('#countScreenClose');
+    await page.click('#sideDivision16');
+    await page.click('#countScreenButton');
+    await expect(page.locator('#countScreenRate button[data-rate="12"]')).toBeHidden();
+    await expect(page.locator('#countScreenRate button:visible')).toHaveCount(3);
+  });
+
+  for (const [name, width, height, touch] of [
+    ['a laptop', 1366, 768, false],
+    ['an iPad held upright', 820, 1180, true],
+    ['an iPad mini held upright', 744, 1133, true],
+    ['an iPhone held sideways', 667, 375, true],
+    ['an iPhone held upright', 393, 852, true],
+    ['the smallest phones', 320, 568, true],
+  ]) {
+    test(`four choices fit on ${name}`, async ({ browser }) => {
+      const context = await browser.newContext({
+        viewport: { width, height },
+        hasTouch: touch,
+        isMobile: touch,
+      });
+      const page = await context.newPage();
+      await loadGroove(page, TRIPLETS);
+      // nothing in the row touches its neighbours or passes the screen's edge, and no word passes its button's
+      const problems = (row, button) =>
+        page.evaluate(
+          ([row, button]) => {
+            const wordWidth = (e) => {
+              const range = document.createRange();
+              range.selectNodeContents(e);
+              return range.getBoundingClientRect().width;
+            };
+            const parts = [...document.querySelectorAll(row)].filter((e) => e.offsetWidth);
+            const found = [...document.querySelectorAll(button)]
+              .filter((e) => e.offsetWidth && wordWidth(e) > e.clientWidth)
+              .map((e) => 'too narrow: ' + e.textContent);
+            for (const a of parts) {
+              const x = a.getBoundingClientRect();
+              if (x.left < 0 || x.right > innerWidth + 0.5) found.push('off screen: ' + a.id);
+              for (const b of parts) {
+                const y = b.getBoundingClientRect();
+                const sameRow = x.top < y.bottom && y.top < x.bottom;
+                if (a !== b && sameRow && x.left < y.left && x.right > y.left + 0.5)
+                  found.push(`${a.id || a.className} over ${b.id || b.className}`);
+              }
+            }
+            return found;
+          },
+          [row, button]
+        );
+      expect(
+        await problems(
+          '#metronomeLabel, #clickPill, #metronomeOptionsAnchor, #countScreenButton, #kitPill, #hamburgerButton',
+          '#clickPill .metronomeButton'
+        )
+      ).toEqual([]);
+      await page.evaluate(() => window.myGrooveWriter.openCountScreen());
+      expect(
+        await problems(
+          '#countScreenRate, #countScreenTap, #countScreenPlay, .countVolume input, #countScreenClose',
+          '#countScreenRate button'
+        )
+      ).toEqual([]);
+      await context.close();
+    });
+  }
+});
+
 test.describe('metronome options', () => {
   const entries = (page) => visibleEntries(page, 'metronomeOptionsContextMenu');
 

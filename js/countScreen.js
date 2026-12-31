@@ -6,7 +6,7 @@
 // permutation sections, Gap Click passes and the output latency the highlights already allow for.
 // A page has one, for whichever of its players opens it. Markup is built here; styling is in count.css.
 
-import { constant_TEMPO_MAX, constant_TEMPO_MIN } from './constants.js';
+import { constant_TEMPO_MAX, constant_TEMPO_MIN, constant_TRIPLET_CLICK } from './constants.js';
 import { createCountOnPage, isChromeOnIOS } from './countOnPage.js';
 import { createTempoPad, tempoPadHTML } from './tempoPad.js';
 
@@ -72,6 +72,9 @@ function countScreenHTML() {
     '<div class="countRate" id="countScreenRate" role="group" aria-label="Metronome click">' +
     '<button type="button" data-rate="4" title="Click on every 1/4 note">1/4</button>' +
     '<button type="button" data-rate="8" title="Click on every 1/8 note">1/8</button>' +
+    '<button type="button" data-rate="' +
+    constant_TRIPLET_CLICK +
+    '" title="Click on every 1/8-note triplet" hidden>Trip</button>' +
     '<button type="button" data-rate="16" title="Click on every 1/16 note">1/16</button>' +
     '</div>' +
     '<button type="button" class="countRound countClose" id="countScreenClose" title="Close (Esc)" aria-label="Close the full-screen count"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M7 7 17 17M17 7 7 17"/></svg></button>' +
@@ -103,10 +106,10 @@ function countScreenHTML() {
  * A player the count can play: the editor (GrooveWriter), or one on a lesson page (embedCountScreen.js).
  * @typedef {object} CountPlayer
  * @property {any} myGrooveUtils
- * @property {number} class_metronome_frequency the click: 0 (off), 4, 8 or 16
+ * @property {number} class_metronome_frequency the click: 0 (off), 4, 8 or 16 (12: 1/8-note triplets)
  * @property {(frequency: number) => void} setMetronomeFrequency
  * @property {(percent: any) => void} setMetronomeVolume
- * @property {() => {beatsPerBar: number, noteValue: number, barsInPass: number}} countScreenState
+ * @property {() => {beatsPerBar: number, noteValue: number, barsInPass: number, inTriplets: boolean}} countScreenState
  */
 
 /**
@@ -268,6 +271,12 @@ export function createCountScreen() {
     scrollBefore = window.scrollY;
     var state = writer.countScreenState();
     beatsPerBar = state.beatsPerBar;
+    // the click on triplets, in a triplet groove: a fourth choice, all of them a little slimmer where room is short
+    var rate = document.getElementById('countScreenRate');
+    rate.classList.toggle('withTriplets', state.inTriplets);
+    /** @type {HTMLElement} */ (
+      rate.querySelector('[data-rate="' + constant_TRIPLET_CLICK + '"]')
+    ).hidden = !state.inTriplets;
     turnedMetronomeOn = false;
     if (writer.class_metronome_frequency <= 0 || !writer.class_metronome_frequency) {
       writer.setMetronomeFrequency(4);
@@ -324,7 +333,7 @@ export function createCountScreen() {
   }
 
   document.getElementById('countScreenClose').addEventListener('click', close);
-  // the click: 1/4, 1/8 or 1/16 notes (the top bar's 1/4 / 1/8 / 1/16 buttons follow it)
+  // the click: 1/4, 1/8 or 1/16 notes, or 1/8-note triplets (the top bar's buttons follow it)
   document.getElementById('countScreenRate').addEventListener('click', function (event) {
     var button = /** @type {HTMLElement} */ (event.target).closest('button');
     if (!button) return;

@@ -109,6 +109,9 @@ html.countOnPage #countScreen.countScreen {
   color: var(--ml-paper);
   box-shadow: 0 4px 14px var(--ml-accent-glow);
 }
+#countScreen.countScreen .countRate button[hidden] {
+  display: none; /* Trip, but in triplets */
+}
 #countScreen .countInfo {
   color: var(--ml-text-muted);
   font-size: 18px;
@@ -685,6 +688,30 @@ html.countOnPage #countScreen.countScreen {
   #countScreen .countPlay.playing i {
     width: 18px;
     height: 18px;
+  }
+}
+
+/* in triplets the click switch has a fourth choice, Trip: slimmer buttons where the row has no room for it, on phones and
+ * tablets held upright */
+@media screen and (max-width: 480px) {
+  #countScreen.countScreen .withTriplets button {
+    padding-left: 8px;
+    padding-right: 8px;
+  }
+}
+@media screen and (max-width: 340px) {
+  #countScreen.countScreen .withTriplets button {
+    padding-left: 6px;
+    padding-right: 6px;
+  }
+}
+@media screen and (min-height: 501px) and (min-width: 701px) and (max-width: 1100px) and (orientation: portrait) and (pointer: coarse) {
+  #countScreen .withTriplets {
+    margin-left: 18px;
+  }
+  #countScreen.countScreen .withTriplets button {
+    padding-left: calc(8 * var(--u));
+    padding-right: calc(8 * var(--u));
   }
 }
 

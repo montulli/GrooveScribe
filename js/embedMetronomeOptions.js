@@ -1,14 +1,17 @@
 // The embed player's metronome Options button (GrooveDisplay): a small menu beside the metronome
-// icon to pick what the click plays (1/4, 1/8 or 1/16 notes), its volume apart from the drums, to turn on Gap Click (a bar of click,
+// icon to pick what the click plays (1/4, 1/8 or 1/16 notes; 1/8-note triplets too in a triplet groove), its volume apart from the drums, to turn on Gap Click (a bar of click,
 // then a bar without, as in the editor), and to turn on Auto Speed Up, which raises the tempo by an
 // amount every few minutes while the groove loops (as in the editor).
 // The metronome icon itself stays the on/off switch; it turns back on at the note value picked here.
 
+import { constant_TRIPLET_CLICK } from './constants.js';
 import { getClickSound, setClickSound } from './mikesCount.js';
+import { isTripletDivision } from './musicMath.js';
 
 var FREQUENCIES = [
   { frequency: 4, label: '1/4' },
   { frequency: 8, label: '1/8' },
+  { frequency: constant_TRIPLET_CLICK, label: 'Trip' },
   { frequency: 16, label: '1/16' },
 ];
 
@@ -24,10 +27,11 @@ function optionsIconSVG() {
   );
 }
 
-function menuHTML(idx) {
+function menuHTML(idx, inTriplets) {
   var html = '<div class="metronomeOptionsHeading">Metronome rate</div>';
   html += '<div class="metronomeFrequencyRow">';
   FREQUENCIES.forEach(function (item) {
+    if (item.frequency === constant_TRIPLET_CLICK && !inTriplets) return;
     html +=
       '<span class="metronomeFrequency" role="menuitemradio" data-frequency="' +
       item.frequency +
@@ -121,7 +125,7 @@ export function addMetronomeOptionsMenu(myGrooveUtils, GrooveData) {
   menu.className = 'metronomeOptionsMenu';
   menu.id = 'metronomeOptionsMenu' + idx;
   menu.setAttribute('role', 'menu');
-  menu.innerHTML = menuHTML(idx);
+  menu.innerHTML = menuHTML(idx, isTripletDivision(GrooveData.timeDivision));
   button.appendChild(menu);
   metronome.insertAdjacentElement('afterend', button);
 
@@ -130,7 +134,7 @@ export function addMetronomeOptionsMenu(myGrooveUtils, GrooveData) {
   var bpmInput = /** @type {HTMLInputElement} */ (menu.querySelector('.speedUpBpm'));
   var minutesInput = /** @type {HTMLInputElement} */ (menu.querySelector('.speedUpMinutes'));
 
-  // a groove linked with &MetronomeFreq=8 or 16 turns the metronome back on at that value
+  // a groove linked with &MetronomeFreq=8, 12 or 16 turns the metronome back on at that value
   if (GrooveData.metronomeFrequency > 0)
     myGrooveUtils.metronomeFrequencyWhenOn = GrooveData.metronomeFrequency;
 

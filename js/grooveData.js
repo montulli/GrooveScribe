@@ -73,7 +73,7 @@ const EMPTY_NOTE_ARRAY = [
  * @property {number} swingPercent     Swing amount, 0–100.
  * @property {number} tempo            Tempo in BPM.
  * @property {boolean} kickStemsUp     Kick note stem direction.
- * @property {number} metronomeFrequency  Metronome click subdivision (0, 4, 8, 16).
+ * @property {number} metronomeFrequency  Metronome click subdivision (0, 4, 8, 16; 12 in triplet grooves).
  * @property {string} drumKit         Drum kit sounds: 'standard', 'jazz', 'rock' or 'pad' (constant_DRUM_KITS).
  * @property {string} permutation     Permutation practice mode: 'none', 'kick_16ths', 'snare_16ths' or 'hhfoot_16ths' (stepped hats).
  * @property {string} permutationOptions  The ticked permutation options as a code (permutations.js
@@ -123,7 +123,7 @@ export function createGrooveData(config = {}) {
     swingPercent: 0,
     tempo: constant_DEFAULT_TEMPO,
     kickStemsUp: true,
-    metronomeFrequency: 0, // 0, 4, 8, 16
+    metronomeFrequency: 0, // 0, 4, 8, 16 (12: 1/8-note triplets)
     drumKit: constant_DEFAULT_DRUM_KIT, // 'standard', 'jazz', 'rock' or 'pad'
     permutation: 'none', // 'none', 'kick_16ths', 'snare_16ths' or 'hhfoot_16ths'
     permutationOptions: '', // '' = the default options

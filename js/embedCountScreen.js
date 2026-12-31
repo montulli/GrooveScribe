@@ -4,6 +4,7 @@
 
 import { createCountScreen } from './countScreen.js';
 import { isChromeOnIOS } from './countOnPage.js';
+import { isTripletDivision } from './musicMath.js';
 
 /** @type {ReturnType<typeof createCountScreen> | null} */
 var countScreen = null; // one for the page, made when it is first opened
@@ -54,6 +55,7 @@ export function addCountScreenButton(myGrooveUtils, GrooveData) {
         beatsPerBar: Number(GrooveData.numBeats),
         noteValue: Number(GrooveData.noteValue),
         barsInPass: Math.max(1, Number(GrooveData.numberOfMeasures)),
+        inTriplets: isTripletDivision(GrooveData.timeDivision),
       };
     },
   };

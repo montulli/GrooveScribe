@@ -33,8 +33,8 @@ build step). A groove is encoded in the URL, rendered to sheet music as SVG
 
 | Command                | Expectation                                                                                                                                                                                                                                                                                                                |
 | ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `npm test`             | Vitest unit suite — **999 pass**                                                                                                                                                                                                                                                                                           |
-| `npm run test:e2e`     | Playwright golden-master + UI flows — **421 pass**. Byte-identical SVG+MIDI snapshots; this is the real proof that a refactor changed nothing functional. Finishes in <5 min by design. The `playback.spec.js` timing tests can fail on a busy or audio-less machine (no notes heard); rerun them before blaming a change. |
+| `npm test`             | Vitest unit suite — **1006 pass**                                                                                                                                                                                                                                                                                          |
+| `npm run test:e2e`     | Playwright golden-master + UI flows — **430 pass**. Byte-identical SVG+MIDI snapshots; this is the real proof that a refactor changed nothing functional. Finishes in <5 min by design. The `playback.spec.js` timing tests can fail on a busy or audio-less machine (no notes heard); rerun them before blaming a change. |
 | `npm run lint`         | ESLint — **0 errors, 23 warnings** (all SonarJS cognitive-complexity, an accepted refactor backlog; `--max-warnings` in `package.json` fails a 24th, so lower it when one goes)                                                                                                                                            |
 | `npm run typecheck`    | `tsc --noEmit` checkJs via JSDoc — **0 errors**. A new form field read by id goes in `types/globals.d.ts`                                                                                                                                                                                                                  |
 | `npm run knip`         | no unused exports/files                                                                                                                                                                                                                                                                                                    |
@@ -588,7 +588,13 @@ Entry/support: `main.js` (index.html bootstrap, wires `window.myGrooveWriter` et
   click, with any click a tap turns it off; it is lit (blue, `.clickOn`) while there is a click. There is no OFF button (Mike's choice): 1/4, 1/8 and 1/16 turn the click on, and a tap
   on the lit one turns it off (`GrooveWriter.metronomeButtonClick`); with no click none is lit. They sit in one pill
   (`#clickPill`, Mike's design: a dark track, the chosen one blue, a thin line between two unchosen ones; its buttons
-  lose 3px of padding above and below, so it is as tall as the round buttons). They share one slim
+  lose 3px of padding above and below, so it is as tall as the round buttons). In a triplet subdivision there is a
+  fourth, **Trip** (Mike's pick over "1/8T"), between 1/8 and 1/16: a click on every 1/8-note triplet, the two between the
+  beats quieter, as the 1/16 click's are (`constant_TRIPLET_CLICK`, 12; links `&MetronomeFreq=12`). It is in the
+  full-screen count and the lesson player's gear menu too, and only in triplets everywhere (`syncTripletClick`; another
+  subdivision chosen while it is on, or a link that has it without triplets, gets the 1/8 click:
+  `metronomeFrequencyInDivision`). The 1/8 click in triplets is still the "&", between the second and third triplet, as
+  old links have it, and the 1/16 click is every 1/16-note triplet. `tests/groove_utils/triplet-click.test.js`, `ui.spec.js` ("the click on triplets"). They share one slim
   width ("1/16", 1.8em, plus 12px a side); the drum kits (Pop, Jazz, Rock, Pad; Standard was renamed Pop) share
   theirs ("Rock", 2.6em, plus 16px a side), in a matching pill (`#kitPill`, Mike's pick), the playing kit blue. On phones held sideways (500px tall or less, from 640px
   wide) the kit pill is back on the top line right after the full-screen button, at the click pill's phone size and without its

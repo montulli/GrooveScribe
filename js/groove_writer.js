@@ -87,7 +87,9 @@ import {
   constant_sticking_kick_on_color_rgb,
   constant_sticking_count_on_color_rgb,
   constant_DRUM_KITS,
+  constant_TRIPLET_CLICK,
 } from './constants.js';
+import { metronomeFrequencyInDivision } from './musicMath.js';
 import { getDrumKit, setDrumKit as _setDrumKit } from './drumKit.js';
 import { getClickSound, setClickSound } from './mikesCount.js';
 import * as _perm from './permutations.js';
@@ -937,6 +939,9 @@ function GrooveWriter() {
       case 8:
         id = 'metronome8ths';
         break;
+      case constant_TRIPLET_CLICK:
+        id = 'metronomeTriplets';
+        break;
       case 16:
         id = 'metronome16ths';
         break;
@@ -977,7 +982,7 @@ function GrooveWriter() {
     root.setMetronomeFrequency(root.class_metronome_frequency > 0 ? 0 : 4);
   };
 
-  // the top bar's 1/4, 1/8, 1/16: a tap turns that click on; a tap on the one that is on turns the click off
+  // the top bar's 1/4, 1/8, Trip, 1/16: a tap turns that click on; a tap on the one that is on turns the click off
   root.metronomeButtonClick = function (frequency) {
     root.setMetronomeFrequency(root.class_metronome_frequency === frequency ? 0 : frequency);
   };
@@ -1008,6 +1013,20 @@ function GrooveWriter() {
     // update the current URL so that reloads and history traversal and link shares and bookmarks work correctly
     root.updateCurrentURL();
   };
+
+  // the click on 1/8-note triplets ("Trip", between 1/8 and 1/16; Mike's request) is there in a triplet subdivision only:
+  // with another one chosen while it is on, the click goes to 1/8
+  function syncTripletClick() {
+    var button = document.getElementById('metronomeTriplets');
+    if (button) button.hidden = !usingTriplets();
+    var frequency = metronomeFrequencyInDivision(
+      root.class_metronome_frequency,
+      class_time_division
+    );
+    if (frequency === root.class_metronome_frequency) return;
+    root.class_metronome_frequency = frequency;
+    root.setMetronomeButton(frequency); // (the link comes with the new subdivision's)
+  }
 
   // the user has clicked on the metronome options button
   root.metronomeOptionsAnchorClick = function (event) {
@@ -2318,6 +2337,7 @@ function GrooveWriter() {
       beatsPerBar: class_num_beats_per_measure,
       noteValue: class_note_value_per_measure,
       barsInPass: Math.max(1, sections) * class_number_of_measures,
+      inTriplets: usingTriplets(),
     };
   };
   // set by js/countScreen.js; called with each note the player plays
@@ -4022,6 +4042,7 @@ function GrooveWriter() {
 
     // set the background and text color of the current subdivision
     selectButton(document.getElementById('subdivision_' + class_time_division + 'ths'));
+    syncTripletClick();
 
     // add html for the midi player
     root.myGrooveUtils.AddMidiPlayerToPage('midiPlayer', class_time_division);
@@ -4991,6 +5012,7 @@ function GrooveWriter() {
     // highlight the new div
     unselectButton(document.getElementById('subdivision_' + class_time_division + 'ths'));
     selectButton(document.getElementById('subdivision_' + currentDivisionChoice() + 'ths'));
+    syncTripletClick();
 
     // This may disable or enable the menu
     setupPermutationMenu();
